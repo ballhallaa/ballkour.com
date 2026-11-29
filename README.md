@@ -176,7 +176,7 @@ To turn it on:
 
 Until those are set, the form stays hidden and the Discord ticket is the only way. (A `GITHUB_TOKEN` that can write the game repo works instead of the app, but then runs are committed as its owner.) The test copy needs its own secrets, and its `…workers.dev/api/login/callback` address added as a redirect too.
 
-The remakes' in-game top 10s are part of the game, so they only change with a release. Before one, run `node tools/leaderboard-bot/game-boards.mjs` in the game repo: it prints the `lb[…]` and `lbRunInfo(…)` lines for every `.opy` file that's behind its board.
+The remakes' in-game top 10s (their `.opy` files in the game repo) follow their boards on their own: after posting the boards, the leaderboard bot rewrites the files that are behind and commits them straight to `develop` (`tools/leaderboard-bot/game-boards.mjs`), so **Get code**, which builds from `develop`, has every run. A share code still only gets them with a release.
 
 ### Claiming legacy runs
 
