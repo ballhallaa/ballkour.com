@@ -497,9 +497,9 @@ main:focus { outline: none; }
 .steps-or-text { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; }
 .steps-or-url { white-space: nowrap; font: 400 12.5px/1.4 var(--mono); color: var(--ink-2); }
 .steps-or-url { transition: color .15s; }
-/* On hover the words underline and the address brightens, one link with two parts */
+/* On hover the words and the address both underline (the address also brightens), as one link */
 @media (hover: hover) {
-  .steps-or a:hover .steps-or-label { text-decoration: underline; text-underline-offset: 3px; }
+  .steps-or a:hover :is(.steps-or-label, .steps-or-url) { text-decoration: underline; text-underline-offset: 3px; }
   .steps-or a:hover .steps-or-url { color: var(--ink); }
 }
 /* A menu path ("Play → More → Custom Games → Create") shows as one bar, its last stop in mint (see renderPaths()) */
