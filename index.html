@@ -489,18 +489,24 @@ main:focus { outline: none; }
 }
 .steps b { font-weight: 600; color: var(--ink); }
 .step-aside { margin-inline-start: .3em; }
-/* Or make your own course: under the steps, in their box, its pencil where a step's number would be */
-.steps-or { margin: 0; padding: 0 18px 14px; border-bottom: 1px solid var(--line); background: rgba(0, 230, 151, .035); }
-/* On a narrow screen the address wraps under the words, not under the pencil */
-.steps-or a { display: inline-flex; align-items: flex-start; gap: 10px; color: var(--volt); text-decoration: none; font: 500 14.5px/1.55 var(--body); }
-.steps-or .icon { width: 22px; height: 22px; padding: 4px; box-sizing: border-box; flex: none; border-radius: 6px; background: rgba(0, 230, 151, .12); }
-.steps-or-text { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; }
-.steps-or-url { white-space: nowrap; font: 400 12.5px/1.4 var(--mono); color: var(--ink-2); }
-.steps-or-url { transition: color .15s; }
-/* On hover the words and the address both underline (the address also brightens), as one link */
+/* Make your own course: its own section between the steps and the courses, a row like a course's with the
+   editor's address under its words and a button like Get code; the whole row is the link */
+.steps { border-bottom: 1px solid var(--line); }
+.make-own { border-bottom: 1px solid var(--line); }
+.make-own-row { display: flex; align-items: center; gap: 10px 14px; padding: 8px 18px 10px; color: var(--ink); text-decoration: none; transition: background-color .15s; }
+.make-own-info { flex: 1; min-width: 0; }
+.make-own-text { display: block; font: 500 15px/1.4 var(--body); color: var(--ink); }
+.make-own-url { display: block; margin-top: 3px; font: 400 12.5px/1.4 var(--mono); color: var(--ink-2); transition: color .15s; }
+.make-own-row .get-code { flex: none; }
 @media (hover: hover) {
-  .steps-or a:hover :is(.steps-or-label, .steps-or-url) { text-decoration: underline; text-underline-offset: 3px; }
-  .steps-or a:hover .steps-or-url { color: var(--ink); }
+  .make-own-row:hover { background: var(--glass-hi); }
+  .make-own-row:hover .get-code { background: rgba(0, 230, 151, .2); }
+  .make-own-row:hover .make-own-url { color: var(--ink); }
+}
+.make-own-row:active .get-code { transform: scale(.97); }
+/* On phones the button moves under the words, as a course's codes do */
+@media (max-width: 520px) {
+  .make-own-row { flex-direction: column; align-items: flex-start; }
 }
 /* A menu path ("Play → More → Custom Games → Create") shows as one bar, its last stop in mint (see renderPaths()) */
 /* Chips in running text (menu paths, the example code, keycaps, the hint colors) share one look and one height
@@ -1993,8 +1999,18 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         <li><span data-i18n-html="steps.get">Press <b>Get code</b> on a course below, copy its code, then paste it in <b>Settings</b> with <b>Paste settings</b> (the clipboard button at the top).</span></li>
         <li><span><span data-i18n="steps.start">Start the match.</span><span class="step-aside" data-i18n="steps.luck">Good luck!</span></span></li>
       </ol>
-      <!-- Or the editor's page: start a course on any map, and turn it into Workshop code -->
-      <p class="steps-or"><a href="/editor/"><svg class="icon" aria-hidden="true"><use href="#i-pencil"/></svg><span class="steps-or-text"><span class="steps-or-label" data-i18n="steps.editor">Or make your own course</span><span class="steps-or-url">ballkour.com/editor</span></span></a></p>
+      <!-- Make your own course: the editor's page (start a course on any map, or import one, and turn it into
+           Workshop code), its own section so it isn't read as a fourth step -->
+      <div class="group make-own">
+        <div class="by"><h3 class="by-title" data-i18n="make.title">Make your own</h3></div>
+        <a class="make-own-row" href="/editor/">
+          <span class="make-own-info">
+            <span class="make-own-text" data-i18n="make.text">Start a course on any map, or import one, then turn it into Workshop code to share.</span>
+            <span class="make-own-url">ballkour.com/editor</span>
+          </span>
+          <span class="get-code"><svg class="icon" aria-hidden="true"><use href="#i-pencil"/></svg><span data-i18n="make.open">Open the editor</span></span>
+        </a>
+      </div>
 
       <div id="leaderboards"></div>
       <noscript><p class="note">Turn on JavaScript to see the course codes, or find them in the README on GitHub.</p></noscript>
