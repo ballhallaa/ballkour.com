@@ -7044,9 +7044,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     $("#sub-alt").hidden = true;
     $$("#submit .submit-alt .btn").forEach((b) => b.classList.add("btn-primary"));
   }
-  // The same checks as the Worker's. Names can't have commas or quotes, which the in-game boards' files use, or spaces,
-  // which Overwatch names never have.
-  const NAME_OK = /^[^\u0000-\u001f\u007f"`\\,<>\s]{1,32}$/u;
+  // The same checks as the Worker's. Names can't have commas or quotes, which the in-game boards' files use, braces,
+  // which the Workshop reads as placeholders ({0}), or spaces, which Overwatch names never have.
+  const NAME_OK = /^[^\u0000-\u001f\u007f"`\\,<>{}\s]{1,32}$/u;
   const noSpaces = (s) => s.replace(/\s+/gu, "");
   // "4:05.81" (or "1:04:05.81", or with a decimal comma) → "4:05.81", or "" if it isn't a time
   function cleanTime(v) {
