@@ -7221,6 +7221,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       `<input type="checkbox" data-cc-hud="${n}"${n === HUD_LOCKED || !host.hud.includes(n) ? " checked" : ""}${n === HUD_LOCKED ? " disabled" : ""}><span>${esc(t(`cc.hud.${n}`))}</span></label>`).join("")}</div>`;
     const colorField = (k, key, shaft) => pickHtml(`color${k}`, t(key), colorOptions(shaft), host.colors[k]);
     const langName = (code) => (LANGS.find((l) => l[0] === code) || [code, code])[1];
+    // Drawn again on every tick, pick, and compile step, so it stays scrolled where it was (closed, it reads 0, so it opens at the top)
+    const was = cc.querySelector(".cc-body");
+    const scroll = was ? was.scrollTop : 0;
     cc.innerHTML = `<div class="pf-head"><span class="flag" aria-hidden="true">${c.flag}</span><h2 class="cc-title" id="cc-title">${esc(`${c.n} ${c.name}`)}</h2>` +
       `<button class="pl-close" type="button" data-cc-close aria-label="${esc(t("pl.close"))}">${icon("x")}</button></div>` +
       `<div class="cc-body"><p class="cc-intro">${esc(t("cc.intro"))}</p>${presetsHtml()}` +
@@ -7235,6 +7238,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       `<div class="cc-hud"><div class="cc-top">${box(HUD_TOP)}</div>${HUD_BOXES.map((col) => `<div class="cc-col">${col.map(box).join("")}</div>`).join("")}</div></fieldset></div>` +
       `<div class="cc-foot"><button class="btn btn-primary cc-make" type="button" data-cc-make${busy ? " disabled" : ""}>${esc(t("cc.make"))}</button>` +
       `<div class="cc-result" role="status" aria-live="polite">${ccResultHtml()}</div></div>`;
+    if (scroll) cc.querySelector(".cc-body").scrollTop = scroll;
   }
   function saveHost() {
     ccStore.set("ballkour-host", JSON.stringify(host));
