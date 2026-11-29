@@ -2835,7 +2835,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "faq.timer.q": "When does my run's timer start?",
   "faq.timer.a": "When you leave the first checkpoint, not when you spawn.",
   "faq.mistake.q": "What counts as a mistake?",
-  "faq.mistake.a": "Landing anywhere but the next checkpoint, bhopping twice, missing a goal orb, falling off the map, or leaving mid-attempt with <b>Prev.</b>/<b>Next CP</b>, <b>Reset CP</b>, <b>Freemode</b>, <b>Assist Mode</b>, <b>Spectate</b>, or <b>Lobby/Pause</b>.",
+  "faq.mistake.a": "Landing anywhere but the next checkpoint, bhopping more than the checkpoint allows, missing a goal orb, falling off the map, or leaving mid-attempt with <b>Prev.</b>/<b>Next CP</b>, <b>Reset CP</b>, <b>Freemode</b>, <b>Assist Mode</b>, <b>Spectate</b>, or <b>Lobby/Pause</b>.",
   "faq.pause.q": "Can I pause my run?",
   "faq.pause.a": "<b>Lobby/Pause</b> and <b>Spectate</b> pause your timer. <b>Resume Run</b> in the lobby carries on from your checkpoint. Pausing outside your checkpoint counts as a mistake.",
   "faq.counts.q": "What do <b>Runs</b> and <b>Attempts</b> count?",
@@ -2902,7 +2902,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   /* ---------- Courses (one list drives the codes, the numbers and the leaderboards) ----------
      Runs: { name, discord, time, miss, date, video }. The remakes (file set) re-read their leaderboards/<n>-<slug>.opy
      from GitHub's develop branch on ballkour.com; the runs below are the fallback. legacyCode is the code of the original
-     course its legacy board (before 2026-04-29) was set on, for that board's picture. A classic course with a beta
+     course its legacy board (before 2026-04-29) was set on, for that board's picture. The remakes of Senimar's courses have
+     no code of their own, only Get code. A classic course with a beta
      shows its Beta code beside its code, like a remake's. */
   const COURSES = [
     { n: 1, legacyCode: "W1RWY", flag: "🇬🇮", name: "Watchpoint: Gibraltar", by: "Spiz", remaker: "ballhallaa", beta: "9GTJH",
@@ -2929,14 +2930,21 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     { n: 5, legacyCode: "KSG9E9", flag: "🎯", name: "Practice Range", by: "Spiz", remaker: "ballhallaa", beta: "7RR2Z",
       file: "leaderboards/5-practice-range.opy", runs: [] },
     { n: 8, flag: "🇧🇷", name: "Paraíso", by: "Senimar", ordered: true, code: "5P58Q", broken: true, runs: [] },
-    { n: 9, flag: "🇪🇬", name: "Temple of Anubis", by: "Senimar", ordered: true, code: "18ZZK", runs: [] },
-    { n: 10, flag: "🌙", name: "Horizon Lunar Colony", by: "Senimar", ordered: true, code: "JEFA9", runs: [] },
-    { n: 11, flag: "🇺🇸", name: "Blizzard World", by: "Senimar", ordered: true, code: "D6WC7", runs: [] },
-    { n: 12, flag: "🇲🇨", name: "Circuit Royal", by: "Senimar", ordered: true, code: "71GPZ", runs: [] },
-    { n: 13, flag: "🇯🇵", name: "Neon Junction", by: "Senimar", ordered: true, code: "0XRE9",
+    { n: 9, flag: "🇪🇬", name: "Temple of Anubis", by: "Senimar", remaker: "ballhallaa", ordered: true,
+      file: "leaderboards/9-temple-of-anubis.opy", runs: [] },
+    { n: 10, flag: "🌙", name: "Horizon Lunar Colony", by: "Senimar", remaker: "ballhallaa", ordered: true,
+      file: "leaderboards/10-horizon-lunar-colony.opy", runs: [] },
+    { n: 11, flag: "🇺🇸", name: "Blizzard World (Winter)", by: "Senimar", remaker: "ballhallaa", ordered: true,
+      file: "leaderboards/11-blizzard-world.opy", runs: [] },
+    { n: 12, flag: "🇲🇨", name: "Circuit Royal", by: "Senimar", remaker: "ballhallaa", ordered: true,
+      file: "leaderboards/12-circuit-royal.opy", runs: [] },
+    { n: 13, flag: "🇯🇵", name: "Neon Junction", by: "Senimar", remaker: "ballhallaa", ordered: true,
+      file: "leaderboards/13-neon-junction.opy",
       runs: [{ name: "FIZZY", time: "4:11.19", miss: 18, date: "Aug 4, 2026", video: "https://youtu.be/rNPnIf2-zvE" }] },
-    { n: 14, flag: "🇬🇧", name: "King’s Row", by: "Senimar", ordered: true, code: "PQZDY", runs: [] },
-    { n: 15, flag: "🇩🇪", name: "Eichenwalde", by: "Senimar", ordered: true, code: "PCFYS", runs: [] }
+    { n: 14, flag: "🇬🇧", name: "King’s Row (Winter)", by: "Senimar", remaker: "ballhallaa", ordered: true,
+      file: "leaderboards/14-kings-row.opy", runs: [] },
+    { n: 15, flag: "🇩🇪", name: "Eichenwalde", by: "Senimar", remaker: "ballhallaa", ordered: true,
+      file: "leaderboards/15-eichenwalde.opy", runs: [] }
   ];
   const course = (n) => COURSES.find((c) => c.n === n);
   // A remake whose files are in the game repo (an OverPy leaderboard file names them), which Get code compiles
@@ -2956,7 +2964,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // Which courses count for the ratings: every one but a broken one. A remake whose latest code is broken (latestBroken)
   // still counts, as its Beta code works: its latest code is only left out (see latestCode).
   const isRated = (c) => !c.broken;
-  // A remake's latest code, where it has one that works (none has one for now: every remake has only its Beta code)
+  // A remake's latest code, where it has one that works (none has one for now: the remakes have only a Beta code, or none)
   const latestCode = (c) => (c.latest && !c.latestBroken ? c.latest : "");
   const classics = COURSES.filter((c) => !c.remaker);
   /* ---------- Assisted boards ----------
@@ -3980,10 +3988,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
 
   // Each classic course's board is a list of runs in leaderboards/<n>-<slug>.json on the game repo's develop branch:
   // [{ "name", "discord", "time", "mistakes", "date", "video" }]
-  const CLASSIC_FILES = {
-    8: "8-paraíso", 9: "9-temple-of-anubis", 10: "10-horizon-lunar-colony", 11: "11-blizzard-world", 12: "12-circuit-royal", 13: "13-neon-junction",
-    14: "14-kings-row", 15: "15-eichenwalde"
-  };
+  const CLASSIC_FILES = { 8: "8-paraíso" };
   const toSeconds = (t) => t.replace(".--", "").split(":").reduce((sum, part) => sum * 60 + Number(part), 0);
   // A run from a .json file → { name, discord, time, miss, date, video }, or null if it's malformed. Legacy runs were
   // timed to the second ("4:30.--") and have no date or video. An assisted run has its ground time instead of mistakes,
