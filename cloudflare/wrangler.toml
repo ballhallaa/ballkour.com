@@ -26,7 +26,9 @@ run_worker_first = ["/*", "!/assets/*", "!/locales/*"]
 # out, so its runs aren't posted.
 #
 # CLAIMS_CHANNEL is where Ballkyrie posts every claim to legacy runs (runs from before May 2026, see "Claiming legacy
-# runs" in worker.js) for moderators to check, with the same permissions there. The test copy leaves it out too.
+# runs" in worker.js) for moderators to check, and COURSES_CHANNEL every course sent from the website's Submit your
+# course (see "Community courses" in worker.js), with the same permissions there. Both are #misc for now. The test copy
+# leaves them out too.
 #
 # NOTIFY_PLAYERS = "on": Ballkyrie tells a player in a DM when a moderator checks their top-10 run or legacy claim (see
 # tellPlayer() in worker.js). The test copy leaves it out, so it never messages anyone.
@@ -34,11 +36,13 @@ run_worker_first = ["/*", "!/assets/*", "!/locales/*"]
 REVIEWER_ROLES = "1497735437979226194" # mod
 RUNS_CHANNEL = "1569040889756655658" # runs-unassisted
 ASSISTED_RUNS_CHANNEL = "1569881952658399394" # runs-assisted
-CLAIMS_CHANNEL = "1569164212901773453" # legacy claims
+CLAIMS_CHANNEL = "1569164212901773453" # misc
+COURSES_CHANNEL = "1569164212901773453" # misc
 NOTIFY_PLAYERS = "on"
 
 # Runs sent from the website: at most 5 a minute from one Discord account (submit() in worker.js), claims to legacy runs
-# included (claim()). Changes to the name on a player's link have their own 5 a minute (setLink()). The test copy below
+# included (claim()). Courses sent from the website have their own 5 a minute (submitCourse()), on top of one every 5
+# minutes, which PROFILES keeps (COURSE_WAIT). Changes to the name on a player's link have their own 5 a minute (setLink()). The test copy below
 # doesn't get it, since environments don't inherit bindings, and goes without the limit.
 [[ratelimits]]
 name = "SUBMIT_LIMIT"

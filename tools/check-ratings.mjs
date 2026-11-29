@@ -40,7 +40,7 @@ const game = {
   files,
   names: Object.fromEntries(list.map((c) => [c.n, c.name])),
   flags: Object.fromEntries(list.filter((c) => c.flag).map((c) => [c.n, c.flag])),
-  courses: list.map(({ n, file, broken, remaker }) => ({ n, file, broken: !!broken, remake: !!remaker })),
+  courses: list.map(({ n, file, broken, remaker, community }) => ({ n, file, broken: !!broken, remake: !!remaker, ...(community ? { community: true } : {}) })),
 };
 
 // Every board as [player, time, mistakes], and the ratings as [player, place, rating, Top %, courses run]

@@ -101,6 +101,8 @@ async function engine() {
 // One of Ballkour's courses: { main, files: { "src/courses/…" or "leaderboards/…": text } }, from the Worker too
 async function officialCourse(n) {
   const r = await fetch(`/data/course/${encodeURIComponent(n)}.json`);
+  // A community course that was just approved, which isn't on develop yet (see "Community courses" in cloudflare/worker.js)
+  if (r.status === 409) throw new Error("adding");
   if (!r.ok) throw new Error("engine");
   const data = await r.json();
   if (!data || !data.main || !data.files || !data.files[data.main]) throw new Error("engine");
@@ -287,7 +289,7 @@ self.onmessage = async (e) => {
     const { course, builds } = await compileRequest(msg);
     post({ type: "done", course, builds });
   } catch (err) {
-    const known = ["engine", "no-export", "export-incomplete"];
+    const known = ["engine", "no-export", "export-incomplete", "adding"];
     const message = (err && err.message) || String(err);
     post({ type: "error", error: known.includes(message) ? message : "overpy", detail: known.includes(message) ? "" : message });
   }
