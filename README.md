@@ -5,6 +5,7 @@ Website for Ballkour — Wrecking Ball parkour courses for Overwatch. One static
 ```
 index.html               the page (English text lives here)
 404.html                 the "page not found" page
+editor/                  the course importer at /editor (see below), with OverPy
 robots.txt, sitemap.xml  for search engines
 assets/                  logo, icons, link-preview image (og.jpg)
 assets/fonts/            the site's fonts (Open Font License), served from ballkour.com
@@ -17,7 +18,7 @@ _headers, _redirects     headers and redirects for the files Cloudflare serves w
 .github/workflows/       checks every pull request, and deploys the site on every push to main
 ```
 
-Keep everything out of `/discord`, `/gameplay`, `/code`, `/releases`, `/courses`, `/leaderboards`, `/submit`, `/features`, `/faq`, `/source-code`, `/translations`, `/runs`, `/stats`, `/profile`, `/my-stats`, `/players`, `/api`, and `/data`. Cloudflare redirects `/discord`, `/gameplay`, and `/releases/v*` and `/releases/site/v*` (to that release of the game or website on GitHub, which is where the version chips link), and the Worker redirects `/code/game` and `/code/site` (or `/code/website`) to the game's and this website's GitHub repos, and `/releases` and `/releases/site` (or `/releases/website`) to their release notes. Cloudflare rewrites the others (with or without a trailing slash) to the home page, which scrolls to that section; `/leaderboards` also opens Gibraltar's top 10.
+Keep everything out of `/editor`, `/discord`, `/gameplay`, `/code`, `/releases`, `/courses`, `/leaderboards`, `/submit`, `/features`, `/faq`, `/source-code`, `/translations`, `/runs`, `/stats`, `/profile`, `/my-stats`, `/players`, `/api`, and `/data`. Cloudflare redirects `/discord`, `/gameplay`, and `/releases/v*` and `/releases/site/v*` (to that release of the game or website on GitHub, which is where the version chips link), and the Worker redirects `/code/game` and `/code/site` (or `/code/website`) to the game's and this website's GitHub repos, and `/releases` and `/releases/site` (or `/releases/website`) to their release notes. Cloudflare rewrites the others (with or without a trailing slash) to the home page, which scrolls to that section; `/leaderboards` also opens Gibraltar's top 10.
 
 Links can go deeper, and the address shows them while a board or answer is open:
 
@@ -33,6 +34,16 @@ The older `#9-temple-of-anubis` and `#pause` forms still work too.
 
 A link to a run, a board, or a player shows its own preview when it's pasted on Discord (or anywhere else that reads a page's `og:` tags), instead of the site's: the run's player, time, course, and where it is now ("COLDSKIN · 4:05.81 on 1 🇬🇮 Watchpoint: Gibraltar", "#2 of 15 on the board · 2 mistakes · 2026-08-26"), a board's top 3, or a player's place, rating, and Top %. The Worker works them out as it serves the page (`previewOf()` in `cloudflare/worker.js`), in English like Ballkyrie's posts.
 - **A language:** `ballkour.com/?lang=ja` opens the page in Japanese; it works with any of the links above. Picking a language, with the language button at the top right (by Reduce motion), puts it in the address.
+
+## The course importer
+
+`ballkour.com/editor` (`editor/index.html`) turns a course made with the game's editor into Workshop code, with nothing to install: the creator drops in the Workshop Inspector log of the match where they used **Export Course**, and gets the course to play and the course with the editor in it, each with Copy and Download. It does what the game's `tools/editor.py import` does for a course of their own, and its output is the same, byte for byte:
+
+- `editor/import.js` reads the newest export in the log and writes the course's OverPy files (a port of the game's `tools/course_import.py`, kept in step with it). The page's CP ring and end ring colors start on the export's, and picking others does what `--cp-color` and `--end-color` do there.
+- `editor/compile-worker.js`, a Web Worker, compiles them with OverPy (`editor/overpy.js`, the npm package's file as it is, GPL-3.0, its license beside it) and the game's engine, `/data/engine.json`: every file such a course pulls in, from the game repo's develop branch. The Worker builds it (`buildEngine`) by following the engine's includes, and keeps it for 10 minutes.
+- OverPy reads files with Node's `fs`, so the worker gives it one that reads from memory, and a `window` so it skips the JavaScript macros it can only run in Node (only leaderboards' run info uses them, which these courses don't have).
+
+`python3 tools/serve.py` builds `/data/engine.json` from a copy of the game next to this folder (or `BALLKOUR_GAME`), so the importer can be tried with engine changes that aren't on develop yet.
 
 ## Reduce motion
 

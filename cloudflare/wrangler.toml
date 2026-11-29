@@ -66,9 +66,20 @@ id = "ba04c07666a6439b91466ab161b84e00"
 name = "PAGE_VIEWS"
 class_name = "PageViews"
 
+# Presets (see "Presets" in worker.js): the settings each player saved for the codes they get from the home page, by
+# name, in a small SQLite database of their own, which a deploy sets up on its own like PAGE_VIEWS. The test copy has
+# its own (below).
+[[durable_objects.bindings]]
+name = "PRESETS"
+class_name = "Presets"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["PageViews"]
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["Presets"]
 
 # The Worker's logs (Workers Logs): every request it answers, how long it took, and anything it wrote with
 # console.error, kept for 3 days on its page in the Cloudflare dashboard (Workers & Pages → ballkour-discord-widget →
@@ -90,6 +101,11 @@ crons = ["*/30 * * * *", "15,45 * * * *", "0 0 * * *", "* * * * *"]
 [env.test]
 workers_dev = true
 routes = []
+
+# The test copy's own presets, apart from the real site's (environments don't inherit bindings)
+[[env.test.durable_objects.bindings]]
+name = "PRESETS"
+class_name = "Presets"
 
 # The test copy has no PROFILES (environments don't inherit it), so it has nothing to update
 [env.test.triggers]

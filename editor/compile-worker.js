@@ -1,0 +1,279 @@
+/* The compiler for ballkour.com's Workshop codes, a Web Worker so the page stays responsive (compiling takes a few
+   seconds) and OverPy's many globals stay out of the page. OverPy (overpy.js, the npm package's own file, GPL-3.0: see
+   OVERPY-LICENSE.txt) reads included files and translations with Node's fs, so it gets a small stand-in here: a disk in
+   memory holding the game's engine, from /data/engine.json (the game repo's develop branch, see cloudflare/worker.js),
+   and the course's files: from import.js for the editor's courses, or from /data/course/<n>.json for one of Ballkour's.
+
+   Messages in: { type: "maps" }, answered with { type: "maps", maps: [{ key, names: { "en-US": …, … } }] }, and
+   { type: "compile", kind, ... }:
+     kind "import": { log, author }: an Export Course from a Workshop Inspector log, to play and to keep editing
+     kind "new": { map, team, author }: a blank course on a map (a settings key from OverPy's mapKw), to edit
+     kind "course": { course, host }: one of Ballkour's courses (its number), to play, with the host's settings (see
+       hostSettings)
+   Messages out: { type: "step", step } as it goes ("engine", "overpy", "course", "play", "editor"), then
+   { type: "done", course, builds: { play?, editor? }: { text, elements } } or { type: "error", error }, error being a
+   key the page translates (ed.err.<error>) or a message from OverPy. */
+"use strict";
+// importScripts() runs overpy.js in this file's own global scope, so a name declared here can't also be one of its
+// top-level names (it has a compile() and a scriptCache, for one): tools/check.py can't see that, but a browser stops.
+
+const disk = new Map();
+const norm = (p) => {
+  const out = [];
+  for (const part of String(p).replace(/\\/g, "/").split("/")) {
+    if (part === "..") out.pop();
+    else if (part !== "." && part !== "") out.push(part);
+  }
+  return "/" + out.join("/");
+};
+const missing = (p) => Object.assign(new Error(`ENOENT: no such file '${p}'`), { code: "ENOENT" });
+const isDir = (p) => { const prefix = p === "/" ? "/" : p + "/"; for (const k of disk.keys()) if (k.startsWith(prefix)) return true; return false; };
+const fs = {
+  readFileSync(p) { p = norm(p); if (!disk.has(p)) throw missing(p); return disk.get(p); },
+  existsSync: (p) => disk.has(norm(p)) || isDir(norm(p)),
+  lstatSync(p) {
+    p = norm(p);
+    const file = disk.has(p), dir = !file && isDir(p);
+    if (!file && !dir) throw missing(p);
+    return { isFile: () => file, isDirectory: () => dir };
+  },
+  statSync: (p) => fs.lstatSync(p),
+  readdirSync(p) {
+    const prefix = norm(p) === "/" ? "/" : norm(p) + "/";
+    return [...new Set([...disk.keys()].filter((k) => k.startsWith(prefix)).map((k) => k.slice(prefix.length).split("/")[0]))];
+  },
+  writeFileSync(p, data) { disk.set(norm(p), String(data)); },
+  writeFile(p, data, cb) { disk.set(norm(p), String(data)); if (cb) cb(null); },
+  readFile(p, enc, cb) { if (typeof enc === "function") cb = enc; try { cb(null, fs.readFileSync(p)); } catch (e) { cb(e); } },
+};
+const path = {
+  sep: "/",
+  normalize: (p) => norm(p),
+  isAbsolute: (p) => String(p).startsWith("/"),
+  join: (...parts) => norm(parts.join("/")),
+  resolve: (...parts) => norm(parts.reduce((all, p) => (String(p).startsWith("/") ? p : `${all}/${p}`), "/")),
+  dirname: (p) => { const n = norm(p); return n.slice(0, n.lastIndexOf("/")) || "/"; },
+  basename: (p, ext) => { const b = norm(p).split("/").pop(); return ext && b.endsWith(ext) ? b.slice(0, -ext.length) : b; },
+  extname: (p) => { const b = norm(p).split("/").pop(); const i = b.lastIndexOf("."); return i > 0 ? b.slice(i) : ""; },
+  parse(p) {
+    const base = path.basename(p), ext = path.extname(p);
+    return { root: "/", dir: path.dirname(p), base, ext, name: ext ? base.slice(0, -ext.length) : base };
+  },
+  relative(from, to) {
+    const a = norm(from).split("/").filter(Boolean), b = norm(to).split("/").filter(Boolean);
+    let i = 0;
+    while (i < a.length && a[i] === b[i]) i++;
+    return [...a.slice(i).map(() => ".."), ...b.slice(i)].join("/");
+  },
+};
+path.posix = path;
+
+// OverPy takes a window to mean a browser, and then skips QuickJS, which runs JavaScript macros but whose bundled
+// loader only works in Node. The engine's one JavaScript macro (run-info.js) is for leaderboards' run info, which
+// these courses don't have. The host is vscode.dev's, the one browser OverPy doesn't print its debugging in.
+self.window = { location: { host: "vscode.dev" } };
+// OverPy's bundle is CommonJS: module, exports and require are its own stand-ins here
+self.module = { exports: {} };
+self.exports = self.module.exports;
+self.require = (name) => {
+  if (name === "fs" || name === "node:fs") return fs;
+  if (name === "path" || name === "node:path") return path;
+  throw new Error(`OverPy asked for '${name}', which the importer doesn't have`);
+};
+importScripts("overpy.js");
+const overpy = self.module.exports;
+importScripts("import.js");
+
+const post = (message) => self.postMessage(message);
+
+// The engine's files, { "src/…": text }, from the Worker, which reads them from the game repo's develop branch
+async function engine() {
+  const r = await fetch("/data/engine.json");
+  if (!r.ok) throw new Error("engine");
+  const data = await r.json();
+  if (!data || !data.files || !data.files["src/ballkour.opy"]) throw new Error("engine");
+  return data.files;
+}
+// One of Ballkour's courses: { main, files: { "src/courses/…" or "leaderboards/…": text } }, from the Worker too
+async function officialCourse(n) {
+  const r = await fetch(`/data/course/${encodeURIComponent(n)}.json`);
+  if (!r.ok) throw new Error("engine");
+  const data = await r.json();
+  if (!data || !data.main || !data.files || !data.files[data.main]) throw new Error("engine");
+  return data;
+}
+
+/* ---------- JavaScript macros ----------
+   OverPy runs a #!define's __script__ (hintPack, the leaderboards' lbRunInfo) with QuickJS, which it only has in Node,
+   so in a browser it stops at the first one. Each call is worked out here instead, before OverPy reads the files, as
+   OverPy does it (resolveMacro): the script, after "var <parameter> = <argument>;" for each, with the call's arguments
+   as they're written, and OverPy's vect(), evaluated; what it ends on replaces the call, its new lines indented like
+   the call's line. The scripts are the engine's own, from the game repo. */
+const MACRO_HELPERS = 'function vect(x, y, z) { return { x: x, y: y, z: z, toString: function () { return "vect(" + this.x + "," + this.y + "," + this.z + ")"; } }; }\n';
+const macroResults = new Map();
+function runScript(source) {
+  if (!macroResults.has(source)) macroResults.set(source, String(new Function("source", "return eval(source);")(source)));
+  return macroResults.get(source);
+}
+// The arguments of the call whose "(" is at text[open]: [[argument text…], index just past its ")"]. Strings and
+// /* */ comments are skipped over, and commas only split at the call's own level.
+function callArgs(text, open) {
+  const args = [];
+  let depth = 0, start = open + 1, i = open;
+  for (; i < text.length; i++) {
+    const c = text[i];
+    if (c === '"' || c === "'") {
+      for (i++; i < text.length && text[i] !== c; i++) if (text[i] === "\\") i++;
+    } else if (c === "/" && text[i + 1] === "*") {
+      i = text.indexOf("*/", i + 2) + 1;
+      if (i === 0) break;
+    } else if ("([{".includes(c)) depth++;
+    else if (")]}".includes(c)) {
+      depth--;
+      if (depth === 0) { args.push(text.slice(start, i)); return [args.filter((a, k) => a.trim() || k > 0 || args.length > 1), i + 1]; }
+    } else if (c === "," && depth === 1) { args.push(text.slice(start, i)); start = i + 1; }
+  }
+  throw new Error("A JavaScript macro's call has no closing bracket");
+}
+function expandScriptMacros() {
+  const macros = [];
+  for (const [file, text] of disk) {
+    if (!file.endsWith(".opy")) continue;
+    for (const m of text.matchAll(/^#!define (\w+)\(([^)]*)\) __script__\("([^"]+)"\)\s*$/gm)) {
+      const script = disk.get(path.join(path.dirname(file), m[3]));
+      if (script === undefined) throw new Error(`${m[3]}, ${m[1]}'s script, isn't in the engine`);
+      macros.push({ name: m[1], params: m[2].split(",").map((p) => p.trim()).filter(Boolean), script });
+    }
+  }
+  if (!macros.length) return;
+  const callRe = new RegExp(`\\b(${macros.map((m) => m.name).join("|")})\\(`, "g");
+  for (const [file, text] of [...disk]) {
+    if (!file.endsWith(".opy") || !callRe.test(text)) continue;
+    let out = "", at = 0;
+    callRe.lastIndex = 0;
+    for (let m; (m = callRe.exec(text));) {
+      const lineStart = text.lastIndexOf("\n", m.index) + 1;
+      // Not in a comment or a #!define line
+      if (text.slice(lineStart, m.index).includes("#")) continue;
+      const macro = macros.find((x) => x.name === m[1]);
+      const [args, end] = callArgs(text, m.index + m[1].length);
+      if (args.length !== macro.params.length) throw new Error(`Wrong number of arguments for macro ${macro.name} in ${file}`);
+      const vars = macro.params.map((p, k) => `var ${p}=${args[k]};`).join("");
+      const indent = /^[ \t]*/.exec(text.slice(lineStart))[0];
+      out += text.slice(at, m.index) + runScript(MACRO_HELPERS + vars + "\n" + macro.script).replace(/\n/g, "\n" + indent);
+      at = end;
+      callRe.lastIndex = end;
+    }
+    disk.set(file, out + text.slice(at));
+  }
+}
+
+/* ---------- The host's settings ----------
+   One of Ballkour's courses compiled with the host's picks from the page: the engine's src/host-settings.opy written
+   again, which Player: Joins reads for hostPlayer. host: { colors: [CP ring, end ring, fly-through light shaft]
+   (ringColors indexes, 17 the course's), hud: [the HUD_ numbers turned off], language (an index of ballkour.opy's
+   #!translations, -1 their game's), hints, assist (true or false), start (0 the lobby, 1 a run, 2 Freemode, 3 Practice
+   Mode, 4 spectating) }. Only whole numbers in range get in, as they're written into the code. */
+const COURSE_COLOR = 17;
+function hostSettings(host) {
+  const int = (v, lo, hi, otherwise) => (Number.isInteger(v) && v >= lo && v <= hi ? v : otherwise);
+  const h = host || {};
+  const colors = [0, 1, 2].map((k) => int((h.colors || [])[k], 0, COURSE_COLOR, COURSE_COLOR));
+  const hud = [...new Set((h.hud || []).filter((v) => int(v, 0, 63, -1) >= 0))].sort((a, b) => a - b);
+  const language = int(h.language, -1, 99, -1), start = int(h.start, 0, 4, 0);
+  const hints = h.hints === true ? 1 : 0, assist = h.assist === true ? 1 : 0;
+  const on = colors.some((c) => c !== COURSE_COLOR) || hud.length || language >= 0 || hints || assist || start;
+  if (!on) return null;
+  return [
+    "# Written by ballkour.com's course compiler, with the host's settings (see the game repo's src/host-settings.opy)",
+    "#!define HOST_SETTINGS 1",
+    `#!define HOST_RING_COLORS [${colors.join(", ")}]`,
+    `#!define HOST_HUD_HIDDEN [${hud.join(", ")}]`,
+    `#!define HOST_LANGUAGE ${language}`,
+    `#!define HOST_HINTS ${hints}`,
+    `#!define HOST_ASSIST ${assist}`,
+    `#!define HOST_START ${start}`,
+    "",
+  ].join("\n");
+}
+
+// Compiles the course whose main file is at `main` on the disk, once per build kind ("play", "editor"), each with
+// its tag on the end of VERSION. OverPy only runs the course's #!postCompileHook (src/minify.js) in Node, so the line
+// is blanked (kept, for OverPy's line numbers) and the hook run here instead, on each build. An editor build gets the
+// boop-practice bots, as every one does (tools/course_import.py compile_builds).
+async function compileBuilds(engineFiles, main, kinds) {
+  const folder = path.dirname(main) + "/", name = path.basename(main);
+  // OverPy reads a course's translations beside it, as <course>.<language>.po
+  for (const file of Object.keys(engineFiles)) {
+    const m = /^src\/translations\/(\w+)\.po$/.exec(file);
+    if (m) disk.set(`${folder}${name.replace(/\.opy$/, "")}.${m[1]}.po`, engineFiles[file]);
+  }
+  expandScriptMacros();
+  const version = disk.get("/src/VERSION");
+  const source = disk.get(main).replace(/^#!postCompileHook .*$/m, "");
+  const builds = {};
+  for (const kind of kinds) {
+    post({ type: "step", step: kind });
+    const tags = kind === "editor" ? "+editor" : "";
+    disk.set("/src/VERSION", version.replace(/"([^"+]*)[^"]*"/, `"$1${tags}"`));
+    const result = await overpy.compile(kind === "editor" ? BallkourImport.withBots(source) : source, "en-US", folder, name);
+    builds[kind] = { text: postCompile(result.result, engineFiles["src/minify.js"]), elements: result.nbElements };
+  }
+  return builds;
+}
+
+async function compileRequest(msg) {
+  post({ type: "step", step: "engine" });
+  const [engineFiles, official] = await Promise.all([engine(), msg.kind === "course" ? officialCourse(msg.course) : null]);
+  post({ type: "step", step: "overpy" });
+  await overpy.readyPromise;
+  post({ type: "step", step: "course" });
+  disk.clear();
+  for (const [file, text] of Object.entries(engineFiles)) disk.set(norm(file), text);
+  if (official) {
+    for (const [file, text] of Object.entries(official.files)) disk.set(norm(file), text);
+    const settings = hostSettings(msg.host);
+    if (settings) disk.set("/src/host-settings.opy", settings);
+    const builds = await compileBuilds(engineFiles, norm(official.main), ["play"]);
+    return { course: { n: msg.course }, builds };
+  }
+  const gamemodes = overpy.customGameSettingsSchema.gamemodes.values;
+  const course = msg.kind === "new"
+    ? BallkourImport.newCourseFiles({ mapKey: overpy.mapKw[msg.map] ? msg.map : null, team: msg.team === 2 ? 2 : 1, author: msg.author })
+    : BallkourImport.courseFiles(msg.log, { author: msg.author, mapKw: overpy.mapKw, gamemodes });
+  const folder = `/my-courses/${course.slug}`;
+  for (const [file, text] of Object.entries(course.files)) disk.set(`${folder}/${file}`, text);
+  // A blank course has nothing to play
+  const builds = await compileBuilds(engineFiles, `${folder}/${course.slug}.opy`, msg.kind === "new" ? ["editor"] : ["play", "editor"]);
+  return { course, builds };
+}
+
+// Runs a #!postCompileHook script as OverPy does: the compiled script in `content`, and back what the script ends on.
+// Evaluated in a function of its own, so the script's variables stay out of this worker's (and OverPy's) globals.
+// An engine from before the hook (develop without src/minify.js) gives the script as compiled.
+function postCompile(content, script) {
+  return script ? String(new Function("content", "script", "return eval(script);")(content, script)) : content;
+}
+
+// The maps a course can be made on (Start a course): every one Skirmish has, which the courses use, and the Practice
+// Range, each with its name in every language OverPy has (mapKw)
+async function mapList() {
+  await overpy.readyPromise;
+  return Object.entries(overpy.mapKw)
+    .filter(([key, m]) => key === "practiceRange" || (m.gamemodes || []).includes("skirmish"))
+    .map(([key, m]) => ({ key, names: Object.fromEntries(Object.entries(m).filter(([k]) => /^\w\w-\w\w$/.test(k))) }));
+}
+
+self.onmessage = async (e) => {
+  const msg = e.data || {};
+  if (msg.type === "maps") return post({ type: "maps", maps: await mapList() });
+  if (msg.type !== "compile") return;
+  try {
+    const { course, builds } = await compileRequest(msg);
+    post({ type: "done", course, builds });
+  } catch (err) {
+    const known = ["engine", "no-export", "export-incomplete"];
+    const message = (err && err.message) || String(err);
+    post({ type: "error", error: known.includes(message) ? message : "overpy", detail: known.includes(message) ? "" : message });
+  }
+};

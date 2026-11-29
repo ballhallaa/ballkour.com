@@ -1,0 +1,682 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Editor · Ballkour</title>
+<meta name="description" content="Turn a course made with Ballkour's editor into Workshop code, right in your browser.">
+<meta name="theme-color" content="#00e697">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png?v=5">
+<!-- Fonts are served from ballkour.com, like on the home page (assets/fonts) -->
+<link rel="preload" href="/assets/fonts/barlow-condensed-latin-800-italic.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face { font-family: "Barlow Condensed"; font-style: italic; font-weight: 800; font-display: swap; src: url("/assets/fonts/barlow-condensed-latin-ext-800-italic.woff2") format("woff2"); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: "Barlow Condensed"; font-style: italic; font-weight: 800; font-display: swap; src: url("/assets/fonts/barlow-condensed-latin-800-italic.woff2") format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: "Barlow"; font-style: normal; font-weight: 400; font-display: swap; src: url("/assets/fonts/barlow-latin-ext-400-normal.woff2?v=2") format("woff2"); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: "Barlow"; font-style: normal; font-weight: 400; font-display: swap; src: url("/assets/fonts/barlow-latin-400-normal.woff2?v=2") format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: "Barlow"; font-style: normal; font-weight: 500; font-display: swap; src: url("/assets/fonts/barlow-latin-ext-500-normal.woff2?v=2") format("woff2"); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: "Barlow"; font-style: normal; font-weight: 500; font-display: swap; src: url("/assets/fonts/barlow-latin-500-normal.woff2?v=2") format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: "Barlow"; font-style: normal; font-weight: 600; font-display: swap; src: url("/assets/fonts/barlow-latin-ext-600-normal.woff2?v=2") format("woff2"); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: "Barlow"; font-style: normal; font-weight: 600; font-display: swap; src: url("/assets/fonts/barlow-latin-600-normal.woff2?v=2") format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 400; font-display: swap; src: url("/assets/fonts/jetbrains-mono-latin-ext-400-normal.woff2") format("woff2"); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 400; font-display: swap; src: url("/assets/fonts/jetbrains-mono-latin-400-normal.woff2") format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 500; font-display: swap; src: url("/assets/fonts/jetbrains-mono-latin-ext-500-normal.woff2") format("woff2"); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 500; font-display: swap; src: url("/assets/fonts/jetbrains-mono-latin-500-normal.woff2") format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+</style>
+<style>
+/* The flags' emoji font, as on the home page (it has the flags the site shows: Windows' own emoji font has none) */
+@font-face { font-family: "Ballkour Emoji"; font-style: normal; font-weight: 400; font-display: swap; src: url("/assets/fonts/ballkour-emoji.woff2?v=2") format("woff2"); unicode-range: U+1F1E6-1F1FF, U+1F319, U+1F3AF, U+FE0F; }
+/* The 404 page's look: the same colours, fonts, glass panels and link rows */
+:root {
+  --void: #030605;
+  --glass: rgba(9, 15, 13, 0.9);
+  --line: rgba(196, 255, 232, 0.11);
+  --line-hi: rgba(196, 255, 232, 0.24);
+  --wash: rgba(210, 255, 238, 0.055);
+  --ink: #ecf6f2;
+  --ink-2: #a7b6b0;
+  --ink-3: #76867f;
+  --volt: #00e697;
+  --volt-hi: #4ff0b8;
+  --on-volt: #001a10;
+  --warn: #ff9a2e;
+  --bad: #ff5d6c;
+  --display: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --body: "Barlow", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --emoji: "Apple Color Emoji", "Noto Color Emoji", "Ballkour Emoji", "Segoe UI Emoji", sans-serif;
+  --menu: #0a110e;
+  --glass-hi: rgba(210, 255, 238, 0.055);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  padding: 40px max(16px, env(safe-area-inset-right, 0px)) 48px max(16px, env(safe-area-inset-left, 0px));
+  background: radial-gradient(ellipse at 50% 0%, rgba(0, 230, 151, .16), rgba(0, 150, 100, .04) 40%, rgba(3, 6, 5, 0) 70%) no-repeat, var(--void);
+  color: var(--ink);
+  font: 400 16px/1.5 var(--body);
+  -webkit-font-smoothing: antialiased;
+}
+main { max-width: 640px; margin: 0 auto; display: grid; gap: 18px; }
+header { display: grid; justify-items: center; gap: 12px; text-align: center; }
+#logo { display: block; width: 96px; height: 96px; transform: rotate(-12deg); transition: transform .2s ease; }
+/* The logo goes back to the home page, like the link at the bottom */
+.logo-link { display: block; border-radius: 50%; }
+.logo-link:focus-visible { outline: 2px solid var(--volt); outline-offset: 4px; }
+@media (hover: hover) { .logo-link:hover #logo { transform: rotate(-12deg) scale(1.06); } }
+h1 {
+  margin: 0;
+  font: italic 800 clamp(40px, 10vw, 64px)/.9 var(--display);
+  text-transform: uppercase;
+  text-wrap: balance;
+  text-shadow: .035em 0 0 rgba(255, 154, 46, .8), -.035em 0 0 rgba(51, 198, 255, .75);
+}
+h2 { margin: 0; font: italic 800 26px/1 var(--display); text-transform: uppercase; }
+p { margin: 0; color: var(--ink-2); text-wrap: pretty; }
+header p { text-wrap: balance; }
+b { color: var(--ink); font-weight: 600; }
+.panel { border: 1px solid var(--line); border-radius: 14px; background: var(--glass); padding: 18px; display: grid; gap: 14px; }
+/* The log file: picked or dropped */
+.drop {
+  display: grid; justify-items: center; gap: 4px; padding: 26px 16px; text-align: center; cursor: pointer;
+  border: 1.5px dashed var(--line-hi); border-radius: 12px; transition: border-color .15s, background-color .15s;
+}
+.drop:hover, .drop.over { border-color: var(--volt); background: var(--wash); }
+.drop:focus-within { outline: 2px solid var(--volt); outline-offset: 3px; }
+.drop input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.drop-title { font: 600 17px/1.3 var(--body); }
+.drop-sub { font: 400 12.5px/1.4 var(--mono); color: var(--ink-3); overflow-wrap: anywhere; }
+.found { color: var(--ink); }
+.field { display: grid; gap: 4px; }
+.field > span { font: 600 13px/1.3 var(--body); color: var(--ink-2); }
+.fields { display: grid; gap: 12px; grid-template-columns: 1fr 1fr; }
+.field.wide { grid-column: 1 / -1; }
+input[type="text"], textarea, select {
+  width: 100%; padding: 10px 12px; border: 1px solid var(--line-hi); border-radius: 10px;
+  background: rgba(0, 0, 0, .35); color: var(--ink); font: 500 15px/1.3 var(--body);
+}
+textarea { resize: vertical; min-height: 64px; font: 400 12.5px/1.4 var(--mono); }
+:is(input[type="text"], textarea, select):focus-visible { outline: 2px solid var(--volt); outline-offset: 1px; }
+select { min-width: 0; }
+select:disabled { opacity: .6; }
+option { background: #0b1210; color: var(--ink); }
+button {
+  font: 600 15px/1 var(--body); border-radius: 10px; padding: 12px 18px; cursor: pointer;
+  border: 1px solid var(--line-hi); background: rgba(0, 0, 0, .3); color: var(--ink);
+}
+button:hover:not(:disabled) { border-color: var(--volt); }
+button:focus-visible { outline: 2px solid var(--volt); outline-offset: 2px; }
+button:disabled { opacity: .45; cursor: not-allowed; }
+button.primary { background: var(--volt); border-color: var(--volt); color: var(--on-volt); font-size: 16px; padding: 14px 18px; }
+button.primary:hover:not(:disabled) { background: var(--volt-hi); }
+.status { min-height: 1.5em; text-align: center; }
+.status.error { color: var(--bad); }
+.status pre { margin: 8px 0 0; text-align: left; white-space: pre-wrap; font: 400 12.5px/1.4 var(--mono); color: var(--ink-2); }
+.build { display: grid; gap: 10px; }
+.build + .build { border-top: 1px solid var(--line); padding-top: 16px; }
+.build-meta { font: 500 13px/1.3 var(--mono); color: var(--ink-3); }
+.build-meta.too-big { color: var(--warn); }
+.build-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.credit { font-size: 13.5px; color: var(--ink-3); text-align: center; }
+a { color: var(--volt); }
+a:focus-visible { outline: 2px solid var(--volt); outline-offset: 3px; }
+/* The same link rows as the 404 page */
+.links { border: 1px solid var(--line); border-radius: 14px; background: var(--glass); overflow: hidden; }
+.link-row { display: flex; align-items: center; gap: 14px; padding: 14px 18px; color: var(--ink); text-decoration: none; transition: background-color .15s; }
+.link-row + .link-row { border-top: 1px solid var(--line); }
+.link-row:hover { background: var(--wash); }
+.lr-icon { width: 38px; height: 38px; flex: none; display: grid; place-items: center; border-radius: 10px; background: rgba(0, 230, 151, .12); color: var(--volt); }
+.lr-icon svg { width: 18px; height: 18px; }
+.lr-text { flex: 1; min-width: 0; }
+.lr-title { display: block; font: 600 16.5px/1.25 var(--body); }
+.lr-sub { display: block; margin-top: 3px; overflow-wrap: anywhere; font: 400 12.5px/1.4 var(--mono); color: var(--ink-2); }
+.lr-arrow { width: 18px; height: 18px; flex: none; color: var(--ink-3); }
+/* The map picker: a button like the fields, and the home page's drop-down menu (its language menu's look: .menu, .opt),
+   two columns of maps with their flags */
+.picker { position: relative; min-width: 0; }
+.picker-btn {
+  width: 100%; display: flex; align-items: center; gap: 9px; padding: 10px 12px; border: 1px solid var(--line-hi); border-radius: 10px;
+  background: rgba(0, 0, 0, .35); color: var(--ink); font: 500 15px/1.3 var(--body); text-align: left; cursor: pointer;
+}
+.picker-btn[aria-expanded="true"] { border-color: var(--volt); }
+.picker-btn:disabled { opacity: .6; cursor: progress; }
+.picker-val { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.picker-val.placeholder { color: var(--ink-3); }
+.picker-btn .chev { width: 16px; height: 16px; flex: none; color: var(--ink-3); transition: transform .15s; }
+.picker-btn[aria-expanded="true"] .chev { transform: rotate(180deg); }
+.menu {
+  position: absolute; top: calc(100% + 8px); left: 0; z-index: 30; margin: 0; padding: 6px; list-style: none;
+  border: 1px solid var(--line-hi); border-radius: 14px; background: var(--menu); box-shadow: 0 22px 50px -14px rgba(0, 0, 0, .8);
+  transform-origin: top left; animation: pop .16s ease-out;
+}
+.menu:focus { outline: none; }
+@keyframes pop { from { opacity: 0; transform: translateY(-6px) scale(.97); } }
+.map-menu { width: min(520px, calc(100vw - 72px)); max-height: min(380px, 60vh); overflow-y: auto; overscroll-behavior: contain; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; }
+.opt { min-width: 0; display: flex; align-items: center; gap: 8px; padding: 9px 10px; border-radius: 9px; color: var(--ink-2); font: 500 14.5px/1.2 var(--body); text-align: left; cursor: pointer; user-select: none; }
+.opt > .opt-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.opt.active { background: var(--glass-hi); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
+.opt[aria-selected="true"] { background: rgba(0, 230, 151, .12); color: var(--ink); }
+.opt > .icon { width: 15px; height: 15px; flex: none; color: var(--volt); visibility: hidden; }
+.opt[aria-selected="true"] > .icon { visibility: visible; }
+.opt-flag { flex: none; width: 1.25em; text-align: center; font: 400 16px/1 var(--emoji); }
+.team-menu { width: 100%; }
+/* Made by: names as tags in a box like the fields */
+.tags {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 42px; padding: 5px 8px; cursor: text;
+  border: 1px solid var(--line-hi); border-radius: 10px; background: rgba(0, 0, 0, .35);
+}
+.tags:focus-within { outline: 2px solid var(--volt); outline-offset: 1px; }
+.tags input[type="text"] { flex: 1 1 120px; min-width: 80px; width: auto; padding: 4px; border: 0; background: none; outline: none; }
+.tags input[type="text"]:focus-visible { outline: none; }
+.tag { display: inline-flex; align-items: center; gap: 2px; max-width: 100%; padding: 3px 4px 3px 10px; border-radius: 999px; background: rgba(0, 230, 151, .14); color: var(--ink); font: 600 13.5px/1.2 var(--body); overflow-wrap: anywhere; }
+.tag button { width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--ink-2); font: 500 15px/1 var(--body); }
+.tag button:hover { background: rgba(255, 255, 255, .1); color: var(--ink); }
+.hint { font-size: 12.5px; color: var(--ink-3); }
+[hidden] { display: none !important; }
+@media (max-width: 520px) { .fields { grid-template-columns: 1fr; } .map-menu { grid-template-columns: 1fr; } }
+/* Reduce motion: the device's setting, or the pick from the button on the home page (data-motion on <html>) */
+@media (prefers-reduced-motion: reduce) { html:not([data-motion="full"]) :is(.drop, .link-row, .picker-btn .chev, #logo) { transition: none; } html:not([data-motion="full"]) .menu { animation: none; } }
+html[data-motion="reduce"] :is(.drop, .link-row, .picker-btn .chev) { transition: none; }
+html[data-motion="reduce"] .menu { animation: none; }
+html[data-motion="reduce"] #logo { transition: none; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <a class="logo-link" id="logo-link" href="/" aria-label="Back to the home page"><img id="logo" src="/assets/logo.webp?v=5" width="96" height="96" alt=""></a>
+    <h1 data-i18n="ed.title">Editor</h1>
+    <p data-i18n="ed.text">Make your own Ballkour course in Overwatch: start one on any map, then turn it into Workshop code to share. It all happens in your browser, with nothing to install.</p>
+  </header>
+
+  <!-- A blank course on a map, to make it in the game's editor (tools/editor.py new) -->
+  <section class="panel" id="new" aria-labelledby="ed-new">
+    <h2 id="ed-new" data-i18n="ed.new">Start a course</h2>
+    <div class="fields">
+      <div class="field"><span id="map-label" data-i18n="ed.map">Map</span>
+        <div class="picker" id="map-wrap">
+          <button class="picker-btn" id="map-btn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="map-menu" aria-labelledby="map-label map-btn" disabled>
+            <span class="opt-flag" id="map-flag" aria-hidden="true" hidden></span><span class="picker-val placeholder" id="map-val">Loading the maps…</span>
+            <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <ul class="menu map-menu" id="map-menu" role="listbox" tabindex="-1" aria-labelledby="map-label" hidden></ul>
+        </div>
+      </div>
+      <div class="field"><span id="team-label" data-i18n="ed.spawn">Spawn</span>
+        <div class="picker" id="team-wrap">
+          <button class="picker-btn" id="team-btn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="team-menu" aria-labelledby="team-label team-btn">
+            <span class="picker-val" id="team-val">Team 1’s</span>
+            <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <ul class="menu team-menu" id="team-menu" role="listbox" tabindex="-1" aria-labelledby="team-label" hidden></ul>
+        </div>
+      </div>
+      <div class="field wide"><span id="new-author-label" data-i18n="ed.author">Made by</span>
+        <div class="tags" id="new-author-tags"><input type="text" id="new-author" maxlength="80" autocomplete="off" spellcheck="false" aria-labelledby="new-author-label" aria-describedby="new-author-hint"></div>
+        <small class="hint" id="new-author-hint" data-i18n="ed.authorHint">Press Enter, a space or a comma after each name.</small>
+      </div>
+    </div>
+    <button class="primary" id="make-new" type="button" disabled data-i18n="ed.makeNew">Make editor code</button>
+    <div class="status" id="new-status" role="status" aria-live="polite"></div>
+    <div class="build" id="new-build" data-build="editor" hidden>
+      <p data-i18n-html="ed.paste">In a custom game’s <b>Settings</b>, paste it with <b>Paste settings</b> (the clipboard button at the top).</p>
+      <span class="build-meta"></span>
+      <div class="build-actions">
+        <button type="button" data-copy data-i18n="ed.copy">Copy</button>
+        <button type="button" data-download data-i18n="ed.download">Download</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="ed-course">
+    <h2 id="ed-course" data-i18n="ed.import">Import a course</h2>
+    <label class="field"><span data-i18n-html="ed.pasteLog">On Windows, paste the log you copied from the <b>Workshop Inspector</b></span><textarea id="pasted" rows="3" spellcheck="false" autocomplete="off"></textarea></label>
+    <label class="drop" id="drop">
+      <input type="file" id="file" accept=".txt,text/plain">
+      <span class="drop-title" id="drop-title" data-i18n="ed.drop">Or pick or drop the log file</span>
+      <span class="drop-sub" id="drop-sub" data-i18n="ed.dropSub">Log-….txt in Documents/Overwatch/Workshop</span>
+    </label>
+    <p class="found" id="found" hidden></p>
+    <div class="field"><span id="author-label" data-i18n="ed.author">Made by</span>
+      <div class="tags" id="author-tags"><input type="text" id="author" maxlength="80" autocomplete="off" spellcheck="false" aria-labelledby="author-label" aria-describedby="author-hint"></div>
+      <small class="hint" id="author-hint" data-i18n="ed.authorHint">Press Enter, a space or a comma after each name.</small>
+    </div>
+    <button class="primary" id="make" type="button" disabled data-i18n="ed.make">Make Workshop code</button>
+    <div class="status" id="status" role="status" aria-live="polite"></div>
+  </section>
+
+  <section class="panel" id="results" aria-labelledby="ed-done" hidden>
+    <h2 id="ed-done" data-i18n="ed.done">Workshop code</h2>
+    <p data-i18n-html="ed.paste">In a custom game’s <b>Settings</b>, paste it with <b>Paste settings</b> (the clipboard button at the top).</p>
+    <div class="build" data-build="play">
+      <h3 class="lr-title" data-i18n="ed.play">To play</h3>
+      <p data-i18n="ed.playSub">The finished course, for anyone to play once you’ve uploaded it.</p>
+      <span class="build-meta"></span>
+      <div class="build-actions">
+        <button type="button" data-copy data-i18n="ed.copy">Copy</button>
+        <button type="button" data-download data-i18n="ed.download">Download</button>
+      </div>
+    </div>
+    <div class="build" data-build="editor">
+      <h3 class="lr-title" data-i18n="ed.editor">To keep editing</h3>
+      <p data-i18n="ed.editorSub">The same course with the editor in it, to change it and export it again.</p>
+      <span class="build-meta"></span>
+      <div class="build-actions">
+        <button type="button" data-copy data-i18n="ed.copy">Copy</button>
+        <button type="button" data-download data-i18n="ed.download">Download</button>
+      </div>
+    </div>
+  </section>
+
+  <p class="credit" id="credit"></p>
+
+  <nav class="links" aria-label="Ballkour">
+    <a class="link-row" href="/">
+      <span class="lr-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></g></svg></span>
+      <span class="lr-text">
+        <span class="lr-title" data-i18n="nf.home">Back to the home page</span>
+        <span class="lr-sub">ballkour.com</span>
+      </span>
+      <svg class="lr-arrow" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></g></svg>
+    </a>
+  </nav>
+</main>
+
+<script type="application/json" id="i18n-dynamic">
+{
+  "ed.doc": "Editor",
+  "ed.found": "{name}: {cps} checkpoints and {hints} hints, on {map}",
+  "ed.foundSameMap": "{name}: {cps} checkpoints and {hints} hints",
+  "ed.mapPick": "Pick a map",
+  "ed.mapLoading": "Loading the maps…",
+  "ed.spawn1": "Team 1’s",
+  "ed.spawn2": "Team 2’s, on the map’s other side",
+  "ed.authorRemove": "Remove {name}",
+  "ed.picked": "Picked {file}",
+  "ed.step.engine": "Getting Ballkour’s newest code…",
+  "ed.step.overpy": "Starting OverPy…",
+  "ed.step.course": "Reading your course…",
+  "ed.step.play": "Compiling the course…",
+  "ed.step.editor": "Compiling it with the editor…",
+  "ed.ready": "Done! Copy it below.",
+  "ed.elements": "{count} elements",
+  "ed.tooBig": "{count} elements: over Workshop’s 32,768, so it won’t paste. Take out some checkpoints or hints.",
+  "ed.copied": "Copied",
+  "ed.err.read": "Couldn’t read that file.",
+  "ed.err.no-export": "That log has no finished Export Course. Export the course in the editor, wait for Course exported, then leave the match and pick that match’s log.",
+  "ed.err.export-incomplete": "The export in that log is cut short. Export the course again.",
+  "ed.err.engine": "Couldn’t get Ballkour’s code just now. Try again in a minute.",
+  "ed.err.overpy": "OverPy couldn’t compile the course:",
+  "ed.credit": "Compiled in your browser by {overpy} ({license}), with Ballkour’s newest code."
+}
+</script>
+
+<script src="/editor/import.js"></script>
+<script>
+(() => {
+  "use strict";
+  /* ---------- Language: the same choice as the main page (see 404.html) ---------- */
+  const LANGS = { en: "en", de: "de", es: "es", fr: "fr", it: "it", pl: "pl", pt: "pt-BR", tr: "tr", ru: "ru", th: "th", ja: "ja", ko: "ko", zh_cn: "zh-Hans", zh_tw: "zh-Hant" };
+  function pickLang() {
+    try { const saved = localStorage.getItem("ballkour-lang"); if (saved && LANGS[saved]) return saved; } catch (e) { /* private mode */ }
+    for (const raw of navigator.languages || [navigator.language || "en"]) {
+      const l = String(raw).toLowerCase();
+      if (l.startsWith("zh")) return /(tw|hk|mo|hant)/.test(l) ? "zh_tw" : "zh_cn";
+      const base = l.split("-")[0];
+      if (LANGS[base]) return base;
+    }
+    return "en";
+  }
+  const lang = pickLang();
+  const EN = JSON.parse(document.getElementById("i18n-dynamic").textContent);
+  // And the page's own English, as it is before any translation, for the texts the script sets again (the drop
+  // box's title)
+  document.querySelectorAll("[data-i18n]").forEach((el) => { if (!(el.dataset.i18n in EN)) EN[el.dataset.i18n] = el.textContent; });
+  let dict = {};
+  // A translation, else the English, with its {placeholders} filled in
+  const t = (key, vars = {}) => {
+    const text = typeof dict[key] === "string" && dict[key].trim() ? dict[key] : EN[key] || key;
+    return text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m));
+  };
+  // Only <b> and <a> in translated HTML: anything else is shown as text
+  const safeHtml = (html) => {
+    const tmp = document.createElement("template");
+    tmp.innerHTML = html;
+    tmp.content.querySelectorAll("*").forEach((el) => {
+      if (!["B", "A"].includes(el.tagName)) el.replaceWith(document.createTextNode(el.textContent));
+      else [...el.attributes].forEach((a) => { if (!["href", "target", "rel"].includes(a.name) || /^\s*javascript:/i.test(a.value)) el.removeAttribute(a.name); });
+    });
+    return tmp.content;
+  };
+  function translate(d) {
+    dict = d || {};
+    document.querySelectorAll("[data-i18n]").forEach((el) => {
+      const v = dict[el.dataset.i18n];
+      if (typeof v === "string" && v.trim()) el.textContent = v;
+    });
+    document.querySelectorAll("[data-i18n-html]").forEach((el) => {
+      const v = dict[el.dataset.i18nHtml];
+      if (typeof v === "string" && v.trim()) el.replaceChildren(safeHtml(v));
+    });
+    document.title = `${t("ed.doc")} · Ballkour`;
+    $("logo-link").setAttribute("aria-label", t("nf.home"));
+    document.documentElement.lang = LANGS[lang];
+    refresh();
+  }
+  let pick = null;
+  try { pick = localStorage.getItem("ballkour-motion"); } catch (e) { /* private mode */ }
+  if (pick === "reduce" || pick === "full") document.documentElement.dataset.motion = pick;
+
+  /* ---------- The compiler, shared by both panels ---------- */
+  const $ = (id) => document.getElementById(id);
+  const fileInput = $("file"), pasted = $("pasted"), drop = $("drop"), make = $("make"), status = $("status"), results = $("results");
+  const makeNew = $("make-new");
+  let pickedMap = "";
+  // Each panel's own: what it's compiled (builds), how far along it is (step) and what went wrong (error). The
+  // import's also has the log and the course in it.
+  const state = { log: null, file: "", course: null, step: "", error: null, builds: null };
+  const fresh = { step: "", error: null, builds: null };
+  // Which panel the compiler is working for ("import" or "new"), or null
+  let busy = null;
+  let maps = null;
+  // OverPy (~3 MB) loads as the page opens, as the map list comes from it and it's ready by the time Make is pressed
+  const worker = new Worker("/editor/compile-worker.js");
+  const forPanel = () => (busy === "new" ? fresh : state);
+  worker.onmessage = (e) => {
+    const m = e.data || {};
+    if (m.type === "maps") { maps = m.maps; return refresh(); }
+    const st = forPanel();
+    if (m.type === "step") st.step = m.step;
+    else if (m.type === "error") { st.step = ""; st.error = { key: m.error, detail: m.detail || "" }; busy = null; }
+    else if (m.type === "done") { st.step = "done"; st.builds = m.builds; if (busy === "import") state.course = { ...state.course, slug: m.course.slug }; busy = null; }
+    refresh();
+  };
+  worker.onerror = () => { const st = forPanel(); st.step = ""; st.error = { key: "engine", detail: "" }; busy = null; refresh(); };
+  worker.postMessage({ type: "maps" });
+
+  // The credit, with OverPy's name and licence as links in place of {overpy} and {license}
+  const link = (href, text) => Object.assign(document.createElement("a"), { href, textContent: text, target: "_blank", rel: "noopener" });
+  function credit() {
+    const parts = t("ed.credit").split(/(\{overpy\}|\{license\})/);
+    $("credit").replaceChildren(...parts.map((part) => (part === "{overpy}" ? link("https://github.com/Zezombye/overpy", "OverPy")
+      : part === "{license}" ? link("/editor/OVERPY-LICENSE.txt", "GPL-3.0") : document.createTextNode(part))));
+  }
+
+  // A map's name in the page's language, from OverPy's (which wraps a few Turkish ones in <en>)
+  const OVERPY_LANGS = { en: "en-US", de: "de-DE", es: "es-ES", fr: "fr-FR", it: "it-IT", ja: "ja-JP", ko: "ko-KR", pl: "pl-PL", pt: "pt-BR", ru: "ru-RU", th: "th-TH", tr: "tr-TR", zh_cn: "zh-CN", zh_tw: "zh-TW" };
+  const mapName = (m) => String(m.names[OVERPY_LANGS[lang]] || m.names["en-US"] || m.key).replace(/<\/?en>/g, "");
+  // Each map's flag, by its settings key: the country it's in, the Moon for Horizon (as on the home page's courses), and a
+  // target for the Practice Range and the Workshop's own maps. One not here yet gets none.
+  const MAP_FLAGS = {
+    aatlis: "🇲🇦", antarcticPeninsula: "🇦🇶", blizzWorld: "🇺🇸", blizzWorldWinter: "🇺🇸", busan: "🇰🇷", circuitRoyal: "🇲🇨",
+    colosseo: "🇮🇹", dorado: "🇲🇽", eichenwalde: "🇩🇪", eichenwaldeHalloween: "🇩🇪", esperanca: "🇵🇹", grimsvotn: "🇮🇸",
+    hanamura: "🇯🇵", hanamuraWinter: "🇯🇵", hanaoka: "🇯🇵", havana: "🇨🇺", hollywood: "🇺🇸", hollywoodHalloween: "🇺🇸",
+    horizonLunarColony: "🌙", ilios: "🇬🇷", junkertown: "🇦🇺", kingsRow: "🇬🇧", kingsRowWinter: "🇬🇧", lijiangTower: "🇨🇳",
+    lijiangTowerLny: "🇨🇳", neonJunction: "🇯🇵", nepal: "🇳🇵", newJunkCity: "🇦🇺", newQueenStreet: "🇨🇦", numbani: "🇳🇬",
+    oasis: "🇮🇶", paraiso: "🇧🇷", paris: "🇫🇷", practiceRange: "🎯", rialto: "🇮🇹", route66: "🇺🇸", runasapi: "🇵🇪",
+    samoa: "🇼🇸", shambaliMonastery: "🇳🇵", suravasa: "🇮🇳", templeOfAnubis: "🇪🇬", throneOfAnubis: "🇪🇬", volskaya: "🇷🇺",
+    watchpointGibraltar: "🇬🇮",
+  };
+  const mapFlag = (key) => MAP_FLAGS[key] || (/^workshop/.test(key) ? "🎯" : "");
+  const escHtml = (v) => String(v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const CHECK = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" d="M20 6 9 17l-5-5"/></svg>';
+
+  /* The home page's drop-down menu (makeMenu in index.html): a listbox under a button, picked with a click, or with
+     the arrows (two columns, so up and down move a row), Enter, Home and End; Escape, Tab or a click elsewhere closes
+     it */
+  function makeMenu(wrap, btn, menu, cols, onChoose) {
+    let opts = [];
+    let active = 0;
+    function setActive(i, scroll) {
+      if (!opts.length) return;
+      active = ((i % opts.length) + opts.length) % opts.length;
+      opts.forEach((o, j) => o.classList.toggle("active", j === active));
+      menu.setAttribute("aria-activedescendant", opts[active].id);
+      if (scroll) opts[active].scrollIntoView({ block: "nearest" });
+    }
+    function open() {
+      menu.hidden = false;
+      btn.setAttribute("aria-expanded", "true");
+      setActive(Math.max(0, opts.findIndex((o) => o.getAttribute("aria-selected") === "true")), true);
+      menu.focus({ preventScroll: true });
+    }
+    function close(refocus) {
+      if (menu.hidden) return;
+      menu.hidden = true;
+      btn.setAttribute("aria-expanded", "false");
+      opts.forEach((o) => o.classList.remove("active"));
+      if (refocus) btn.focus();
+    }
+    function choose(value) { close(true); onChoose(value); }
+    btn.addEventListener("click", () => (menu.hidden ? open() : close(false)));
+    btn.addEventListener("keydown", (e) => { if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); open(); } });
+    menu.addEventListener("click", (e) => { const o = e.target.closest('[role="option"]'); if (o) choose(o.dataset.value); });
+    menu.addEventListener("pointermove", (e) => { const o = e.target.closest('[role="option"]'); if (o) setActive(opts.indexOf(o), false); });
+    menu.addEventListener("keydown", (e) => {
+      const n = cols();
+      const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: n, ArrowUp: -n }[e.key];
+      if (step) { e.preventDefault(); setActive(active + step, true); }
+      else if (e.key === "Home") { e.preventDefault(); setActive(0, true); }
+      else if (e.key === "End") { e.preventDefault(); setActive(opts.length - 1, true); }
+      else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); if (opts[active]) choose(opts[active].dataset.value); }
+      else if (e.key === "Escape") { e.preventDefault(); close(true); }
+      else if (e.key === "Tab") close(false);
+    });
+    document.addEventListener("pointerdown", (e) => { if (!wrap.contains(e.target)) close(false); });
+    return {
+      fill(html) { menu.innerHTML = html; opts = [...menu.querySelectorAll('[role="option"]')]; },
+      select(value) { opts.forEach((o) => o.setAttribute("aria-selected", String(o.dataset.value === value))); },
+    };
+  }
+  const mapMenu = $("map-menu");
+  // How many columns the menu has right now (two, or one on a phone), for the arrows
+  const mapCols = () => getComputedStyle(mapMenu).gridTemplateColumns.split(" ").length;
+  const mapPicker = makeMenu($("map-wrap"), $("map-btn"), mapMenu, mapCols, (key) => { pickedMap = key; refresh(); });
+  // The menu's maps, in the page's language's alphabetical order, drawn again only when the language changes
+  let filledFor = "";
+  function fillMaps() {
+    const btn = $("map-btn"), val = $("map-val"), flag = $("map-flag");
+    if (!maps) { val.textContent = t("ed.mapLoading"); return; }
+    if (filledFor !== lang) {
+      filledFor = lang;
+      const sorted = maps.slice().sort((a, b) => mapName(a).localeCompare(mapName(b), LANGS[lang]));
+      mapPicker.fill(sorted.map((m) => `<li class="opt" role="option" id="map-opt-${escHtml(m.key)}" data-value="${escHtml(m.key)}" aria-selected="false">` +
+        `<span class="opt-flag" aria-hidden="true">${mapFlag(m.key)}</span><span class="opt-label">${escHtml(mapName(m))}</span>${CHECK}</li>`).join(""));
+    }
+    mapPicker.select(pickedMap);
+    const m = maps.find((x) => x.key === pickedMap);
+    btn.disabled = false;
+    val.textContent = m ? mapName(m) : t("ed.mapPick");
+    val.classList.toggle("placeholder", !m);
+    flag.textContent = m ? mapFlag(m.key) : "";
+    flag.hidden = !(m && mapFlag(m.key));
+  }
+
+  /* ---------- Spawn: the same drop-down as the maps, one column ---------- */
+  let pickedTeam = 1;
+  const teamPicker = makeMenu($("team-wrap"), $("team-btn"), $("team-menu"), () => 1, (team) => { pickedTeam = Number(team); refresh(); });
+  function fillTeams() {
+    teamPicker.fill([1, 2].map((n) => `<li class="opt" role="option" id="team-opt-${n}" data-value="${n}" aria-selected="false"><span class="opt-label">${escHtml(t(`ed.spawn${n}`))}</span>${CHECK}</li>`).join(""));
+    teamPicker.select(String(pickedTeam));
+    $("team-val").textContent = t(`ed.spawn${pickedTeam}`);
+  }
+
+  /* ---------- Made by: names as tags, like a video's tags on YouTube ----------
+     Enter, a comma or a space after a name makes it a tag (Overwatch names have no spaces), a pasted list becomes a
+     tag each, and Backspace in the empty box takes the last one off. The course credits them as "A", "A & B" or
+     "A, B & C" (COURSE_AUTHOR), and an export's author splits back into its names the same way. */
+  const MAX_NAMES = 6;
+  const MAX_NAME = 32;
+  const splitNames = (text) => String(text || "").split(/\s*(?:,|&|\s)\s*/).map((n) => n.trim().slice(0, MAX_NAME)).filter(Boolean);
+  const joinNames = (names) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} & ${names[names.length - 1]}`);
+  function makeTags(box) {
+    const input = box.querySelector("input");
+    let names = [];
+    function draw() {
+      box.querySelectorAll(".tag").forEach((el) => el.remove());
+      for (const name of names) {
+        const tag = document.createElement("span");
+        tag.className = "tag";
+        tag.append(name);
+        const x = Object.assign(document.createElement("button"), { type: "button", textContent: "×" });
+        x.setAttribute("aria-label", t("ed.authorRemove", { name }));
+        x.addEventListener("click", () => { names = names.filter((n) => n !== name); draw(); input.focus(); });
+        tag.append(x);
+        box.insertBefore(tag, input);
+      }
+      input.disabled = names.length >= MAX_NAMES;
+    }
+    function add(text) {
+      for (const name of splitNames(text)) if (names.length < MAX_NAMES && !names.some((n) => n.toLowerCase() === name.toLowerCase())) names.push(name);
+      draw();
+    }
+    // Whatever's typed before the separator becomes a tag; the rest stays in the box
+    input.addEventListener("input", () => {
+      const m = /^(.*)[,\s&]([^,\s&]*)$/s.exec(input.value);
+      if (m) { add(m[1]); input.value = m[2]; }
+    });
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); add(input.value); input.value = ""; }
+      else if (e.key === "Backspace" && !input.value && names.length) { e.preventDefault(); names.pop(); draw(); }
+    });
+    input.addEventListener("blur", () => { if (input.value.trim()) { add(input.value); input.value = ""; } });
+    box.addEventListener("click", (e) => { if (e.target === box) input.focus(); });
+    return {
+      // The credit, with what's still being typed
+      value() { return joinNames([...names, ...splitNames(input.value)].slice(0, MAX_NAMES)); },
+      isEmpty() { return !names.length && !input.value.trim(); },
+      set(text) { names = []; input.value = ""; add(text); },
+      redraw: draw,
+    };
+  }
+  const newAuthor = makeTags($("new-author-tags"));
+  const importAuthor = makeTags($("author-tags"));
+
+  // A panel's status line and builds
+  function showStatus(el, st) {
+    el.classList.toggle("error", !!st.error);
+    el.replaceChildren();
+    if (st.error) {
+      el.append(t(`ed.err.${st.error.key}`));
+      if (st.error.detail) { const pre = document.createElement("pre"); pre.textContent = st.error.detail; el.append(pre); }
+    } else if (st.step === "done") el.append(t("ed.ready"));
+    else if (st.step) el.append(t(`ed.step.${st.step}`));
+  }
+  function showBuild(el, b) {
+    const meta = el.querySelector(".build-meta");
+    const tooBig = b.elements > 32768;
+    meta.classList.toggle("too-big", tooBig);
+    meta.textContent = t(tooBig ? "ed.tooBig" : "ed.elements", { count: b.elements.toLocaleString(LANGS[lang]) });
+  }
+
+  function refresh() {
+    credit();
+    fillMaps();
+    fillTeams();
+    makeNew.disabled = !!busy || !pickedMap;
+    make.disabled = !!busy || !state.course;
+    showStatus($("new-status"), fresh);
+    $("new-build").hidden = !fresh.builds;
+    if (fresh.builds) showBuild($("new-build"), fresh.builds.editor);
+    $("drop-title").textContent = state.file ? t("ed.picked", { file: state.file }) : t("ed.drop");
+    const found = $("found");
+    found.hidden = !state.course;
+    // Without the map when the course is named after it (Watchpoint: Gibraltar on Watchpoint: Gibraltar)
+    if (state.course) found.textContent = t(state.course.name.toLowerCase() === state.course.map.toLowerCase() ? "ed.foundSameMap" : "ed.found", state.course);
+    showStatus(status, state);
+    results.hidden = !state.builds;
+    if (state.builds) for (const el of results.querySelectorAll("[data-build]")) showBuild(el, state.builds[el.dataset.build]);
+  }
+
+  /* ---------- Start a course ---------- */
+  makeNew.addEventListener("click", () => {
+    if (busy || !pickedMap) return;
+    busy = "new";
+    Object.assign(fresh, { step: "engine", error: null, builds: null });
+    refresh();
+    worker.postMessage({ type: "compile", kind: "new", map: pickedMap, team: pickedTeam, author: newAuthor.value() });
+  });
+
+  /* ---------- Import a course: the log, the course in it, and its Workshop code ---------- */
+  // Inspector logs can be UTF-16 (with a byte order mark) or UTF-8
+  const decode = (buf) => {
+    const b = new Uint8Array(buf);
+    if (b[0] === 0xff && b[1] === 0xfe) return new TextDecoder("utf-16le").decode(b);
+    if (b[0] === 0xfe && b[1] === 0xff) return new TextDecoder("utf-16be").decode(b);
+    return new TextDecoder("utf-8").decode(b);
+  };
+  // A log, from a file picked or dropped (fileName) or pasted from the Workshop Inspector, which copies its log as text
+  // on Windows (under Proton the clipboard copy fails, hence the file)
+  function useLog(text, fileName, error) {
+    Object.assign(state, { error: error ? { key: error, detail: "" } : null, builds: null, step: "", course: null, file: fileName, log: text });
+    if (state.log) {
+      const lines = BallkourImport.latestExport(state.log);
+      if (!lines) state.error = { key: "no-export", detail: "" };
+      else {
+        try {
+          const ex = BallkourImport.parseExport(lines);
+          state.course = { name: ex.name || "New Course", cps: ex.cps.length - 1, hints: ex.hints.length, map: ex.map || "?" };
+          if (importAuthor.isEmpty() && ex.author && ex.author !== "Unknown") importAuthor.set(ex.author);
+        } catch (e) { state.error = { key: "export-incomplete", detail: "" }; }
+      }
+    }
+    refresh();
+  }
+  async function read(file) {
+    if (!file) return;
+    pasted.value = "";
+    try { useLog(decode(await file.arrayBuffer()), file.name); } catch (e) { useLog(null, file.name, "read"); }
+  }
+  fileInput.addEventListener("change", () => read(fileInput.files[0]));
+  pasted.addEventListener("input", () => { fileInput.value = ""; useLog(pasted.value.trim() ? pasted.value : null, null); });
+  drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("over"); });
+  drop.addEventListener("dragleave", () => drop.classList.remove("over"));
+  drop.addEventListener("drop", (e) => { e.preventDefault(); drop.classList.remove("over"); read(e.dataTransfer.files[0]); });
+
+  make.addEventListener("click", () => {
+    if (busy || !state.log) return;
+    busy = "import";
+    Object.assign(state, { error: null, builds: null, step: "engine" });
+    refresh();
+    worker.postMessage({ type: "compile", kind: "import", log: state.log, author: importAuthor.value() });
+  });
+
+  // Copy and Download, for either panel's builds
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-copy], button[data-download]");
+    const el = btn && btn.closest("[data-build]");
+    if (!el) return;
+    const isNew = !!el.closest("#new");
+    const builds = isNew ? fresh.builds : state.builds;
+    if (!builds) return;
+    const b = builds[el.dataset.build];
+    const name = isNew ? "new-course" : (state.course && state.course.slug) || BallkourImport.slug((state.course && state.course.name) || "course");
+    const file = `${name}${el.dataset.build === "editor" ? " (editor)" : ""}.txt`;
+    if (btn.hasAttribute("data-copy")) {
+      const label = btn.textContent;
+      navigator.clipboard.writeText(b.text).then(() => {
+        btn.textContent = t("ed.copied");
+        setTimeout(() => { btn.textContent = label; }, 1500);
+      }).catch(() => {});
+    } else {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([b.text], { type: "text/plain" }));
+      a.download = file;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    }
+  });
+
+  // The Worker puts the visitor's translation into the page (#i18n-lang), so it shows from the start; otherwise it's fetched
+  let baked = null;
+  try { const el = document.getElementById("i18n-lang"); if (el && el.dataset.lang === lang) baked = JSON.parse(el.textContent); } catch (e) { /* fetched */ }
+  if (lang !== "en" && baked) translate(baked);
+  else if (lang !== "en") {
+    fetch(`/locales/${lang}.json`).then((r) => (r.ok ? r.json() : Promise.reject(r.status))).then(translate).catch(() => refresh());
+  } else refresh();
+})();
+</script>
+</body>
+</html>

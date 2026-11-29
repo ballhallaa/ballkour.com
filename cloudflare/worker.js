@@ -2604,6 +2604,80 @@ async function pageViews(env, ctx) {
   return answer(200, body);
 }
 
+/* ---------- Presets ----------
+   The settings a host starts a course with (the home page's code compiler, see editor/compile-worker.js's
+   hostSettings), saved by name to their Discord account: up to PRESET_MAX each, any of them renamed or deleted. Each
+   player's are in a small SQLite database of their own (Presets below, PRESETS in wrangler.toml), which allows far
+   more writes a day on the free plan than PROFILES (Workers KV) does. The test copy has its own.
+   GET /api/presets → { presets: [{ id, name, settings }] }, oldest first
+   POST /api/presets { action: "save", id?, name, settings } (no id: a new one) → { presets, id }
+                     { action: "delete", id } → { presets } */
+const PRESET_MAX = 50;
+const PRESET_NAME_MAX = 40;
+const COURSE_COLOR = 17; // ringColors' Course Default (the game's RING_COURSE)
+const HUD_LINES = 28; // the game's HUD_LINES
+const LANGUAGES = 14; // ballkour.opy's #!translations
+// A preset's settings, kept to what the compiler takes, or null
+function cleanSettings(v) {
+  if (!v || typeof v !== "object") return null;
+  const int = (n, lo, hi) => Number.isInteger(n) && n >= lo && n <= hi;
+  const colors = Array.isArray(v.colors) && v.colors.length === 3 && v.colors.every((c) => int(c, 0, COURSE_COLOR)) ? v.colors : null;
+  const hud = Array.isArray(v.hud) && v.hud.length <= HUD_LINES && v.hud.every((h) => int(h, 0, HUD_LINES - 1)) ? [...new Set(v.hud)].sort((a, b) => a - b) : null;
+  if (!colors || !hud || !int(v.language, -1, LANGUAGES - 1) || !int(v.start, 0, 4) || typeof v.hints !== "boolean" || typeof v.assist !== "boolean") return null;
+  return { colors, hud, language: v.language, hints: v.hints, assist: v.assist, start: v.start };
+}
+export class Presets extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS presets (id TEXT PRIMARY KEY, name TEXT NOT NULL, settings TEXT NOT NULL, made INTEGER NOT NULL)");
+  }
+  list() {
+    return this.ctx.storage.sql.exec("SELECT id, name, settings FROM presets ORDER BY made, id").toArray()
+      .map((r) => ({ id: r.id, name: r.name, settings: JSON.parse(r.settings) }));
+  }
+  // → the preset's id, or null if there's no room for a new one (or no preset with that id)
+  save(id, name, settings) {
+    const sql = this.ctx.storage.sql;
+    if (id) return sql.exec("UPDATE presets SET name = ?, settings = ? WHERE id = ?", name, JSON.stringify(settings), id).rowsWritten ? id : null;
+    if (sql.exec("SELECT COUNT(*) AS n FROM presets").one().n >= PRESET_MAX) return null;
+    const made = crypto.randomUUID();
+    sql.exec("INSERT INTO presets (id, name, settings, made) VALUES (?, ?, ?, ?)", made, name, JSON.stringify(settings), Date.now());
+    return made;
+  }
+  remove(id) {
+    this.ctx.storage.sql.exec("DELETE FROM presets WHERE id = ?", id);
+  }
+}
+const presetsDb = (env, user) => env.PRESETS.get(env.PRESETS.idFromName(`user:${user.id}`));
+async function presets(request, env) {
+  if (!env.PRESETS || !loginOn(env)) return answer(503, { error: "off" });
+  const user = await readSession(request, env);
+  if (!user) return answer(401, { error: "login" });
+  const db = presetsDb(env, user);
+  if (request.method === "GET") return answer(200, { presets: await db.list() });
+  if (request.method !== "POST") return answer(405, { error: "bad" });
+  if (request.headers.get("Origin") !== new URL(request.url).origin) return answer(403, { error: "bad" });
+  let body;
+  try {
+    const raw = await request.text();
+    body = raw.length <= 2048 ? JSON.parse(raw) : null;
+  } catch (e) { body = null; }
+  if (!body || typeof body !== "object") return answer(400, { error: "bad" });
+  const id = body.id === undefined || body.id === null ? null : String(body.id);
+  if (id !== null && !/^[\w-]{1,40}$/.test(id)) return answer(400, { error: "bad" });
+  if (body.action === "delete" && id) {
+    await db.remove(id);
+    return answer(200, { presets: await db.list() });
+  }
+  if (body.action !== "save") return answer(400, { error: "bad" });
+  const name = typeof body.name === "string" ? body.name.replace(/[\u0000-\u001f\u007f]/g, "").trim().normalize("NFC") : "";
+  const settings = cleanSettings(body.settings);
+  if (!name || [...name].length > PRESET_NAME_MAX || !settings) return answer(400, { error: "bad" });
+  const saved = await db.save(id, name, settings);
+  if (!saved) return answer(id ? 404 : 409, { error: id ? "gone" : "full" });
+  return answer(200, { presets: await db.list(), id: saved });
+}
+
 /* ---------- Short links ---------- */
 // ballkour.com/code/game → the game repo, /code/site (or /code/website) → this repo.
 // ballkour.com/releases (or /releases/game) → the game's release notes, /releases/site (or /releases/website) → this
@@ -2634,9 +2708,12 @@ const SECURITY_HEADERS = {
    browsers too old for them. frame-src is for the video players on a run's page and in the window a run's time opens
    on the boards, which only load once someone presses Play or clicks the time (embedOf() in index.html). If you add
    an outside service to the page, add its address here. */
-const csp = (nonce) => [
+// evalOn: the code compiler's Web Worker (editor/compile-worker.js), which runs the game's JavaScript macros and its
+// src/minify.js with eval(), as OverPy does in Node. A worker gets the policy its own file comes with, so the pages
+// themselves still can't eval.
+const csp = (nonce, evalOn = false) => [
   "default-src 'self'",
-  `script-src 'self'${nonce ? ` 'nonce-${nonce}'` : ""} 'unsafe-inline' https://static.cloudflareinsights.com`,
+  `script-src 'self'${nonce ? ` 'nonce-${nonce}'` : ""} 'unsafe-inline'${evalOn ? " 'unsafe-eval'" : ""} https://static.cloudflareinsights.com`,
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self'",
   "img-src 'self' data: https://cdn.discordapp.com",
@@ -2657,11 +2734,12 @@ function withNonce(res) {
   } }).transform(new Response(res.body, res));
   return { res: out, nonce };
 }
-function secure(page) {
+const EVAL_SCRIPTS = ["/editor/compile-worker.js"];
+function secure(page, request) {
   const { res, nonce } = withNonce(page);
   const out = new Response(res.body, res);
   for (const [name, value] of Object.entries(SECURITY_HEADERS)) out.headers.set(name, value);
-  out.headers.set("Content-Security-Policy", csp(nonce));
+  out.headers.set("Content-Security-Policy", csp(nonce, !!request && EVAL_SCRIPTS.includes(new URL(request.url).pathname)));
   return out;
 }
 // One of the site's files, with the page and the rest checked for a newer copy on every visit. The files in assets/ and
@@ -2673,6 +2751,103 @@ async function file(request, env) {
   const path = new URL(request.url).pathname;
   out.headers.set("Cache-Control", res.ok && path.startsWith("/assets/") ? "public, max-age=604800" : "no-cache");
   return out;
+}
+
+/* ---------- The course importer (/editor) ----------
+   ballkour.com/editor turns a course made with the game's editor into Workshop code, compiling it in the visitor's
+   browser (editor/compile-worker.js) with the game's engine: every file a course of the editor's pulls in, from the game
+   repo's develop branch, as { files: { "src/…": text } }. They're found by following each #!include, __script__ and
+   #!translations from the files such a course includes itself, so a new engine file needs nothing here (but
+   src/minify.js, which a course names in its #!postCompileHook and the importer runs itself). About 37
+   files, within the 50 fetches a request may make. Kept for ENGINE_TTL, and the last good copy while GitHub can't be
+   reached. */
+const ENGINE_TTL = 10 * 60;
+// The game repo's branch the compiler's code comes from: develop, or ENGINE_BRANCH (the test copy's, in wrangler.toml)
+const engineBranch = (env) => env.ENGINE_BRANCH || "develop";
+const ENGINE_START = ["src/VERSION", "src/game-settings.opy", "src/declarations.opy", "src/ballkour.opy", "src/minify.js"];
+const enginePath = (p) => {
+  const out = [];
+  for (const part of p.split("/")) { if (part === "..") out.pop(); else if (part && part !== ".") out.push(part); }
+  return out.join("/");
+};
+/* Files from the game repo's branch, { path: text }. With a GitHub token (GITHUB_TOKEN, else the GitHub App's), all of
+   them in one GraphQL request: a Worker may only make 50 requests at a time on Cloudflare's free plan, and the engine
+   alone is about 50 files. Without one, one raw file each. A file GitHub cut short (over its size for GraphQL) comes
+   raw instead. */
+async function repoFiles(env, paths) {
+  const branch = engineBranch(env);
+  const raw = async (path) => {
+    const r = await fetch(`${GAME}/${branch}/${encodeURI(path)}`, { headers: githubHeaders(env), signal: AbortSignal.timeout(5000) });
+    if (!r.ok) throw new Error(`${path}: ${r.status}`);
+    return r.text();
+  };
+  const token = env.GITHUB_TOKEN || (appOn(env) ? await appToken(env) : null);
+  if (!token) return Object.fromEntries(await Promise.all(paths.map(async (path) => [path, await raw(path)])));
+  const [owner, name] = REPO.split("/");
+  const fields = paths.map((path, i) => `f${i}: object(expression: ${JSON.stringify(`${branch}:${path}`)}) { ... on Blob { text isTruncated } }`);
+  const r = await fetch("https://api.github.com/graphql", {
+    method: "POST",
+    headers: { "User-Agent": "ballkour.com", Authorization: `bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ query: `query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { ${fields.join(" ")} } }`, variables: { owner, name } }),
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!r.ok) throw new Error(`GitHub's GraphQL API: ${r.status}`);
+  const data = await r.json();
+  const repo = data && data.data && data.data.repository;
+  if (!repo) throw new Error(`GitHub's GraphQL API: ${JSON.stringify((data && data.errors) || data).slice(0, 200)}`);
+  const out = {};
+  await Promise.all(paths.map(async (path, i) => {
+    const blob = repo[`f${i}`];
+    if (!blob || typeof blob.text !== "string") throw new Error(`${path}: not on ${branch}`);
+    out[path] = blob.isTruncated ? await raw(path) : blob.text;
+  }));
+  return out;
+}
+// The files `start` pulls in, following each #!include, __script__ and #!translations, and start's own: { path: text }.
+// keep(path) leaves out the ones it says no to (and what they'd pull in). One request a round (repoFiles).
+async function followIncludes(env, start, keep = () => true) {
+  const files = {};
+  let next = start;
+  while (next.length) {
+    const texts = await repoFiles(env, next);
+    const found = new Set();
+    for (const path of next) {
+      const text = (files[path] = texts[path]);
+      const dir = path.slice(0, path.lastIndexOf("/") + 1);
+      for (const m of text.matchAll(/^#!include "([^"]+)"/gm)) found.add(enginePath(dir + m[1]));
+      for (const m of text.matchAll(/__script__\("([^"]+)"\)/g)) found.add(enginePath(dir + m[1]));
+      // Each language past the first, which is the source's own
+      const langs = /^#!translations (.+)$/m.exec(text);
+      if (langs) langs[1].trim().split(/\s+/).slice(1).forEach((l) => found.add(`${dir}translations/${l}.po`));
+    }
+    next = [...found].filter((p) => keep(p) && !(p in files));
+  }
+  return files;
+}
+async function buildEngine(env) {
+  return JSON.stringify({ files: await followIncludes(env, ENGINE_START) });
+}
+/* One of Ballkour's courses, for the home page's compiler (the host's settings, see editor/compile-worker.js): its own
+   files, { main, files: { "src/courses/…" or "leaderboards/…": text } }, from the same branch as the engine. A course
+   with one is a remake whose leaderboard file (in the leaderboard bot's courses.json) is OverPy, which names its
+   course file (#!mainFile). From there, every #!include and __script__ that isn't the engine's (src/, outside
+   src/courses/), which /data/engine.json has. */
+async function buildCourse(env, n) {
+  const list = JSON.parse((await repoFiles(env, ["tools/leaderboard-bot/courses.json"]))["tools/leaderboard-bot/courses.json"]).courses;
+  const listed = list.find((c) => c.n === n);
+  if (!listed || !/\.opy$/.test(listed.file || "")) return null;
+  const board = (await repoFiles(env, [listed.file]))[listed.file];
+  const mainFile = /^#!mainFile "([^"]+)"/m.exec(board);
+  if (!mainFile) return null;
+  const main = enginePath(listed.file.slice(0, listed.file.lastIndexOf("/") + 1) + mainFile[1]);
+  const files = await followIncludes(env, [main], (p) => !p.startsWith("src/") || p.startsWith("src/courses/"));
+  return JSON.stringify({ main, files });
+}
+// The importer's page, with the visitor's translation baked in like the page that isn't there (see langBlock)
+async function editorPage(request, env) {
+  const url = new URL(request.url);
+  const res = await file(new Request(new URL("/editor/", url), { method: "GET", headers: request.headers }), env);
+  return res.ok ? notFound(res, await langBlock(env, url, langOf(request, url))) : res;
 }
 
 /* ---------- The visitor's language ----------
@@ -2714,7 +2889,8 @@ async function langBlock(env, url, lang) {
   const text = r && r.ok ? await r.text() : "";
   return text ? `<script type="application/json" id="i18n-lang" data-lang="${lang}">${text.replace(/</g, "\\u003c")}</script>` : "";
 }
-// The page that isn't there (404.html, which picks the language the same way) gets just the translation (block)
+// The page that isn't there (404.html, which picks the language the same way) gets just the translation (block), and
+// so does the course importer (editorPage)
 function notFound(res, block) {
   if (!block) return res;
   return new HTMLRewriter().on("head", { element(el) { el.append(block, { html: true }); } }).transform(new Response(res.body, res));
@@ -3068,6 +3244,7 @@ async function handle(request, env, ctx) {
       if (path === "/api/run" && request.method === "GET") return await runInfo(request, env);
       if (path === "/api/comments" && request.method === "GET") return await comments(request, env, ctx);
       if (path === "/api/visits" && request.method === "GET") return await pageViews(env, ctx);
+      if (path === "/api/presets") return await presets(request, env);
       return answer(404, { error: "bad" });
     } catch (e) {
       console.error(`${path}: ${(e && e.message) || e}`);
@@ -3079,6 +3256,14 @@ async function handle(request, env, ctx) {
   if (short) return short;
   try {
     if (path === "/data/game.json") return json(await game(env, ctx), 60);
+    if (path === "/data/engine.json") return json(await cached(`engine-${engineBranch(env)}`, ENGINE_TTL, ctx, () => buildEngine(env)), ENGINE_TTL);
+    const courseFile = /^\/data\/course\/(\d{1,3})\.json$/.exec(path);
+    if (courseFile) {
+      const n = Number(courseFile[1]);
+      const body = await cached(`course-${n}-${engineBranch(env)}`, ENGINE_TTL, ctx, async () => (await buildCourse(env, n)) || "null");
+      return body === "null" ? answer(404, { error: "That course can't be compiled here" }) : json(body, ENGINE_TTL);
+    }
+    if (path === "/editor" || path === "/editor/") return await editorPage(request, env);
     if (path === "/data/widget.json") return json(await cached("widget", 60, ctx, widgetSource(env)), 60);
     if (path === "/data/players.json" || path === "/players.json") {
       if (!env.DISCORD_BOT_TOKEN) return unavailable("The DISCORD_BOT_TOKEN secret isn't set");
@@ -3093,11 +3278,11 @@ async function handle(request, env, ctx) {
 export default {
   async fetch(request, env, ctx) {
     try {
-      return secure(await handle(request, env, ctx));
+      return secure(await handle(request, env, ctx), request);
     } catch (e) {
       // If anything here breaks, the plain file still goes out, just without the baked-in data
       console.error(`serving the plain file instead: ${(e && e.message) || e}`);
-      return secure(await file(request, env));
+      return secure(await file(request, env), request);
     }
   },
   // The crons in wrangler.toml. Every minute: one part of the site's data is fetched from GitHub or Discord (see

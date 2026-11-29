@@ -3,7 +3,9 @@
 
     python3 tools/check.py
 
-- The scripts in index.html and 404.html, and cloudflare/*.js, parse (with Node: node --check)
+- The scripts in index.html, 404.html and the course importer (editor/index.html), and cloudflare/*.js and the
+  importer's own (editor/import.js, compile-worker.js), parse (with Node: node --check). OverPy's file there
+  (editor/overpy.js) is npm's, as it is.
 - The JSON in the pages (the English text, the link-preview data) parses
 - cloudflare/wrangler.toml parses
 - Every translation in locales/ is a string, keeps English's {placeholders}, and only uses the tags the site allows
@@ -22,7 +24,9 @@ import tempfile
 import tomllib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-PAGES = ["index.html", "404.html"]
+PAGES = ["index.html", "404.html", "editor/index.html"]
+# The course importer's scripts (OverPy's is left out: it's the npm package's, as it is)
+EDITOR_SCRIPTS = ["editor/import.js", "editor/compile-worker.js"]
 problems = []
 
 
@@ -70,7 +74,7 @@ def check_scripts(tmp):
             if s["src"]:
                 continue
             if s["type"] in ("", "text/javascript", "module"):
-                f = tmp / f"{page}.{i}.{'mjs' if s['type'] == 'module' else 'js'}"
+                f = tmp / f"{page.replace('/', '-')}.{i}.{'mjs' if s['type'] == 'module' else 'js'}"
                 # Blank lines first, so Node's line numbers are the page's
                 f.write_text("\n" * (s["line"] - 1) + s["text"], encoding="utf-8")
                 node_check(f, page)
@@ -87,6 +91,11 @@ def check_worker(tmp):
         copy = tmp / (f.stem + ".mjs")
         shutil.copyfile(f, copy)
         node_check(copy, f"cloudflare/{f.name}")
+    # Plain scripts (a Web Worker's, and one it and the page share), as .cjs
+    for name in EDITOR_SCRIPTS:
+        copy = tmp / (pathlib.Path(name).stem + ".cjs")
+        shutil.copyfile(ROOT / name, copy)
+        node_check(copy, name)
     try:
         tomllib.loads((ROOT / "cloudflare/wrangler.toml").read_text(encoding="utf-8"))
     except tomllib.TOMLDecodeError as e:
