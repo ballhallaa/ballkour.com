@@ -67,16 +67,19 @@ def engine_files(game, start=ENGINE_START, keep=lambda path: True):
 
 def course_files(game, n):
     """One of Ballkour's courses, as /data/course/<n>.json has it (buildCourse in cloudflare/worker.js: keep the two
-    in step): its own files, from the file its OverPy leaderboard names, or None."""
+    in step): its own files, from the file its OverPy leaderboard names (the .opy beside a .json one), or None."""
     listed = next((c for c in json.loads((game / "tools/leaderboard-bot/courses.json").read_text(encoding="utf-8"))["courses"]
                    if c["n"] == n), None)
-    if not listed or not listed.get("file", "").endswith(".opy"):
+    if not listed or not re.search(r"\.(opy|json)$", listed.get("file", "")):
         return None
-    board = (game / listed["file"]).read_text(encoding="utf-8")
+    file = re.sub(r"\.json$", ".opy", listed["file"])
+    if not (game / file).exists():
+        return None
+    board = (game / file).read_text(encoding="utf-8")
     main_file = re.search(r'^#!mainFile "([^"]+)"', board, re.M)
     if not main_file:
         return None
-    main = os.path.normpath(str(pathlib.PurePosixPath(listed["file"]).parent / main_file[1])).replace(os.sep, "/")
+    main = os.path.normpath(str(pathlib.PurePosixPath(file).parent / main_file[1])).replace(os.sep, "/")
     files = engine_files(game, [main], lambda path: not path.startswith("src/") or path.startswith("src/courses/"))
     return {"main": main, "files": files}
 

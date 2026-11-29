@@ -588,10 +588,6 @@ main:focus { outline: none; }
 .code.beta .code-kind { color: var(--ember); }
 .code .icon { width: 14px; height: 14px; color: var(--ink-3); }
 .code .i-check { display: none; }
-.code.broken { border-style: dashed; background: none; color: var(--ink-3); }
-.code.broken .code-kind { color: var(--coral); }
-.code.broken s { text-decoration-color: var(--coral); text-decoration-thickness: 2px; }
-@media (hover: hover) { .code.broken:hover { border-color: var(--coral); color: var(--ink-2); } }
 .code.copied { border-style: solid; background: var(--volt); border-color: var(--volt); color: var(--on-volt); }
 .code.copied .code-kind, .code.copied .icon { color: var(--on-volt); }
 .code.copied .i-copy { display: none; }
@@ -1160,6 +1156,8 @@ button.run-name:focus-visible { text-decoration: underline; text-decoration-thic
 .get-code .icon { width: 15px; height: 15px; }
 @media (hover: hover) { .get-code:hover { background: rgba(0, 230, 151, .2); } }
 .get-code:active { transform: scale(.97); }
+/* A broken course's chip in place of Get code: the same shape, in coral and dashed, and nothing to click or copy */
+.get-code.broken { border-style: dashed; border-color: rgba(255, 106, 79, .5); background: none; color: var(--coral); cursor: default; transform: none; }
 .pf.cc { width: min(640px, calc(100vw - 32px)); max-height: calc(100dvh - 48px); margin-top: max(24px, 4vh); }
 .cc .pf-head .flag { font: 20px/1 var(--emoji); }
 .cc-title { flex: 1; min-width: 0; margin: 0; font: italic 800 22px/1.1 var(--display); text-transform: uppercase; }
@@ -2930,7 +2928,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       file: "leaderboards/4-eichenwalde.opy", runs: [] },
     { n: 5, legacyCode: "KSG9E9", flag: "🎯", name: "Practice Range", by: "Spiz", remaker: "ballhallaa", beta: "7RR2Z",
       file: "leaderboards/5-practice-range.opy", runs: [] },
-    { n: 8, flag: "🇧🇷", name: "Paraíso", by: "Senimar", ordered: true, code: "5P58Q", broken: true, runs: [] },
+    { n: 8, flag: "🇧🇷", name: "Paraíso", by: "Senimar", ordered: true, code: "5P58Q", broken: true,
+      file: "leaderboards/8-paraíso.opy", runs: [] },
     { n: 9, flag: "🇪🇬", name: "Temple of Anubis", by: "Senimar", remaker: "ballhallaa", ordered: true,
       file: "leaderboards/9-temple-of-anubis.opy", runs: [] },
     { n: 10, flag: "🌙", name: "Horizon Lunar Colony", by: "Senimar", remaker: "ballhallaa", ordered: true,
@@ -2948,8 +2947,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       file: "leaderboards/15-eichenwalde.opy", runs: [] }
   ];
   const course = (n) => COURSES.find((c) => c.n === n);
-  // A remake whose files are in the game repo (an OverPy leaderboard file names them), which Get code compiles
-  const compilable = (c) => !!c.remaker && /\.opy$/.test(c.file || "");
+  // A course whose files are in the game repo (an OverPy leaderboard file names them), which Get code compiles: every
+  // remake, and Paraíso (8), whose runs are in a .json file but whose in-game board is OverPy
+  const compilable = (c) => /\.opy$/.test(c.file || "");
   // The Player ratings row works like a course's, with its board at /leaderboards/ratings
   const RATINGS = { n: "ratings" };
   const rowOf = (key) => (String(key) === RATINGS.n ? RATINGS : course(Number(key)));
@@ -3208,12 +3208,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
 
   /* ---------- Course list ---------- */
   const COPY_ICONS = icon("copy", "icon i-copy") + icon("check", "icon i-check");
-  function codeButton(c, kind, code, broken) {
-    const kindKey = broken ? "broken" : kind;
-    const label = t("code.copy", { code, course: `${c.n} ${c.name}`, kind: t("code." + kindKey) });
-    return `<button class="code${kind === "beta" ? " beta" : ""}${broken ? " broken" : ""}" type="button" data-code="${esc(code)}" data-kind="${kindKey}" aria-label="${esc(label)}"${broken ? ` title="${esc(t("code.brokenTitle"))}"` : ""}>` +
-      `<span class="code-kind">${esc(t("code." + kindKey))}</span>` +
-      (broken ? `<s class="code-val">${esc(code)}</s>` : `<span class="code-val">${esc(code)}</span>`) + COPY_ICONS + `</button>`;
+  function codeButton(c, kind, code) {
+    const label = t("code.copy", { code, course: `${c.n} ${c.name}`, kind: t("code." + kind) });
+    return `<button class="code${kind === "beta" ? " beta" : ""}" type="button" data-code="${esc(code)}" data-kind="${kind}" aria-label="${esc(label)}">` +
+      `<span class="code-kind">${esc(t("code." + kind))}</span><span class="code-val">${esc(code)}</span>` + COPY_ICONS + `</button>`;
   }
   let openCourse = 0;
   // The run that "See it on the board" on a run's page opened its course's board for ({ n, run }). Its row stands out
@@ -3593,15 +3591,19 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     return `<p class="lb-congrats">${icon("party")}<span>${msg}</span></p>`;
   }
   // A remake with no working latest code (see latestCode) shows only its Beta code
-  // A remake with its files in the game repo gets Get code (see "Get code"), compiled with the host's settings, in place
-  // of share codes
+  // A course with its files in the game repo gets Get code (see "Get code"), compiled with the host's settings, in place
+  // of share codes. A broken one says Broken beside it, for those who want to try it anyway.
   function courseRow(c) {
-    const two = compilable(c) ? false : c.remaker ? !!latestCode(c) : !!c.beta;
+    const two = compilable(c) ? !!c.broken : c.remaker ? !!latestCode(c) : !!c.beta;
+    const broken = `<span class="get-code broken" title="${esc(t("code.brokenTitle"))}">${icon("x")}<span>${esc(t("code.broken"))}</span></span>`;
     const codes = compilable(c)
-      ? `<button class="get-code" type="button" data-get-code="${c.n}" aria-label="${esc(t("cc.getLabel", { course: `${c.n} ${c.name}` }))}">${icon("sliders")}<span>${esc(t("cc.get"))}</span></button>`
+      ? (c.broken ? broken : "") +
+        `<button class="get-code" type="button" data-get-code="${c.n}" aria-label="${esc(t("cc.getLabel", { course: `${c.n} ${c.name}` }))}">${icon("sliders")}<span>${esc(t("cc.get"))}</span></button>`
+      : c.broken
+      ? broken
       : c.remaker
-      ? (latestCode(c) ? codeButton(c, "latest", c.latest, false) : "") + codeButton(c, "beta", c.beta, false)
-      : codeButton(c, "code", c.code, c.broken) + (c.beta ? codeButton(c, "beta", c.beta, false) : "");
+      ? (latestCode(c) ? codeButton(c, "latest", c.latest) : "") + codeButton(c, "beta", c.beta)
+      : codeButton(c, "code", c.code) + (c.beta ? codeButton(c, "beta", c.beta) : "");
     return `<li class="course${two ? " two" : ""}" id="course-${c.n}">` +
       `<span class="num"><span class="sr-only">${esc(t("course.number", { n: c.n }))}</span><span aria-hidden="true">${c.n}</span></span>` +
       `<span class="flag" aria-hidden="true">${c.flag}</span>` +

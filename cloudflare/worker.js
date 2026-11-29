@@ -2829,17 +2829,19 @@ async function buildEngine(env) {
 }
 /* One of Ballkour's courses, for the home page's compiler (the host's settings, see editor/compile-worker.js): its own
    files, { main, files: { "src/courses/…" or "leaderboards/…": text } }, from the same branch as the engine. A course
-   with one is a remake whose leaderboard file (in the leaderboard bot's courses.json) is OverPy, which names its
-   course file (#!mainFile). From there, every #!include and __script__ that isn't the engine's (src/, outside
-   src/courses/), which /data/engine.json has. */
+   with one has an OverPy leaderboard file, which names its course file (#!mainFile): the file the leaderboard bot's
+   courses.json lists, or, for a course whose runs are in a .json file there (Paraíso, 8), the .opy beside it. From
+   there, every #!include and __script__ that isn't the engine's (src/, outside src/courses/), which /data/engine.json
+   has. */
 async function buildCourse(env, n) {
   const list = JSON.parse((await repoFiles(env, ["tools/leaderboard-bot/courses.json"]))["tools/leaderboard-bot/courses.json"]).courses;
   const listed = list.find((c) => c.n === n);
-  if (!listed || !/\.opy$/.test(listed.file || "")) return null;
-  const board = (await repoFiles(env, [listed.file]))[listed.file];
-  const mainFile = /^#!mainFile "([^"]+)"/m.exec(board);
+  const file = listed && /\.(opy|json)$/.test(listed.file || "") ? listed.file.replace(/\.json$/, ".opy") : "";
+  if (!file) return null;
+  const board = (await repoFiles(env, [file]))[file];
+  const mainFile = /^#!mainFile "([^"]+)"/m.exec(board || "");
   if (!mainFile) return null;
-  const main = enginePath(listed.file.slice(0, listed.file.lastIndexOf("/") + 1) + mainFile[1]);
+  const main = enginePath(file.slice(0, file.lastIndexOf("/") + 1) + mainFile[1]);
   const files = await followIncludes(env, [main], (p) => !p.startsWith("src/") || p.startsWith("src/courses/"));
   return JSON.stringify({ main, files });
 }
