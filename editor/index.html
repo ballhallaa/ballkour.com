@@ -88,7 +88,7 @@ b { color: var(--ink); font-weight: 600; }
 .drop input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .drop-title { font: 600 17px/1.3 var(--body); }
 .drop-sub { font: 400 12.5px/1.4 var(--mono); color: var(--ink-3); overflow-wrap: anywhere; }
-.found { color: var(--ink); }
+.found { color: var(--ink); white-space: pre-line; }
 .field { display: grid; gap: 4px; }
 .field > span { font: 600 13px/1.3 var(--body); color: var(--ink-2); }
 .fields { display: grid; gap: 12px; grid-template-columns: 1fr 1fr; }
@@ -115,6 +115,7 @@ button.primary:hover:not(:disabled) { background: var(--volt-hi); }
 .status.error { color: var(--bad); }
 .status pre { margin: 8px 0 0; text-align: left; white-space: pre-wrap; font: 400 12.5px/1.4 var(--mono); color: var(--ink-2); }
 .build { display: grid; gap: 10px; }
+#import { scroll-margin-top: 16px; }
 .build + .build { border-top: 1px solid var(--line); padding-top: 16px; }
 .build-meta { font: 500 13px/1.3 var(--mono); color: var(--ink-3); }
 .build-meta.too-big { color: var(--warn); }
@@ -162,6 +163,8 @@ a:focus-visible { outline: 2px solid var(--volt); outline-offset: 3px; }
 .opt[aria-selected="true"] > .icon { visibility: visible; }
 .opt-flag { flex: none; width: 1.25em; text-align: center; font: 400 16px/1 var(--emoji); }
 .team-menu { width: 100%; }
+.lang-menu { width: 100%; max-height: min(380px, 60vh); overflow-y: auto; overscroll-behavior: contain; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; }
+.lang-menu > :first-child { grid-column: 1 / -1; }
 /* Made by: names as tags in a box like the fields */
 .tags {
   display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 42px; padding: 5px 8px; cursor: text;
@@ -175,7 +178,7 @@ a:focus-visible { outline: 2px solid var(--volt); outline-offset: 3px; }
 .tag button:hover { background: rgba(255, 255, 255, .1); color: var(--ink); }
 .hint { font-size: 12.5px; color: var(--ink-3); }
 [hidden] { display: none !important; }
-@media (max-width: 520px) { .fields { grid-template-columns: 1fr; } .map-menu { grid-template-columns: 1fr; } }
+@media (max-width: 520px) { .fields { grid-template-columns: 1fr; } .map-menu, .lang-menu { grid-template-columns: 1fr; } }
 /* Reduce motion: the device's setting, or the pick from the button on the home page (data-motion on <html>) */
 @media (prefers-reduced-motion: reduce) { html:not([data-motion="full"]) :is(.drop, .link-row, .picker-btn .chev, #logo) { transition: none; } html:not([data-motion="full"]) .menu { animation: none; } }
 html[data-motion="reduce"] :is(.drop, .link-row, .picker-btn .chev) { transition: none; }
@@ -188,7 +191,7 @@ html[data-motion="reduce"] #logo { transition: none; }
   <header>
     <a class="logo-link" id="logo-link" href="/" aria-label="Back to the home page"><img id="logo" src="/assets/logo.webp?v=6" width="96" height="96" alt=""></a>
     <h1 data-i18n="ed.title">Editor</h1>
-    <p data-i18n="ed.text">Make your own Ballkour course in Overwatch: start one on any map, then turn it into Workshop code to share.</p>
+    <p data-i18n="ed.text">Make your own Ballkour course in Overwatch: build one on any map, alone or with friends in multiplayer, then get its Workshop code here to share.</p>
   </header>
 
   <!-- A blank course on a map, to make it in the game's editor (tools/editor.py new) -->
@@ -230,7 +233,7 @@ html[data-motion="reduce"] #logo { transition: none; }
     </div>
   </section>
 
-  <section class="panel" aria-labelledby="ed-course">
+  <section class="panel" id="import" aria-labelledby="ed-course">
     <h2 id="ed-course" data-i18n="ed.import">Import a course</h2>
     <label class="field"><span data-i18n-html="ed.pasteLog">On Windows, paste the log you copied from the <b>Workshop Inspector</b></span><textarea id="pasted" rows="3" spellcheck="false" autocomplete="off"></textarea></label>
     <label class="drop" id="drop">
@@ -266,7 +269,39 @@ html[data-motion="reduce"] #logo { transition: none; }
       <div class="build-actions">
         <button type="button" data-copy data-i18n="ed.copy">Copy</button>
         <button type="button" data-download data-i18n="ed.download">Download</button>
+        <button type="button" id="reimport" data-i18n="ed.reimport">Reimport</button>
       </div>
+    </div>
+    <!-- The lobby finder (the game's src/engine/lobby-finder.opy), then its log back for codes with the lobby where it
+         set it (tools/editor.py lobby) -->
+    <div class="build" data-build="lobby">
+      <h3 class="lr-title" data-i18n="ed.lobby">To move the lobby</h3>
+      <p data-i18n="ed.lobbySub">Players start in the lobby, in the sky above the first checkpoint. If you’d like it somewhere else, host this code: fly to where it should go and follow the controls at the top left.</p>
+      <!-- The language its host sees the finder in (HOST_LANGUAGE): a pick makes its code again, on its own -->
+      <div class="field"><span id="lang-label" data-i18n="ed.language">Language</span>
+        <div class="picker" id="lang-wrap">
+          <button class="picker-btn" id="lang-btn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="lang-menu" aria-labelledby="lang-label lang-btn">
+            <span class="picker-val" id="lang-val">My game’s language</span>
+            <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <ul class="menu lang-menu" id="lang-menu" role="listbox" tabindex="-1" aria-labelledby="lang-label" hidden></ul>
+        </div>
+      </div>
+      <div class="status" id="lang-status" role="status" aria-live="polite" hidden></div>
+      <span class="build-meta"></span>
+      <div class="build-actions">
+        <button type="button" data-copy data-i18n="ed.copy">Copy</button>
+        <button type="button" data-download data-i18n="ed.download">Download</button>
+      </div>
+      <label class="field"><span data-i18n-html="ed.lobbyLog">Then, on Windows, paste that game’s log from the <b>Workshop Inspector</b></span><textarea id="lobby-pasted" rows="3" spellcheck="false" autocomplete="off"></textarea></label>
+      <label class="drop" id="lobby-drop">
+        <input type="file" id="lobby-file" accept=".txt,text/plain">
+        <span class="drop-title" id="lobby-drop-title" data-i18n="ed.drop">Or pick or drop the log file</span>
+        <span class="drop-sub" data-i18n="ed.dropSub">Log-….txt in Documents/Overwatch/Workshop</span>
+      </label>
+      <p class="found" id="lobby-found" hidden></p>
+      <button class="primary" id="make-lobby" type="button" disabled data-i18n="ed.makeLobby">Make code with this lobby</button>
+      <div class="status" id="lobby-status" role="status" aria-live="polite"></div>
     </div>
   </section>
 
@@ -287,8 +322,15 @@ html[data-motion="reduce"] #logo { transition: none; }
 <script type="application/json" id="i18n-dynamic">
 {
   "ed.doc": "Editor",
-  "ed.found": "{name}: {cps} checkpoints and {hints} hints, on {map}",
-  "ed.foundSameMap": "{name}: {cps} checkpoints and {hints} hints",
+  "ed.found": "{name}: {cps} checkpoints, {hints} hints, and {objects} objects, on {map}",
+  "ed.foundSameMap": "{name}: {cps} checkpoints, {hints} hints, and {objects} objects",
+  "ed.objCount": "{count} × {name}",
+  "ed.objGoalOrb": "Goal Orb",
+  "ed.objAntiOrb": "Anti-Orb",
+  "ed.objBouncePad": "Bounce Pad",
+  "ed.objAntiGrapple": "Anti-Grapple Orb",
+  "ed.objFreewalkCloud": "Freewalk Cloud",
+  "ed.language.game": "My game’s language",
   "ed.mapPick": "Pick a map",
   "ed.mapLoading": "Loading the maps…",
   "ed.spawn1": "Team 1’s",
@@ -300,13 +342,20 @@ html[data-motion="reduce"] #logo { transition: none; }
   "ed.step.course": "Reading your course…",
   "ed.step.play": "Compiling the course…",
   "ed.step.editor": "Compiling it with the editor…",
+  "ed.step.lobby": "Compiling it with the lobby finder…",
   "ed.ready": "Done! Copy it below.",
+  "ed.readyLobby": "Done! The codes above have the new lobby.",
+  "ed.lobbyFound": "Lobby set at {spot}, facing {angle}°",
+  "ed.lobbyUsual": "Lobby back above the first checkpoint, facing {angle}°",
   "ed.elements": "{count} elements",
   "ed.tooBig": "{count} elements: over Workshop’s 32,768, so it won’t paste. Take out some checkpoints or hints.",
   "ed.copied": "Copied",
   "ed.err.read": "Couldn’t read that file.",
   "ed.err.no-export": "That log has no finished Export Course. Export the course in the editor, wait for Course exported, then leave the match and pick that match’s log.",
   "ed.err.export-incomplete": "The export in that log is cut short. Export the course again.",
+  "ed.err.lobby-log": "That’s a log from the lobby code. Paste it under To move the lobby, once you’ve imported the course.",
+  "ed.err.no-lobby": "That log has no lobby set. In the lobby code’s game, use Set Lobby Here (or Reset Lobby), then leave the match and pick that match’s log.",
+  "ed.err.lobby-other": "That lobby was set for {name}, not this course. Pick the log from this course’s lobby code.",
   "ed.err.engine": "Couldn’t get Ballkour’s code just now. Try again in a minute.",
   "ed.err.overpy": "OverPy couldn’t compile the course:",
   "ed.credit": "Compiled in your browser by {overpy} ({license}), with Ballkour’s newest code."
@@ -376,7 +425,12 @@ html[data-motion="reduce"] #logo { transition: none; }
   let pickedMap = "";
   // Each panel's own: what it's compiled (builds), how far along it is (step) and what went wrong (error). The
   // import's also has the log and the course in it.
-  const state = { log: null, file: "", course: null, step: "", error: null, builds: null };
+  const state = { log: null, file: "", course: null, step: "", error: null, builds: null, run: "import", sent: null, compiling: null };
+  // The lobby finder's log, under To move the lobby: the lobby it set (BallkourImport.latestLobby), or what's wrong
+  // with it. state.run is what the import's last compile was for, which says where its status shows: "import", "lobby"
+  // (that lobby) or "language" (the finder's, below); state.compiling is the message the
+  // compiler is working on, null once another log is in, and state.sent the one the codes up now are from.
+  const lobbyState = { file: "", lobby: null, error: null };
   const fresh = { step: "", error: null, builds: null };
   // Which panel the compiler is working for ("import" or "new"), or null
   let busy = null;
@@ -384,16 +438,25 @@ html[data-motion="reduce"] #logo { transition: none; }
   // OverPy (~3 MB) loads as the page opens, as the map list comes from it and it's ready by the time Make is pressed
   const worker = new Worker("/editor/compile-worker.js");
   const forPanel = () => (busy === "new" ? fresh : state);
+  // The finder's code still has the language it had, as it couldn't be made in the one picked
+  const keepLang = (st) => { if (st.run === "language" && st.sent) pickedLang = st.sent.language; };
   worker.onmessage = (e) => {
     const m = e.data || {};
     if (m.type === "maps") { maps = m.maps; return refresh(); }
     const st = forPanel();
+    // Another log since: its course isn't this one's
+    if (busy === "import" && !state.compiling) { if (m.type !== "step") busy = null; return refresh(); }
     if (m.type === "step") st.step = m.step;
-    else if (m.type === "error") { st.step = ""; st.error = { key: m.error, detail: m.detail || "" }; busy = null; }
-    else if (m.type === "done") { st.step = "done"; st.builds = m.builds; if (busy === "import") state.course = { ...state.course, slug: m.course.slug }; busy = null; }
+    else if (m.type === "error") { st.step = ""; st.error = { key: m.error, detail: m.detail || "" }; keepLang(st); busy = null; }
+    else if (m.type === "done") {
+      st.step = "done";
+      st.builds = st.run === "language" ? { ...st.builds, ...m.builds } : m.builds;
+      if (busy === "import") { state.course = { ...state.course, slug: m.course.slug }; state.sent = state.compiling; }
+      busy = null;
+    }
     refresh();
   };
-  worker.onerror = () => { const st = forPanel(); st.step = ""; st.error = { key: "engine", detail: "" }; busy = null; refresh(); };
+  worker.onerror = () => { const st = forPanel(); keepLang(st); st.step = ""; st.error = { key: "engine", detail: "" }; busy = null; refresh(); };
   worker.postMessage({ type: "maps" });
 
   // The credit, with OverPy's name and licence as links in place of {overpy} and {license}
@@ -503,6 +566,31 @@ html[data-motion="reduce"] #logo { transition: none; }
     $("team-val").textContent = t(`ed.spawn${pickedTeam}`);
   }
 
+  /* ---------- The lobby finder's language: the same drop-down, two columns ----------
+     Values are the game's language numbers (ballkour.opy's #!translations, as on the home page), or -1 for the host's
+     game's own, which the finder finds by itself. A pick once the codes are made compiles the finder's again, from what
+     they were made from. */
+  const GAME_LANGS = [["en", "English"], ["de", "Deutsch"], ["es", "Español"], ["fr", "Français"], ["it", "Italiano"], ["ja", "日本語"], ["ko", "한국어"], ["pl", "Polski"], ["pt", "Português"], ["ru", "Русский"], ["th", "ไทย"], ["tr", "Türkçe"], ["zh_cn", "简体中文"], ["zh_tw", "繁體中文"]];
+  let pickedLang = -1;
+  const langMenu = $("lang-menu");
+  const langCols = () => getComputedStyle(langMenu).gridTemplateColumns.split(" ").length;
+  const langPicker = makeMenu($("lang-wrap"), $("lang-btn"), langMenu, langCols, (value) => {
+    const n = Number(value);
+    if (busy || n === pickedLang || !state.sent) return;
+    pickedLang = n;
+    busy = "import";
+    Object.assign(state, { error: null, step: "engine", run: "language", compiling: { ...state.sent, language: n } });
+    refresh();
+    worker.postMessage({ ...state.compiling, only: "lobby" });
+  });
+  function fillLangs() {
+    const option = (n, label, code) => `<li class="opt" role="option" id="lang-opt-${n}" data-value="${n}" aria-selected="false"><span class="opt-label"${code ? ` lang="${LANGS[code]}"` : ""}>${escHtml(label)}</span>${CHECK}</li>`;
+    langPicker.fill(option(-1, t("ed.language.game")) + GAME_LANGS.map(([code, name], n) => option(n, name, code)).join(""));
+    langPicker.select(String(pickedLang));
+    $("lang-val").textContent = pickedLang < 0 ? t("ed.language.game") : GAME_LANGS[pickedLang][1];
+    $("lang-btn").disabled = !!busy;
+  }
+
   /* ---------- Made by: names as tags, like a video's tags on YouTube ----------
      Enter, a comma, or a space after a name makes it a tag (Overwatch names have no spaces), a pasted list becomes a
      tag each, and Backspace in the empty box takes the last one off. The course credits them as "A", "A & B", or
@@ -559,9 +647,9 @@ html[data-motion="reduce"] #logo { transition: none; }
     el.classList.toggle("error", !!st.error);
     el.replaceChildren();
     if (st.error) {
-      el.append(t(`ed.err.${st.error.key}`));
+      el.append(t(`ed.err.${st.error.key}`, st.error.vars));
       if (st.error.detail) { const pre = document.createElement("pre"); pre.textContent = st.error.detail; el.append(pre); }
-    } else if (st.step === "done") el.append(t("ed.ready"));
+    } else if (st.step === "done") el.append(t(st === state && state.run === "lobby" ? "ed.readyLobby" : "ed.ready"));
     else if (st.step) el.append(t(`ed.step.${st.step}`));
   }
   function showBuild(el, b) {
@@ -575,8 +663,12 @@ html[data-motion="reduce"] #logo { transition: none; }
     credit();
     fillMaps();
     fillTeams();
+    fillLangs();
     makeNew.disabled = !!busy || !pickedMap;
     make.disabled = !!busy || !state.course;
+    $("make-lobby").disabled = !!busy || !state.course || !lobbyState.lobby;
+    // Not the import's old codes while new ones compile (only the finder's, for its language)
+    for (const btn of results.querySelectorAll("button[data-copy], button[data-download]")) btn.disabled = busy === "import" && (state.run !== "language" || !!btn.closest('[data-build="lobby"]'));
     showStatus($("new-status"), fresh);
     $("new-build").hidden = !fresh.builds;
     if (fresh.builds) showBuild($("new-build"), fresh.builds.editor);
@@ -584,8 +676,21 @@ html[data-motion="reduce"] #logo { transition: none; }
     const found = $("found");
     found.hidden = !state.course;
     // Without the map when the course is named after it (Watchpoint: Gibraltar on Watchpoint: Gibraltar)
-    if (state.course) found.textContent = t(state.course.name.toLowerCase() === state.course.map.toLowerCase() ? "ed.foundSameMap" : "ed.found", state.course);
-    showStatus(status, state);
+    if (state.course) {
+      const c = state.course, kinds = c.objects.filter(([, count]) => count);
+      const total = kinds.reduce((n, [, count]) => n + count, 0);
+      found.textContent = t(c.name.toLowerCase() === c.map.toLowerCase() ? "ed.foundSameMap" : "ed.found", { ...c, objects: total })
+        // Then each kind it has, on its own line: 45 × Goal Orb · 3 × Bounce Pad
+        + (kinds.length ? "\n" + kinds.map(([key, count]) => t("ed.objCount", { count, name: t(key) })).join(" · ") : "");
+    }
+    showStatus(status, state.run === "import" ? state : {});
+    showStatus($("lobby-status"), lobbyState.error ? lobbyState : state.run === "lobby" ? state : {});
+    showStatus($("lang-status"), state.run === "language" ? state : {});
+    $("lang-status").hidden = state.run !== "language";
+    $("lobby-drop-title").textContent = lobbyState.file ? t("ed.picked", { file: lobbyState.file }) : t("ed.drop");
+    const lobbyFound = $("lobby-found"), l = lobbyState.lobby;
+    lobbyFound.hidden = !l;
+    if (l) lobbyFound.textContent = l.spot ? t("ed.lobbyFound", { spot: `(${l.spot.join(", ")})`, angle: l.angle }) : t("ed.lobbyUsual", { angle: l.angle });
     results.hidden = !state.builds;
     if (state.builds) for (const el of results.querySelectorAll("[data-build]")) showBuild(el, state.builds[el.dataset.build]);
   }
@@ -609,15 +714,30 @@ html[data-motion="reduce"] #logo { transition: none; }
   };
   // A log, from a file picked or dropped (fileName) or pasted from the Workshop Inspector, which copies its log as text
   // on Windows (under Proton the clipboard copy fails, hence the file)
+  // How many of each kind of object a course has, goal orbs included, as [ed.obj… key, count] in the editor's Objects
+  // page order (OBJECT_* in the game's src/declarations.opy; kinds 1–8 and 10 are gone)
+  const OBJECT_KINDS = { 0: "ed.objAntiOrb", 9: "ed.objBouncePad", 11: "ed.objAntiGrapple", 13: "ed.objFreewalkCloud" };
+  function objectCounts(ex) {
+    const counts = new Map([["ed.objGoalOrb", 0], ...Object.values(OBJECT_KINDS).map((k) => [k, 0])]);
+    for (const cp of ex.cps) {
+      counts.set("ed.objGoalOrb", counts.get("ed.objGoalOrb") + cp.orbs.length);
+      for (const [kind] of cp.objects) if (OBJECT_KINDS[kind]) counts.set(OBJECT_KINDS[kind], counts.get(OBJECT_KINDS[kind]) + 1);
+    }
+    return [...counts];
+  }
   function useLog(text, fileName, error) {
-    Object.assign(state, { error: error ? { key: error, detail: "" } : null, builds: null, step: "", course: null, file: fileName, log: text });
+    Object.assign(state, { error: error ? { key: error, detail: "" } : null, builds: null, step: "", course: null, file: fileName, log: text, run: "import", sent: null, compiling: null });
+    // Another course's, or the same one again: its lobby log goes too
+    Object.assign(lobbyState, { file: "", lobby: null, error: null });
+    lobbyPasted.value = "";
+    lobbyInput.value = "";
     if (state.log) {
       const lines = BallkourImport.latestExport(state.log);
-      if (!lines) state.error = { key: "no-export", detail: "" };
+      if (!lines) state.error = { key: BallkourImport.latestLobby(state.log) ? "lobby-log" : "no-export", detail: "" };
       else {
         try {
           const ex = BallkourImport.parseExport(lines);
-          state.course = { name: ex.name || "New Course", cps: ex.cps.length - 1, hints: ex.hints.length, map: ex.map || "?" };
+          state.course = { name: ex.name || "New Course", courseId: ex.courseId, cps: ex.cps.length - 1, objects: objectCounts(ex), hints: ex.hints.length, map: ex.map || "?" };
           if (importAuthor.isEmpty() && ex.author && ex.author !== "Unknown") importAuthor.set(ex.author);
         } catch (e) { state.error = { key: "export-incomplete", detail: "" }; }
       }
@@ -635,12 +755,54 @@ html[data-motion="reduce"] #logo { transition: none; }
   drop.addEventListener("dragleave", () => drop.classList.remove("over"));
   drop.addEventListener("drop", (e) => { e.preventDefault(); drop.classList.remove("over"); read(e.dataTransfer.files[0]); });
 
-  make.addEventListener("click", () => {
+  // The course compiled, with the lobby from the lobby finder's log if there is one. For that lobby (fromLobby), the
+  // codes stay up as the new ones compile, as the lobby's box is with them.
+  function compileImport(fromLobby) {
     if (busy || !state.log) return;
     busy = "import";
-    Object.assign(state, { error: null, builds: null, step: "engine" });
+    Object.assign(state, { error: null, step: "engine", run: fromLobby ? "lobby" : "import" }, fromLobby ? {} : { builds: null });
+    lobbyState.error = null;
     refresh();
-    worker.postMessage({ type: "compile", kind: "import", log: state.log, author: importAuthor.value() });
+    const l = lobbyState.lobby;
+    const message = { type: "compile", kind: "import", log: state.log, author: importAuthor.value(), lobby: l && { spot: l.spot, angle: l.angle, tilt: l.tilt }, language: pickedLang };
+    state.compiling = message;
+    worker.postMessage(message);
+  }
+  make.addEventListener("click", () => compileImport(false));
+
+  /* ---------- To move the lobby: the lobby finder's log ---------- */
+  const lobbyPasted = $("lobby-pasted"), lobbyInput = $("lobby-file"), lobbyDrop = $("lobby-drop");
+  // The lobby it set last, if it's this course's: one of Ballkour's by its number, else by its name
+  function useLobbyLog(text, fileName, error) {
+    Object.assign(lobbyState, { file: fileName, lobby: null, error: error ? { key: error, detail: "" } : null });
+    if (text && state.course) {
+      const l = BallkourImport.latestLobby(text);
+      const ours = l && (l.courseId >= 0 ? l.courseId === state.course.courseId : BallkourImport.slug(l.name) === BallkourImport.slug(state.course.name));
+      if (!l) lobbyState.error = { key: "no-lobby", detail: "" };
+      else if (!ours) lobbyState.error = { key: "lobby-other", detail: "", vars: { name: l.name } };
+      else lobbyState.lobby = l;
+    }
+    refresh();
+  }
+  async function readLobby(file) {
+    if (!file) return;
+    lobbyPasted.value = "";
+    try { useLobbyLog(decode(await file.arrayBuffer()), file.name); } catch (e) { useLobbyLog(null, file.name, "read"); }
+  }
+  lobbyInput.addEventListener("change", () => readLobby(lobbyInput.files[0]));
+  lobbyPasted.addEventListener("input", () => { lobbyInput.value = ""; useLobbyLog(lobbyPasted.value.trim() ? lobbyPasted.value : null, null); });
+  lobbyDrop.addEventListener("dragover", (e) => { e.preventDefault(); lobbyDrop.classList.add("over"); });
+  lobbyDrop.addEventListener("dragleave", () => lobbyDrop.classList.remove("over"));
+  lobbyDrop.addEventListener("drop", (e) => { e.preventDefault(); lobbyDrop.classList.remove("over"); readLobby(e.dataTransfer.files[0]); });
+  $("make-lobby").addEventListener("click", () => { if (lobbyState.lobby) compileImport(true); });
+
+  // Reimport: back up to the log's box, with the last log selected so pasting the new one replaces it
+  $("reimport").addEventListener("click", () => {
+    pasted.focus({ preventScroll: true });
+    pasted.select();
+    const motion = document.documentElement.dataset.motion;
+    const still = motion ? motion === "reduce" : matchMedia("(prefers-reduced-motion: reduce)").matches;
+    $("import").scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" });
   });
 
   // Copy and Download, for either panel's builds
@@ -653,7 +815,7 @@ html[data-motion="reduce"] #logo { transition: none; }
     if (!builds) return;
     const b = builds[el.dataset.build];
     const name = isNew ? "new-course" : (state.course && state.course.slug) || BallkourImport.slug((state.course && state.course.name) || "course");
-    const file = `${name}${el.dataset.build === "editor" ? " (editor)" : ""}.txt`;
+    const file = `${name}${{ editor: " (editor)", lobby: " (lobby)" }[el.dataset.build] || ""}.txt`;
     if (btn.hasAttribute("data-copy")) {
       const label = btn.textContent;
       navigator.clipboard.writeText(b.text).then(() => {

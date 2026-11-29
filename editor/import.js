@@ -8,6 +8,11 @@
 (function (root) {
   "use strict";
   const EXPORT_RE = /\beditor export (\w+)\b ?(.*?)\s*$/;
+  // The lobby finder's Set and Reset (the game's src/engine/lobby-finder.opy): the course's number, the lobby's spot (a
+  // vector, or 0 for the usual one), its angle, its tilt, then the course's name
+  const LOBBY_RE = /\beditor lobby (-?\d+) (\([^()]*\)|0) (-?[\d.]+) (-?[\d.]+) ?(.*?)\s*$/;
+  // An Inspector line's time in the match, [h:mm:ss] or [mm:ss]
+  const TIME_RE = /^\s*\[(\d+(?::\d+)*)\]/;
   const NUMBER_RE = /-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?/g;
   const HINT_RE = /\bhint (\d+) (start|point|action|end)\b(.*)/;
   // Values within this are the same: the log prints 2 decimals
@@ -45,6 +50,23 @@
   const sameVect = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
 
   /* ---------- Reading the log ---------- */
+
+  // The lobby finder's newest Set or Reset in the log's text (tools/course_import.py set_lobby): { courseId, spot
+  // ([x, y, z], or null for the usual one), angle, tilt, name }, or null. The newest by its time in the match, as a log
+  // copied from the Workshop Inspector may list its newest lines first, else the last.
+  function latestLobby(text) {
+    let found = null, foundTime = -1;
+    for (const line of String(text).split(/\r?\n/)) {
+      const m = LOBBY_RE.exec(line);
+      if (!m) continue;
+      const t = TIME_RE.exec(line);
+      const time = t ? t[1].split(":").reduce((all, n) => all * 60 + Number(n), 0) : foundTime;
+      if (time < foundTime) continue;
+      foundTime = time;
+      found = { courseId: Math.trunc(Number(m[1])), spot: m[2] === "0" ? null : roundVect(numbers(m[2])), angle: round2(Number(m[3])), tilt: round2(Number(m[4])), name: m[5].trim() };
+    }
+    return found;
+  }
 
   // The newest complete export in the log's text, as its lines' [kind, rest], or null. A log copied from the Workshop
   // Inspector instead of read from its file may list its newest lines first, so that's tried too.
@@ -98,7 +120,7 @@
   // The export as a course (tools/course_import.py parse_export): cps as tools/editor.py's read_cps gives them, the
   // defaults, hint recordings and what it says about itself
   function parseExport(lines) {
-    const ex = { defaults: {}, courseId: -1, name: "", author: "", map: "", mode: "", team: 0 };
+    const ex = { defaults: {}, courseId: -1, name: "", author: "", map: "", mode: "", team: 0, lobby: null };
     const cpLines = {}, orbs = {}, objects = {}, bots = {}, hintLines = [];
     const push = (to, i, item) => (to[i] = to[i] || []).push(item);
     let last = null;
@@ -116,6 +138,8 @@
         ex.name = space < 0 ? "" : rest.slice(space + 1).trim();
       } else if (kind === "author" || kind === "map" || kind === "mode") ex[kind] = rest.trim();
       else if (kind === "team") ex.team = Math.trunc(Number(rest));
+      // The lobby: its spot (a vector, or 0 for the usual one above CP 0), its angle and its tilt
+      else if (kind === "lobby") ex.lobby = { spot: v.length > 4 ? roundVect(v.slice(0, 3)) : null, angle: round2(v[v.length - 2] || 0), tilt: round2(v[v.length - 1] || 0) };
       else if (kind === "cp") cpLines[Math.trunc(v[0])] = v.slice(1);
       // A goal orb's line, as exports wrote them until 2026-11-26: location, size
       else if (kind === "orb") push(orbs, Math.trunc(v[0]), [roundVect(v.slice(1, 4)), round2(v[4])]);
@@ -349,10 +373,9 @@ rule "Checkpoints":
     ]],
     ["cpObjects", [
       "# Other objects, as pairs: vect(checkpoint, value, code), then where it is. The code is",
-      "# (kind + 14 * size * 20) / 100. Kinds: 0 anti-orb, 1-7 refresh orb (1 grapple + 2 shield",
-      "# bounce + 4 piledriver), 8 jump cloud, 9 bounce pad, 11 anti-grapple orb, 13 freewalk",
-      "# cloud. The value is a refresh orb's grapples + 8 x its shield bounces, a cloud's or pad's",
-      "# strength, or the others' size. Code -1 is a boop-practice bot's spot.",
+      "# (kind + 14 * size * 20) / 100. Kinds: 0 anti-orb, 9 bounce pad, 11 anti-grapple orb,",
+      "# 13 freewalk cloud. The value is a bounce pad's strength, or the others' size. Code -1 is",
+      "# a boop-practice bot's spot.",
     ]],
     ["cpDefaults[7]", [
       "# Checkpoints' own colors: vect(checkpoint, which, color), which 0 its ring, 1 its end ring,",
@@ -360,13 +383,26 @@ rule "Checkpoints":
     ]],
   ];
 
-  // checkpoints.opy for the export (tools/course_import.py write_defaults, then tools/editor.py write_cps), into the
-  // template's file
-  function checkpointsOpy(main, cps, defaults) {
+  // The lobby's lines in checkpoints.opy, right after cpDefaults[4] (tools/course_import.py write_lobby): the comment,
+  // then cpDefaults[5] (its spot), [6] (its angle) and [8] (its tilt), each only when set
+  const LOBBY_COMMENT =
+    "    # The lobby (tools/editor.py lobby): [5] where it holds players' eyes, 0 for\n" +
+    "    # 100 m above CP 0, [6] the horizontal angle they face, and [8] how many degrees\n" +
+    "    # lower than usual they look\n";
+  function withLobby(text, lobby) {
+    const lines = (lobby.spot ? `    cpDefaults[5] = ${vect(lobby.spot)}\n` : "") + (lobby.angle ? `    cpDefaults[6] = ${fmtG(lobby.angle)}\n` : "") +
+      (lobby.tilt ? `    cpDefaults[8] = ${fmtG(lobby.tilt)}\n` : "");
+    return lines ? text.replace(/^\s*cpDefaults\[4\] = .*\n/m, (m) => m + LOBBY_COMMENT + lines) : text;
+  }
+
+  // checkpoints.opy for the export (tools/course_import.py write_defaults and write_lobby, then tools/editor.py
+  // write_cps), into the template's file
+  function checkpointsOpy(main, cps, defaults, lobby) {
     let text = checkpointsTemplate(main);
     for (const [i, value] of Object.entries(defaults)) {
       text = text.replace(new RegExp(`^(\\s*cpDefaults\\[${i}\\] = )[-\\d.]+\\s*$`, "m"), (m, head) => head + fmtG(value));
     }
+    if (lobby) text = withLobby(text, lobby);
     const lines = text.replace(/\n$/, "").split("\n");
     const rows = Object.fromEntries(BLOCKS.map(([name]) => [name, []]));
     cps.forEach((cp, i) => {
@@ -540,8 +576,9 @@ rule "Checkpoints":
   });
 
   // The course's files from a log's text (tools/editor.py import): { slug, name, author, map, cps, hints, files }, the
-  // files being a course folder's, my-courses/<slug>/ in the game's repo. options: author (else the export's), mapKw
-  // and gamemodes (OverPy's tables, to find the map's and mode's settings keys from their names).
+  // files being a course folder's, my-courses/<slug>/ in the game's repo. options: author (else the export's), lobby
+  // (else the export's, from the lobby finder: latestLobby, as tools/editor.py lobby), mapKw and gamemodes (OverPy's
+  // tables, to find the map's and mode's settings keys from their names).
   function courseFiles(logText, options = {}) {
     const lines = latestExport(logText);
     if (!lines) throw new Error("no-export");
@@ -563,7 +600,7 @@ rule "Checkpoints":
       mapName: ex.map,
       cps: ex.cps.length - 1,
       hints: Object.keys(hints).length,
-      files: folderFiles(s, main, checkpointsOpy(`${s}.opy`, ex.cps, defaults), hintsOpy(hints)),
+      files: folderFiles(s, main, checkpointsOpy(`${s}.opy`, ex.cps, defaults, options.lobby || ex.lobby), hintsOpy(hints)),
     };
   }
 
@@ -581,7 +618,7 @@ rule "Checkpoints":
     };
   }
 
-  const api = { latestExport, parseExport, courseFiles, newCourseFiles, withBots, simplify, slug };
+  const api = { latestExport, latestLobby, parseExport, courseFiles, newCourseFiles, withBots, simplify, slug };
   // Node (the tests) by its own process object, as the worker has a module stand-in of its own for OverPy
   if (typeof process === "object" && process.versions && process.versions.node) module.exports = api;
   else root.BallkourImport = api;

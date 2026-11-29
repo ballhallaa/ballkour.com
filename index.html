@@ -1165,6 +1165,7 @@ button.run-name:focus-visible { text-decoration: underline; text-decoration-thic
 .cc-title { flex: 1; min-width: 0; margin: 0; font: italic 800 22px/1.1 var(--display); text-transform: uppercase; }
 .cc-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 14px 16px; display: grid; gap: 14px; }
 .cc-intro { margin: 0; color: var(--ink-2); font-size: 14.5px; }
+.cc-intro a { color: var(--volt-hi); text-underline-offset: 3px; }
 .cc-note { margin: 0; color: var(--ink-3); font-size: 12.5px; }
 .cc-note:empty { display: none; }
 .cc-group { margin: 0; padding: 12px; border: 1px solid var(--line); border-radius: 12px; display: grid; gap: 10px; min-width: 0; }
@@ -2298,6 +2299,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "cc.get": "Get code",
   "cc.getLabel": "Get the Workshop code for {course}",
   "cc.intro": "Pick how you start, then make the code to paste. These settings are only for you, the host, as the match starts: everyone else starts as usual.",
+  "cc.for": "Code",
+  "cc.for.play": "To play",
+  "cc.for.edit": "To edit",
+  "cc.editIntro": "The course with the editor in it, to change it in a custom game. When you’re done, use Export Course in the editor, then import its log at ballkour.com/editor for codes to play.",
   "cc.presets": "Presets",
   "cc.preset.none": "No preset",
   "cc.preset.new": "New preset…",
@@ -2379,6 +2384,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "cc.step.overpy": "Starting OverPy…",
   "cc.step.course": "Reading the course…",
   "cc.step.play": "Compiling the course…",
+  "cc.step.editor": "Compiling it with the editor…",
   "cc.ready": "Done! Copy it below.",
   "cc.paste": "In a custom game’s <b>Settings</b>, paste it with <b>Paste settings</b> (the clipboard button at the top).",
   "cc.elements": "{count} elements",
@@ -7175,6 +7181,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   let ccPresets = null; // the signed-in player's presets, once /api/presets has answered
   let ccPresetNote = ""; // a key: what saving said
   let ccCourse = null;
+  // Which code the dialog makes: "play" (with the host's settings) or "edit" (the editor's build, user, 2026-11-29)
+  let ccFor = "play";
   let ccWorker = null;
   const ccJob = { step: "", error: null, build: null };
 
@@ -7242,7 +7250,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const scroll = was ? was.scrollTop : 0;
     cc.innerHTML = `<div class="pf-head"><span class="flag" aria-hidden="true">${c.flag}</span><h2 class="cc-title" id="cc-title">${esc(`${c.n} ${c.name}`)}</h2>` +
       `<button class="pl-close" type="button" data-cc-close aria-label="${esc(t("pl.close"))}">${icon("x")}</button></div>` +
-      `<div class="cc-body"><p class="cc-intro">${esc(t("cc.intro"))}</p>${presetsHtml()}` +
+      `<div class="cc-body">${pickHtml("for", t("cc.for"), ["play", "edit"].map((v) => ({ value: v, html: optLabel(t(`cc.for.${v}`)) })), ccFor)}` +
+      // ballkour.com/editor in the note links to the editor, in a new tab so the dialog and its code stay open
+      (ccFor === "edit" ? `<p class="cc-intro">${esc(t("cc.editIntro")).replace("ballkour.com/editor", '<a href="/editor" target="_blank" rel="noopener">ballkour.com/editor</a>')}</p></div>` : `<p class="cc-intro">${esc(t("cc.intro"))}</p>${presetsHtml()}` +
       `<fieldset class="cc-group"><legend>${esc(t("cc.start"))}</legend><div class="cc-grid">` +
       pickHtml("start", t("cc.startIn"), [0, 1, 2, 3, 4].map((v) => ({ value: v, html: optLabel(t(`cc.start.${v}`)) })), host.start) +
       pickHtml("language", t("cc.language"), [{ value: -1, html: optLabel(t("cc.language.game")) },
@@ -7251,7 +7261,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       `<label class="cc-check"><input type="checkbox" data-cc="hints"${host.hints ? " checked" : ""}><span>${esc(t("cc.hints"))}</span></label></div></fieldset>` +
       `<fieldset class="cc-group"><legend>${esc(t("cc.colors"))}</legend><div class="cc-grid three">${colorField(0, "cc.cpRing", false)}${colorField(1, "cc.endRing", false)}${colorField(2, "cc.shaft", true)}</div></fieldset>` +
       `<fieldset class="cc-group"><legend>${esc(t("cc.hud"))}</legend><p class="cc-note">${esc(t("cc.hudSub"))}</p>` +
-      `<div class="cc-hud"><div class="cc-top">${box(HUD_TOP)}</div>${HUD_BOXES.map((col) => `<div class="cc-col">${col.map(box).join("")}</div>`).join("")}</div></fieldset></div>` +
+      `<div class="cc-hud"><div class="cc-top">${box(HUD_TOP)}</div>${HUD_BOXES.map((col) => `<div class="cc-col">${col.map(box).join("")}</div>`).join("")}</div></fieldset></div>`) +
       `<div class="cc-foot"><button class="btn btn-primary cc-make" type="button" data-cc-make${busy ? " disabled" : ""}>${esc(t("cc.make"))}</button>` +
       `<div class="cc-result" role="status" aria-live="polite">${ccResultHtml()}</div></div>`;
     if (scroll) cc.querySelector(".cc-body").scrollTop = scroll;
@@ -7317,14 +7327,14 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         const m = e.data || {};
         if (m.type === "step") ccJob.step = m.step;
         else if (m.type === "error") Object.assign(ccJob, { step: "", error: { key: m.error, detail: m.detail || "" } });
-        else if (m.type === "done") Object.assign(ccJob, { step: "done", build: m.builds.play, course: m.course.n });
+        else if (m.type === "done") Object.assign(ccJob, { step: "done", build: m.builds.play || m.builds.editor, course: m.course.n });
         if (cc.open) renderCc();
       };
       ccWorker.onerror = () => { Object.assign(ccJob, { step: "", error: { key: "engine", detail: "" } }); if (cc.open) renderCc(); };
     }
     Object.assign(ccJob, { step: "engine", error: null, build: null });
     renderCc();
-    ccWorker.postMessage({ type: "compile", kind: "course", course: ccCourse.n, host: cleanHost(host) });
+    ccWorker.postMessage({ type: "compile", kind: "course", course: ccCourse.n, host: cleanHost(host), build: ccFor === "edit" ? "editor" : "play" });
   }
   // The open drop-down: { key, btn, menu, opts, active, cols }, or null
   let ccMenu = null;
@@ -7358,6 +7368,15 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // A pick from a drop-down: what it sets, then the dialog drawn again with focus back on its button
   function setPick(key, value) {
     ccPresetNote = "";
+    if (key === "for") {
+      ccFor = value === "edit" ? "edit" : "play";
+      // The other code, so the one made before is out of date
+      Object.assign(ccJob, { step: "", error: null, build: null });
+      renderCc();
+      const again = cc.querySelector('[data-cc-pick="for"]');
+      if (again) again.focus();
+      return;
+    }
     if (key === "preset") {
       ccPreset = value;
       const p = (ccPresets || []).find((x) => x.id === ccPreset);
@@ -7416,7 +7435,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (e.target.closest("[data-cc-download]") && ccJob.build) {
       const a = document.createElement("a");
       a.href = URL.createObjectURL(new Blob([ccJob.build.text], { type: "text/plain" }));
-      a.download = `${ccCourse.n}-${String(ccCourse.name).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}.txt`;
+      a.download = `${ccCourse.n}-${String(ccCourse.name).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}${ccFor === "edit" ? " (editor)" : ""}.txt`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 10000);
       return;
