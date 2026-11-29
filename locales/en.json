@@ -670,7 +670,7 @@
   "ed.map": "Map",
   "ed.spawn": "Spawn",
   "ed.author": "Made by",
-  "ed.authorHint": "Press Enter, a space or a comma after each name.",
+  "ed.authorHint": "Press Enter, a space, or a comma after each name.",
   "ed.makeNew": "Make editor code",
   "ed.copy": "Copy",
   "ed.download": "Download",
