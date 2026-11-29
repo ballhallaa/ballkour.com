@@ -55,7 +55,7 @@
 @font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 700; font-display: swap; src: url("/assets/fonts/jetbrains-mono-cyrillic-700-normal.woff2") format("woff2"); unicode-range: U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116; }
 @font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 700; font-display: swap; src: url("/assets/fonts/jetbrains-mono-latin-ext-700-normal.woff2") format("woff2"); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
 @font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 700; font-display: swap; src: url("/assets/fonts/jetbrains-mono-latin-700-normal.woff2") format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
-@font-face { font-family: "Ballkour Emoji"; font-style: normal; font-weight: 400; font-display: swap; src: url("/assets/fonts/ballkour-emoji.woff2") format("woff2"); unicode-range: U+1F1E6-1F1FF, U+1F319, U+1F3AF, U+FE0F; }
+@font-face { font-family: "Ballkour Emoji"; font-style: normal; font-weight: 400; font-display: swap; src: url("/assets/fonts/ballkour-emoji.woff2?v=2") format("woff2"); unicode-range: U+1F1E6-1F1FF, U+1F319, U+1F3AF, U+FE0F; }
 </style>
 <!-- Hold the first paint until the page script below has run (#ready sits right after it). Otherwise, when the
      HTML arrives in pieces, the browser can draw the bare markup for a frame: no warp background, the course
@@ -1137,6 +1137,88 @@ button.run-name:focus-visible { text-decoration: underline; text-decoration-thic
 .run-comments { margin: 16px 18px 0; padding-top: 16px; } /* on a run's page, at the bottom, lined up with its stats */
 /* Find a player: a search box over everyone, each row like the Player ratings' (place, name, Top %, Discord, rating,
    courses run). Near the top of the screen like a command palette; the whole screen on phones. */
+/* Get code: a remake's code with the host's settings (see "Get code" in the script). The button looks like a code. */
+.get-code { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px 0 10px; border: 1px solid var(--volt); border-radius: 9px; background: rgba(0, 230, 151, .1); color: var(--volt-hi); font: 600 14px/1 var(--body); white-space: nowrap; cursor: pointer; transition: background-color .15s, transform .1s; }
+.get-code .icon { width: 15px; height: 15px; }
+@media (hover: hover) { .get-code:hover { background: rgba(0, 230, 151, .2); } }
+.get-code:active { transform: scale(.97); }
+.pf.cc { width: min(640px, calc(100vw - 32px)); max-height: calc(100dvh - 48px); margin-top: max(24px, 4vh); }
+.cc .pf-head .flag { font: 20px/1 var(--emoji); }
+.cc-title { flex: 1; min-width: 0; margin: 0; font: italic 800 22px/1.1 var(--display); text-transform: uppercase; }
+.cc-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 14px 16px; display: grid; gap: 14px; }
+.cc-intro { margin: 0; color: var(--ink-2); font-size: 14.5px; }
+.cc-note { margin: 0; color: var(--ink-3); font-size: 12.5px; }
+.cc-note:empty { display: none; }
+.cc-group { margin: 0; padding: 12px; border: 1px solid var(--line); border-radius: 12px; display: grid; gap: 10px; min-width: 0; }
+.cc-group legend { padding: 0 6px; font: 600 12px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); }
+.cc-grid { display: grid; gap: 10px; grid-template-columns: 1fr 1fr; }
+.cc-grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.cc-field { display: grid; gap: 4px; min-width: 0; }
+.cc-field > span:first-child { font: 600 12.5px/1.3 var(--body); color: var(--ink-2); }
+/* The drop-downs: a button like the fields, and the site's menu under it (.menu, .opt) */
+.cc-pick { position: relative; min-width: 0; }
+.cc-pick-btn { width: 100%; display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 10px; border: 1px solid var(--line-hi); border-radius: 9px; background: rgba(0, 0, 0, .35); color: var(--ink); font: 500 14.5px/1 var(--body); text-align: left; cursor: pointer; }
+.cc-pick-btn[aria-expanded="true"] { border-color: var(--volt); }
+.cc-pick-btn:focus-visible { outline: 2px solid var(--volt); outline-offset: 1px; }
+.cc-pick-btn:disabled { opacity: .6; cursor: progress; }
+.cc-pick-val { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; }
+/* A line tall enough for descenders (g, y), which the ellipsis's overflow would cut off at line-height 1 */
+.cc-pick-val .opt-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.35; }
+.cc-pick-btn .chev { width: 16px; height: 16px; flex: none; color: var(--ink-3); transition: transform .15s; }
+.cc-pick-btn[aria-expanded="true"] .chev { transform: rotate(180deg); }
+.cc-menu { left: 0; right: auto; transform-origin: top left; min-width: 100%; width: max-content; max-width: min(300px, calc(100vw - 64px)); max-height: 300px; overflow-y: auto; overscroll-behavior: contain; display: grid; gap: 2px; }
+.cc-menu.two { grid-template-columns: repeat(2, minmax(0, 1fr)); width: 280px; }
+/* A right-hand field's menu lines up with its right edge, so it stays in the dialog */
+.cc-grid:not(.three) > .cc-field:last-child .cc-menu, .cc-grid.three > .cc-field:last-child .cc-menu { left: auto; right: 0; transform-origin: top right; }
+.cc-menu .cc-swatch { width: 16px; height: 16px; }
+.cc input[type="text"] { width: 100%; min-width: 0; height: 38px; padding: 0 10px; border: 1px solid var(--line-hi); border-radius: 9px; background: rgba(0, 0, 0, .35); color: var(--ink); font: 500 14.5px/1 var(--body); }
+.cc input:focus-visible { outline: 2px solid var(--volt); outline-offset: 1px; }
+.cc-color { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.cc-swatch { width: 20px; height: 20px; flex: none; border-radius: 50%; border: 1px solid var(--line-hi); }
+.cc-swatch.by-course { background: repeating-linear-gradient(45deg, var(--ink-3) 0 3px, transparent 3px 6px); }
+/* Color Cycle steps through the game's 12 colors, one a second, as the rings do (the game's ringCycleIndex) */
+.cc-swatch.cycle { animation: cc-cycle 12s steps(1, end) infinite; }
+@keyframes cc-cycle {
+  0% { background: #C80013; } 8.333% { background: #EC9900; } 16.667% { background: #FFFF00; } 25% { background: #A0E81B; }
+  33.333% { background: #45FF57; } 41.667% { background: #00E697; } 50% { background: #00EAEA; } 58.333% { background: #6CBEF4; }
+  66.667% { background: #27AAFF; } 75% { background: #6432FF; } 83.333% { background: #A149C5; } 91.667%, 100% { background: #FF3291; }
+}
+.cc-swatch.rainbow { background: radial-gradient(circle, #FF3291 0 12%, #6432FF 12% 24%, #27AAFF 24% 36%, #00EAEA 36% 48%, #45FF57 48% 60%, #FFFF00 60% 72%, #EC9900 72% 84%, #C80013 84%); }
+.cc-toggles { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.cc-check { display: flex; align-items: center; gap: 8px; min-height: 28px; font-size: 14px; color: var(--ink); cursor: pointer; }
+.cc-check input { width: 16px; height: 16px; flex: none; margin: 0; accent-color: var(--volt); }
+.cc-check.locked { color: var(--ink-3); cursor: not-allowed; }
+.cc-hud { display: grid; gap: 10px; grid-template-columns: 1fr 1fr; }
+.cc-col { display: grid; gap: 8px; align-content: start; }
+/* ballkour.com and the credit: their own row, in the middle like on screen */
+.cc-top { grid-column: 1 / -1; justify-self: center; width: calc(50% - 5px); }
+/* The two lines centered together, their boxes lined up */
+.cc-top .cc-box { display: grid; justify-content: center; }
+.cc-box { padding: 4px 10px; border-radius: 9px; background: var(--glass-hi); }
+.cc-presets { display: grid; gap: 8px; }
+.cc-name { display: flex; align-items: flex-end; gap: 8px; flex-wrap: wrap; }
+.cc-name .cc-field { flex: 1 1 180px; }
+.cc-name .btn, .cc-build .btn { height: 38px; }
+.cc-signin { justify-self: start; }
+.cc-foot { flex: none; display: grid; gap: 10px; padding: 12px 16px 14px; border-top: 1px solid var(--line); }
+.cc-make { justify-content: center; }
+.cc-result { display: grid; gap: 8px; }
+.cc-result:empty { display: none; }
+.cc-status { margin: 0; text-align: center; color: var(--ink-2); font-size: 14px; }
+.cc-status.error { color: var(--coral); }
+.cc-detail { margin: 0; max-height: 140px; overflow: auto; white-space: pre-wrap; font: 400 12px/1.4 var(--mono); color: var(--ink-2); }
+.cc-paste { margin: 0; font-size: 13.5px; color: var(--ink-2); }
+.cc-build { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.cc-meta { flex: 1; font: 500 12.5px/1.3 var(--mono); color: var(--ink-3); }
+.cc-meta.too-big { color: var(--ember); }
+@media (max-width: 520px) {
+  .cc-grid, .cc-grid.three, .cc-hud { grid-template-columns: 1fr; } .cc-top { width: 100%; }
+  .cc-grid > .cc-field .cc-menu { left: 0 !important; right: auto !important; transform-origin: top left !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion="full"]) .cc-swatch.cycle { animation: none; background: conic-gradient(#C80013, #EC9900, #FFFF00, #A0E81B, #45FF57, #00E697, #00EAEA, #6CBEF4, #27AAFF, #6432FF, #A149C5, #FF3291, #C80013); }
+}
+html[data-motion="reduce"] .cc-swatch.cycle { animation: none; background: conic-gradient(#C80013, #EC9900, #FFFF00, #A0E81B, #45FF57, #00E697, #00EAEA, #6CBEF4, #27AAFF, #6432FF, #A149C5, #FF3291, #C80013); }
 .pf { width: min(580px, calc(100vw - 32px)); max-width: none; max-height: min(680px, calc(100dvh - 80px)); margin: max(40px, 9vh) auto auto; padding: 0; border: 1px solid var(--line-hi); border-radius: var(--r); background: #08100d; color: var(--ink); overflow: hidden; box-shadow: 0 30px 80px rgba(0, 0, 0, .6); }
 .pf[open] { display: flex; flex-direction: column; animation: pop .16s ease-out; }
 .pf::backdrop { background: rgba(2, 5, 4, .62); }
@@ -1596,6 +1678,9 @@ a.res-row:hover .res-label, a.res-row:focus-visible .res-label { color: var(--in
 /* Game / Website: an h3, so its default margins are cleared; padding keeps it centered between the rows */
 .src-group { margin: 0; font-weight: 600; padding: 18px 18px 4px; }
 .link-row + .src-group { border-top: 1px solid var(--line); }
+/* Make your own course, under the course list */
+.editor-row { border-top: 1px solid var(--line); }
+.editor-row .lr-arrow { transform: rotate(-90deg); }
 @media (hover: hover) { .link-row:hover { background: var(--glass-hi); } }
 .lr-icon { width: 38px; height: 38px; flex: none; display: grid; place-items: center; border-radius: 10px; background: rgba(0, 230, 151, .12); color: var(--volt); }
 .lr-text { flex: 1; min-width: 0; }
@@ -1896,13 +1981,22 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       </div>
       <ol class="steps">
         <li><span data-i18n-html="steps.goto">In Overwatch, go to <b>Play → More → Custom Games → Create</b>.</span></li>
-        <li><span data-i18n-html="steps.import">Go to <b>Settings → Import Code</b> (under <b>Summary</b>) and paste a code below (e.g. <code>9GTJH</code>).</span></li>
+        <li><span data-i18n-html="steps.get">Press <b>Get code</b> on a course below, copy its code, then paste it in <b>Settings</b> with <b>Paste settings</b> (the clipboard button at the top).</span></li>
         <li><span><span data-i18n="steps.start">Start the match.</span><span class="step-aside" data-i18n="steps.luck">Good luck!</span></span></li>
       </ol>
 
       <div id="leaderboards"></div>
       <noscript><p class="note">Turn on JavaScript to see the course codes, or find them in the README on GitHub.</p></noscript>
       <p class="note" data-i18n="courses.note">Struck-through courses haven’t worked since Overwatch’s August 2026 map updates.</p>
+      <!-- The editor's page: start a course on any map, and turn it into Workshop code -->
+      <a class="link-row editor-row" href="/editor/">
+        <span class="lr-icon"><svg class="icon" aria-hidden="true"><use href="#i-pencil"/></svg></span>
+        <span class="lr-text">
+          <span class="lr-title" data-i18n="courses.editor">Make your own course</span>
+          <span class="lr-sub">ballkour.com/editor</span>
+        </span>
+        <svg class="lr-arrow" aria-hidden="true"><use href="#i-chev"/></svg>
+      </a>
       <!-- Runs to check (for reviewers) and Submitted runs, over the form: ballkour.com/runs -->
       <div class="sub-sent" id="runs" hidden>
         <div class="sub-review" id="sub-review" hidden></div>
@@ -2177,10 +2271,104 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
 <dialog class="vid" id="vid"></dialog>
 <!-- Find a player: everyone who has run a course, by name (see "Finding a player") -->
 <dialog class="pf" id="pf"></dialog>
+<!-- Get code: a remake's Workshop code with the host's settings -->
+<dialog class="pf cc" id="cc" aria-labelledby="cc-title"></dialog>
 
 <!-- English for text the script builds. Translations override these keys too. -->
 <script type="application/json" id="i18n-dynamic">
 {
+  "cc.get": "Get code",
+  "cc.getLabel": "Get the Workshop code for {course}",
+  "cc.intro": "Pick how you start, then make the code to paste. These settings are only for you, the host, as the match starts: everyone else starts as usual.",
+  "cc.presets": "Presets",
+  "cc.preset.none": "No preset",
+  "cc.preset.new": "New preset…",
+  "cc.preset.name": "Preset name",
+  "cc.preset.save": "Save",
+  "cc.preset.delete": "Delete",
+  "cc.preset.saved": "Saved to your Discord account.",
+  "cc.preset.changed": "Changed since it was saved.",
+  "cc.preset.full": "You have {max} presets, the most there can be. Delete one to save another.",
+  "cc.preset.error": "Couldn’t save just now. Try again in a minute.",
+  "cc.preset.signin": "Sign in with Discord to save presets",
+  "cc.start": "Start",
+  "cc.startIn": "Start in",
+  "cc.start.0": "The lobby",
+  "cc.start.1": "First checkpoint",
+  "cc.start.2": "Freemode",
+  "cc.start.3": "Practice Mode",
+  "cc.start.4": "Spectator Mode",
+  "cc.language": "Language",
+  "cc.language.game": "My game’s language",
+  "cc.assist": "Assist Mode on",
+  "cc.hints": "Hints on",
+  "cc.colors": "Colors",
+  "cc.cpRing": "Checkpoint ring",
+  "cc.endRing": "End ring",
+  "cc.shaft": "Fly-through light shaft",
+  "cc.color.course": "Course default",
+  "cc.color.none": "None",
+  "cc.color.0": "White",
+  "cc.color.1": "Yellow",
+  "cc.color.2": "Lime Green",
+  "cc.color.3": "Green",
+  "cc.color.4": "Turquoise",
+  "cc.color.5": "Aqua",
+  "cc.color.6": "Sky Blue",
+  "cc.color.7": "Blue",
+  "cc.color.8": "Violet",
+  "cc.color.9": "Purple",
+  "cc.color.10": "Rose",
+  "cc.color.11": "Red",
+  "cc.color.12": "Orange",
+  "cc.color.13": "Gray",
+  "cc.color.14": "Black",
+  "cc.color.15": "Rainbow",
+  "cc.color.16": "Color Cycle",
+  "cc.hud": "HUD",
+  "cc.hudSub": "Untick a line to hide it, like on the HUD page in the lobby.",
+  "cc.hud.locked": "Always shown, as it says the run won’t count",
+  "cc.hud.0": "ballkour.com",
+  "cc.hud.25": "Course credit",
+  "cc.hud.1": "Controls",
+  "cc.hud.2": "FAQ",
+  "cc.hud.3": "Hints",
+  "cc.hud.4": "Disqualified / Assisted Run",
+  "cc.hud.26": "Assist Mode On",
+  "cc.hud.5": "Freemode On",
+  "cc.hud.6": "Spectators",
+  "cc.hud.7": "Spectating",
+  "cc.hud.8": "Freecam On",
+  "cc.hud.9": "Disconnected",
+  "cc.hud.10": "Scorecard",
+  "cc.hud.11": "Runs",
+  "cc.hud.12": "Attempts",
+  "cc.hud.13": "Mistakes/Redos",
+  "cc.hud.14": "Checkpoint",
+  "cc.hud.15": "Time",
+  "cc.hud.16": "Mistakes",
+  "cc.hud.17": "Split checkpoint",
+  "cc.hud.18": "Attempt",
+  "cc.hud.19": "Attempt best/avg",
+  "cc.hud.20": "Split",
+  "cc.hud.21": "Split best/avg",
+  "cc.hud.22": "Pace",
+  "cc.hud.27": "Speed",
+  "cc.hud.23": "All-Time Top 3",
+  "cc.hud.24": "Lobby Top 3",
+  "cc.make": "Make Workshop code",
+  "cc.step.engine": "Getting Ballkour’s newest code…",
+  "cc.step.overpy": "Starting OverPy…",
+  "cc.step.course": "Reading the course…",
+  "cc.step.play": "Compiling the course…",
+  "cc.ready": "Done! Copy it below.",
+  "cc.paste": "In a custom game’s <b>Settings</b>, paste it with <b>Paste settings</b> (the clipboard button at the top).",
+  "cc.elements": "{count} elements",
+  "cc.copy": "Copy",
+  "cc.copied": "Copied",
+  "cc.download": "Download",
+  "cc.err.engine": "Couldn’t get Ballkour’s code just now. Try again in a minute.",
+  "cc.err.overpy": "OverPy couldn’t compile the course:",
   "foot.overwatch": "Overwatch",
   "hero.members": "{count} members",
   "unit.mistakes": "{count} mistakes",
@@ -2727,6 +2915,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     { n: 15, flag: "🇩🇪", name: "Eichenwalde", by: "Senimar", ordered: true, code: "PCFYS", runs: [] }
   ];
   const course = (n) => COURSES.find((c) => c.n === n);
+  // A remake whose files are in the game repo (an OverPy leaderboard file names them), which Get code compiles
+  const compilable = (c) => !!c.remaker && /\.opy$/.test(c.file || "");
   // The Player ratings row works like a course's, with its board at /leaderboards/ratings
   const RATINGS = { n: "ratings" };
   const rowOf = (key) => (String(key) === RATINGS.n ? RATINGS : course(Number(key)));
@@ -3370,9 +3560,13 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     return `<p class="lb-congrats">${icon("party")}<span>${msg}</span></p>`;
   }
   // A remake with no working latest code (see latestCode) shows only its Beta code
+  // A remake with its files in the game repo gets Get code (see "Get code"), compiled with the host's settings, in place
+  // of share codes
   function courseRow(c) {
-    const two = c.remaker ? !!latestCode(c) : !!c.beta;
-    const codes = c.remaker
+    const two = compilable(c) ? false : c.remaker ? !!latestCode(c) : !!c.beta;
+    const codes = compilable(c)
+      ? `<button class="get-code" type="button" data-get-code="${c.n}" aria-label="${esc(t("cc.getLabel", { course: `${c.n} ${c.name}` }))}">${icon("sliders")}<span>${esc(t("cc.get"))}</span></button>`
+      : c.remaker
       ? (latestCode(c) ? codeButton(c, "latest", c.latest, false) : "") + codeButton(c, "beta", c.beta, false)
       : codeButton(c, "code", c.code, c.broken) + (c.beta ? codeButton(c, "beta", c.beta, false) : "");
     return `<li class="course${two ? " two" : ""}" id="course-${c.n}">` +
@@ -6916,7 +7110,328 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (wantMine) { wantMine = false; openMine(); }
     // Back from signing in for This is me (or not: they cancelled on Discord): the runs it was for, to tap it there
     if (wantClaim) { const name = wantClaim; wantClaim = ""; openClaim(name); }
+    ccSignedIn();
   }
+  /* ---------- Get code: a course's Workshop code with the host's settings ----------
+     Ballkour's own courses (the remakes, whose files are in the game repo) are compiled right here in the browser, the
+     way /editor does it (editor/compile-worker.js, with the engine from the game repo), with the settings the host
+     picks: the rings' colors, the HUD's lines, where they start, Assist Mode, hints and their language. They're only
+     the host's, as the match starts: the game sets them for hostPlayer as they join (the game's src/host-settings.opy),
+     and everyone else starts as usual. The settings last picked stay in this browser. Signed in, they can be saved as
+     presets on their Discord account (/api/presets, see "Presets" in cloudflare/worker.js). */
+  const cc = $("#cc");
+  const COURSE_COLOR = 17;
+  const HOST_DEFAULTS = { colors: [COURSE_COLOR, COURSE_COLOR, COURSE_COLOR], hud: [], language: -1, hints: false, assist: false, start: 0 };
+  // The game's ringColors (Checkpoint: Load Objects), in its order, with each one's <fg> color: Rainbow and Color
+  // Cycle draw their own swatch. A light shaft's 15 is None, not Rainbow.
+  const RING_HEX = ["#FFFFFF", "#FFFF00", "#A0E81B", "#45FF57", "#00E697", "#00EAEA", "#6CBEF4", "#27AAFF", "#6432FF", "#A149C5", "#FF3291", "#C80013", "#EC9900", "#7F7F7F", "#000000", null, null];
+  // The HUD page's boxes (Lobby: Load HUD Page's hudBoxLines), by the game's HUD_ numbers: ballkour.com and the
+  // course's credit in the middle at the top, as on screen, then the left column and the right. Disqualified (4)
+  // can't be turned off.
+  const HUD_TOP = [0, 25];
+  const HUD_BOXES = [[[1, 2, 3], [4, 26, 5], [6, 7], [8, 9], [10]], [[11, 12, 13], [14, 15, 16], [17, 18, 19, 20, 21, 22, 27], [23, 24]]];
+  const HUD_LOCKED = 4;
+  // ballkour.opy's #!translations, in its order: the game's language numbers
+  const GAME_LANGS = ["en", "de", "es", "fr", "it", "ja", "ko", "pl", "pt", "ru", "th", "tr", "zh_cn", "zh_tw"];
+  const PRESET_MAX = 50;
+  const ccStore = {
+    get(key) { try { return localStorage.getItem(key); } catch (e) { return null; } },
+    set(key, value) { try { localStorage.setItem(key, value); } catch (e) { /* private mode */ } },
+  };
+  const cleanHost = (v) => {
+    const int = (n, lo, hi) => Number.isInteger(n) && n >= lo && n <= hi;
+    if (!v || typeof v !== "object") return { ...HOST_DEFAULTS };
+    return {
+      colors: [0, 1, 2].map((k) => (Array.isArray(v.colors) && int(v.colors[k], 0, COURSE_COLOR) ? v.colors[k] : COURSE_COLOR)),
+      hud: Array.isArray(v.hud) ? [...new Set(v.hud.filter((h) => int(h, 0, 27) && h !== HUD_LOCKED))].sort((a, b) => a - b) : [],
+      language: int(v.language, -1, GAME_LANGS.length - 1) ? v.language : -1,
+      hints: v.hints === true,
+      assist: v.assist === true,
+      start: int(v.start, 0, 4) ? v.start : 0,
+    };
+  };
+  const sameHost = (a, b) => JSON.stringify(cleanHost(a)) === JSON.stringify(cleanHost(b));
+  let host = (() => { try { return cleanHost(JSON.parse(ccStore.get("ballkour-host") || "null")); } catch (e) { return { ...HOST_DEFAULTS }; } })();
+  // The preset picked: "" (none: the settings as they are), "new" (one to save), or a preset's id
+  let ccPreset = ccStore.get("ballkour-host-preset") || "";
+  let ccPresets = null; // the signed-in player's presets, once /api/presets has answered
+  let ccPresetNote = ""; // a key: what saving said
+  let ccCourse = null;
+  let ccWorker = null;
+  const ccJob = { step: "", error: null, build: null };
+
+  const swatchHtml = (color, shaft) => {
+    const cls = color === 16 ? " cycle" : color === 15 && !shaft ? " rainbow" : "";
+    const hex = color === COURSE_COLOR ? (shaft ? RING_HEX[13] : null) : color === 15 && shaft ? "transparent" : RING_HEX[color];
+    return `<span class="cc-swatch${cls}${color === COURSE_COLOR && !shaft ? " by-course" : ""}"${hex ? ` style="background:${hex}"` : ""} aria-hidden="true"></span>`;
+  };
+  const optLabel = (text) => `<span class="opt-label">${esc(text)}</span>`;
+  const colorOptions = (shaft) => [COURSE_COLOR, ...Array.from({ length: 17 }, (_, i) => i)]
+    .map((c) => ({ value: c, html: swatchHtml(c, shaft) + optLabel(c === COURSE_COLOR ? t("cc.color.course") : c === 15 && shaft ? t("cc.color.none") : t(`cc.color.${c}`)) }));
+  /* The dialog's drop-downs, like the rest of the site's (makeMenu's look: .menu, .opt): a button showing the pick,
+     and a listbox under it. They're drawn again with the dialog, so their clicks and keys are handled here for all of
+     them at once (see ccMenu below). key is what picking sets (setPick); options are [{ value, html }]. */
+  const CC_CHECK = icon("check");
+  function pickHtml(key, label, options, picked, cols = 1, disabled = false) {
+    const cur = options.find((o) => String(o.value) === String(picked)) || options[0];
+    return `<div class="cc-field"><span id="cc-l-${key}">${esc(label)}</span><div class="cc-pick">` +
+      `<button class="cc-pick-btn" type="button" id="cc-b-${key}" data-cc-pick="${key}" data-cols="${cols}" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="cc-l-${key} cc-b-${key}"${disabled ? " disabled" : ""}>` +
+      `<span class="cc-pick-val">${cur.html}</span>${icon("chev", "icon chev")}</button>` +
+      `<ul class="menu cc-menu${cols > 1 ? " two" : ""}" role="listbox" tabindex="-1" data-cc-menu="${key}" aria-labelledby="cc-l-${key}" hidden>` +
+      options.map((o, i) => `<li class="opt" role="option" id="cc-o-${key}-${i}" data-value="${esc(String(o.value))}" aria-selected="${String(o.value) === String(picked)}">${o.html}${CC_CHECK}</li>`).join("") +
+      `</ul></div></div>`;
+  }
+  function presetsHtml() {
+    if (!loginOn) return "";
+    if (!me) {
+      const back = `/?cc=${ccCourse.n}${lang !== "en" ? `&lang=${lang}` : ""}`;
+      return `<div class="cc-presets"><a class="btn cc-signin" href="/api/login?to=${encodeURIComponent(back)}">${icon("discord")}<span>${esc(t("cc.preset.signin"))}</span></a></div>`;
+    }
+    const list = ccPresets || [];
+    const picked = list.find((p) => p.id === ccPreset);
+    const changed = picked && !sameHost(picked.settings, host);
+    const options = [{ value: "", html: optLabel(t("cc.preset.none")) }, ...list.map((p) => ({ value: p.id, html: optLabel(p.name) })),
+      ...(list.length < PRESET_MAX ? [{ value: "new", html: optLabel(t("cc.preset.new")) }] : [])];
+    const naming = ccPreset === "new" || picked;
+    return `<div class="cc-presets">${pickHtml("preset", t("cc.presets"), options, ccPreset, 1, !ccPresets)}` +
+      (naming ? `<div class="cc-name"><label class="cc-field"><span>${esc(t("cc.preset.name"))}</span><input type="text" data-cc="name" maxlength="40" autocomplete="off" value="${esc(picked ? picked.name : "")}"></label>` +
+        `<button class="btn btn-primary" type="button" data-cc-save>${esc(t("cc.preset.save"))}</button>` +
+        (picked ? `<button class="btn" type="button" data-cc-delete>${esc(t("cc.preset.delete"))}</button>` : "") + `</div>` : "") +
+      `<p class="cc-note" data-cc-note>${esc(ccPresetNote ? t(ccPresetNote, { max: PRESET_MAX }) : changed ? t("cc.preset.changed") : "")}</p></div>`;
+  }
+  function ccResultHtml() {
+    const j = ccJob;
+    let status = "";
+    if (j.error) status = `<p class="cc-status error">${esc(t(`cc.err.${j.error.key === "overpy" ? "overpy" : "engine"}`))}</p>` + (j.error.detail ? `<pre class="cc-detail">${esc(j.error.detail)}</pre>` : "");
+    else if (j.step) status = `<p class="cc-status">${esc(t(j.step === "done" ? "cc.ready" : `cc.step.${j.step}`))}</p>`;
+    if (!j.build) return status;
+    const tooBig = j.build.elements > 32768;
+    return status + `<p class="cc-paste">${safeHtml(t("cc.paste"))}</p>` +
+      `<div class="cc-build"><span class="cc-meta${tooBig ? " too-big" : ""}">${esc(t("cc.elements", { count: j.build.elements.toLocaleString(htmlLang()) }))}</span>` +
+      `<button class="btn btn-primary" type="button" data-cc-copy>${icon("copy")}<span>${esc(t("cc.copy"))}</span></button>` +
+      `<button class="btn" type="button" data-cc-download>${esc(t("cc.download"))}</button></div>`;
+  }
+  function renderCc() {
+    if (!ccCourse) return;
+    const c = ccCourse;
+    const busy = !!ccJob.step && ccJob.step !== "done";
+    const box = (lines) => `<div class="cc-box">${lines.map((n) => `<label class="cc-check${n === HUD_LOCKED ? " locked" : ""}"${n === HUD_LOCKED ? ` title="${esc(t("cc.hud.locked"))}"` : ""}>` +
+      `<input type="checkbox" data-cc-hud="${n}"${n === HUD_LOCKED || !host.hud.includes(n) ? " checked" : ""}${n === HUD_LOCKED ? " disabled" : ""}><span>${esc(t(`cc.hud.${n}`))}</span></label>`).join("")}</div>`;
+    const colorField = (k, key, shaft) => pickHtml(`color${k}`, t(key), colorOptions(shaft), host.colors[k]);
+    const langName = (code) => (LANGS.find((l) => l[0] === code) || [code, code])[1];
+    cc.innerHTML = `<div class="pf-head"><span class="flag" aria-hidden="true">${c.flag}</span><h2 class="cc-title" id="cc-title">${esc(`${c.n} ${c.name}`)}</h2>` +
+      `<button class="pl-close" type="button" data-cc-close aria-label="${esc(t("pl.close"))}">${icon("x")}</button></div>` +
+      `<div class="cc-body"><p class="cc-intro">${esc(t("cc.intro"))}</p>${presetsHtml()}` +
+      `<fieldset class="cc-group"><legend>${esc(t("cc.start"))}</legend><div class="cc-grid">` +
+      pickHtml("start", t("cc.startIn"), [0, 1, 2, 3, 4].map((v) => ({ value: v, html: optLabel(t(`cc.start.${v}`)) })), host.start) +
+      pickHtml("language", t("cc.language"), [{ value: -1, html: optLabel(t("cc.language.game")) },
+        ...GAME_LANGS.map((code, i) => ({ value: i, html: `<span class="opt-label" lang="${(LANGS.find((l) => l[0] === code) || [0, 0, code])[2]}">${esc(langName(code))}</span>` }))], host.language, 2) + `</div>` +
+      `<div class="cc-toggles"><label class="cc-check"><input type="checkbox" data-cc="assist"${host.assist ? " checked" : ""}><span>${esc(t("cc.assist"))}</span></label>` +
+      `<label class="cc-check"><input type="checkbox" data-cc="hints"${host.hints ? " checked" : ""}><span>${esc(t("cc.hints"))}</span></label></div></fieldset>` +
+      `<fieldset class="cc-group"><legend>${esc(t("cc.colors"))}</legend><div class="cc-grid three">${colorField(0, "cc.cpRing", false)}${colorField(1, "cc.endRing", false)}${colorField(2, "cc.shaft", true)}</div></fieldset>` +
+      `<fieldset class="cc-group"><legend>${esc(t("cc.hud"))}</legend><p class="cc-note">${esc(t("cc.hudSub"))}</p>` +
+      `<div class="cc-hud"><div class="cc-top">${box(HUD_TOP)}</div>${HUD_BOXES.map((col) => `<div class="cc-col">${col.map(box).join("")}</div>`).join("")}</div></fieldset></div>` +
+      `<div class="cc-foot"><button class="btn btn-primary cc-make" type="button" data-cc-make${busy ? " disabled" : ""}>${esc(t("cc.make"))}</button>` +
+      `<div class="cc-result" role="status" aria-live="polite">${ccResultHtml()}</div></div>`;
+  }
+  function saveHost() {
+    ccStore.set("ballkour-host", JSON.stringify(host));
+    ccStore.set("ballkour-host-preset", ccPreset);
+    // New settings, so the code made before them is out of date
+    if (ccJob.build || ccJob.error) Object.assign(ccJob, { step: "", error: null, build: null });
+  }
+  async function loadPresets() {
+    if (!loginOn || !me) return;
+    try {
+      const r = await fetch("/api/presets", { cache: "no-store" });
+      const d = r.ok ? await r.json() : null;
+      ccPresets = d && Array.isArray(d.presets) ? d.presets : [];
+    } catch (e) { ccPresets = []; }
+    if (ccPreset && ccPreset !== "new" && !ccPresets.some((p) => p.id === ccPreset)) ccPreset = "";
+    if (cc.open) renderCc();
+  }
+  async function presetCall(body) {
+    try {
+      const r = await fetch("/api/presets", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const d = await r.json().catch(() => null);
+      if (r.ok && d && Array.isArray(d.presets)) { ccPresets = d.presets; return d; }
+      ccPresetNote = d && d.error === "full" ? "cc.preset.full" : "cc.preset.error";
+    } catch (e) { ccPresetNote = "cc.preset.error"; }
+    return null;
+  }
+  function openCc(n) {
+    const c = course(n);
+    if (!c || !compilable(c)) return;
+    if (ccCourse !== c) Object.assign(ccJob, { step: "", error: null, build: null });
+    ccCourse = c;
+    ccPresetNote = "";
+    renderCc();
+    if (!cc.open) cc.showModal();
+    if (me && !ccPresets) loadPresets();
+  }
+  // Called once /api/me has answered (signedIn)
+  function ccSignedIn() {
+    if (me) loadPresets();
+    else ccPresets = null;
+    if (cc.open) renderCc();
+    if (wantCc) { const n = wantCc; wantCc = 0; openCc(n); }
+  }
+  // Back from signing in for presets (/?cc=1): that course's dialog opens again
+  let wantCc = (() => {
+    try {
+      const u = new URL(location.href);
+      const n = Number(u.searchParams.get("cc"));
+      if (!u.searchParams.has("cc")) return 0;
+      u.searchParams.delete("cc");
+      history.replaceState(history.state, "", u.pathname + u.search + u.hash);
+      return n;
+    } catch (e) { return 0; }
+  })();
+  function startCompile() {
+    if (!ccCourse || (ccJob.step && ccJob.step !== "done")) return;
+    if (!ccWorker) {
+      ccWorker = new Worker("/editor/compile-worker.js");
+      ccWorker.onmessage = (e) => {
+        const m = e.data || {};
+        if (m.type === "step") ccJob.step = m.step;
+        else if (m.type === "error") Object.assign(ccJob, { step: "", error: { key: m.error, detail: m.detail || "" } });
+        else if (m.type === "done") Object.assign(ccJob, { step: "done", build: m.builds.play, course: m.course.n });
+        if (cc.open) renderCc();
+      };
+      ccWorker.onerror = () => { Object.assign(ccJob, { step: "", error: { key: "engine", detail: "" } }); if (cc.open) renderCc(); };
+    }
+    Object.assign(ccJob, { step: "engine", error: null, build: null });
+    renderCc();
+    ccWorker.postMessage({ type: "compile", kind: "course", course: ccCourse.n, host: cleanHost(host) });
+  }
+  // The open drop-down: { key, btn, menu, opts, active, cols }, or null
+  let ccMenu = null;
+  function ccSetActive(i, scroll) {
+    const m = ccMenu;
+    if (!m || !m.opts.length) return;
+    m.active = ((i % m.opts.length) + m.opts.length) % m.opts.length;
+    m.opts.forEach((o, j) => o.classList.toggle("active", j === m.active));
+    m.menu.setAttribute("aria-activedescendant", m.opts[m.active].id);
+    if (scroll) m.opts[m.active].scrollIntoView({ block: "nearest" });
+  }
+  function ccCloseMenu(refocus) {
+    if (!ccMenu) return;
+    const { btn, menu } = ccMenu;
+    menu.hidden = true;
+    btn.setAttribute("aria-expanded", "false");
+    ccMenu = null;
+    if (refocus) btn.focus();
+  }
+  function ccOpenMenu(btn) {
+    ccCloseMenu(false);
+    const menu = btn.parentElement.querySelector("[data-cc-menu]");
+    menu.hidden = false;
+    btn.setAttribute("aria-expanded", "true");
+    const opts = [...menu.querySelectorAll('[role="option"]')];
+    ccMenu = { key: btn.dataset.ccPick, btn, menu, opts, active: 0, cols: Number(btn.dataset.cols) || 1 };
+    ccSetActive(Math.max(0, opts.findIndex((o) => o.getAttribute("aria-selected") === "true")), true);
+    menu.scrollIntoView({ block: "nearest" });
+    menu.focus({ preventScroll: true });
+  }
+  // A pick from a drop-down: what it sets, then the dialog drawn again with focus back on its button
+  function setPick(key, value) {
+    ccPresetNote = "";
+    if (key === "preset") {
+      ccPreset = value;
+      const p = (ccPresets || []).find((x) => x.id === ccPreset);
+      if (p) host = cleanHost(p.settings);
+    } else if (key === "start" || key === "language") host[key] = Number(value);
+    else if (/^color\d$/.test(key)) host.colors[Number(key.slice(5))] = Number(value);
+    else return;
+    saveHost();
+    renderCc();
+    const again = cc.querySelector(`[data-cc-pick="${key}"]`);
+    if (again) again.focus();
+  }
+  document.addEventListener("pointerdown", (e) => { if (ccMenu && !ccMenu.btn.parentElement.contains(e.target)) ccCloseMenu(false); });
+  cc.addEventListener("pointermove", (e) => {
+    const o = ccMenu && e.target.closest('.cc-menu [role="option"]');
+    if (o) ccSetActive(ccMenu.opts.indexOf(o), false);
+  });
+  cc.addEventListener("keydown", (e) => {
+    const btn = e.target.closest && e.target.closest("[data-cc-pick]");
+    if (btn && !ccMenu && (e.key === "ArrowDown" || e.key === "ArrowUp")) { e.preventDefault(); ccOpenMenu(btn); return; }
+    if (!ccMenu || e.target !== ccMenu.menu) return;
+    const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: ccMenu.cols, ArrowUp: -ccMenu.cols }[e.key];
+    if (step) { e.preventDefault(); ccSetActive(ccMenu.active + step, true); }
+    else if (e.key === "Home") { e.preventDefault(); ccSetActive(0, true); }
+    else if (e.key === "End") { e.preventDefault(); ccSetActive(ccMenu.opts.length - 1, true); }
+    else if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      const { key, opts, active } = ccMenu;
+      ccCloseMenu(false);
+      setPick(key, opts[active].dataset.value);
+    } else if (e.key === "Escape") { e.preventDefault(); ccCloseMenu(true); }
+    else if (e.key === "Tab") ccCloseMenu(false);
+  });
+  // Escape closes an open drop-down first, not the dialog
+  cc.addEventListener("cancel", (e) => { if (ccMenu) { e.preventDefault(); ccCloseMenu(true); } });
+  cc.addEventListener("close", () => ccCloseMenu(false));
+  document.addEventListener("click", (e) => {
+    const get = e.target.closest("button[data-get-code]");
+    if (get) { openCc(Number(get.dataset.getCode)); return; }
+    if (!cc.open || !cc.contains(e.target)) return;
+    if (e.target === cc || e.target.closest("[data-cc-close]")) { cc.close(); return; }
+    const pick = e.target.closest("[data-cc-pick]");
+    if (pick) { if (ccMenu && ccMenu.btn === pick) ccCloseMenu(false); else ccOpenMenu(pick); return; }
+    const opt = e.target.closest('.cc-menu [role="option"]');
+    if (opt && ccMenu) { const key = ccMenu.key; ccCloseMenu(false); setPick(key, opt.dataset.value); return; }
+    if (e.target.closest("[data-cc-make]")) { startCompile(); return; }
+    const copy = e.target.closest("[data-cc-copy]");
+    if (copy && ccJob.build) {
+      const label = copy.querySelector("span");
+      navigator.clipboard.writeText(ccJob.build.text).then(() => {
+        label.textContent = t("cc.copied");
+        setTimeout(() => { label.textContent = t("cc.copy"); }, 1500);
+      }).catch(() => {});
+      return;
+    }
+    if (e.target.closest("[data-cc-download]") && ccJob.build) {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([ccJob.build.text], { type: "text/plain" }));
+      a.download = `${ccCourse.n}-${String(ccCourse.name).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}.txt`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+      return;
+    }
+    if (e.target.closest("[data-cc-save]")) {
+      const name = (cc.querySelector('[data-cc="name"]') || {}).value || "";
+      if (!name.trim()) { cc.querySelector('[data-cc="name"]').focus(); return; }
+      presetCall({ action: "save", id: ccPreset === "new" ? null : ccPreset, name: name.trim(), settings: cleanHost(host) }).then((d) => {
+        if (d) { ccPreset = d.id; ccPresetNote = "cc.preset.saved"; saveHost(); }
+        renderCc();
+      });
+      return;
+    }
+    if (e.target.closest("[data-cc-delete]") && ccPreset && ccPreset !== "new") {
+      presetCall({ action: "delete", id: ccPreset }).then((d) => {
+        if (d) { ccPreset = ""; ccPresetNote = ""; saveHost(); }
+        renderCc();
+      });
+    }
+  });
+  // The checkboxes: HUD lines, Assist Mode and hints
+  cc.addEventListener("change", (e) => {
+    const el = e.target;
+    ccPresetNote = "";
+    if (el.dataset.ccHud !== undefined) {
+      const n = Number(el.dataset.ccHud);
+      host.hud = el.checked ? host.hud.filter((h) => h !== n) : [...host.hud, n].sort((a, b) => a - b);
+    } else if (el.dataset.cc === "assist" || el.dataset.cc === "hints") host[el.dataset.cc] = el.checked;
+    else return;
+    saveHost();
+    // Where focus was, as the dialog is drawn again
+    const spot = el.dataset.cc ? `[data-cc="${el.dataset.cc}"]` : `[data-cc-hud="${el.dataset.ccHud}"]`;
+    renderCc();
+    const again = cc.querySelector(spot);
+    if (again) again.focus();
+  });
+
   /* My profile: their own player panel, the one a click on their name on any board opens, with Sign out in it too. It's
      at the end of the section bar, next to Sign out and under a run's result, and linked under Join our Discord
      (renderDcHow). Signed out, the one in the section bar first opens a panel saying what signing in with Discord is for and what it shares (so being sent to Discord, and

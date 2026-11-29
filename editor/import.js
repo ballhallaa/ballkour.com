@@ -1,0 +1,588 @@
+/* The course importer (ballkour.com/editor): turns the game editor's Export Course, read from a Workshop Inspector
+   log, into a course's OverPy files, the same ones the game's tools/editor.py import writes into my-courses/<name>/
+   (tools/course_import.py, the cps blocks from tools/editor.py's write_cps and the hints from tools/hints.py's
+   write_hints). It also writes a blank course for a map, like tools/editor.py new. compile-worker.js then compiles
+   them with the game's engine. A port of that Python, kept in step with it: a change to the export or to a course's
+   files goes in both.
+   Loaded by the worker (importScripts) and by Node (require) for tests, so it only defines BallkourImport. */
+(function (root) {
+  "use strict";
+  const EXPORT_RE = /\beditor export (\w+)\b ?(.*?)\s*$/;
+  const NUMBER_RE = /-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?/g;
+  const HINT_RE = /\bhint (\d+) (start|point|action|end)\b(.*)/;
+  // Values within this are the same: the log prints 2 decimals
+  const SAME = 0.006;
+  // How often the game's Hint Recorder takes a point, in seconds (Hint Recorder: Record Route)
+  const RECORD_STEP = 0.1;
+  // How a hint is simplified (tools/editor.py import's --tolerance and --max-gap defaults)
+  const TOLERANCE = 0.5;
+  const MAX_GAP = 1;
+  // A goal orb's kind in the export, which keeps them with the objects (OBJECT_ORB)
+  const OBJECT_ORB = 12;
+  // Objects' codes in cpObjects: kind and size in one number, (kind + OBJECT_CODE_KINDS * size * OBJECT_SIZE_STEPS) /
+  // 100, and a boop-practice bot spot's code (src/declarations.opy)
+  const OBJECT_CODE_KINDS = 14;
+  const OBJECT_SIZE_STEPS = 20;
+  const OBJECT_BOT = -1;
+  // The kinds whose value is their size: anti-orb, anti-grapple orb, freewalk cloud. The rest have their strength there.
+  const SIZE_VALUE_KINDS = [0, 11, 13];
+  const NO_ORB = [0, 0, 0];
+  // The last CP's abilities when its cps line has none (Checkpoint: Expand Data)
+  const LAST_ABILITIES = [7, 1, 1];
+  const CPS_PER_RULE = 10;
+  // cpDefaults[3] and [4]: a white ring and a Color Cycle end ring, for an export made before them
+  const DEFAULT_COLORS = [0, 16];
+
+  const numbers = (text) => (String(text).match(NUMBER_RE) || []).map(Number);
+  // Python's round(n): halves to the even neighbour
+  const roundHalfEven = (n) => {
+    const r = Math.round(n);
+    return Math.abs(n % 1) === 0.5 && r % 2 !== 0 ? r - 1 : r;
+  };
+  const round2 = (n) => Math.round(n * 100) / 100 + 0;
+  const roundVect = (v) => v.map(round2);
+  const close = (a, b) => (Array.isArray(a) ? a.every((x, i) => Math.abs(x - b[i]) <= SAME) : Math.abs(a - b) <= SAME);
+  const sameVect = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+
+  /* ---------- Reading the log ---------- */
+
+  // The newest complete export in the log's text, as its lines' [kind, rest], or null. A log copied from the Workshop
+  // Inspector instead of read from its file may list its newest lines first, so that's tried too.
+  function latestExport(text) {
+    const lines = String(text).split(/\r?\n/);
+    return lastExportIn(lines) || lastExportIn(lines.slice().reverse());
+  }
+  function lastExportIn(lines) {
+    let found = null, current = null;
+    for (const line of lines) {
+      const m = EXPORT_RE.exec(line);
+      if (!m) continue;
+      if (m[1] === "start") current = [[m[1], m[2]]];
+      // An export's course line follows its start, which keeps a log read backwards from joining one export's start
+      // to another's end
+      else if (current && current.length === 1 && m[1] !== "course") current = null;
+      else if (current) {
+        current.push([m[1], m[2]]);
+        if (m[1] === "end") { found = current; current = null; }
+      }
+    }
+    return found;
+  }
+
+  // The hint recordings in "hint <cp> start/point/action/end" lines: [cp, points, times, actions, anchors] for each
+  // CP's last complete one (tools/hints.py recordings_from_log)
+  function recordings(lines) {
+    const done = {}, current = {};
+    for (const line of lines) {
+      const m = HINT_RE.exec(line);
+      if (!m) continue;
+      const cp = Number(m[1]), kind = m[2], values = numbers(m[3]);
+      if (kind === "start") current[cp] = [values[0], [], [], [], []];
+      else if (!current[cp]) continue;
+      else if (kind === "point") {
+        if (values.length !== 4) { delete current[cp]; continue; }
+        current[cp][2].push(values[0]);
+        current[cp][1].push(values.slice(1));
+      } else if (kind === "action") {
+        current[cp][3].push(values.slice(0, 3));
+        current[cp][4].push(values.length >= 6 ? values.slice(3, 6) : null);
+      } else {
+        const [count, points, times, actions, anchors] = current[cp];
+        delete current[cp];
+        if (points.length === count && count >= 2) done[cp] = [points, times, actions, anchors];
+      }
+    }
+    return Object.keys(done).map(Number).sort((a, b) => a - b).map((cp) => [cp, ...done[cp]]);
+  }
+
+  // The export as a course (tools/course_import.py parse_export): cps as tools/editor.py's read_cps gives them, the
+  // defaults, hint recordings and what it says about itself
+  function parseExport(lines) {
+    const ex = { defaults: {}, courseId: -1, name: "", author: "", map: "", mode: "", team: 0 };
+    const cpLines = {}, orbs = {}, objects = {}, bots = {}, hintLines = [];
+    const push = (to, i, item) => (to[i] = to[i] || []).push(item);
+    let last = null;
+    for (const [kind, rest] of lines) {
+      const v = numbers(rest);
+      if (kind === "start") {
+        // The sizes (cpDefaults[0] to [2]), then the ring colors ([3] and [4])
+        ex.defaults = {};
+        v.slice(1, 4).forEach((n, i) => { ex.defaults[i] = round2(n); });
+        v.slice(4, 6).forEach((n, i) => { ex.defaults[3 + i] = Math.trunc(n); });
+      } else if (kind === "course") {
+        const space = rest.indexOf(" ");
+        const id = space < 0 ? rest : rest.slice(0, space);
+        ex.courseId = id ? Math.trunc(Number(id)) : -1;
+        ex.name = space < 0 ? "" : rest.slice(space + 1).trim();
+      } else if (kind === "author" || kind === "map" || kind === "mode") ex[kind] = rest.trim();
+      else if (kind === "team") ex.team = Math.trunc(Number(rest));
+      else if (kind === "cp") cpLines[Math.trunc(v[0])] = v.slice(1);
+      // A goal orb's line, as exports wrote them until 2026-11-26: location, size
+      else if (kind === "orb") push(orbs, Math.trunc(v[0]), [roundVect(v.slice(1, 4)), round2(v[4])]);
+      // One without a location, which no object is (an old undo step's CP number): left out
+      else if (kind === "object" && v.length < 7) continue;
+      // A goal orb, which the editor keeps with the objects: kind, size, strength, location
+      else if (kind === "object" && Math.trunc(v[1]) === OBJECT_ORB) push(orbs, Math.trunc(v[0]), [roundVect(v.slice(4, 7)), round2(v[2])]);
+      // kind, size, strength, location
+      else if (kind === "object") push(objects, Math.trunc(v[0]), [Math.trunc(v[1]), round2(v[2]), roundVect(v.slice(4, 7)), round2(v[3])]);
+      // Its boop-practice bot spot's location
+      else if (kind === "bot") bots[Math.trunc(v[0])] = roundVect(v.slice(1, 4));
+      else if (kind === "hint") hintLines.push("hint " + rest);
+      else if (kind === "last") last = v;
+    }
+    const order = Object.keys(cpLines).map(Number).sort((a, b) => a - b);
+    if (!last || !order.length) throw new Error("export-incomplete");
+    const d = ex.defaults;
+    const orbsOf = (i) => (orbs[i] || []).map(([pos, size]) => [pos, close(size, d[1] ?? 1) ? 0 : size]);
+    const locs = order.map((i) => roundVect(cpLines[i].slice(0, 3)));
+    locs.push(roundVect(last.slice(0, 3)));
+    ex.cps = order.map((i) => {
+      const v = cpLines[i];
+      const size = round2(v[6]), endSize = round2(v[7]), landing = roundVect(v.slice(8, 11));
+      return {
+        loc: locs[i],
+        abilities: v.slice(3, 6).map(roundHalfEven),
+        orbs: orbsOf(i),
+        size: close(size, d[0] ?? 0) ? null : size,
+        endSize: close(endSize, d[2] ?? 0) ? null : endSize,
+        landing: close(landing, locs[i + 1]) ? null : landing,
+        rules: v.length > 11 ? roundHalfEven(v[11]) : 0,
+        objects: objects[i] || [],
+        bot: bots[i] || null,
+        // Its own ring and end ring colors (CP_COLOR_SLOT), each a ringColors index + 1, 0 for the course's
+        colors: v.length > 13 ? v.slice(12, 14).map(roundHalfEven) : [0, 0],
+      };
+    });
+    const lastSize = round2(last[3]);
+    ex.cps.push({
+      loc: locs[locs.length - 1],
+      size: close(lastSize, d[0] ?? 0) ? null : lastSize,
+      endSize: null,
+      // Its own ring color; it has no end
+      colors: last.length > 4 ? [roundHalfEven(last[4]), 0] : [0, 0],
+      // Orbs and objects placed for its next CP's jump before that CP exists, which only editor builds load
+      orbs: orbsOf(order.length),
+      objects: objects[order.length] || [],
+      bot: bots[order.length] || null,
+      // Its abilities and rules, for its next CP's jump, which only editor builds load
+      abilities: last.length > 9 ? last.slice(7, 10).map(roundHalfEven) : null,
+      rules: last.length > 10 ? roundHalfEven(last[10]) : 0,
+    });
+    ex.hints = recordings(hintLines);
+    return ex;
+  }
+
+  /* ---------- Hints (tools/hints.py simplify) ---------- */
+
+  const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+
+  // Where the game puts the hint's orb at time t between keyframes i and i + 1: a cubic Hermite spline whose
+  // velocity at each keyframe comes from its neighbours
+  function splinePoint(points, times, i, t) {
+    const last = points.length - 1, h = times[i + 1] - times[i], s = (t - times[i]) / h;
+    const velocity = (k) => {
+      const a = Math.max(k - 1, 0), b = Math.min(k + 1, last);
+      return points[a].map((pa, c) => ((points[b][c] - pa) * h) / (times[b] - times[a]));
+    };
+    const w = [2 * s ** 3 - 3 * s ** 2 + 1, 3 * s ** 2 - 2 * s ** 3, s ** 3 - 2 * s ** 2 + s, s ** 3 - s ** 2];
+    const terms = [points[i], points[i + 1], velocity(i), velocity(i + 1)];
+    return [0, 1, 2].map((c) => w.reduce((sum, wk, k) => sum + wk * terms[k][c], 0));
+  }
+
+  function worstMiss(points, times, kept) {
+    const keys = kept.map((k) => points[k]), keyTimes = kept.map((k) => times[k]);
+    let worst = 0, worstK = null, segment = 0;
+    for (let k = 0; k < points.length; k++) {
+      while (segment < kept.length - 2 && times[k] > keyTimes[segment + 1]) segment++;
+      const miss = dist(points[k], splinePoint(keys, keyTimes, segment, times[k]));
+      if (miss > worst) { worst = miss; worstK = k; }
+    }
+    return [worst, worstK];
+  }
+
+  function simplify(points, times) {
+    const unique = times.map((_, k) => k).filter((k) => k + 1 === times.length || times[k + 1] > times[k]);
+    points = unique.map((k) => points[k]);
+    times = unique.map((k) => times[k]);
+    let kept = [0];
+    for (let k = 1; k < points.length; k++) {
+      if (times[k] - times[kept[kept.length - 1]] > MAX_GAP && k - 1 > kept[kept.length - 1]) kept.push(k - 1);
+    }
+    if (kept[kept.length - 1] !== points.length - 1) kept.push(points.length - 1);
+    for (;;) {
+      const miss = worstMiss(points, times, kept);
+      if (!(miss[0] > TOLERANCE) || kept.includes(miss[1])) break;
+      kept = [...kept, miss[1]].sort((a, b) => a - b);
+    }
+    let dropped = true;
+    while (dropped) {
+      dropped = false;
+      for (const k of kept.slice(1, -1)) {
+        const i = kept.indexOf(k);
+        const trial = [...kept.slice(0, i), ...kept.slice(i + 1)];
+        if (times[trial[i]] - times[trial[i - 1]] <= MAX_GAP && worstMiss(points, times, trial)[0] <= TOLERANCE) {
+          kept = trial;
+          dropped = true;
+        }
+      }
+    }
+    return [kept.map((k) => roundVect(points[k])), kept.map((k) => round2(times[k]))];
+  }
+
+  // Each hint as the course keeps it (tools/course_import.py write_course): one recorded this session (a point every
+  // RECORD_STEP) simplified, one already keyframes (from the compiled course) as it is
+  function courseHints(ex) {
+    const hints = {};
+    for (const [cp, points, times, actions, anchors] of ex.hints) {
+      if (cp >= ex.cps.length - 1) continue;
+      const raw = times.every((t, k) => k === 0 || t - times[k - 1] <= RECORD_STEP * 1.5);
+      const [p, t] = raw ? simplify(points, times) : [points.map(roundVect), times.map(round2)];
+      hints[cp] = [p, t, actions.map(roundVect), anchors.map((a) => (a ? roundVect(a) : null))];
+    }
+    return hints;
+  }
+
+  /* ---------- Writing the course's files ---------- */
+
+  // A number as the course files write it: 2 decimals, trimmed (5, 2.5)
+  function fmt(n) {
+    let text = n.toFixed(2);
+    text = text.replace(/0+$/, "").replace(/\.$/, "");
+    return text === "-0" ? "0" : text;
+  }
+  const vect = (v) => `vect(${v.map(fmt).join(", ")})`;
+  // Python's f"{n:g}", for cpDefaults' numbers
+  const fmtG = (n) => String(Number(Number(n).toPrecision(6)));
+  const opyString = (text) => `"${String(text).replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
+  // A folder name for a course name: lowercase words joined by dashes
+  const slug = (name) => String(name).toLowerCase().replace(/[^\p{L}\p{N}_]+/gu, "-").replace(/^-+|-+$/g, "") || "new-course";
+
+  // A course made with the editor: the files tools/course_import.py's templates start it with
+  const MAIN_TEMPLATE = `#!include "../../src/VERSION"
+#!include "../../src/game-settings.opy"
+# Shrinks the compiled script, so it pastes faster (see minify.js)
+#!postCompileHook "../../src/minify.js"
+
+# Made with Ballkour's editor (tools/editor.py import). The import rewrites the name, author
+# and settings below each time, from the export and what it's given.
+# The grapple's cooldown, in %: none, as Movement: Grapple Use also clears what's left of it
+#!define GRAPPLE_COOLDOWN 0
+# Courses made with the editor have no number of their own (-1, as 0 is a course)
+#!define COURSE_ID -1
+#!define COURSE_NAME "New Course"
+# Who made the course, credited under BALLKOUR.COM and in the description
+#!define COURSE_AUTHOR "Unknown"
+# Its share code (Workshop > Summary > Import Code), and its game mode and map
+settings editorCourseSettings(N/A, "skirmish": {"enablePerks": false})
+
+#!include "../../src/declarations.opy"
+
+#!optimizeStrict
+# Fewer elements for a little more server work (OverPy)
+#!optimizeForSize
+#!rulePrefix "Course"
+#!include "leaderboard.opy"
+#!include "checkpoints.opy"
+#!include "hints.opy"
+#!include "../../src/ballkour.opy"
+`;
+  const leaderboardOpy = (main) => `#!mainFile "${main}"
+
+rule "Leaderboard":
+    # Not in editor builds, which have no lobby or run end to show it
+    @Condition isEditorOn == false
+
+    # lb[i]: [0]name [1]time [2]mistakes [3]alignmentSeparator
+    lb = []
+    # The assisted leaderboard, for runs played in Assist Mode, laid out the same way
+    assistedLb = []
+`;
+  const checkpointsTemplate = (main) => `#!mainFile "${main}"
+# Written by tools/editor.py import from the editor's Export Course.
+# 1 once a checkpoint has other objects (cpObjects) or rules (cpRules:
+# fly-through, freewalk, bhops), which Expand Data then reads (HAS_OBJECTS, HAS_FREEWALK)
+#!define CP_OBJECTS 0
+#!define FREEWALK 0
+
+rule "Checkpoints":
+    # cpDefaults[i]: [0]cpSize [1]orbSize [2]nextCpSize [3]cpColor [4]nextCpColor, the colors
+    # as indexes of ringColors (0 white, 15 Rainbow, 16 Color Cycle; Checkpoint: Load Objects)
+    cpDefaults = []
+    cpDefaults[0] = 2.5
+    cpDefaults[1] = 1
+    cpDefaults[2] = 2.5
+    cpDefaults[3] = 0
+    cpDefaults[4] = 16
+    # cps is one compressed vector array, which Expand Data unpacks. Each line is a checkpoint:
+    # its location, vect(grapples, shield bounces, isPiledriverAllowed), and its
+    # orb location, or vect(0, 0, 0) without an orb. The final checkpoint only has its location,
+    # then its abilities for editor builds unless they're a new CP's (vect(7, 1, 1)).
+    # Grapples and shield bounces: how many each attempt gets (0 to 5, 7 for any number), + 8
+    # times the seconds between them (0 to 5).
+    # Sizes come from cpDefaults. hintPack() keeps 2 decimals.
+    cps = hintPack(
+        [
+            vect(0, 0, 0), vect(7, 1, 1), vect(0, 0, 0),
+            vect(0, 0, 0)
+        ]
+    )
+`;
+  const HINTS_TEMPLATE = 'rule "Hint Routes":\n    hintData = []\n';
+
+  // The blocks Expand Data unpacks, in the order checkpoints.opy has them, with the comment each gets (tools/editor.py
+  // BLOCKS)
+  const BLOCKS = [
+    ["cps", null],
+    ["cpExtraOrbs", [
+      "# More orbs, for checkpoints with several: the checkpoint's number, then the orb. All of a",
+      "# checkpoint's orbs have to be grabbed, in any order.",
+    ]],
+    ["cpSizes", ["# Sizes past cpDefaults: vect(checkpoint, cpSize, nextCpSize), 0 keeps the default"]],
+    ["cpLandings", [
+      "# Landings away from a checkpoint, as pairs: vect(checkpoint, 0, 0), then where the jump to",
+      "# it lands. Clearing it there teleports the player to the checkpoint.",
+    ]],
+    ["cpRules", [
+      "# Checkpoint rules: vect(checkpoint, rules, 0), rules adding up 1 for fly-through, the",
+      "# freewalk (2 Grapple/Fireball, 4 On, 6 Fireball) and 8 * ((bhops + 7) % 8) (0 to 5 bhops,",
+      "# 7 for any number)",
+    ]],
+    ["cpObjects", [
+      "# Other objects, as pairs: vect(checkpoint, value, code), then where it is. The code is",
+      "# (kind + 14 * size * 20) / 100. Kinds: 0 anti-orb, 1-7 refresh orb (1 grapple + 2 shield",
+      "# bounce + 4 piledriver), 8 jump cloud, 9 bounce pad, 11 anti-grapple orb, 13 freewalk",
+      "# cloud. The value is a refresh orb's grapples + 8 x its shield bounces, a cloud's or pad's",
+      "# strength, or the others' size. Code -1 is a boop-practice bot's spot.",
+    ]],
+    ["cpDefaults[7]", [
+      "# Checkpoints' own colors: vect(checkpoint, which, color), which 0 its ring, 1 its end ring,",
+      "# and color the color's index in cpDefaults' + 1.",
+    ]],
+  ];
+
+  // checkpoints.opy for the export (tools/course_import.py write_defaults, then tools/editor.py write_cps), into the
+  // template's file
+  function checkpointsOpy(main, cps, defaults) {
+    let text = checkpointsTemplate(main);
+    for (const [i, value] of Object.entries(defaults)) {
+      text = text.replace(new RegExp(`^(\\s*cpDefaults\\[${i}\\] = )[-\\d.]+\\s*$`, "m"), (m, head) => head + fmtG(value));
+    }
+    const lines = text.replace(/\n$/, "").split("\n");
+    const rows = Object.fromEntries(BLOCKS.map(([name]) => [name, []]));
+    cps.forEach((cp, i) => {
+      const last = i === cps.length - 1;
+      // The line's orb has the default size, so a first orb with its own goes with the rest. The last CP's line has
+      // no orb: its orbs (placed for its next CP's jump before that CP exists) all go with the rest.
+      const orbs = cp.orbs || [];
+      const sizedFirst = orbs.length && orbs[0][1];
+      const inLine = orbs.length && !sizedFirst && !last;
+      if (!last) rows.cps.push([cp.loc, cp.abilities, inLine ? orbs[0][0] : NO_ORB]);
+      for (const [orb, size] of orbs.slice(inLine ? 1 : 0)) rows.cpExtraOrbs.push([[i, size, 0], orb]);
+      if (last) {
+        // Then its abilities, which only editor builds load, unless they're the ones a new CP gets
+        const a = cp.abilities;
+        rows.cps.push(a && !sameVect(a, LAST_ABILITIES) ? [cp.loc, a] : [cp.loc]);
+      } else if (cp.landing) rows.cpLandings.push([[i + 1, 0, 0], cp.landing]);
+      if (cp.rules) rows.cpRules.push([[i, cp.rules, 0]]);
+      if (cp.bot) rows.cpObjects.push([[i, 0, OBJECT_BOT], cp.bot]);
+      for (const [kind, size, pos, strength] of cp.objects || []) {
+        const value = SIZE_VALUE_KINDS.includes(kind) ? size : strength;
+        const code = (kind + OBJECT_CODE_KINDS * roundHalfEven(size * OBJECT_SIZE_STEPS)) / 100;
+        rows.cpObjects.push([[i, value, code], pos]);
+      }
+    });
+    // cpSizes and the colors are 4 to a line, the rest a checkpoint or orb to a line
+    const fours = (list) => { const out = []; for (let k = 0; k < list.length; k += 4) out.push(list.slice(k, k + 4)); return out; };
+    const sizes = [];
+    cps.forEach((cp, i) => {
+      const size = cp.size !== null && cp.size !== defaults[0] ? cp.size : 0;
+      const end = cp.endSize !== null && cp.endSize !== undefined && cp.endSize !== defaults[2] ? cp.endSize : 0;
+      if (size || end) sizes.push([i, size, end]);
+    });
+    rows.cpSizes = fours(sizes);
+    const colors = [];
+    cps.forEach((cp, i) => (cp.colors || []).forEach((color, which) => { if (color) colors.push([i, which, color]); }));
+    rows["cpDefaults[7]"] = fours(colors);
+    // The template has only cps, which is rewritten in place; the others go in after it, in order, with their comments
+    let after = null;
+    for (const [name, comment] of BLOCKS) {
+      if (!rows[name].length) continue;
+      const body = [`    ${name} = hintPack(`, "        ["];
+      rows[name].forEach((row, k) => body.push(`            ${row.map(vect).join(", ")}${k < rows[name].length - 1 ? "," : ""}`));
+      body.push("        ]", "    )");
+      if (name === "cps") {
+        const start = lines.findIndex((l) => l.trim() === "cps = hintPack(");
+        let end = start + 1;
+        while (lines[end].trim() !== ")") end++;
+        lines.splice(start, end + 1 - start, ...body);
+        after = start + body.length;
+      } else {
+        const block = [...comment.map((c) => `    ${c}`), ...body];
+        lines.splice(after, 0, ...block);
+        after += block.length;
+      }
+    }
+    // Expand Data only reads objects and rules when the course has them (HAS_OBJECTS, HAS_FREEWALK)
+    const switches = { CP_OBJECTS: cps.slice(0, -1).some((cp) => (cp.objects || []).length), FREEWALK: cps.slice(0, -1).some((cp) => cp.rules) };
+    lines.forEach((line, i) => {
+      for (const [name, on] of Object.entries(switches)) if (line.startsWith(`#!define ${name} `)) lines[i] = `#!define ${name} ${on ? 1 : 0}`;
+    });
+    return lines.join("\n") + "\n";
+  }
+
+  // hints.opy (tools/hints.py write_hints): one rule per 10 CPs, each CP's route packed on one line with its number in
+  // a /* */ comment, as hintPack's script reads what's in its brackets as JavaScript
+  function hintsOpy(hints) {
+    const name = "Hint Routes";
+    const comments = [
+      "    # Written by tools/editor.py import: record routes with the course editor instead of editing by hand.",
+      "    # hintData[b]: the routes from cps[10b] to cps[10b + 10] as one vector array, which",
+      "    # hintPack (src/hint-pack.js) packs into one string, 2 symbols a number, and Hints:",
+      "    # Decompress Routes unpacks. One line per CP, its number in a /* */ comment, as",
+      "    # the script reads what's inside hintPack's brackets as JavaScript, which a # comment",
+      "    # breaks. Per CP, the route to the next one: vect(keyframe count,",
+      "    # action count, anchor count), then its keyframe positions, interpolated in time during",
+      "    # playback; seconds into the route of each keyframe, three to a vector; vect(startTime,",
+      "    # endTime, action) in seconds into the route, action indexing hintColors; and where each",
+      "    # action grappled to, or vect(0, 0, 0) if it isn't a grapple (none if nothing grapples).",
+      "    # A CP without a hint is vect(0, 0, 0).",
+    ];
+    const pack = ([points, times, actions, anchors]) => {
+      const anchored = anchors.some((a) => a) ? anchors.map((a) => a || [0, 0, 0]) : [];
+      const padded = [...times, ...Array((3 - (times.length % 3)) % 3).fill(0)];
+      const timeVects = [];
+      for (let k = 0; k < padded.length; k += 3) timeVects.push(padded.slice(k, k + 3));
+      return [[points.length, actions.length, anchored.length], ...points, ...timeVects, ...actions, ...anchored];
+    };
+    const cps = Object.keys(hints).map(Number).sort((a, b) => a - b);
+    const lines = [];
+    const top = cps.length ? cps[cps.length - 1] : 0;
+    for (let first = 0; first <= top; first += CPS_PER_RULE) {
+      const chunk = cps.filter((cp) => cp >= first && cp < first + CPS_PER_RULE);
+      if (!chunk.length) continue;
+      if (lines.length) lines.push("", "");
+      lines.push(`rule "${name} (CPs ${first}-${first + CPS_PER_RULE - 1})":`);
+      if (lines.length === 1) lines.push(...comments);
+      lines.push(`    hintData[${first / CPS_PER_RULE}] = hintPack(`, "        [");
+      // Up to the block's last hint: Decompress Routes reads the rest as having none
+      const last = chunk[chunk.length - 1];
+      for (let cp = first; cp <= last; cp++) {
+        const route = hints[cp] ? pack(hints[cp]).map(vect).join(", ") : "vect(0, 0, 0)";
+        lines.push(`            ${route}${cp < last ? "," : ""}  /* CP ${cp} */`);
+      }
+      lines.push("        ]", "    )");
+    }
+    if (!lines.length) return [`rule "${name}":`, ...comments, "    hintData = []"].join("\n") + "\n";
+    return lines.join("\n") + "\n";
+  }
+
+  // The map's settings key from its name in any language (OverPy's mapKw) and the game mode's from its name
+  // (OverPy's customGameSettingsSchema.gamemodes.values), as tools/course_import.py overpy_names finds them
+  const keyByName = (table, name) => {
+    const wanted = String(name || "").toLowerCase();
+    if (!wanted) return null;
+    return Object.keys(table || {}).find((k) => Object.entries(table[k]).some(([lang, n]) => /^\w\w-\w\w$/.test(lang) && String(n).toLowerCase() === wanted)) || null;
+  };
+  // The course's game mode entry for its settings: the map and mode it was exported on (tools/course_import.py
+  // gamemode_setting). The Practice Range is only in its own mode. Perks are off in every mode.
+  function gamemodeSetting(mapKey, modeKey) {
+    if (mapKey === "practiceRange") modeKey = "practiceRange";
+    modeKey = modeKey || "skirmish";
+    if (modeKey === "practiceRange") {
+      return `"practiceRange": {"enabledMaps": ["${mapKey}"], "spawnTrainingBots": false, "enableTrainingPartner": false, "enablePerks": false}`;
+    }
+    return `"${modeKey}": {"enabledMaps": ["${mapKey}"], "enablePerks": false}`;
+  }
+
+  // A course on team 2: PLAYER_TEAM, TEAM_NUMBER and the slots defined again, right after game-settings.opy's team 1
+  const TEAM_2 = `# Players start on team 2, the map's other spawn (tools/editor.py --team)
+#!allowMacroRedeclaration
+#!define PLAYER_TEAM Team.2
+#!define TEAM_NUMBER 2
+#!define TEAM_SLOTS "team1Slots": 0, "team2Slots": 12
+`;
+  const GAME_SETTINGS_INCLUDE = '#!include "../../src/game-settings.opy"\n';
+  // Boop-practice bots: every editor build, and a course with a bot spot. They take the Spawn More Dummy Bots
+  // extension, whose 2 extension points the lobby only has with 11 player slots. Right before the settings line.
+  const BOTS_RE = /# Boop-practice bots: [\s\S]*?#!extension spawnMoreDummyBots\n/;
+  function withBots(text, on = true) {
+    text = text.replace(BOTS_RE, "");
+    if (!on) return text;
+    const slots = text.includes("#!define PLAYER_TEAM Team.2") ? '"team1Slots": 0, "team2Slots": 11' : '"team1Slots": 11, "team2Slots": 0';
+    const lines = `# Boop-practice bots: bot spots on its CPs (tools/editor.py import), so the Spawn More Dummy
+# Bots extension, and a player slot less for its 2 extension points
+#!allowMacroRedeclaration
+#!define BOTS 1
+#!define TEAM_SLOTS ${slots}
+#!extension spawnMoreDummyBots
+`;
+    return text.replace(/^settings /m, (m) => lines + m);
+  }
+
+  // The course file: its name, author, team and game mode (tools/course_import.py write_template and update_main)
+  function mainOpy({ name, author, team, mapKey, modeKey }) {
+    let text = MAIN_TEMPLATE.replace('"New Course"', opyString(name));
+    if (author) text = text.replace(/^#!define COURSE_AUTHOR .*$/m, () => `#!define COURSE_AUTHOR ${opyString(author)}`);
+    if (team) {
+      text = text.replace(TEAM_2, "");
+      if (team === 2) text = text.replace(GAME_SETTINGS_INCLUDE, GAME_SETTINGS_INCLUDE + TEAM_2);
+    }
+    return text.replace(/^settings editorCourseSettings\(([^,]*), (.*)\)$/m, (m, code, mode) =>
+      `settings editorCourseSettings(${code}, ${mapKey ? gamemodeSetting(mapKey, modeKey) : mode})`);
+  }
+
+  // A folder's files, as { "<slug>.opy": ..., "leaderboard.opy": ..., ... }
+  const folderFiles = (s, main, checkpoints, hints) => ({
+    [`${s}.opy`]: main,
+    "leaderboard.opy": leaderboardOpy(`${s}.opy`),
+    "checkpoints.opy": checkpoints,
+    "hints.opy": hints,
+  });
+
+  // The course's files from a log's text (tools/editor.py import): { slug, name, author, map, cps, hints, files }, the
+  // files being a course folder's, my-courses/<slug>/ in the game's repo. options: author (else the export's), mapKw
+  // and gamemodes (OverPy's tables, to find the map's and mode's settings keys from their names).
+  function courseFiles(logText, options = {}) {
+    const lines = latestExport(logText);
+    if (!lines) throw new Error("no-export");
+    const ex = parseExport(lines);
+    const defaults = { ...ex.defaults };
+    DEFAULT_COLORS.forEach((c, i) => { if (!(3 + i in defaults)) defaults[3 + i] = c; });
+    const name = ex.name || "New Course";
+    const author = String(options.author || "").trim() || ex.author || "";
+    const s = slug(name);
+    const mapKey = keyByName(options.mapKw, ex.map);
+    const modeKey = keyByName(options.gamemodes, ex.mode);
+    const hints = courseHints(ex);
+    const main = withBots(mainOpy({ name, author, team: ex.team, mapKey, modeKey }), ex.cps.slice(0, -1).some((cp) => cp.bot));
+    return {
+      slug: s,
+      name,
+      author: author || "Unknown",
+      map: mapKey,
+      mapName: ex.map,
+      cps: ex.cps.length - 1,
+      hints: Object.keys(hints).length,
+      files: folderFiles(s, main, checkpointsOpy(`${s}.opy`, ex.cps, defaults), hintsOpy(hints)),
+    };
+  }
+
+  // A blank course to start one with (tools/editor.py new): its folder's files, for the editor build only. options:
+  // mapKey (a settings key from OverPy's mapKw), team (1 or 2), author, name.
+  function newCourseFiles(options = {}) {
+    const name = String(options.name || "").trim() || "New Course";
+    const s = slug(name);
+    const main = mainOpy({ name, author: String(options.author || "").trim(), team: options.team, mapKey: options.mapKey, modeKey: null });
+    return {
+      slug: s,
+      name,
+      map: options.mapKey || null,
+      files: folderFiles(s, main, checkpointsTemplate(`${s}.opy`), HINTS_TEMPLATE),
+    };
+  }
+
+  const api = { latestExport, parseExport, courseFiles, newCourseFiles, withBots, simplify, slug };
+  // Node (the tests) by its own process object, as the worker has a module stand-in of its own for OverPy
+  if (typeof process === "object" && process.versions && process.versions.node) module.exports = api;
+  else root.BallkourImport = api;
+})(typeof self !== "undefined" ? self : this);

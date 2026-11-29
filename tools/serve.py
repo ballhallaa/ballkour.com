@@ -3,6 +3,12 @@
 
     python3 tools/serve.py            # then open http://localhost:8000 (only this computer can)
     python3 tools/serve.py 8080       # another port
+    BALLKOUR_GAME=../ballkour python3 tools/serve.py    # the course importer with your copy of the game
+
+The course importer (/editor) and the courses' Get code compile with the game's engine, /data/engine.json, and a
+course's files, /data/course/<n>.json, which this builds from your copy of the game (BALLKOUR_GAME, or a ballkour folder
+next to this one), so you can try them with changes not on develop yet. Without one, they come from ballkour.com
+(develop's).
 
 It serves your copy of the site at the same addresses as ballkour.com (/leaderboards/9, /faq/pausing, /runs/<id>,
 /stats/2026-11-05, /my-stats, /players/<number or name>, …) and gets /data/*.json (the boards, Discord names, member
@@ -11,6 +17,8 @@ count), /api/run (a run's numbers from when it was sent), /api/comments (a run's
 Signing in and sending runs only work on the real site, so the form shows the Discord ticket instead.
 """
 import http.server
+import json
+import os
 import pathlib
 import re
 import sys
@@ -33,12 +41,73 @@ NO_ASSIST = re.compile(r"^/leaderboards/(\d+)(?:-[\w-]*)?/assisted/?$", re.I)
 PROFILE = re.compile(r"^/profile(/[^/]+(/runs)?)?/?$", re.I)
 
 
+# The game's engine for the course importer, from a copy of the game, as the Worker builds it from develop
+# (buildEngine in cloudflare/worker.js: keep the two in step)
+GAME = next((p for p in [os.environ.get("BALLKOUR_GAME"), ROOT.parent / "ballkour", ROOT.parent.parent / "ballkour"]
+             if p and (pathlib.Path(p) / "src" / "ballkour.opy").exists()), None)
+ENGINE_START = ["src/VERSION", "src/game-settings.opy", "src/declarations.opy", "src/ballkour.opy", "src/minify.js"]
+
+
+def engine_files(game, start=ENGINE_START, keep=lambda path: True):
+    files, todo = {}, list(start)
+    while todo:
+        path = todo.pop()
+        if path in files or not keep(path):
+            continue
+        text = (game / path).read_text(encoding="utf-8")
+        files[path] = text
+        folder = pathlib.PurePosixPath(path).parent
+        found = re.findall(r'^#!include "([^"]+)"', text, re.M) + re.findall(r'__script__\("([^"]+)"\)', text)
+        todo += [os.path.normpath(str(folder / f)).replace(os.sep, "/") for f in found]
+        langs = re.search(r"^#!translations (.+)$", text, re.M)
+        if langs:
+            todo += [f"{folder}/translations/{lang}.po" for lang in langs[1].split()[1:]]
+    return files
+
+
+def course_files(game, n):
+    """One of Ballkour's courses, as /data/course/<n>.json has it (buildCourse in cloudflare/worker.js: keep the two
+    in step): its own files, from the file its OverPy leaderboard names, or None."""
+    listed = next((c for c in json.loads((game / "tools/leaderboard-bot/courses.json").read_text(encoding="utf-8"))["courses"]
+                   if c["n"] == n), None)
+    if not listed or not listed.get("file", "").endswith(".opy"):
+        return None
+    board = (game / listed["file"]).read_text(encoding="utf-8")
+    main_file = re.search(r'^#!mainFile "([^"]+)"', board, re.M)
+    if not main_file:
+        return None
+    main = os.path.normpath(str(pathlib.PurePosixPath(listed["file"]).parent / main_file[1])).replace(os.sep, "/")
+    files = engine_files(game, [main], lambda path: not path.startswith("src/") or path.startswith("src/courses/"))
+    return {"main": main, "files": files}
+
+
 class Handler(http.server.SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(ROOT), **kwargs)
 
     def do_GET(self):
         path = self.path.split("?", 1)[0]
+        course = re.match(r"^/data/course/(\d{1,3})\.json$", path)
+        if course and GAME:
+            found = course_files(pathlib.Path(GAME), int(course[1]))
+            if not found:
+                self.send_error(404)
+                return
+            body = json.dumps(found).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
+        if path == "/data/engine.json" and GAME:
+            body = json.dumps({"files": engine_files(pathlib.Path(GAME))}).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
         if path.startswith("/data/") or path in ("/api/run", "/api/comments", "/api/visits"):
             try:
                 live = path if path.startswith("/data/") else self.path  # /api/run?id=…, /api/comments?v=…
@@ -66,5 +135,6 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
 
 print(f"Previewing {ROOT} at http://localhost:{PORT}  (Ctrl+C to stop)")
+print(f"Course importer: /editor, with the engine from {GAME}" if GAME else "Course importer: /editor, with ballkour.com's engine")
 # 127.0.0.1: only this computer, so nobody else on the same network can browse the folder
 http.server.ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever()

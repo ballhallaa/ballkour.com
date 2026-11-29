@@ -2,7 +2,7 @@
 """Rebuild locales/en.json (Weblate's source file) from the English text in the site's pages.
 
 Run from the website folder after changing any English text:
-    python3 tools/extract-en.py              # reads index.html and 404.html
+    python3 tools/extract-en.py              # reads index.html, 404.html and editor/index.html
     python3 tools/extract-en.py page.html    # or other files
     python3 tools/extract-en.py --check      # only says whether locales/en.json is up to date (for the checks)
 """
@@ -15,7 +15,7 @@ import sys
 
 root = pathlib.Path(__file__).resolve().parent.parent
 check = "--check" in sys.argv[1:]
-sources = [pathlib.Path(a) for a in sys.argv[1:] if a != "--check"] or [root / "index.html", root / "404.html"]
+sources = [pathlib.Path(a) for a in sys.argv[1:] if a != "--check"] or [root / "index.html", root / "404.html", root / "editor" / "index.html"]
 strings = {}
 
 
