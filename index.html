@@ -2463,6 +2463,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "pic.creator": "Course by",
   "pic.noVideos": "Videos weren’t required",
   "pic.beFirst": "Be the first to set a time",
+  "pic.open": "Open Spot",
   "pic.asOf": "As of {date}",
   "lb.sort.time": "Time",
   "lb.sort.miss": "Mistakes",
@@ -3923,7 +3924,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     else if (m && MONTHS.indexOf(m[1].toLowerCase()) >= 0) d = new Date(Date.UTC(Number(m[3]), MONTHS.indexOf(m[1].toLowerCase()), Number(m[2])));
     return !d || isNaN(d) ? str : d.toISOString().slice(0, 10);
   }
-  // lb[i] = "NAME, M:SS.cc, MISTAKES, '...'"  # discord: ID
+  // lb[i] = "NAME, M:SS.cc, MISTAKES"  # discord: ID
   // and lbRunInfo(rank, "YYYY-MM-DD", "host/path")
   function parseBoard(text) {
     const rows = [];
@@ -5697,7 +5698,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       const newW = fresh ? ctx.measureText(up(t("lb.new"))).width + 10 : 0;
       const tagsW = (shareW ? 7 + shareW : 0) + (newW ? 7 + newW : 0);
       const nameRoom = timeRight - tw - 5 - 17 - 10 - nameLeft;
-      const name = r ? caps(r.name) : "---";
+      // A spot nobody has taken yet, as in the lobby. Nobody can take one on a legacy board, an older board, or a broken
+      // course's
+      const open = !d.legacy && !c.broken && !d.then;
+      const name = r ? caps(r.name) : open ? up(t("pic.open")) : "---";
       const nameFont = (px) => picFont(ctx, `700 ${px}px Barlow, sans-serif`, px * 0.03);
       // A name that won't fit beside its tags even at its smallest has the whole line, and its tags go under it, after
       // the Discord name, like the bot's
