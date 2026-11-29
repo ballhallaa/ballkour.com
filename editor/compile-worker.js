@@ -6,12 +6,16 @@
 
    Messages in: { type: "maps" }, answered with { type: "maps", maps: [{ key, names: { "en-US": …, … } }] }, and
    { type: "compile", kind, ... }:
-     kind "import": { log, author }: an Export Course from a Workshop Inspector log, to play and to keep editing
+     kind "import": { log, author, lobby?, language?, only? }: an Export Course from a Workshop Inspector log, to play, to keep editing
+       and to find where its lobby goes (the lobby finder, +lobby), with the lobby the finder set (lobby, from
+       BallkourImport.latestLobby) or else the export's, the finder in the host's language (language, see
+       hostSettings), or just one of the three (only: "play", "editor" or "lobby")
      kind "new": { map, team, author }: a blank course on a map (a settings key from OverPy's mapKw), to edit
-     kind "course": { course, host }: one of Ballkour's courses (its number), to play, with the host's settings (see
-       hostSettings)
-   Messages out: { type: "step", step } as it goes ("engine", "overpy", "course", "play", "editor"), then
-   { type: "done", course, builds: { play?, editor? }: { text, elements } } or { type: "error", error }, error being a
+     kind "course": { course, host, build? }: one of Ballkour's courses (its number), to play with the host's settings
+       (see hostSettings), or with build "editor" to edit it (the editor's own build, as tools/course_import.py
+       compile_builds makes it, without the host's settings, which only the lobby and runs use)
+   Messages out: { type: "step", step } as it goes ("engine", "overpy", "course", "play", "editor", "lobby"), then
+   { type: "done", course, builds: { play?, editor?, lobby? }: { text, elements } } or { type: "error", error }, error being a
    key the page translates (ed.err.<error>) or a message from OverPy. */
 "use strict";
 // importScripts() runs overpy.js in this file's own global scope, so a name declared here can't also be one of its
@@ -197,11 +201,13 @@ function hostSettings(host) {
   ].join("\n");
 }
 
-// Compiles the course whose main file is at `main` on the disk, once per build kind ("play", "editor"), each with
-// its tag on the end of VERSION. OverPy only runs the course's #!postCompileHook (src/minify.js) in Node, so the line
+// Compiles the course whose main file is at `main` on the disk, once per build kind ("play", "editor", "lobby"),
+// each with its tag on the end of VERSION (BUILD_TAGS) and its own host's settings, if it has some (settings[kind],
+// see hostSettings). OverPy only runs the course's #!postCompileHook (src/minify.js) in Node, so the line
 // is blanked (kept, for OverPy's line numbers) and the hook run here instead, on each build. An editor build gets the
 // boop-practice bots, as every one does (tools/course_import.py compile_builds).
-async function compileBuilds(engineFiles, main, kinds) {
+const BUILD_TAGS = { play: "", editor: "+editor", lobby: "+lobby" };
+async function compileBuilds(engineFiles, main, kinds, settings = {}) {
   const folder = path.dirname(main) + "/", name = path.basename(main);
   // OverPy reads a course's translations beside it, as <course>.<language>.po
   for (const file of Object.keys(engineFiles)) {
@@ -209,13 +215,14 @@ async function compileBuilds(engineFiles, main, kinds) {
     if (m) disk.set(`${folder}${name.replace(/\.opy$/, "")}.${m[1]}.po`, engineFiles[file]);
   }
   expandScriptMacros();
-  const version = disk.get("/src/VERSION");
+  const version = disk.get("/src/VERSION"), noSettings = disk.get("/src/host-settings.opy");
   const source = disk.get(main).replace(/^#!postCompileHook .*$/m, "");
   const builds = {};
   for (const kind of kinds) {
     post({ type: "step", step: kind });
-    const tags = kind === "editor" ? "+editor" : "";
+    const tags = BUILD_TAGS[kind];
     disk.set("/src/VERSION", version.replace(/"([^"+]*)[^"]*"/, `"$1${tags}"`));
+    if (settings[kind] || noSettings !== undefined) disk.set("/src/host-settings.opy", settings[kind] || noSettings);
     const result = await overpy.compile(kind === "editor" ? BallkourImport.withBots(source) : source, "en-US", folder, name);
     builds[kind] = { text: postCompile(result.result, engineFiles["src/minify.js"]), elements: result.nbElements };
   }
@@ -232,20 +239,28 @@ async function compileRequest(msg) {
   for (const [file, text] of Object.entries(engineFiles)) disk.set(norm(file), text);
   if (official) {
     for (const [file, text] of Object.entries(official.files)) disk.set(norm(file), text);
-    const settings = hostSettings(msg.host);
-    if (settings) disk.set("/src/host-settings.opy", settings);
-    const builds = await compileBuilds(engineFiles, norm(official.main), ["play"]);
+    const editing = msg.build === "editor";
+    const builds = await compileBuilds(engineFiles, norm(official.main), [editing ? "editor" : "play"], editing ? {} : { play: hostSettings(msg.host) });
     return { course: { n: msg.course }, builds };
   }
   const gamemodes = overpy.customGameSettingsSchema.gamemodes.values;
   const course = msg.kind === "new"
     ? BallkourImport.newCourseFiles({ mapKey: overpy.mapKw[msg.map] ? msg.map : null, team: msg.team === 2 ? 2 : 1, author: msg.author })
-    : BallkourImport.courseFiles(msg.log, { author: msg.author, mapKw: overpy.mapKw, gamemodes });
+    : BallkourImport.courseFiles(msg.log, { author: msg.author, lobby: lobbyOf(msg.lobby), mapKw: overpy.mapKw, gamemodes });
   const folder = `/my-courses/${course.slug}`;
   for (const [file, text] of Object.entries(course.files)) disk.set(`${folder}/${file}`, text);
   // A blank course has nothing to play
-  const builds = await compileBuilds(engineFiles, `${folder}/${course.slug}.opy`, msg.kind === "new" ? ["editor"] : ["play", "editor"]);
+  const kinds = msg.kind === "new" ? ["editor"] : ["play", "editor", "lobby"].filter((kind) => !msg.only || kind === msg.only);
+  const builds = await compileBuilds(engineFiles, `${folder}/${course.slug}.opy`, kinds, { lobby: hostSettings({ language: msg.language }) });
   return { course, builds };
+}
+
+// The page's lobby, { spot: [x, y, z] or null, angle, tilt }, as only numbers get into the code, or null for the
+// export's
+function lobbyOf(lobby) {
+  if (!lobby || !Number.isFinite(lobby.angle)) return null;
+  const spot = Array.isArray(lobby.spot) && lobby.spot.length === 3 && lobby.spot.every(Number.isFinite) ? lobby.spot : null;
+  return { spot, angle: lobby.angle, tilt: Number.isFinite(lobby.tilt) ? lobby.tilt : 0 };
 }
 
 // Runs a #!postCompileHook script as OverPy does: the compiled script in `content`, and back what the script ends on.
