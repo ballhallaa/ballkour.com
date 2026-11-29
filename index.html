@@ -518,7 +518,15 @@ main:focus { outline: none; }
 /* Submit your course (see "Submit your course"): its own section under Make your own, with the run form's fields, and
    Courses to check over them for reviewers, gold like Runs to check */
 .submit-course { border-bottom: 1px solid var(--line); }
-.sc-intro { margin: 0; padding: 0 18px 12px; font: 400 14.5px/1.45 var(--body); color: var(--ink-2); }
+/* Its row: Make your own's, as a button that opens the rest (.sc-body) */
+.sc-row { width: 100%; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
+.sc-row:focus-visible { outline: 2px solid var(--volt); outline-offset: -2px; }
+.sc-row .chev { width: 15px; height: 15px; margin-left: -2px; transition: transform .2s ease; }
+.sc-row[aria-expanded="true"] .chev { transform: rotate(180deg); }
+.sc-row .make-own-url { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.sc-waiting { display: inline-flex; align-items: center; gap: 5px; padding: 1px 7px; border-radius: 999px; background: rgba(255, 213, 79, .14); color: var(--gold); font: 600 11.5px/1.5 var(--mono); }
+.sc-waiting .icon { width: 12px; height: 12px; }
+.sc-body { padding-top: 6px; }
 .submit-course .sub-signin { padding-top: 2px; }
 .sc-how { margin: 0; padding: 0 18px 16px; font: 400 14px/1.45 var(--body); color: var(--ink-2); }
 .sc-review { margin: 0 18px 14px; }
@@ -2073,7 +2081,16 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
            course" below, and "Community courses" in cloudflare/worker.js). -->
       <div class="group submit-course" id="submit-course">
         <div class="by"><h3 class="by-title" data-i18n="sc.title">Submit your course</h3></div>
-        <p class="sc-intro" data-i18n="sc.intro">Made a course with the editor? Send it here. Once a moderator approves it, it becomes one of Ballkour’s courses, with its own leaderboard.</p>
+        <!-- One row, like Make your own's, until it's opened: Submit a course (or a link to /submit-course) opens the
+             rest. Reviewers see how many courses are waiting on it. -->
+        <button class="make-own-row sc-row" id="sc-open" type="button" aria-expanded="false" aria-controls="sc-body">
+          <span class="make-own-info">
+            <span class="make-own-text" data-i18n="sc.intro">Made a course with the editor? Send it here. Once a moderator approves it, it becomes one of Ballkour’s courses, with its own leaderboard.</span>
+            <span class="make-own-url">ballkour.com/submit-course<span class="sc-waiting" id="sc-waiting" hidden></span></span>
+          </span>
+          <span class="get-code"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg><span data-i18n="sc.label">Submit a course</span><svg class="icon chev" aria-hidden="true"><use href="#i-chev"/></svg></span>
+        </button>
+        <div class="sc-body" id="sc-body" hidden>
         <div class="sub-review sc-review" id="sc-review" hidden></div>
         <p class="sc-how" id="sc-how" hidden data-i18n="sc.how">Open a ticket on our Discord and share your course’s export with us.</p>
         <div class="sub-signin" id="sc-signin" hidden>
@@ -2142,6 +2159,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
           <p class="sub-status field-wide" id="sc-status" role="status"></p>
         </form>
         <div class="sc-mine" id="sc-mine" hidden></div>
+        </div>
       </div>
 
       <div id="leaderboards"></div>
@@ -9551,6 +9569,12 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     };
     box.innerHTML = `<p class="rev-title">${icon("notes")}<span>${esc(t("sc.mine"))}</span><span class="rev-count">${mine.length}</span></p><ul class="rev-list">${mine.map(row).join("")}</ul>`;
   }
+  // The row opens the rest, and so does a link to /submit-course (see openSubmitCourse's callers)
+  function openSubmitCourse(open = true) {
+    $("#sc-body").hidden = !open;
+    $("#sc-open").setAttribute("aria-expanded", String(open));
+  }
+  $("#sc-open").addEventListener("click", () => openSubmitCourse($("#sc-body").hidden));
   function renderSubmitCourse() {
     $("#sc-signin").hidden = !loginOn || !!me;
     $("#sc-how").hidden = loginOn;
@@ -9598,7 +9622,12 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   }
   function renderCourseReview() {
     const box = $("#sc-review");
-    box.hidden = !(me && me.reviewer);
+    const reviewer = !!(me && me.reviewer);
+    // On the row, how many are waiting; the box itself only shows with something in it (or what was just done)
+    const chip = $("#sc-waiting");
+    chip.hidden = !reviewer || !reviewCourses.length;
+    if (!chip.hidden) chip.innerHTML = `${icon("eye")}<span>${esc(t("scr.title"))} ${reviewCourses.length}</span>`;
+    box.hidden = !reviewer || (!reviewCourses.length && !scNote);
     if (box.hidden) return;
     const focused = document.activeElement && box.contains(document.activeElement) ? document.activeElement : null;
     const back = focused && (focused.dataset.scReason ? `[data-sc-reason="${focused.dataset.scReason}"]` : focused.dataset.scReview ? `[data-sc-review="${focused.dataset.scReview}"][data-act="${focused.dataset.act}"]` : "");
@@ -10993,6 +11022,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   }
   if (startFaq) pendingFaq = openFaq = startFaq;
   function goTo(route, smooth) {
+    if (route === "submit-course") openSubmitCourse();
     if (route === "leaderboards" && !openCourse) { openCourse = 1; refreshCourse(course(1)); }
     clicked = sectionLinks.findIndex((a) => a.dataset.route === route);
     // A place that isn't in the section bar keeps its address until the visitor scrolls, like a board's link
