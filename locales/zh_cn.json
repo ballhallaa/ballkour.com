@@ -19,7 +19,7 @@
   "steps.start": "开始比赛。",
   "steps.luck": "祝你好运！",
   "courses.note": "带删除线的关卡自守望先锋 2026 年 8 月的地图更新起已失效。",
-  "courses.editor": "制作你自己的赛道",
+  "steps.editor": "或者制作你自己的赛道",
   "lb.submit.title": "提交你的成绩",
   "lb.submit.web": "在这里提交，成绩会直接上榜。只有前 10 名的成绩需要视频作为证明。",
   "sub.signin": "使用 Discord 登录",
