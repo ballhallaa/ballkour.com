@@ -7,8 +7,8 @@
 
 The course importer (/editor) and the courses' Get code compile with the game's engine, /data/engine.json, and a
 course's files, /data/course/<n>.json, which this builds from your copy of the game (BALLKOUR_GAME, or a ballkour folder
-next to this one), so you can try them with changes not on develop yet. Without one, they come from ballkour.com
-(develop's).
+next to this one), so you can try them with changes not released to main yet. Without one, they come from ballkour.com
+(main's, with the live data).
 
 It serves your copy of the site at the same addresses as ballkour.com (/courses/9/leaderboard, /faq/pausing, /runs/<id>,
 /stats/2026-11-05, /my-stats, /players/<number or name>, …) and gets /data/*.json (the boards, Discord names, member
@@ -45,7 +45,7 @@ OLD_BOARD = re.compile(r"^/leaderboards(?:/(ratings|\d+)(?:-[\w-]*)?(/(?:legacy|
 PROFILE = re.compile(r"^/profile(/[^/]+(/runs)?)?/?$", re.I)
 
 
-# The game's engine for the course importer, from a copy of the game, as the Worker builds it from develop
+# The game's engine for the course importer, from a copy of the game, as the Worker builds it from main
 # (buildEngine in cloudflare/worker.js: keep the two in step)
 GAME = next((p for p in [os.environ.get("BALLKOUR_GAME"), ROOT.parent / "ballkour", ROOT.parent.parent / "ballkour"]
              if p and (pathlib.Path(p) / "src" / "ballkour.opy").exists()), None)
