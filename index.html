@@ -1305,6 +1305,13 @@ html[data-motion="reduce"] .cc-swatch.cycle { animation: none; background: conic
 .pf { width: min(580px, calc(100vw - 32px)); max-width: none; max-height: min(680px, calc(100dvh - 80px)); margin: max(40px, 9vh) auto auto; padding: 0; border: 1px solid var(--line-hi); border-radius: var(--r); background: #08100d; color: var(--ink); overflow: hidden; box-shadow: 0 30px 80px rgba(0, 0, 0, .6); }
 .pf[open] { display: flex; flex-direction: column; animation: pop .16s ease-out; }
 .pf::backdrop { background: rgba(2, 5, 4, .62); }
+/* The beta warning, before Get code's first To edit code (the editor page has the same one) */
+.beta { width: min(440px, calc(100vw - 32px)); margin: auto; padding: 22px; border: 1px solid rgba(255, 154, 46, .45); border-radius: var(--r); background: #08100d; color: var(--ink); box-shadow: 0 30px 80px rgba(0, 0, 0, .6); }
+.beta[open] { display: grid; gap: 14px; animation: pop .16s ease-out; }
+.beta::backdrop { background: rgba(2, 5, 4, .7); }
+.beta h2 { display: flex; align-items: center; gap: 10px; margin: 0; color: var(--ember); font: italic 800 26px/1 var(--display); text-transform: uppercase; }
+.beta h2 svg { width: 24px; height: 24px; flex: none; }
+.beta p { margin: 0; color: var(--ink-2); }
 .pf-head { flex: none; display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 16px; border-bottom: 1px solid var(--line); transition: box-shadow .15s; }
 .pf-head:focus-within { box-shadow: inset 0 -2px 0 var(--volt); }
 .pf-head > .icon { width: 18px; height: 18px; color: var(--volt); }
@@ -2437,6 +2444,12 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
 <dialog class="pf" id="pf"></dialog>
 <!-- Get code: a remake's Workshop code with the host's settings -->
 <dialog class="pf cc" id="cc" aria-labelledby="cc-title"></dialog>
+<!-- The beta warning: Understood before the first To edit code (see "The beta warning") -->
+<dialog class="beta" id="beta" aria-labelledby="beta-title" aria-describedby="beta-text">
+  <h2 id="beta-title"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></g></svg><span data-i18n="beta.title">Heads up</span></h2>
+  <p id="beta-text" data-i18n="beta.text">Due to the editor being in beta, save your exported course data frequently in case of crashing.</p>
+  <button class="btn btn-primary" id="beta-ok" type="button" data-i18n="beta.ok">Understood</button>
+</dialog>
 
 <!-- English for text the script builds. Translations override these keys too. -->
 <script type="application/json" id="i18n-dynamic">
@@ -7624,6 +7637,26 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       return n;
     } catch (e) { return 0; }
   })();
+  /* The beta warning: before the first To edit code on each visit, as on the editor page. It only goes with
+     Understood, which then makes the code (user, 2026-11-29); Escape can't close it, and a browser that closes it
+     anyway makes nothing. */
+  const beta = $("#beta");
+  let betaOk = false;
+  let betaThen = null;
+  function afterBeta(go) {
+    if (betaOk) return go();
+    betaThen = go;
+    if (!beta.open) beta.showModal();
+  }
+  beta.addEventListener("cancel", (e) => e.preventDefault());
+  beta.addEventListener("close", () => { if (!betaOk) betaThen = null; });
+  $("#beta-ok").addEventListener("click", () => {
+    betaOk = true;
+    const go = betaThen;
+    betaThen = null;
+    beta.close();
+    if (go) go();
+  });
   function startCompile() {
     if (!ccCourse || (ccJob.step && ccJob.step !== "done")) return;
     if (!ccWorker) {
@@ -7734,7 +7767,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (pick) { if (ccMenu && ccMenu.btn === pick) ccCloseMenu(false); else ccOpenMenu(pick); return; }
     const opt = e.target.closest('.cc-menu [role="option"]');
     if (opt && ccMenu) { const key = ccMenu.key; ccCloseMenu(false); setPick(key, opt.dataset.value); return; }
-    if (e.target.closest("[data-cc-make]")) { startCompile(); return; }
+    if (e.target.closest("[data-cc-make]")) { if (ccFor === "edit") afterBeta(startCompile); else startCompile(); return; }
     const copy = e.target.closest("[data-cc-copy]");
     if (copy && ccJob.build) {
       const label = copy.querySelector("span");

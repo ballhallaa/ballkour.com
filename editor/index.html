@@ -177,12 +177,19 @@ a:focus-visible { outline: 2px solid var(--volt); outline-offset: 3px; }
 .tag button { width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--ink-2); font: 500 15px/1 var(--body); }
 .tag button:hover { background: rgba(255, 255, 255, .1); color: var(--ink); }
 .hint { font-size: 12.5px; color: var(--ink-3); }
+/* The beta warning: Understood before the first editor code (see "The beta warning") */
+.beta { width: min(440px, calc(100vw - 32px)); padding: 22px; border: 1px solid rgba(255, 154, 46, .45); border-radius: 14px; background: #08100d; color: var(--ink); box-shadow: 0 30px 80px rgba(0, 0, 0, .6); }
+.beta[open] { display: grid; gap: 14px; animation: pop .16s ease-out; }
+.beta::backdrop { background: rgba(2, 5, 4, .7); }
+.beta h2 { display: flex; align-items: center; gap: 10px; color: var(--warn); }
+.beta h2 svg { width: 24px; height: 24px; flex: none; }
+.beta p { color: var(--ink-2); }
 [hidden] { display: none !important; }
 @media (max-width: 520px) { .fields { grid-template-columns: 1fr; } .map-menu, .lang-menu { grid-template-columns: 1fr; } }
 /* Reduce motion: the device's setting, or the pick from the button on the home page (data-motion on <html>) */
-@media (prefers-reduced-motion: reduce) { html:not([data-motion="full"]) :is(.drop, .link-row, .picker-btn .chev, #logo) { transition: none; } html:not([data-motion="full"]) .menu { animation: none; } }
+@media (prefers-reduced-motion: reduce) { html:not([data-motion="full"]) :is(.drop, .link-row, .picker-btn .chev, #logo) { transition: none; } html:not([data-motion="full"]) :is(.menu, .beta[open]) { animation: none; } }
 html[data-motion="reduce"] :is(.drop, .link-row, .picker-btn .chev) { transition: none; }
-html[data-motion="reduce"] .menu { animation: none; }
+html[data-motion="reduce"] :is(.menu, .beta[open]) { animation: none; }
 html[data-motion="reduce"] #logo { transition: none; }
 </style>
 </head>
@@ -306,6 +313,13 @@ html[data-motion="reduce"] #logo { transition: none; }
   </section>
 
   <p class="credit" id="credit"></p>
+
+  <!-- The beta warning, before the first code with the editor in it (the home page's Get code has the same one) -->
+  <dialog class="beta" id="beta" aria-labelledby="beta-title" aria-describedby="beta-text">
+    <h2 id="beta-title"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></g></svg><span data-i18n="beta.title">Heads up</span></h2>
+    <p id="beta-text" data-i18n="beta.text">Due to the editor being in beta, save your exported course data frequently in case of crashing.</p>
+    <button class="primary" id="beta-ok" type="button" data-i18n="beta.ok">Understood</button>
+  </dialog>
 
   <nav class="links" aria-label="Ballkour">
     <a class="link-row" href="/">
@@ -695,14 +709,37 @@ html[data-motion="reduce"] #logo { transition: none; }
     if (state.builds) for (const el of results.querySelectorAll("[data-build]")) showBuild(el, state.builds[el.dataset.build]);
   }
 
+  /* ---------- The beta warning ----------
+     Before the first code with the editor in it on each visit (Make editor code, or an import's, which has To keep
+     editing): it only goes with Understood, which then makes the code (user, 2026-11-29). Escape can't close it; a
+     browser that closes it anyway makes nothing. */
+  const beta = $("beta");
+  let betaOk = false;
+  let betaThen = null;
+  function afterBeta(go) {
+    if (betaOk) return go();
+    betaThen = go;
+    if (!beta.open) beta.showModal();
+  }
+  beta.addEventListener("cancel", (e) => e.preventDefault());
+  beta.addEventListener("close", () => { if (!betaOk) betaThen = null; });
+  $("beta-ok").addEventListener("click", () => {
+    betaOk = true;
+    const go = betaThen;
+    betaThen = null;
+    beta.close();
+    if (go) go();
+  });
+
   /* ---------- Start a course ---------- */
-  makeNew.addEventListener("click", () => {
+  makeNew.addEventListener("click", () => afterBeta(makeNewCode));
+  function makeNewCode() {
     if (busy || !pickedMap) return;
     busy = "new";
     Object.assign(fresh, { step: "engine", error: null, builds: null });
     refresh();
     worker.postMessage({ type: "compile", kind: "new", map: pickedMap, team: pickedTeam, author: newAuthor.value() });
-  });
+  }
 
   /* ---------- Import a course: the log, the course in it, and its Workshop code ---------- */
   // Inspector logs can be UTF-16 (with a byte order mark) or UTF-8
@@ -768,7 +805,7 @@ html[data-motion="reduce"] #logo { transition: none; }
     state.compiling = message;
     worker.postMessage(message);
   }
-  make.addEventListener("click", () => compileImport(false));
+  make.addEventListener("click", () => afterBeta(() => compileImport(false)));
 
   /* ---------- To move the lobby: the lobby finder's log ---------- */
   const lobbyPasted = $("lobby-pasted"), lobbyInput = $("lobby-file"), lobbyDrop = $("lobby-drop");
