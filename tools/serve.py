@@ -10,7 +10,7 @@ course's files, /data/course/<n>.json, which this builds from your copy of the g
 next to this one), so you can try them with changes not on develop yet. Without one, they come from ballkour.com
 (develop's).
 
-It serves your copy of the site at the same addresses as ballkour.com (/leaderboards/9, /faq/pausing, /runs/<id>,
+It serves your copy of the site at the same addresses as ballkour.com (/courses/9/leaderboard, /faq/pausing, /runs/<id>,
 /stats/2026-11-05, /my-stats, /players/<number or name>, …) and gets /data/*.json (the boards, Discord names, member
 count), /api/run (a run's numbers from when it was sent), /api/comments (a run's YouTube comments), and /api/visits
 (the page views in Stats) from ballkour.com, so you see your changes with real data.
@@ -27,14 +27,18 @@ import urllib.request
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8000
 # The addresses that are the home page, like the Worker and Cloudflare's rules serve them
-PAGES = re.compile(r"^/(?:(courses|leaderboards|submit|features|faq|source-code|translations|runs|my-stats|players)(/[^/]+(/legacy|/assisted|/unassisted|/global|/\d+|/runs)?)?"
+PAGES = re.compile(r"^/(?:(courses|submit|features|faq|source-code|translations|runs|my-stats|players)(/[^/]+(/runs)?)?"
+                   r"|courses/\d+(?:-[\w-]*)?(/get-code|/leaderboard(/legacy|/assisted|/\d+)?)?"
+                   r"|ratings(/unassisted|/assisted|/global|/legacy)?"
                    r"|stats(/\d{4}-\d{2}-\d{2})?(/day|/week|/3-months|/6-months|/12-months)?)/?$", re.I)
 
 
 # Only the remakes (remaker: in the page's course list) have Assist Mode, so another course's /assisted link is a 404,
 # like on ballkour.com (noAssistedBoard in cloudflare/worker.js)
 REMAKES = {int(n) for n in re.findall(r"\{ n: (\d+),[^\n]*\bremaker:", (ROOT / "index.html").read_text(encoding="utf-8"))}
-NO_ASSIST = re.compile(r"^/leaderboards/(\d+)(?:-[\w-]*)?/assisted/?$", re.I)
+NO_ASSIST = re.compile(r"^/courses/(\d+)(?:-[\w-]*)?/leaderboard/assisted/?$", re.I)
+# The boards' links until November 2026, redirected like on ballkour.com (oldBoardLink in cloudflare/worker.js)
+OLD_BOARD = re.compile(r"^/leaderboards(?:/(ratings|\d+)(?:-[\w-]*)?(/(?:legacy|assisted|unassisted|global|\d+))?)?/?$", re.I)
 
 
 # My profile and a player's panel at their links since November 2026 (/my-stats and /players/<…> before, in PAGES)
@@ -124,6 +128,15 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 self.wfile.write(body)
             except Exception as e:  # offline: the page falls back to the runs written into it
                 self.send_error(503, f"ballkour.com can't be reached: {e}")
+            return
+        m = OLD_BOARD.match(path)
+        if m:
+            rest = (m.group(2) or "").lower()
+            to = "/courses" if not m.group(1) else f"/ratings{rest}" if m.group(1).lower() == "ratings" else f"/courses/{m.group(1)}/leaderboard{rest}"
+            query = self.path.partition("?")[2]
+            self.send_response(301)
+            self.send_header("Location", to + (f"?{query}" if query else ""))
+            self.end_headers()
             return
         m = NO_ASSIST.match(path)
         if m and int(m.group(1)) not in REMAKES:

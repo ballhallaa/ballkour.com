@@ -3,7 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<script>if (/^\/[a-z-]+(\/[\w%.~-]+){0,2}\/$/i.test(location.pathname)) history.replaceState(null, "", location.pathname.slice(0, -1) + location.search + location.hash);</script>
+<script>(() => {
+  // No / at the end of the address, and the boards' links until November 2026 (/leaderboards/9…) as they are now, if
+  // one ever gets here without the Worker's redirect (oldBoardLink in cloudflare/worker.js: keep the two in step)
+  let p = location.pathname;
+  if (/^\/[a-z-]+(\/[\w%.~-]+){0,3}\/$/i.test(p)) p = p.slice(0, -1);
+  const m = /^\/leaderboards(?:\/(ratings|\d+)(?:-[\w-]*)?(\/(?:legacy|assisted|unassisted|global|\d+))?)?$/i.exec(p);
+  if (m) p = !m[1] ? "/courses" : m[1].toLowerCase() === "ratings" ? "/ratings" + (m[2] || "").toLowerCase() : `/courses/${m[1]}/leaderboard${(m[2] || "").toLowerCase()}`;
+  if (p !== location.pathname) history.replaceState(null, "", p + location.search + location.hash);
+})();</script>
 <!-- Reduce motion picked with the button at the top, before anything draws (see "Reduce motion") -->
 <script>try { const m = localStorage.getItem("ballkour-motion"); if (m === "reduce" || m === "full") document.documentElement.dataset.motion = m; } catch (e) { /* private mode */ }</script>
 <title>Ballkour · Wrecking Ball parkour courses for Overwatch</title>
@@ -1968,8 +1976,6 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     </button>
     <div class="sections-track" id="sections-track">
       <a href="/courses" data-route="courses" data-i18n="courses.title">Courses</a>
-      <a href="/leaderboards" data-route="leaderboards" data-i18n="nav.leaderboards">Leaderboards</a>
-      <a href="/runs" data-route="runs" data-i18n="runs.title">Submitted runs</a>
       <a href="/submit" data-route="submit" data-i18n="nav.submit">Submit a run</a>
       <a href="/features" data-route="features" data-i18n="run.title">Features</a>
       <a href="/faq" data-route="faq" data-i18n="faq.title">FAQ</a>
@@ -2697,6 +2703,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "visits.title": "Page views",
   "visits.day": "{date}: {views} views, {people} people",
   "visits.top": "Most viewed",
+  "nav.leaderboards": "Leaderboards",
   "visits.home": "Top of the page",
   "visits.profile": "Profiles",
   "visits.other": "Other",
@@ -2950,14 +2957,17 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // A course whose files are in the game repo (an OverPy leaderboard file names them), which Get code compiles: every
   // remake, and Paraíso (8), whose runs are in a .json file but whose in-game board is OverPy
   const compilable = (c) => /\.opy$/.test(c.file || "");
-  // The Player ratings row works like a course's, with its board at /leaderboards/ratings
+  // The Player ratings row works like a course's, with its board at /ratings
   const RATINGS = { n: "ratings" };
   const rowOf = (key) => (String(key) === RATINGS.n ? RATINGS : course(Number(key)));
-  // Board links: ballkour.com/leaderboards/9 opens Temple of Anubis's top 10. Only the number counts, so older links with the
-  // course's name after it (/leaderboards/9-temple-of-anubis) still work. The leaderboard bot links each post the same way.
-  // /leaderboards/9/3 opens its third board in the history, counted from the oldest, so the number stays the same
-  // as new boards come in (see subPath() and startAt).
-  const boardHash = (c) => String(c.n);
+  // A course's links: ballkour.com/courses/9 scrolls to Temple of Anubis's row, /courses/9/leaderboard opens its top 10
+  // (/assisted or /legacy after it for those tabs), and /courses/9/get-code opens its Get code. Only the number counts,
+  // so a link with the course's name after it (/courses/9-temple-of-anubis/leaderboard) works too. The leaderboard bot
+  // links each post the same way. /courses/9/leaderboard/3 opens its third board in the history, counted from the
+  // oldest, so the number stays the same as new boards come in (see boardAddress() and startAt). The older
+  // /leaderboards/9 links redirect here (oldBoardLink() in cloudflare/worker.js).
+  const boardUrl = (n, rest = "") => `/courses/${n}/leaderboard${rest}`;
+  const getCodeUrl = (n) => `/courses/${n}/get-code`;
   const courseOfHash = (hash) => { const m = /^#?(\d+)(?:-|$)/.exec(hash); return m ? course(Number(m[1])) || null : null; };
   const remakes = COURSES.filter((c) => c.remaker);
   // Only the remakes have Assist Mode: it's part of their Workshop script (the game repo's src/engine)
@@ -2970,7 +2980,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   const classics = COURSES.filter((c) => !c.remaker);
   /* ---------- Assisted boards ----------
      Runs played in the game's Assist Mode ("mode": "assisted" in runs.json) go on assisted boards of their own: a tab
-     on the board of each course with Assist Mode (the remakes, see hasAssistMode: /leaderboards/1/assisted), with their
+     on the board of each course with Assist Mode (the remakes, see hasAssistMode: /courses/1/leaderboard/assisted), with their
      own places and records, and their own rating, the Player ratings' Assisted tab, over those courses alone (so it's
      worth up to 1,000 like the others). The leaderboard bot posts them to their own channel on Discord, and gives out the
      same roles with "(Assisted)" after them. A course's assisted board is its assisted twin's, made with
@@ -3343,7 +3353,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // their tier, and role, is the Top 5% or better, like the Player ratings'. It opens the Player ratings on that
   // rating's tab with their row marked (see openBoard), like Top % in their panel.
   const SEE_RATINGS = { top: "pl.seeUnassistedRatings", assisted: "pl.seeAssistedRatings", legacy: "pl.seeLegacyRatings" };
-  const shareTag = (q, key, name) => `<a class="tag tag-tier${q.tier !== null && q.tier <= 5 ? " elite" : ""}" href="/leaderboards/${ratingsPath(q.tab)}" ` +
+  const shareTag = (q, key, name) => `<a class="tag tag-tier${q.tier !== null && q.tier <= 5 ? " elite" : ""}" href="${ratingsUrl(q.tab)}" ` +
     `data-board="${RATINGS.n}" data-board-tab="${q.tab}" data-board-player="${esc(key)}" title="${esc(t(SEE_RATINGS[q.tab], { player: name }))}">${esc(shareLabel(q.share))}</a>`;
   // The star's hover text names the rating it is (the board's own kind, by its Player ratings' tab), so it isn't taken
   // for the Global rating Stats and the Player ratings open on
@@ -3757,9 +3767,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (from === "next" && at < last) sel = ".lb-step.next";
     refreshBoard(c, sel);
     announce.textContent = `${t("lb.boardOf", { n: at + 1, total: list.length })} · ${boardDate(list[at])}`;
-    // The address follows the scrubber (/leaderboards/3/12, or /leaderboards/3 on the newest board), replacing
+    // The address follows the scrubber (/courses/3/leaderboard/12, or /courses/3/leaderboard on the newest board), replacing
     // itself rather than adding a step to Back for every board
-    if (openCourse === n) showLink("leaderboards", subPath("leaderboards"));
+    if (openCourse === n) showLink(boardAddress());
   }
   // n: a course's number, or the Player ratings' (RATINGS.n)
   function showTab(n, tab) {
@@ -3768,7 +3778,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     viewOf(c).tab = tabFor(c, tab);
     viewOf(c).at = -1; // each tab's own newest board
     refreshBoard(c, `.lb-tab[data-tab="${tab}"]`);
-    if (openCourse === c.n) showLink("leaderboards", subPath("leaderboards")); // /leaderboards/3 (or /3/12), /leaderboards/3/assisted, or /leaderboards/3/legacy
+    if (openCourse === c.n) showLink(boardAddress()); // /courses/3/leaderboard (or …/12), /courses/3/leaderboard/assisted, or …/legacy
   }
   document.addEventListener("click", (e) => {
     const sort = e.target.closest(".lb-sort [data-sort]");
@@ -3857,7 +3867,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (before && before !== n) refreshCourse(rowOf(before));
     refreshCourse(row);
     document.querySelector(`#course-${n} .rec`).focus();
-    showLink("leaderboards", openCourse ? subPath("leaderboards") : ""); // the address links to the open board
+    showLink(boardAddress()); // the address links to the open board
   });
 
   /* ---------- Copy course codes ---------- */
@@ -4090,11 +4100,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         };
         refreshCourse(c);
       });
-      // A legacy link to a course that has no legacy board (/leaderboards/9/legacy) shows the Top 10 and its link
+      // A legacy link to a course that has no legacy board (/courses/9/leaderboard/legacy) shows the Top 10 and its link
       COURSES.forEach((c) => {
         if (viewOf(c).tab !== "legacy" || (HISTORY[c.n] && HISTORY[c.n].legacy.length)) return;
         viewOf(c).tab = "top";
-        if (openCourse === c.n && /\/legacy$/i.test(location.pathname)) showLink("leaderboards", subPath("leaderboards"));
+        if (openCourse === c.n && /\/legacy$/i.test(location.pathname)) showLink(boardAddress());
       });
     })
     .catch(() => {}));
@@ -4345,8 +4355,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // then the ratings on their own (Unassisted), the assisted ratings (see "Assisted boards"), and the Legacy rating, from
   // the legacy boards (see legacyOf)
   const RATINGS_TABS = ["global", "top", "assisted", "legacy"];
-  // A tab's link: /leaderboards/ratings for Global, then /unassisted, /assisted and /legacy after it
-  const ratingsPath = (tab) => RATINGS.n + ({ top: "/unassisted", assisted: "/assisted", legacy: "/legacy" }[tab] || "");
+  // A tab's link: /ratings for Global, then /unassisted, /assisted and /legacy after it
+  const ratingsUrl = (tab) => "/ratings" + ({ top: "/unassisted", assisted: "/assisted", legacy: "/legacy" }[tab] || "");
   // Which ratings a tab of the Player ratings has (see ratings), and which tab has these ratings
   const ratingsFor = (tab) => (tab === "legacy" ? "legacy" : tab === "assisted" ? true : tab === "global" ? "global" : false);
   const tabOfRatings = (r) => (r.legacy ? "legacy" : r.assisted ? "assisted" : r.global ? "global" : "top");
@@ -4632,7 +4642,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     // Runs lists every run of theirs here. Before they're rated, or before their first run, there's nothing to open.
     const toRuns = runsIn(shown) ? { attrs: `data-pl-runs title="${esc(t("lb.playerOpen", { player: named.name || (dc ? dc.name : "") }))}"` } : null;
     const tiles = (q, rated, tab, seeKey) => {
-      const to = q ? { href: `/leaderboards/${ratingsPath(tab)}`, attrs: `data-board="${RATINGS.n}" data-board-tab="${tab}" data-board-player="${esc(key)}" title="${esc(t(seeKey, { player: named.name }))}"` } : null;
+      const to = q ? { href: ratingsUrl(tab), attrs: `data-board="${RATINGS.n}" data-board-tab="${tab}" data-board-player="${esc(key)}" title="${esc(t(seeKey, { player: named.name }))}"` } : null;
       return `<div class="pl-stats">` +
         stat(t("pl.rating"), q ? `${icon("star")}${esc(points(q.rating))}` : "—", to) +
         stat(t("pl.place"), esc(q ? t("res.of", { rank: q.rank, total: rated.players.length }) : t("res.ofNone", { total: rated.players.length })), to) +
@@ -4685,7 +4695,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       `</button>` +
       `<div class="pl-runs" id="pl-runs-${k}"${open ? "" : " hidden"}>` +
         (runs.length || legacy.length ? courseRunsHtml({ c, best, record, gain, runs, legacy }) : `<p class="pl-empty">${esc(t("pl.noRuns"))}</p>`) +
-        `<a class="pl-board" href="/leaderboards/${c.n}${c.assisted ? "/assisted" : c.legacy ? "/legacy" : ""}" data-board="${c.n}"${c.assisted ? ' data-board-tab="assisted"' : c.legacy ? ' data-board-tab="legacy"' : ""}>${esc(t("pl.board"))}${icon("chev", "icon chev")}</a>` +
+        `<a class="pl-board" href="${boardUrl(c.n, c.assisted ? "/assisted" : c.legacy ? "/legacy" : "")}" data-board="${c.n}"${c.assisted ? ' data-board-tab="assisted"' : c.legacy ? ' data-board-tab="legacy"' : ""}>${esc(t("pl.board"))}${icon("chev", "icon chev")}</a>` +
       `</div></li>`;
   }
   // Picture, which draws their stats as a picture to save, copy or share (see "Player pictures")
@@ -5361,7 +5371,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const row = spot && el.querySelector(".run.mark");
     const low = row && row.getBoundingClientRect().bottom - el.getBoundingClientRect().top > innerHeight * 0.85;
     (low ? row : el).scrollIntoView({ block: low ? "center" : "start", behavior: reduced ? "auto" : "smooth" });
-    showLink("leaderboards", subPath("leaderboards"));
+    showLink(boardAddress());
   }
   document.addEventListener("click", (e) => {
     const a = e.target.closest("a[data-board]");
@@ -5764,7 +5774,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     // number), and a note, or what the dates are
     const note = d.legacy ? [up(t("pic.noVideos")), "#76867f"] : d.runs.length ? null : c.broken ? [up(t("code.broken")), "#ff6a4f"] : [up(t("pic.beFirst")), "#00e697"];
     picFoot(ctx, W, footY + 8.5, picSplit("course.number", "n", c.n), note ? [note] : picDates(),
-      `ballkour.com/leaderboards/${c.n}${d.legacy ? "/legacy" : d.assisted ? "/assisted" : d.then ? `/${d.board}` : ""}`);
+      `ballkour.com${boardUrl(c.n, d.legacy ? "/legacy" : d.assisted ? "/assisted" : d.then ? `/${d.board}` : "")}`);
     return cv;
   }
   /* The picture's window: its title and Close, then the picture, with its language (文A), Save, Copy and Share under
@@ -6396,7 +6406,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       ctx.restore();
     }
     // The foot: the day it's from, and the tab's link in the middle (as the address shows it)
-    picFoot(ctx, W, footY + 8.5, picSplit("pic.asOf", "date", new Date().toISOString().slice(0, 10)), [], `ballkour.com/leaderboards/${ratingsPath(d.tab)}`);
+    picFoot(ctx, W, footY + 8.5, picSplit("pic.asOf", "date", new Date().toISOString().slice(0, 10)), [], `ballkour.com${ratingsUrl(d.tab)}`);
     return cv;
   }
   function openRatingsPicture() {
@@ -6605,7 +6615,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (!(d instanceof HTMLDetailsElement)) return;
     if (d.open) openFaq = d.dataset.id;
     else if (openFaq === d.dataset.id) openFaq = null;
-    if (faqClicked === d.dataset.id) { faqClicked = null; showLink("faq", openFaq ? faqLink(openFaq) : ""); }
+    if (faqClicked === d.dataset.id) { faqClicked = null; showLink(openFaq ? `/faq/${faqLink(openFaq)}` : ""); }
   }, true);
   // The first 5 questions show; the rest fold behind "Show all 17 questions". hidden="until-found" lets Ctrl+F
   // still find them, and unfolds them when it does. A link to a folded answer (/faq/tiny-players) opens them all.
@@ -6622,7 +6632,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       // A folded answer closes, so the address stops linking to it
       const folded = $$("details[open]", rest);
       folded.forEach((d) => { d.open = false; });
-      if (folded.length) showLink("faq", "");
+      if (folded.length) showLink("");
     }
     btn.setAttribute("aria-expanded", String(all));
     btn.firstElementChild.textContent = faqToggleText();
@@ -7192,6 +7202,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   let ccPresets = null; // the signed-in player's presets, once /api/presets has answered
   let ccPresetNote = ""; // a key: what saving said
   let ccCourse = null;
+  let ccBack = null; // the address from before it opened, while it's open (see openCc)
   // Which code the dialog makes: "play" (with the host's settings) or "edit" (the editor's build, user, 2026-11-29)
   let ccFor = "play";
   let ccWorker = null;
@@ -7310,6 +7321,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     ccPresetNote = "";
     renderCc();
     if (!cc.open) cc.showModal();
+    // Its link while it's open (/courses/9/get-code), with the address from before put back as it closes
+    if (ccBack === null) ccBack = location.pathname + location.search + location.hash;
+    try { history.replaceState(history.state, "", getCodeUrl(c.n) + location.search); } catch (e) { /* address stays as it is */ }
     if (me && !ccPresets) loadPresets();
   }
   // Called once /api/me has answered (signedIn)
@@ -7423,7 +7437,14 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   });
   // Escape closes an open drop-down first, not the dialog
   cc.addEventListener("cancel", (e) => { if (ccMenu) { e.preventDefault(); ccCloseMenu(true); } });
-  cc.addEventListener("close", () => ccCloseMenu(false));
+  cc.addEventListener("close", () => {
+    ccCloseMenu(false);
+    if (ccBack === null) return;
+    // Opened from its own link, it goes back to the course's row (/courses/9)
+    const back = ccBack.replace(/\/get-code\/?(?=[?#]|$)/i, "");
+    ccBack = null;
+    try { history.replaceState(history.state, "", back); } catch (e) { /* address stays as it is */ }
+  });
   document.addEventListener("click", (e) => {
     const get = e.target.closest("button[data-get-code]");
     if (get) { openCc(Number(get.dataset.getCode)); return; }
@@ -7839,7 +7860,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   let statDay = (statsAt && statsAt[1]) || ""; // the day picked, or "" for today (which moves on at midnight)
   let statRange = ((statsAt && statsAt[2]) || "month").toLowerCase();
   let statEnd = ""; // the last of the 30 days on show, or "" to end them at the day picked
-  // The address's part for what's picked (see subPath): "", "2026-11-05", "2026-11-05/week", "week", …
+  // The address's part for what's picked (see addressOf): "", "2026-11-05", "2026-11-05/week", "week", …
   const statsPath = () => [statDay, statRange !== "month" ? statRange : ""].filter(Boolean).join("/");
   const DAY = /^\d{4}-\d{2}-\d{2}$/;
   const utcDay = (ms) => new Date(ms).toISOString().slice(0, 10);
@@ -8293,7 +8314,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     renderStats();
     const { days, last, pick } = statPick();
     announce.textContent = statLabel(statRange, days, pick, pick === last);
-    showLink("stats", subPath("stats"));
+    showLink(statsPath() ? `/stats/${statsPath()}` : "");
   }
   $("#stats-body").addEventListener("click", (e) => {
     const list = e.target.closest("[data-stat-list]");
@@ -9230,7 +9251,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   }
   // A course's number, flag, and name as a link to its board (cls: the link's class), or to its assisted board, with
   // the Assisted tag after it, for an assisted run's (see "Assisted boards")
-  const boardLink = (c, assisted, cls = "nowrap") => `<a${cls ? ` class="${cls}"` : ""} href="/leaderboards/${c.n}${assisted ? "/assisted" : ""}" data-board="${c.n}"${assisted ? ' data-board-tab="assisted"' : ""}>` +
+  const boardLink = (c, assisted, cls = "nowrap") => `<a${cls ? ` class="${cls}"` : ""} href="${boardUrl(c.n, assisted ? "/assisted" : "")}" data-board="${c.n}"${assisted ? ' data-board-tab="assisted"' : ""}>` +
     `${esc(`${c.n} `)}${flagName(c)}</a>${assisted ? ` ${assistedTag()}` : ""}`;
   // 6.81 → "6.81s", 62.15 → "1:02.15"
   const gap = (sec) => (sec < 60 ? `${sec.toFixed(2)}s` : `${Math.floor(sec / 60)}:${(sec % 60).toFixed(2).padStart(5, "0")}`);
@@ -9259,9 +9280,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // Where a row of a run's result opens, for its player (key; nothing without one): the course's board with their best
   // there marked (see playerSpot), the Player ratings on a tab with their row marked, or their panel on Runs, on
   // their runs of the run's kind (see openPlayer)
-  const toBoard = (n, key, assisted) => key && { href: `/leaderboards/${n}${assisted ? "/assisted" : ""}`,
+  const toBoard = (n, key, assisted) => key && { href: boardUrl(n, assisted ? "/assisted" : ""),
     attrs: `data-board="${n}"${assisted ? ' data-board-tab="assisted"' : ""} data-board-player="${esc(key)}"` };
-  const toRatings = (tab, key) => key && { href: `/leaderboards/${ratingsPath(tab)}`,
+  const toRatings = (tab, key) => key && { href: ratingsUrl(tab),
     attrs: `data-board="${RATINGS.n}" data-board-tab="${tab}" data-board-player="${esc(key)}"` };
   const toRuns = (key, mode) => key && { href: playerPath(key, true), attrs: `data-res-runs="${esc(key)}" data-res-mode="${mode === true ? "assisted" : mode || ""}"` };
   document.addEventListener("click", (e) => {
@@ -9527,7 +9548,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const foot = (note = "") => `<p class="res-foot"><span>${note}</span><span class="res-actions">` +
       (id ? `<button class="btn btn-sm" type="button" data-run-open="${esc(id)}">${icon("play")}<span>${esc(t("rev.view"))}</span></button>` : "") +
       `<button class="btn btn-sm" type="button" data-my-stats>${icon("user", "icon icon-me")}<span>${esc(t("me.button"))}</span></button>` +
-      `<a class="btn btn-sm" href="/leaderboards/${c.n}${assisted ? "/assisted" : ""}" data-board="${c.n}"${assisted ? ' data-board-tab="assisted"' : ""}>${esc(t("res.board"))}</a></span></p>`;
+      `<a class="btn btn-sm" href="${boardUrl(c.n, assisted ? "/assisted" : "")}" data-board="${c.n}"${assisted ? ' data-board-tab="assisted"' : ""}>${esc(t("res.board"))}</a></span></p>`;
     // Their key, for where the rows open (see toBoard)
     const key = me ? "d:" + me.id : "";
     const slower = (k) => {
@@ -9920,7 +9941,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const label = t("lb.watch", { time, player: name });
     vid.setAttribute("aria-label", label);
     vid.innerHTML = `<div class="vid-head"><div class="pl-who">` +
-        (c ? `<p class="pl-eyebrow">${icon("play")}<a class="nowrap" href="/leaderboards/${c.n}" data-board="${c.n}">${esc(`${c.n} `)}${flagName(c)}</a></p>` : "") +
+        (c ? `<p class="pl-eyebrow">${icon("play")}<a class="nowrap" href="${boardUrl(c.n)}" data-board="${c.n}">${esc(`${c.n} `)}${flagName(c)}</a></p>` : "") +
         `<div class="vid-line"><h2 class="pl-name is-name">${esc(caps(name))}</h2>` +
           `<span class="vid-stats"><span class="stat time">${icon("bolt")}<span>${esc(time)}</span></span>` +
           missHtml(ground ? { ground: Number(ground) } : { miss: Number(miss) }, true) + `</span></div></div>` +
@@ -10048,7 +10069,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     put(counts, statTile(t("pl.courseRuns"), `${icon("notes")}${esc(localNum(here))}`, here ? { attrs: `data-run-runs="course"` } : null) +
       statTile(t("pl.allRuns"), `${icon("notes")}${esc(localNum(all))}`, all ? { attrs: `data-run-runs="all" title="${esc(t("lb.playerOpen", { player: run.name }))}"` } : null));
     // An assisted run's buttons go to its course's assisted board (see "Assisted boards")
-    const to = `href="/leaderboards/${c.n}${x.assisted ? "/assisted" : ""}" data-board="${c.n}"${x.assisted ? ' data-board-tab="assisted"' : ""}`;
+    const to = `href="${boardUrl(c.n, x.assisted ? "/assisted" : "")}" data-board="${c.n}"${x.assisted ? ' data-board-tab="assisted"' : ""}`;
     put($("#run-foot", pl), (boardSpot(x) ? `<a class="btn btn-sm" ${to} data-board-run>${icon("eye")}<span>${esc(t("run.onBoard"))}</span></a>` : "") +
       `<a class="btn btn-sm" ${to}>${icon("trophy")}<span>${esc(t("run.today"))}</span></a>` +
       `<a class="btn btn-sm" href="/runs" data-route="runs">${icon("notes")}<span>${esc(t("run.all"))}</span></a>`);
@@ -10267,50 +10288,71 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     else if (startPlayer) openPlayerLink(keyOfLink(startPlayer.seg), startPlayer.runs);
   });
 
-  /* ---------- Clean section links: ballkour.com/features, /leaderboards, … ----------
+  /* ---------- Clean section links: ballkour.com/features, /faq, … ----------
      Cloudflare serves this page at each path. Clicking one scrolls in place and updates the address, so the
      link can be shared, reloaded and stepped through with Back. Scrolling updates the address too (see spy()).
-     /leaderboards opens Gibraltar's top 10. */
+     A course's links (/courses/9, /courses/9/leaderboard, /courses/9/get-code) and the Player ratings' (/ratings)
+     scroll to its row and open what they name: see boardUrl(). */
   // route → section id. Discord stays /#discord, since /discord already goes straight to the server.
-  // runs is Submitted runs (with Runs to check over it, for reviewers), over the form (or the form, while there are none)
+  // runs is Submitted runs (with Runs to check over it, for reviewers), over the form (or the form, while there are none).
+  // leaderboards is the spot over the course list where the boards are: it's not in the section bar, but #leaderboard
+  // (the workshop.codes README) and Stats' Leaderboards row go there, opening Gibraltar's top 10.
   const ROUTES = { courses: "courses", leaderboards: "leaderboards", submit: "submit", runs: "runs", features: "features", faq: "faq", discord: "discord", "source-code": "source", translations: "translations", stats: "stats" };
   const pathFor = (route) => (route === "discord" ? "/#discord" : "/" + route);
+  // /courses/9, /courses/9/get-code, and /courses/9/leaderboard (/legacy, /assisted, or /3 for its third board after it).
+  // Groups: 1 the course's number, 2 get-code, 3 leaderboard, 4 the board's tab or number.
+  const COURSE_LINK = /^\/courses\/(\d+)(?:-[\w-]*)?(?:\/(get-code)|\/(leaderboard)(?:\/(legacy|assisted|\d+))?)?\/?$/i;
+  // /ratings (Global), /ratings/unassisted, /ratings/assisted, /ratings/legacy, and the older /ratings/global
+  const RATINGS_LINK = /^\/ratings(?:\/(unassisted|assisted|global|legacy))?\/?$/i;
   const routeOf = (path) => {
     if (STATS_LINK.test(path)) return "stats"; // /stats/2026-11-05/week, … (see "Stats")
-    const m = /^\/([a-z-]+)(?:\/[\w-]+(?:\/(?:legacy|assisted|unassisted|global|\d+))?)?\/?$/i.exec(path);
+    const c = COURSE_LINK.exec(path);
+    if (c) return c[3] ? "leaderboards" : "courses";
+    if (RATINGS_LINK.test(path)) return "leaderboards";
+    const m = /^\/([a-z-]+)(?:\/[\w-]+)?\/?$/i.exec(path);
     const r = m && m[1].toLowerCase();
     return r && r !== "discord" && ROUTES[r] ? r : null;
   };
-  // The board or answer a link names: /leaderboards/9 (/leaderboards/9/legacy for its Legacy tab, /leaderboards/9/3
-  // for its third board), /faq/pausing, or the older /leaderboards/9-temple-of-anubis, /faq/pause, #9-temple-of-anubis and #pause
-  const subOf = (path, hash) => { const m = /^\/(?:leaderboards\/([\w-]+)(?:\/(?:legacy|assisted|unassisted|global|\d+))?|faq\/([\w-]+))\/?$/i.exec(path); return m ? (m[1] || m[2]).toLowerCase() : /^#[\w-]+$/.test(hash) ? hash.slice(1) : null; };
-  const BOARD_LINK = /^\/leaderboards\/[\w-]+\/(\d+)\/?$/i; // a link to one of a course's boards, like /leaderboards/9/3
+  // The answer a link names: /faq/pausing, or the older /faq/pause and #pause
+  const subOf = (path, hash) => { const m = /^\/faq\/([\w-]+)\/?$/i.exec(path); return m ? m[1].toLowerCase() : /^#[\w-]+$/.test(hash) ? hash.slice(1) : null; };
   // Old hash links still work too, including #leaderboard from the workshop.codes README
   const hashRoute = (hash) => { const h = hash.slice(1).toLowerCase(); return h === "leaderboard" ? "leaderboards" : Object.keys(ROUTES).find((r) => ROUTES[r] === h) || null; };
   const startRoute = routeOf(location.pathname) || hashRoute(location.hash);
-  // ballkour.com/leaderboards/9 and /faq/pausing open that board or answer
   const startSub = subOf(location.pathname, location.hash);
-  const startBoard = startRoute === "leaderboards" && startSub ? (startSub === RATINGS.n ? RATINGS : courseOfHash(startSub)) : null;
-  if (startBoard && /^\/leaderboards\/[\w-]+\/legacy\/?$/i.test(location.pathname)) viewOf(startBoard).tab = "legacy";
-  if (startBoard && /^\/leaderboards\/[\w-]+\/assisted\/?$/i.test(location.pathname)) viewOf(startBoard).tab = tabFor(startBoard, "assisted");
-  // The Player ratings open on Global (see firstTab), so the older /leaderboards/ratings/global still opens it, and
-  // /leaderboards/ratings/unassisted opens the ratings on their own
-  if (startBoard === RATINGS && /^\/leaderboards\/[\w-]+\/unassisted\/?$/i.test(location.pathname)) viewOf(startBoard).tab = "top";
+  const courseAt = COURSE_LINK.exec(location.pathname);
+  const ratingsAt = RATINGS_LINK.exec(location.pathname);
+  // The course a link names (/courses/9…), whose row it scrolls to
+  const startCourse = courseAt ? course(Number(courseAt[1])) || null : null;
+  // The board it opens: /courses/9/leaderboard…, /ratings…, or the older /leaderboards#9-temple-of-anubis (which the
+  // Worker redirects to /courses, keeping the #)
+  const startBoard = ratingsAt ? RATINGS
+    : startCourse && courseAt[3] ? startCourse
+    : !courseAt && startRoute === "courses" ? courseOfHash(location.hash)
+    : null;
+  // /courses/9/get-code opens its Get code once the page knows whether they're signed in (see wantCc)
+  const startGet = startCourse && courseAt[2] && compilable(startCourse) ? startCourse : null;
+  const startTab = ((ratingsAt && ratingsAt[1]) || (courseAt && courseAt[4]) || "").toLowerCase();
+  if (startBoard && startTab === "legacy") viewOf(startBoard).tab = "legacy";
+  if (startBoard && startTab === "assisted") viewOf(startBoard).tab = tabFor(startBoard, "assisted");
+  // The Player ratings open on Global (see firstTab), so the older /ratings/global still opens it, and
+  // /ratings/unassisted opens the ratings on their own
+  if (startBoard === RATINGS && startTab === "unassisted") viewOf(startBoard).tab = "top";
   const startFaq = startRoute === "faq" && startSub ? faqOfLink(startSub) : null;
-  if (startRoute === "leaderboards") openCourse = startBoard ? startBoard.n : 1;
-  // A link to one of a course's boards (/leaderboards/9/3) opens on that board, counted from its oldest, once the
-  // history is in. Until every board's files have loaded, the newest board can still change, so only then does a
+  if (startBoard) openCourse = startBoard.n;
+  else if (startRoute === "leaderboards") openCourse = 1;
+  // A link to one of a course's boards (/courses/9/leaderboard/3) opens on that board, counted from its oldest, once
+  // the history is in. Until every board's files have loaded, the newest board can still change, so only then does a
   // link to the newest board (or past it, or to a course without a history) show the newest board, and its link
-  // become /leaderboards/9, like the link to any newest board.
-  const startAt = startBoard && BOARD_LINK.exec(location.pathname);
+  // become /courses/9/leaderboard, like the link to any newest board.
+  const startAt = startBoard && startBoard !== RATINGS && /^\d+$/.test(startTab) ? Number(startTab) : 0;
   if (startAt) {
-    if (startBoard !== RATINGS) viewOf(startBoard).at = Number(startAt[1]) - 1;
+    viewOf(startBoard).at = startAt - 1;
     Promise.allSettled(LOADS).then(() => {
       const v = viewOf(startBoard);
-      const list = startBoard !== RATINGS && boardsOf(startBoard);
+      const list = boardsOf(startBoard);
       if (v.at >= 0 && (!list || v.at >= list.length - 1)) { v.at = -1; refreshCourse(startBoard); }
-      const sub = subPath("leaderboards");
-      if (openCourse === startBoard.n && BOARD_LINK.test(location.pathname) && location.pathname !== `/leaderboards/${sub}`) showLink("leaderboards", sub);
+      const to = boardAddress();
+      if (openCourse === startBoard.n && /\/leaderboard\/\d+\/?$/i.test(location.pathname) && location.pathname !== to) showLink(to);
     });
   }
   if (startFaq) pendingFaq = openFaq = startFaq;
@@ -10331,11 +10373,12 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     // Ctrl/Cmd/Shift/middle clicks open the path in a new tab as usual
     if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
-    // Keeps ?lang=… in the address
-    const [pathname, hash = ""] = pathFor(a.dataset.route).split("#");
+    // Keeps ?lang=… in the address. The boards' spot (Stats' Leaderboards row) links to the board it opens.
+    const route = a.dataset.route;
+    const [pathname, hash = ""] = (route === "leaderboards" ? boardAddress() || boardUrl(1) : pathFor(route)).split("#");
     const target = pathname + location.search + (hash && "#" + hash);
     try { if (location.pathname + location.search + location.hash !== target) history.pushState(null, "", target); } catch (err) { /* address stays as it is */ }
-    goTo(a.dataset.route, true);
+    goTo(route, true);
   });
   window.addEventListener("popstate", () => {
     const r = routeOf(location.pathname) || hashRoute(location.hash);
@@ -10386,35 +10429,41 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   ["wheel", "touchstart", "keydown", "mousedown"].forEach((ev) => addEventListener(ev, () => { addressHeld = false; }, { passive: true }));
   // Opening a board or an answer puts its link in the address straight away, wherever the page is scrolled to, and
   // keeps it there until the visitor scrolls on their own. Closing it lets the address follow the page again.
-  function showLink(route, sub) {
-    if (sub) {
-      try { history.replaceState(history.state, "", pathFor(route) + "/" + sub + location.search); } catch (err) { /* address stays as it is */ }
+  function showLink(path) {
+    if (path) {
+      try { history.replaceState(history.state, "", path + location.search); } catch (err) { /* address stays as it is */ }
       addressHeld = true;
     } else {
       addressHeld = false;
       queueSpy();
     }
   }
-  // While a board or an answer is open, the address links to it: /leaderboards/9, /leaderboards/3/legacy,
-  // /leaderboards/3/12 (an older board, while the history is scrubbed back to it), /leaderboards/ratings, /faq/pausing.
-  // Stats' links to the day picked: /stats/2026-11-05, /stats/2026-11-05/week, …
-  function subPath(route) {
-    if (route === "stats") return statsPath();
-    if (route === "leaderboards" && openCourse === RATINGS.n) return ratingsPath(viewOf(RATINGS).tab);
-    if (route === "leaderboards" && openCourse) {
-      const c = course(openCourse);
-      const v = viewOf(c);
-      return boardHash(c) + (v.tab === "legacy" ? "/legacy" : v.tab === "assisted" ? "/assisted" : v.at >= 0 ? `/${v.at + 1}` : "");
+  // The open board's link: /courses/9/leaderboard, /courses/3/leaderboard/legacy, /courses/3/leaderboard/12 (an older
+  // board, while the history is scrubbed back to it), or /ratings. "" with none open.
+  function boardAddress() {
+    if (openCourse === RATINGS.n) return ratingsUrl(viewOf(RATINGS).tab);
+    if (!openCourse) return "";
+    const c = course(openCourse);
+    const v = viewOf(c);
+    return boardUrl(c.n, v.tab === "legacy" ? "/legacy" : v.tab === "assisted" ? "/assisted" : v.at >= 0 ? `/${v.at + 1}` : "");
+  }
+  // A section's address. Over the course list it's the open board's while its row is on screen (see boardAddress()),
+  // and in the FAQ the open answer's (/faq/pausing). Stats' links to the day picked: /stats/2026-11-05, …/week, …
+  function addressOf(route) {
+    if (route === "stats") { const day = statsPath(); return day ? `/stats/${day}` : "/stats"; }
+    if (route === "courses" || route === "leaderboards") {
+      const row = openCourse && document.getElementById(`course-${openCourse}`);
+      const r = row && row.getBoundingClientRect();
+      return r && r.bottom > 0 && r.top < innerHeight ? boardAddress() : "/courses";
     }
-    if (route === "faq" && openFaq && $(`.qa[data-id="${CSS.escape(openFaq)}"][open]`)) return faqLink(openFaq);
-    return "";
+    if (route === "faq" && openFaq && $(`.qa[data-id="${CSS.escape(openFaq)}"][open]`)) return `/faq/${faqLink(openFaq)}`;
+    return pathFor(route);
   }
   function followAddress(i) {
-    if (addressHeld || runId || statsBack !== null || playerBack !== null) return; // a run's page, My profile, and a player's panel keep their own links
+    // A run's page, My profile, a player's panel, and Get code keep their own links
+    if (addressHeld || runId || statsBack !== null || playerBack !== null || ccBack !== null) return;
     const route = i >= 0 && (scrollY >= 2 || clicked >= 0) ? sectionLinks[i].dataset.route : null;
-    let [pathname, hash = ""] = (route ? pathFor(route) : "/").split("#");
-    const sub = route ? subPath(route) : "";
-    if (sub) pathname += "/" + sub;
+    const [pathname, hash = ""] = (route ? addressOf(route) : "/").split("#");
     if (location.pathname === pathname && location.hash === (hash && "#" + hash)) return;
     try { history.replaceState(history.state, "", pathname + location.search + (hash && "#" + hash)); } catch (err) { /* address stays as it is */ }
   }
@@ -10494,13 +10543,17 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   if (initial !== "en" && !cache[initial]) setLang(initial, false);
   size();
   start();
+  // /courses/9/get-code: its Get code opens, now if the page already knows whether they're signed in (or signing in is
+  // off), or once it does
+  if (startGet) { if (meKnown || !loginOn) openCc(startGet.n); else wantCc = startGet.n; }
   if (startRoute) {
     // The section, or the board or answer the link names
     // Straight there, never a smooth glide: the Player ratings are far down the page, and a long glide toward a spot
     // that moves as the page loads stops short of it
     const jump = () => {
       goTo(startRoute, false);
-      const el = startBoard ? document.getElementById(`course-${startBoard.n}`) : startFaq ? $(`.qa[data-id="${startFaq}"]`) : null;
+      const row = startBoard || startCourse;
+      const el = row ? document.getElementById(`course-${row.n}`) : startFaq ? $(`.qa[data-id="${startFaq}"]`) : null;
       if (el) el.scrollIntoView({ block: "start", behavior: "instant" });
     };
     jump();

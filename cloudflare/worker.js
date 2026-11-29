@@ -45,9 +45,10 @@
    and the PROFILES KV namespace (wrangler.toml), for the stats on players' Discord profiles and each run's numbers from
    when it was sent.
 
-   Board, answer and run links (/leaderboards/9, /leaderboards/3/legacy, /leaderboards/3/12,
-   /leaderboards/ratings/unassisted, /faq/pausing, /runs/<id>) get the home page, like /leaderboards and /faq do; the
-   page opens the board, answer or run itself.
+   Course, board, answer and run links (/courses/9, /courses/9/get-code, /courses/9/leaderboard,
+   /courses/3/leaderboard/legacy, /courses/3/leaderboard/12, /ratings/unassisted, /faq/pausing, /runs/<id>) get the
+   home page, like /courses and /faq do; the page opens the board, Get code, answer or run itself. The boards' links
+   until November 2026 (/leaderboards/9, /leaderboards/ratings, …) redirect to them (see oldBoardLink).
 
    /code/game and /code/site (also /code/website) redirect to the game's and this website's GitHub repos, and
    /releases and /releases/site (also /releases/website) to their release notes. Anything after them carries over,
@@ -1485,7 +1486,7 @@ function runButtons({ n, run, site, links }) {
     type: 1,
     components: [
       button("View run", `${site}/runs/${run.id}`),
-      button("Board", `${site}/leaderboards/${n}${isAssisted(run) ? "/assisted" : ""}`),
+      button("Board", `${site}/courses/${n}/leaderboard${isAssisted(run) ? "/assisted" : ""}`),
       button("Profile", `${site}/profile/${encodeURIComponent(linkOf(links, run.discord))}`),
     ],
   }];
@@ -2500,7 +2501,7 @@ async function profileOff(request, env) {
    How many times the site was opened in a browser, and by how many people, for Page views in Stats at the bottom of
    the page. The page asks /api/me once each time someone opens it, so each of those is a page view. It's the site's
    own request, which ad blockers don't stop, and bots that only fetch the page never make it. Views are kept by
-   section (the page's address up to its first /: /leaderboards, /runs, …), never by player or run. People are only
+   section (the page's address up to its first /: /courses, /runs, …, with the boards as /leaderboards), never by player or run. People are only
    counted for the whole site, not each section.
    People: each visitor is a code made from their IP address, their browser, and a random key that's made new each day
    and deleted at the end of it, so a code only says "the same visitor as earlier today", never who. Only today's
@@ -2586,7 +2587,10 @@ function viewSection(request) {
     const seg = page.pathname.split("/")[1].toLowerCase();
     // A player's panel and My profile are one section, profile, at their links from before November 2026 too
     // (/players/<…> and /my-stats)
-    const first = seg === "players" || seg === "my-stats" ? "profile" : seg;
+    // The boards are Leaderboards, as they were at /leaderboards until November 2026: /ratings and
+    // /courses/<n>/leaderboard…
+    const board = seg === "ratings" || /^\/courses\/[^/]+\/leaderboard(?:\/|$)/i.test(page.pathname);
+    const first = seg === "players" || seg === "my-stats" ? "profile" : board ? "leaderboards" : seg;
     return !first ? "home" : first === "profile" || VIEW_SECTIONS.includes(first) ? first : "other";
   } catch (e) { return "other"; }
 }
@@ -2691,6 +2695,17 @@ function shortLink(path) {
   else if ((m = RELEASES_LINK.exec(path))) to = `https://github.com/${repoOf(m[1])}/releases${m[2] || ""}`;
   else return null;
   return Response.redirect(to.replace(/\/+$/, ""), 302);
+}
+// The boards' links until November 2026, which are on Discord and in older posts, to where the boards are now:
+// /leaderboards → /courses, /leaderboards/9 (or /9-temple-of-anubis, with /legacy, /assisted, or /3 after it) →
+// /courses/9/leaderboard…, and /leaderboards/ratings… → /ratings…. A # (/leaderboards#9-temple-of-anubis) stays on in
+// the browser, and the page reads it.
+function oldBoardLink(url) {
+  const m = /^\/leaderboards(?:\/(ratings|\d+)(?:-[\w-]*)?(\/(?:legacy|assisted|unassisted|global|\d+))?)?\/?$/i.exec(url.pathname);
+  if (!m) return null;
+  const rest = (m[2] || "").toLowerCase();
+  const to = !m[1] ? "/courses" : m[1].toLowerCase() === "ratings" ? `/ratings${rest}` : `/courses/${m[1]}/leaderboard${rest}`;
+  return Response.redirect(new URL(to + url.search, url).href, 301);
 }
 
 /* ---------- Files and headers ---------- */
@@ -3002,14 +3017,14 @@ const mistakesText = (n) => `${n} mistake${n === 1 ? "" : "s"}`;
 const missText = (r) => (isGround(r) ? `${groundText(r.ground)} on the ground` : mistakesText(r.mistakes));
 const ratingText = (r) => `⭐ ${Math.round(r)}`; // no separator: a rating only reaches 1000 (see points() in index.html)
 // The addresses that have a preview of their own
-const PREVIEWED = /^\/(?:runs|leaderboards|players|profile)\/./i;
+const PREVIEWED = /^\/(?:(?:runs|courses|players|profile)\/.|ratings(?:\/|$))/i;
 // My profile and a player's panel at their links since November 2026: /profile, and /profile/<number or name> (with
 // /runs for their Runs). DEEP_LINK (below) has the older /my-stats and /players/<…>, which keep working.
 const PROFILE_LINK = /^\/profile(?:\/[^/]{1,300}(?:\/runs)?)?\/?$/i;
-// /leaderboards/<n>/assisted for a course without Assist Mode (gameText: the game data, as JSON): only the remakes have
+// /courses/<n>/leaderboard/assisted for a course without Assist Mode (gameText: the game data, as JSON): only the remakes have
 // it, and the page has no Assisted tab for the others (see hasAssistMode in index.html)
 function noAssistedBoard(path, gameText) {
-  const m = /^\/leaderboards\/(\d+)(?:-[\w-]*)?\/assisted\/?$/i.exec(path);
+  const m = /^\/courses\/(\d+)(?:-[\w-]*)?\/leaderboard\/assisted\/?$/i.exec(path);
   if (!m) return false;
   try {
     const c = (JSON.parse(gameText).courses || []).find((x) => x.n === Number(m[1]));
@@ -3066,10 +3081,12 @@ function previewOf(pathname, data, players) {
   }
   // A board: the top 3 on it (the newest board, an older one from its history, the legacy one, or the assisted one),
   // or the ratings' (the Global rating, the tab the board opens on, or the unassisted or assisted ratings)
-  if ((m = /^\/leaderboards\/(ratings|\d+)(?:-[\w-]*)?(?:\/(legacy|assisted|unassisted|global|\d+))?\/?$/i.exec(pathname))) {
-    const assisted = !!m[2] && m[2].toLowerCase() === ASSISTED;
-    if (m[1].toLowerCase() === "ratings") {
-      const unassisted = !!m[2] && m[2].toLowerCase() === "unassisted";
+  if ((m = /^\/(?:courses\/(\d+)(?:-[\w-]*)?\/leaderboard|(ratings))(?:\/(legacy|assisted|unassisted|global|\d+))?\/?$/i.exec(pathname))) {
+    const which = m[2] ? "ratings" : m[1];
+    const tab = m[3];
+    const assisted = !!tab && tab.toLowerCase() === ASSISTED;
+    if (which === "ratings") {
+      const unassisted = !!tab && tab.toLowerCase() === "unassisted";
       const global = !assisted && !unassisted;
       const { players: rated } = global ? combine([rate(courses(false)), rate(courses(true))]) : rate(courses(assisted));
       return {
@@ -3077,7 +3094,7 @@ function previewOf(pathname, data, players) {
         description: rated.length ? rated.slice(0, 3).map((p) => `${p.rank}. ${caps(p.name)} ${ratingText(p.rating)}`).join(" · ") : "No ratings yet",
       };
     }
-    const n = Number(m[1]);
+    const n = Number(which);
     const c = data.courses.find((x) => x.n === n);
     if (!c) return null;
     if (assisted) {
@@ -3086,7 +3103,7 @@ function previewOf(pathname, data, players) {
       return { title: `${name(n)} · Assisted Top 10`, description: board.length ? `Played in Assist Mode: ${top3(board)}` : "No assisted times yet" };
     }
     const boards = ((history[n] && history[n].boards) || []).filter((b) => Array.isArray(b) && b.length);
-    if (m[2] && m[2].toLowerCase() === "legacy") {
+    if (tab && tab.toLowerCase() === "legacy") {
       // Timed to the second ("4:30.--"), and a player could be on it twice: their fastest, like the page's legacyHtml()
       const seen = new Set();
       const legacy = ((history[n] && history[n].legacy) || []).filter((r) => r && typeof r.name === "string" && typeof r.time === "string")
@@ -3101,7 +3118,7 @@ function previewOf(pathname, data, players) {
     const last = boards[boards.length - 1];
     const sameAsLast = !!last && last.length === live.length && live.every((r) => last.some((x) => playerKey(x) === playerKey(r) && x.time === r.time && x.mistakes === r.mistakes));
     const total = boards.length + (live.length && !sameAsLast ? 1 : 0);
-    const k = m[2] ? Number(m[2]) : 0;
+    const k = tab ? Number(tab) : 0;
     if (k >= 1 && k < total) {
       const b = boards[k - 1];
       const day = b.map((r) => r.date || "").filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort().pop();
@@ -3141,19 +3158,20 @@ function previewOf(pathname, data, players) {
 }
 
 /* ---------- Pages ---------- */
-// The sections (/submit, /faq, …) and the links into them (/leaderboards/9, /leaderboards/3/legacy, /leaderboards/3/12
-// for one of its older boards, /faq/pausing), and every run sent from the website (/runs, the list under the form)
+// The sections (/submit, /faq, …) and the links into them (/courses/9 for a course's row, /courses/9/get-code,
+// /courses/9/leaderboard, /courses/3/leaderboard/legacy, /courses/3/leaderboard/12 for one of its older boards,
+// /ratings and /ratings/unassisted, /faq/pausing), and every run sent from the website (/runs, the list under the form)
 // and each one's page (/runs/<id>), /my-stats (My profile), Stats for a day picked in its history (/stats/2026-11-05,
 // /stats/2026-11-05/week, /stats/day, /stats/3-months), and each player's panel (/players/<number or name>, see "Players' own links",
 // and /players/<…>/runs for their Runs), are the home page. On ballkour.com a Cloudflare rule already serves the
 // sections that way, but the test copy on workers.dev has no such rule, so the Worker does it too.
-const DEEP_LINK = /^\/(?:(?:courses|leaderboards|submit|features|faq|source-code|translations|runs|stats|my-stats)\/?|leaderboards\/[\w-]+(?:\/legacy|\/assisted|\/unassisted|\/global|\/\d+)?\/?|faq\/[\w-]+\/?|runs\/[\w-]+\/?|stats(?:\/\d{4}-\d{2}-\d{2})?(?:\/(?:day|week|3-months|6-months|12-months))?\/?|players\/[^/]{1,300}(?:\/runs)?\/?)$/i;
+const DEEP_LINK = /^\/(?:(?:courses|submit|features|faq|source-code|translations|runs|stats|my-stats)\/?|courses\/\d+(?:-[\w-]*)?(?:\/get-code|\/leaderboard(?:\/legacy|\/assisted|\/\d+)?)?\/?|ratings(?:\/unassisted|\/assisted|\/global|\/legacy)?\/?|faq\/[\w-]+\/?|runs\/[\w-]+\/?|stats(?:\/\d{4}-\d{2}-\d{2})?(?:\/(?:day|week|3-months|6-months|12-months))?\/?|players\/[^/]{1,300}(?:\/runs)?\/?)$/i;
 async function page(request, env, ctx) {
   // Ask for the full page every time (no 304 Not Modified), so a browser never reuses old data from its cache
   const headers = new Headers(request.headers);
   headers.delete("If-None-Match");
   headers.delete("If-Modified-Since");
-  // /leaderboards/9 and /faq/pausing are the home page
+  // /courses/9/leaderboard and /faq/pausing are the home page
   const url = new URL(request.url);
   const asked = url.pathname;
   if (isPage(url.pathname)) url.pathname = "/";
@@ -3254,7 +3272,7 @@ async function handle(request, env, ctx) {
     }
   }
   if (request.method !== "GET") return file(request, env);
-  const short = shortLink(path);
+  const short = shortLink(path) || oldBoardLink(new URL(request.url));
   if (short) return short;
   try {
     if (path === "/data/game.json") return json(await game(env, ctx), 60);
