@@ -6640,7 +6640,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     ctx.strokeStyle = "#fa4a01";
     ctx.lineWidth = r * 0.42;
     ctx.beginPath(); ctx.moveTo(-r * 1.2, -r * 0.5); ctx.quadraticCurveTo(0, r * 0.2, r * 1.2, -r * 0.5); ctx.stroke();
-    ctx.strokeStyle = "#29eaea";
+    // The logo ball's rainbow stripe: red on the left through violet on the right.
+    const stripe = ctx.createLinearGradient(-r, 0, r, 0);
+    ["#ff2d2d", "#ff9a1f", "#ffe11f", "#3dff4a", "#1fd8ff", "#2d6bff", "#a23dff"].forEach((c, i) => stripe.addColorStop(i / 6, c));
+    ctx.strokeStyle = stripe;
     ctx.lineWidth = r * 0.13;
     ctx.beginPath(); ctx.moveTo(-r * 1.2, r * 0.25); ctx.quadraticCurveTo(0, r * 0.95, r * 1.2, r * 0.25); ctx.stroke();
     ctx.restore();
