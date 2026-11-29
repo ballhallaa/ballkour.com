@@ -1284,7 +1284,9 @@ button.run-name:focus-visible { text-decoration: underline; text-decoration-thic
 .cc-name .btn, .cc-build .btn { height: 38px; }
 .cc-signin { justify-self: start; }
 .cc-foot { flex: none; display: grid; gap: 10px; padding: 12px 16px 14px; border-top: 1px solid var(--line); }
-.cc-make { justify-content: center; }
+.cc-actions { display: flex; gap: 8px; }
+.cc-make { flex: 1; justify-content: center; }
+.cc-actions [data-cc-reset]:disabled { opacity: .4; cursor: default; }
 .cc-result { display: grid; gap: 8px; }
 .cc-result:empty { display: none; }
 .cc-status { margin: 0; text-align: center; color: var(--ink-2); font-size: 14px; }
@@ -2538,6 +2540,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "cc.hud.23": "All-Time Top 3",
   "cc.hud.24": "Lobby Top 3",
   "cc.make": "Make Workshop code",
+  "cc.reset": "Reset",
   "cc.step.engine": "Getting Ballkour’s newest code…",
   "cc.step.overpy": "Starting OverPy…",
   "cc.step.course": "Reading the course…",
@@ -7478,7 +7481,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   };
   const cleanHost = (v) => {
     const int = (n, lo, hi) => Number.isInteger(n) && n >= lo && n <= hi;
-    if (!v || typeof v !== "object") return { ...HOST_DEFAULTS };
+    if (!v || typeof v !== "object") v = HOST_DEFAULTS;
     return {
       colors: [0, 1, 2].map((k) => (Array.isArray(v.colors) && int(v.colors[k], 0, COURSE_COLOR) ? v.colors[k] : COURSE_COLOR)),
       hud: Array.isArray(v.hud) ? [...new Set(v.hud.filter((h) => int(h, 0, 27) && h !== HUD_LOCKED))].sort((a, b) => a - b) : [],
@@ -7489,7 +7492,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     };
   };
   const sameHost = (a, b) => JSON.stringify(cleanHost(a)) === JSON.stringify(cleanHost(b));
-  let host = (() => { try { return cleanHost(JSON.parse(ccStore.get("ballkour-host") || "null")); } catch (e) { return { ...HOST_DEFAULTS }; } })();
+  let host = (() => { try { return cleanHost(JSON.parse(ccStore.get("ballkour-host") || "null")); } catch (e) { return cleanHost(null); } })();
   // The preset picked: "" (none: the settings as they are), "new" (one to save), or a preset's id
   let ccPreset = ccStore.get("ballkour-host-preset") || "";
   let ccPresets = null; // the signed-in player's presets, once /api/presets has answered
@@ -7577,7 +7580,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       `<fieldset class="cc-group"><legend>${esc(t("cc.colors"))}</legend><div class="cc-grid three">${colorField(0, "cc.cpRing", false)}${colorField(1, "cc.endRing", false)}${colorField(2, "cc.shaft", true)}</div></fieldset>` +
       `<fieldset class="cc-group"><legend>${esc(t("cc.hud"))}</legend><p class="cc-note">${esc(t("cc.hudSub"))}</p>` +
       `<div class="cc-hud"><div class="cc-top">${box(HUD_TOP)}</div>${HUD_BOXES.map((col) => `<div class="cc-col">${col.map(box).join("")}</div>`).join("")}</div></fieldset></div>`) +
-      `<div class="cc-foot"><button class="btn btn-primary cc-make" type="button" data-cc-make${busy ? " disabled" : ""}>${esc(t("cc.make"))}</button>` +
+      // Reset: every setting back to how it starts, with no preset (only for To play, which has settings)
+      `<div class="cc-foot"><div class="cc-actions">${ccFor === "play" ? `<button class="btn" type="button" data-cc-reset${busy || (!ccPreset && sameHost(host, HOST_DEFAULTS)) ? " disabled" : ""}>${esc(t("cc.reset"))}</button>` : ""}` +
+      `<button class="btn btn-primary cc-make" type="button" data-cc-make${busy ? " disabled" : ""}>${esc(t("cc.make"))}</button></div>` +
       `<div class="cc-result" role="status" aria-live="polite">${ccResultHtml()}</div></div>`;
     if (scroll) cc.querySelector(".cc-body").scrollTop = scroll;
   }
@@ -7767,6 +7772,16 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (pick) { if (ccMenu && ccMenu.btn === pick) ccCloseMenu(false); else ccOpenMenu(pick); return; }
     const opt = e.target.closest('.cc-menu [role="option"]');
     if (opt && ccMenu) { const key = ccMenu.key; ccCloseMenu(false); setPick(key, opt.dataset.value); return; }
+    if (e.target.closest("[data-cc-reset]")) {
+      host = cleanHost(null);
+      ccPreset = "";
+      ccPresetNote = "";
+      saveHost();
+      renderCc();
+      // Reset is off now, so focus goes to the button next to it
+      cc.querySelector("[data-cc-make]").focus();
+      return;
+    }
     if (e.target.closest("[data-cc-make]")) { if (ccFor === "edit") afterBeta(startCompile); else startCompile(); return; }
     const copy = e.target.closest("[data-cc-copy]");
     if (copy && ccJob.build) {

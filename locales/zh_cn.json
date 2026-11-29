@@ -184,6 +184,7 @@
   "cc.hud.23": "历史前三名",
   "cc.hud.24": "大厅前三名",
   "cc.make": "生成地图工坊代码",
+  "cc.reset": "重置",
   "cc.step.engine": "正在获取 Ballkour 的最新代码…",
   "cc.step.overpy": "正在启动 OverPy…",
   "cc.step.course": "正在读取赛道…",

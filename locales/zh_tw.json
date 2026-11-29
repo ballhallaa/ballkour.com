@@ -184,6 +184,7 @@
   "cc.hud.23": "歷史前三名",
   "cc.hud.24": "大廳前三名",
   "cc.make": "產生工作坊代碼",
+  "cc.reset": "重設",
   "cc.step.engine": "正在取得 Ballkour 的最新代碼…",
   "cc.step.overpy": "正在啟動 OverPy…",
   "cc.step.course": "正在讀取賽道…",
