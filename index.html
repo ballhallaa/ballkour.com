@@ -1802,7 +1802,7 @@ a.res-row:hover .res-label, a.res-row:focus-visible .res-label { color: var(--in
 /* Group headings in the features list, like On ballkour.com */
 .f-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 8px; padding: 14px 10px 2px; border-top: 1px solid var(--line); font: 500 14.5px/1.4 var(--body); color: var(--ink-2); }
 
-/* FAQ: one row per question, read live from the game's develop branch */
+/* FAQ: one row per question, read live from the game's main branch */
 .faq-intro { border-bottom: 1px solid var(--line); }
 .qa + .qa { border-top: 1px solid var(--line); }
 .qa summary { display: flex; align-items: center; gap: 12px; padding: 13px 18px; list-style: none; font: 500 15.5px/1.35 var(--body); color: var(--ink); cursor: pointer; transition: background-color .15s; }
@@ -3083,7 +3083,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
 
   /* ---------- Courses (one list drives the codes, the numbers and the leaderboards) ----------
      Runs: { name, discord, time, miss, date, video }. The remakes (file set) re-read their leaderboards/<n>-<slug>.opy
-     from GitHub's develop branch on ballkour.com; the runs below are the fallback. legacyCode is the code of the original
+     from GitHub on ballkour.com (live, from the leaderboard-data branch); the runs below are the fallback. legacyCode is the code of the original
      course its legacy board (before 2026-04-29) was set on, for that board's picture. The remakes of Senimar's courses have
      no code of their own, only Get code. A classic course with a beta
      shows its Beta code beside its code, like a remake's. by is who made the course (what the list groups it under), and
@@ -4272,7 +4272,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       .catch(() => {}));
   });
 
-  // Each classic course's board is a list of runs in leaderboards/<n>-<slug>.json on the game repo's develop branch:
+  // Each classic course's board is a list of runs in leaderboards/<n>-<slug>.json on the game repo's main branch:
   // [{ "name", "discord", "time", "mistakes", "date", "video" }]
   const CLASSIC_FILES = { 8: "8-paraíso" };
   const toSeconds = (t) => t.replace(".--", "").split(":").reduce((sum, part) => sum * 60 + Number(part), 0);
@@ -6801,10 +6801,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     .catch(() => {});
 
   /* ---------- FAQ ----------
-     The in-game FAQ, read live from src/engine/faq.opy on the game's develop branch. The game shows its answers
+     The in-game FAQ, read live from src/engine/faq.opy on the game's main branch. The game shows its answers
      in English only and sends players here for the translated ones (ballkour.com/faq), so the translations are
      the site's own: faq.<id>.q/.a in locales/<lang>.json, with the English in #i18n-dynamic above. An answer
-     shows translated only while develop's English still matches that English; one the game has changed, or a
+     shows translated only while main's English still matches that English; one the game has changed, or a
      new question, shows in English until the site's copy is updated (then run tools/extract-en.py). The game shows
      its own labels (Reset CP, Runs, Lobby Top 3…) in orange and the site's copy marks them with <b>, in the
      questions too. The matching ignores <b> and color tags. */

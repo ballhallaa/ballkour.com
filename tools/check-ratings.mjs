@@ -3,8 +3,9 @@
      - the page (index.html, under "Every run, and the ratings"),
      - the Worker (cloudflare/ratings.js, for the stats on Discord profiles and Ballkyrie's posts),
      - and the leaderboard bot (tools/leaderboard-bot/ratings.mjs and boards.mjs in the game repo, for the Top % roles).
-   Each works out every course's board and the player ratings from the same files (the game repo's courses.json and
-   course files on develop, and runs.json and history.json on leaderboard-data), and every board, place, rating, and
+   Each works out every course's board and the player ratings from the same files (the game repo's courses.json on
+   main, its live in-game top 10s, runs.json, history.json and approved community courses on leaderboard-data), and
+   every board, place, rating, and
    Top % has to come out the same. .github/workflows/check.yml runs it on every pull request and once a day, since the
    bot's copy can change in the other repo.
 
@@ -20,27 +21,54 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const RAW = "https://raw.githubusercontent.com/ballhallaa/ballkour";
-const get = async (branch, file) => {
+const CODE = "main", DATA = "leaderboard-data";
+// A file, or null if the branch doesn't have it
+const tryGet = async (branch, file) => {
   const r = await fetch(`${RAW}/${branch}/${encodeURI(file)}`);
+  if (r.status === 404) return null;
   if (!r.ok) throw new Error(`${file} (${branch}): GitHub said ${r.status}`);
   return r.text();
 };
+const get = async (branch, file) => {
+  const text = await tryGet(branch, file);
+  if (text === null) throw new Error(`${file} (${branch}): GitHub said 404`);
+  return text;
+};
+// A live file (an in-game top 10, as the Worker's isLive): leaderboard-data's, or else main's
+const live = async (file) => (await tryGet(DATA, file)) ?? (await get(CODE, file));
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "ballkour-ratings-"));
 
 // ---------- The files, as GitHub has them now ----------
-const coursesJson = await get("develop", "tools/leaderboard-bot/courses.json");
+const coursesJson = await get(CODE, "tools/leaderboard-bot/courses.json");
 const list = JSON.parse(coursesJson).courses;
 const files = {
-  "leaderboards/runs.json": await get("leaderboard-data", "leaderboards/runs.json"),
-  "leaderboards/history.json": await get("leaderboard-data", "leaderboards/history.json"),
+  "leaderboards/runs.json": await get(DATA, "leaderboards/runs.json"),
+  "leaderboards/history.json": await get(DATA, "leaderboards/history.json"),
 };
-for (const c of list) files[c.file] = await get("develop", c.file);
+for (const c of list) files[c.file] = c.file.endsWith(".opy") ? await live(c.file) : await get(CODE, c.file);
+// The approved community courses, with their top 10s (an empty one before their files are added), as the Worker's
+// withCommunity() adds them
+const sent = await tryGet(DATA, "community/courses.json");
+if (sent !== null) files["community/courses.json"] = sent;
+const community = (sent ? JSON.parse(sent).courses : [])
+  .filter((c) => c && c.status === "approved" && Number.isInteger(c.n) && c.slug && !list.some((x) => x.n === c.n));
+const stub = (slug) => `#!mainFile "../src/courses/${slug}/${slug}.opy"\n\nrule "Leaderboard":\n    @Condition isEditorOn == false\n    lb = []\n    assistedLb = []\n`;
+const added = new Set();
+for (const c of community) {
+  const file = `leaderboards/${c.slug}.opy`;
+  const text = await tryGet(DATA, file);
+  if (text !== null) added.add(file);
+  files[file] = text ?? stub(c.slug);
+}
 // The game data the way the Worker hands it to the page (buildGame() in cloudflare/worker.js)
 const game = {
   files,
-  names: Object.fromEntries(list.map((c) => [c.n, c.name])),
-  flags: Object.fromEntries(list.filter((c) => c.flag).map((c) => [c.n, c.flag])),
-  courses: list.map(({ n, file, broken, remaker, community }) => ({ n, file, broken: !!broken, remake: !!remaker, ...(community ? { community: true } : {}) })),
+  names: Object.fromEntries([...list, ...community].map((c) => [c.n, c.name])),
+  flags: Object.fromEntries([...list.filter((c) => c.flag), ...community.filter((c) => c.flag)].map((c) => [c.n, c.flag])),
+  courses: [
+    ...list.map(({ n, file, broken, remaker, community }) => ({ n, file, broken: !!broken, remake: !!remaker, ...(community ? { community: true } : {}) })),
+    ...community.map((c) => ({ n: c.n, file: `leaderboards/${c.slug}.opy`, broken: false, remake: true, community: true })),
+  ].sort((a, b) => a.n - b.n),
 };
 
 // Every board as [player, time, mistakes], and the ratings as [player, place, rating, Top %, courses run]
@@ -63,11 +91,15 @@ async function bot() {
   const repo = path.join(tmp, "repo");
   const data = path.join(tmp, "data");
   fs.mkdirSync(dir, { recursive: true });
-  for (const f of ["ratings.mjs", "boards.mjs"]) fs.writeFileSync(path.join(dir, f), await get("develop", `tools/leaderboard-bot/${f}`));
+  for (const f of ["ratings.mjs", "boards.mjs"]) fs.writeFileSync(path.join(dir, f), await get(CODE, `tools/leaderboard-bot/${f}`));
   fs.writeFileSync(path.join(dir, "courses.json"), coursesJson);
   for (const c of list) { fs.mkdirSync(path.dirname(path.join(repo, c.file)), { recursive: true }); fs.writeFileSync(path.join(repo, c.file), files[c.file]); }
+  fs.mkdirSync(path.join(data, "community"), { recursive: true });
   fs.mkdirSync(path.join(data, "leaderboards"), { recursive: true });
-  for (const f of ["leaderboards/runs.json", "leaderboards/history.json"]) fs.writeFileSync(path.join(data, f), files[f]);
+  // The data branch's files, and the community courses' top 10s that are added (the bot makes its own empty ones)
+  for (const f of ["leaderboards/runs.json", "leaderboards/history.json", "community/courses.json", ...added]) {
+    if (files[f] !== undefined) fs.writeFileSync(path.join(data, f), files[f]);
+  }
   process.env.REPO_ROOT = repo;
   process.env.DATA_ROOT = data;
   const { loadCourses } = await import(pathToFileURL(path.join(dir, "boards.mjs")).href);

@@ -3,7 +3,7 @@
    That keeps the site fast, keeps visitors' IPs away from GitHub and Discord, avoids GitHub's limits on
    anonymous requests, and works where GitHub and Discord are blocked (mainland China, some schools).
 
-   /data/game.json     The game repo's leaderboard files and in-game FAQ (develop branch), its runs and leaderboard
+   /data/game.json     The game repo's course list and in-game FAQ (main), its in-game top 10s, runs and leaderboard
                        history (leaderboard-data branch), plus the latest releases of the game and of this website:
                          { files: { "<path>": "<text>" | null }, releases: [...], siteReleases: [...] }.
                        Refreshed by the cron every 5 or 10 minutes (see "Refreshing the data").
@@ -137,7 +137,7 @@ async function soon(name, ttl, ctx, build, wait) {
      the runs, the boards posted and the links (DATA_FILES)       5 minutes, but a change made here (a run sent from the
                                                                   website, a check, a claim, a link) shows straight away:
                                                                   see showSaved
-     the course list, the courses' files and the FAQ (develop)    10 minutes
+     the course list, the courses' files and the FAQ (main)       10 minutes
      the releases of the game and of this website                 10 minutes
      a player's Discord name and picture                          looked up about once an hour, as before
    If GitHub or Discord can't be reached, the last copy that worked stays, and when Discord answers 429 with a wait
@@ -255,7 +255,7 @@ async function appToken(env) {
   return (await made.json()).token;
 }
 
-// part: fetch only "courses" (the course list, the courses' files and the FAQ, from develop), "data" (DATA_FILES) or
+// part: fetch only "courses" (the course list and the FAQ from main, and the courses' files, live), "data" (DATA_FILES) or
 // "releases", and keep the rest from previous (the cron does one part a run, see REFRESHES). With no previous yet, the
 // courses and DATA_FILES are fetched too, so the copy is whole. With no part, everything is fetched.
 async function buildGame(env, previous, part = null) {
@@ -268,7 +268,16 @@ async function buildGame(env, previous, part = null) {
     // minutes behind) (with GITHUB_TOKEN if it's set, or else as the GitHub App)
     const viaApi = DATA_FILES.includes(path) && (env.GITHUB_TOKEN || appOn(env));
     const auth = viaApi && !env.GITHUB_TOKEN ? await (appAuth || (appAuth = appToken(env).then((t) => ({ Authorization: `Bearer ${t}` })))) : {};
-    const branch = DATA_FILES.includes(path) ? dataBranch(env) : "develop";
+    // A live file (the in-game top 10s, the community courses' files) from the data branch, or else from main
+    if (isLive(path)) {
+      for (const branch of [dataBranch(env), codeBranch(env)]) {
+        const r = await fetch(`${GAME}/${branch}/${encodeURI(path)}`, { headers, signal: AbortSignal.timeout(5000) });
+        if (r.ok) return r.text();
+        if (r.status !== 404) throw new Error(`${path} (${branch}): ${r.status}`);
+      }
+      return null; // a community course's, before community-course.yml has added it (see withCommunity)
+    }
+    const branch = DATA_FILES.includes(path) ? dataBranch(env) : codeBranch(env);
     const r = await fetch(viaApi ? `https://api.github.com/repos/${REPO}/contents/${encodeURI(path)}?ref=${branch}` : `${GAME}/${branch}/${encodeURI(path)}`, {
       headers: viaApi ? { ...headers, ...auth, Accept: "application/vnd.github.raw+json" } : headers,
       signal: AbortSignal.timeout(5000),
@@ -291,7 +300,9 @@ async function buildGame(env, previous, part = null) {
   if (want("courses")) {
     try {
       const courses = JSON.parse(await get("tools/leaderboard-bot/courses.json")).courses;
-      paths = [...DATA_FILES, "src/engine/faq.opy", ...courses.map((c) => c.file)];
+      // and the approved community courses' top 10s, which aren't in courses.json (see withCommunity)
+      const community = communityOf(previous && previous.files).courses.filter(isApproved).map((c) => `leaderboards/${c.slug}.opy`);
+      paths = [...new Set([...DATA_FILES, "src/engine/faq.opy", ...courses.map((c) => c.file), ...community])];
       names = Object.fromEntries(courses.map((c) => [c.n, c.name]));
       flags = Object.fromEntries(courses.filter((c) => c.flag).map((c) => [c.n, c.flag]));
       // A community course (see "Community courses") says so, for the page's Community courses group
@@ -525,9 +536,18 @@ const COMMUNITY_FILE = "community/courses.json";
 // The files on the game repo's data branch: runs.json, every board the leaderboard bot has posted, players' links, and
 // the community courses
 const DATA_FILES = [RUNS_FILE, HISTORY_FILE, LINKS_FILE, COMMUNITY_FILE];
-// The game repo's branch with DATA_FILES, kept apart so the commits for every run stay off develop: leaderboard-data,
-// or DATA_BRANCH (the test copy's own test-runs, so trying it out never touches the real boards)
+// The game repo's branch with DATA_FILES, kept apart so the commits for every run stay off the code: leaderboard-data,
+// or DATA_BRANCH (the test copy's own test-runs, so trying it out never touches the real boards). It has the rest of
+// the live data too (isLive).
 const dataBranch = (env) => env.DATA_BRANCH || "leaderboard-data";
+// The game repo's branch with the code, which players only get once it's released: main, or ENGINE_BRANCH (the test
+// copy's, in wrangler.toml, to try out a branch)
+const codeBranch = (env) => env.ENGINE_BRANCH || "main";
+// The live data, which changes without a release: the in-game top 10s (leaderboards/*.opy, which the leaderboard bot
+// keeps up to date with the boards) and the community courses' files (src/courses/, added as they're approved). They're
+// on the data branch, at the same paths as in the code, and read from there first: a file that isn't there (a course
+// of main's own, before its first board) is main's.
+const isLive = (path) => /^leaderboards\/[^/]+\.opy$/.test(path) || path.startsWith("src/courses/");
 const SESSION_DAYS = 30;
 // Ballkyrie's own Discord ID, which is the same as its app's ID
 const botId = (env) => (/^\d{17,20}$/.test(env.DISCORD_CLIENT_ID || "") ? env.DISCORD_CLIENT_ID : "");
@@ -2048,12 +2068,12 @@ async function reviewClaim(request, env, ctx) {
    Only the export's own lines are kept (cleanExport), and only numbers from them: the name, author and map lines are
    written again from the form's fields, which are checked first (COURSE_TEXT_OK, MAP_FLAGS). So nothing anyone sends
    can be OverPy or Workshop code of its own. The export is saved beside the list as community/exports/<hash>.txt.
-   The website can't write the game repo's develop branch (its ruleset only lets deploy keys past it, and GitHub won't
-   make an exception for an app on a personal repo), so approving a course starts the game repo's community-course.yml
-   workflow with its id (startCourseWorkflow). That writes its files with the game's own importer
-   (tools/community_course.py), checks it compiles and pastes, and commits it to develop with the leaderboard bot's
-   deploy key. Until then the course is on the list from the data branch alone: its board and its runs work, and Get
-   code says it's still being added (a 409 from /data/course/<n>.json).
+   Approving a course starts the game repo's community-course.yml workflow with its id (startCourseWorkflow). That
+   writes its files with the game's own importer (tools/community_course.py), checks they compile and paste with main's
+   engine, and commits them to the data branch, at the same paths as in the code (src/courses/<n>-<name>/,
+   leaderboards/<n>-<name>.opy): they're live data (isLive), so the course is playable without a release. Until then
+   the course is on the list from community/courses.json alone: its board and its runs work, and Get code says it's
+   still being added (a 409 from /data/course/<n>.json).
      POST /api/courses/submit   { log, name, author, map, difficulty, description, video, elements } → { ok, course }
                                 or { error }: login, log (no complete export in it), name, author, map, difficulty,
                                 description, video, big (over Workshop's element limit), same (already sent, with
@@ -2118,7 +2138,7 @@ const MAP_FLAGS = {
 const SLUG_OK = /^\d{1,3}-[\p{L}\p{N}_][\p{L}\p{N}_-]{0,60}$/u;
 // A folder name for a course's name, like the game's importer (editor/import.js slug)
 const courseSlug = (n, name) => `${n}-${String(name).toLowerCase().replace(/[^\p{L}\p{N}_]+/gu, "-").replace(/^-+|-+$/g, "").slice(0, 40).replace(/-+$/, "") || "course"}`;
-// The in-game top 10 of a course that isn't on develop yet: an empty one, as tools/community_course.py writes it
+// The in-game top 10 of a course whose files aren't added yet: an empty one, as tools/community_course.py writes it
 const boardStub = (slug) => `#!mainFile "../src/courses/${slug}/${slug}.opy"\n\nrule "Leaderboard":\n    @Condition isEditorOn == false\n    lb = []\n    assistedLb = []\n`;
 
 function loadCommunity(raw) {
@@ -2135,9 +2155,8 @@ const communityOf = (files) => { try { return loadCommunity(files && files[COMMU
 const isApproved = (c) => !!c && c.status === "approved" && Number.isInteger(c.n) && SLUG_OK.test(c.slug || "") && !!MAP_FLAGS[c.map];
 
 // The game data with every approved community course in its course list, names and flags, and an empty board for one
-// whose files aren't on develop yet, so it's on the courses list, takes runs and counts for the ratings as soon as
-// it's approved, before community-course.yml has added it to courses.json. Once it's there, courses.json's line is
-// the one kept.
+// whose files aren't added yet, so it's on the courses list, takes runs and counts for the ratings as soon as it's
+// approved, before community-course.yml has added its files. A course of courses.json's with its number is kept.
 function withCommunity(d) {
   const approved = communityOf(d.files).courses.filter(isApproved);
   if (!approved.length) return d;
@@ -2341,10 +2360,11 @@ async function reviewCourse(request, env, ctx) {
     if (at < 0) return { error: "gone", status: 404 }; // someone else checked it already
     const checked = { checkedBy: user.id, checkedAt: stamp() };
     if (approve) {
-      // The next number after every course there is, on develop or approved here (16 at the least)
+      // The next number after every course there is, in courses.json or approved here (16 at the least)
       const n = Math.max(FIRST_COMMUNITY_N - 1, ...courses.map((c) => c.n), ...data.courses.filter((c) => c && Number.isInteger(c.n)).map((c) => c.n)) + 1;
       if (n > 999) return { error: "off", status: 503 };
-      course = data.courses[at] = { ...data.courses[at], status: "approved", ...checked, n, slug: courseSlug(n, data.courses[at].name) };
+      // Its flag too, for the leaderboard bot, which has no list of the maps
+      course = data.courses[at] = { ...data.courses[at], status: "approved", ...checked, n, slug: courseSlug(n, data.courses[at].name), flag: MAP_FLAGS[data.courses[at].map][0] };
     } else {
       course = data.courses[at] = { ...data.courses[at], status: "declined", ...checked, ...(reason ? { reason } : {}) };
     }
@@ -2357,16 +2377,16 @@ async function reviewCourse(request, env, ctx) {
   return answer(200, { ok: true, course });
 }
 
-// community-course.yml in the game repo adds an approved course to develop (see above). The test copy, whose data is
-// on its own branch, never starts it: the workflow reads leaderboard-data.
+// community-course.yml in the game repo adds an approved course's files (see above). The test copy, whose data is on
+// its own branch, never starts it: the workflow reads and writes leaderboard-data.
 async function startCourseWorkflow(env, course) {
-  if (dataBranch(env) !== "leaderboard-data") { console.log(`course ${course.id}: approved on ${dataBranch(env)}, so it isn't added to develop`); return; }
+  if (dataBranch(env) !== "leaderboard-data") { console.log(`course ${course.id}: approved on ${dataBranch(env)}, so its files aren't added`); return; }
   let headers;
   try { headers = await runsApi(env); } catch (e) { console.error(`course ${course.id}: couldn't start ${COURSE_WORKFLOW}: ${e.message}`); return; }
   const r = await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/${COURSE_WORKFLOW}/dispatches`, {
     method: "POST",
     headers: { ...headers, "Content-Type": "application/json" },
-    body: JSON.stringify({ ref: "develop", inputs: { id: course.id } }),
+    body: JSON.stringify({ ref: "main", inputs: { id: course.id } }),
     signal: AbortSignal.timeout(8000),
   }).catch((e) => ({ status: String((e && e.message) || e), text: async () => "" }));
   if (r.status !== 204) console.error(`course ${course.id}: couldn't start ${COURSE_WORKFLOW}, GitHub said ${r.status} ${(await r.text()).slice(0, 200)}`);
@@ -3186,35 +3206,40 @@ async function file(request, env) {
 /* ---------- The course importer (/editor) ----------
    ballkour.com/editor turns a course made with the game's editor into Workshop code, compiling it in the visitor's
    browser (editor/compile-worker.js) with the game's engine: every file a course of the editor's pulls in, from the game
-   repo's develop branch, as { files: { "src/…": text } }. They're found by following each #!include, __script__ and
+   repo's main branch (codeBranch), as { files: { "src/…": text } }. They're found by following each #!include, __script__ and
    #!translations from the files such a course includes itself, so a new engine file needs nothing here (but
    src/minify.js, which a course names in its #!postCompileHook and the importer runs itself). About 37
    files, within the 50 fetches a request may make. Kept for ENGINE_TTL, and the last good copy while GitHub can't be
    reached. */
 const ENGINE_TTL = 10 * 60;
-// The game repo's branch the compiler's code comes from: develop, or ENGINE_BRANCH (the test copy's, in wrangler.toml)
-const engineBranch = (env) => env.ENGINE_BRANCH || "develop";
 const ENGINE_START = ["src/VERSION", "src/game-settings.opy", "src/declarations.opy", "src/ballkour.opy", "src/minify.js"];
 const enginePath = (p) => {
   const out = [];
   for (const part of p.split("/")) { if (part === "..") out.pop(); else if (part && part !== ".") out.push(part); }
   return out.join("/");
 };
-/* Files from the game repo's branch, { path: text }. With a GitHub token (GITHUB_TOKEN, else the GitHub App's), all of
-   them in one GraphQL request: a Worker may only make 50 requests at a time on Cloudflare's free plan, and the engine
-   alone is about 50 files. Without one, one raw file each. A file GitHub cut short (over its size for GraphQL) comes
-   raw instead. */
-async function repoFiles(env, paths) {
-  const branch = engineBranch(env);
-  const raw = async (path) => {
+/* Files from the game repo, { path: text }: from main (codeBranch), but a live file (isLive) from the data branch when
+   it's there, or only from `only` (a branch) when it's given. With a GitHub token (GITHUB_TOKEN, else the GitHub
+   App's), all of them in one GraphQL request: a Worker may only make 50 requests at a time on Cloudflare's free plan,
+   and the engine alone is about 50 files. Without one, one raw file each. A file GitHub cut short (over its size for
+   GraphQL) comes raw instead. */
+async function repoFiles(env, paths, only = null) {
+  const branchesOf = (path) => (only ? [only] : isLive(path) ? [dataBranch(env), codeBranch(env)] : [codeBranch(env)]);
+  const raw = async (path, branch) => {
     const r = await fetch(`${GAME}/${branch}/${encodeURI(path)}`, { headers: githubHeaders(env), signal: AbortSignal.timeout(5000) });
-    if (!r.ok) throw new Error(`${path}: ${r.status}`);
+    if (!r.ok) throw new Error(`${path} (${branch}): ${r.status}`);
     return r.text();
   };
+  const rawFirst = async (path) => {
+    let last;
+    for (const branch of branchesOf(path)) { try { return await raw(path, branch); } catch (e) { last = e; } }
+    throw last;
+  };
   const token = env.GITHUB_TOKEN || (appOn(env) ? await appToken(env) : null);
-  if (!token) return Object.fromEntries(await Promise.all(paths.map(async (path) => [path, await raw(path)])));
+  if (!token) return Object.fromEntries(await Promise.all(paths.map(async (path) => [path, await rawFirst(path)])));
   const [owner, name] = REPO.split("/");
-  const fields = paths.map((path, i) => `f${i}: object(expression: ${JSON.stringify(`${branch}:${path}`)}) { ... on Blob { text isTruncated } }`);
+  const fields = paths.flatMap((path, i) => branchesOf(path).map((branch, j) =>
+    `f${i}_${j}: object(expression: ${JSON.stringify(`${branch}:${path}`)}) { ... on Blob { text isTruncated } }`));
   const r = await fetch("https://api.github.com/graphql", {
     method: "POST",
     headers: { "User-Agent": "ballkour.com", Authorization: `bearer ${token}`, "Content-Type": "application/json" },
@@ -3227,9 +3252,12 @@ async function repoFiles(env, paths) {
   if (!repo) throw new Error(`GitHub's GraphQL API: ${JSON.stringify((data && data.errors) || data).slice(0, 200)}`);
   const out = {};
   await Promise.all(paths.map(async (path, i) => {
-    const blob = repo[`f${i}`];
-    if (!blob || typeof blob.text !== "string") throw new Error(`${path}: not on ${branch}`);
-    out[path] = blob.isTruncated ? await raw(path) : blob.text;
+    // The first branch that has it
+    const branches = branchesOf(path);
+    const j = branches.findIndex((_, k) => repo[`f${i}_${k}`] && typeof repo[`f${i}_${k}`].text === "string");
+    if (j < 0) throw new Error(`${path}: not on ${branches.join(" or ")}`);
+    const blob = repo[`f${i}_${j}`];
+    out[path] = blob.isTruncated ? await raw(path, branches[j]) : blob.text;
   }));
   return out;
 }
@@ -3258,17 +3286,28 @@ async function buildEngine(env) {
   return JSON.stringify({ files: await followIncludes(env, ENGINE_START) });
 }
 /* One of Ballkour's courses, for the home page's compiler (the host's settings, see editor/compile-worker.js): its own
-   files, { main, files: { "src/courses/…" or "leaderboards/…": text } }, from the same branch as the engine. A course
-   with one has an OverPy leaderboard file, which names its course file (#!mainFile): the file the leaderboard bot's
-   courses.json lists, or, for a course whose runs are in a .json file there (Paraíso, 8), the .opy beside it. From
-   there, every #!include and __script__ that isn't the engine's (src/, outside src/courses/), which /data/engine.json
-   has. */
+   files, { main, files: { "src/courses/…" or "leaderboards/…": text } }, live (isLive: from the data branch first, so
+   its in-game top 10 has every run, and a community course is there as soon as it's added). A course with one has an
+   OverPy leaderboard file, which names its course file (#!mainFile): the file the leaderboard bot's courses.json lists,
+   or, for a course whose runs are in a .json file there (Paraíso, 8), the .opy beside it, or a community course's
+   (community/courses.json). From there, every #!include and __script__ that isn't the engine's (src/, outside
+   src/courses/), which /data/engine.json has. null for a course with none, or a community course whose files aren't
+   added yet. */
 async function buildCourse(env, n) {
   const list = JSON.parse((await repoFiles(env, ["tools/leaderboard-bot/courses.json"]))["tools/leaderboard-bot/courses.json"]).courses;
-  const listed = list.find((c) => c.n === n);
+  let listed = list.find((c) => c.n === n);
+  if (!listed) {
+    const sent = await repoFiles(env, [COMMUNITY_FILE], dataBranch(env)).then((f) => f[COMMUNITY_FILE]).catch(() => null);
+    const c = communityOf({ [COMMUNITY_FILE]: sent }).courses.find((x) => isApproved(x) && x.n === n);
+    if (c) listed = { file: `leaderboards/${c.slug}.opy` };
+  }
   const file = listed && /\.(opy|json)$/.test(listed.file || "") ? listed.file.replace(/\.json$/, ".opy") : "";
   if (!file) return null;
-  const board = (await repoFiles(env, [file]))[file];
+  let board;
+  try { board = (await repoFiles(env, [file]))[file]; } catch (e) {
+    if (list.some((c) => c.n === n)) throw e;
+    return null; // a community course, before community-course.yml has added its files
+  }
   const mainFile = /^#!mainFile "([^"]+)"/m.exec(board || "");
   if (!mainFile) return null;
   const main = enginePath(file.slice(0, file.lastIndexOf("/") + 1) + mainFile[1]);
@@ -3694,13 +3733,13 @@ async function handle(request, env, ctx) {
   if (short) return short;
   try {
     if (path === "/data/game.json") return json(await game(env, ctx), 60);
-    if (path === "/data/engine.json") return json(await cached(`engine-${engineBranch(env)}`, ENGINE_TTL, ctx, () => buildEngine(env)), ENGINE_TTL);
+    if (path === "/data/engine.json") return json(await cached(`engine-${codeBranch(env)}`, ENGINE_TTL, ctx, () => buildEngine(env)), ENGINE_TTL);
     const courseFile = /^\/data\/course\/(\d{1,3})\.json$/.exec(path);
     if (courseFile) {
       const n = Number(courseFile[1]);
       // One that isn't there is asked about again after a minute, not ENGINE_TTL: a community course is on the list
-      // as soon as it's approved, a minute or two before community-course.yml has added it to develop
-      const body = await cached(`course-${n}-${engineBranch(env)}`, ENGINE_TTL, ctx, async () => (await buildCourse(env, n)) || { body: "null", ttl: 60 });
+      // as soon as it's approved, a minute or two before community-course.yml has added its files
+      const body = await cached(`course-${n}-${codeBranch(env)}`, ENGINE_TTL, ctx, async () => (await buildCourse(env, n)) || { body: "null", ttl: 60 });
       if (body !== "null") return json(body, ENGINE_TTL);
       const { courses } = await gameInfo(env, ctx);
       const adding = courses.some((c) => c.n === n && c.community);

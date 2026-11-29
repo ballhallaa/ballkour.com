@@ -1,7 +1,7 @@
 /* The compiler for ballkour.com's Workshop codes, a Web Worker so the page stays responsive (compiling takes a few
    seconds) and OverPy's many globals stay out of the page. OverPy (overpy.js, the npm package's own file, GPL-3.0: see
    OVERPY-LICENSE.txt) reads included files and translations with Node's fs, so it gets a small stand-in here: a disk in
-   memory holding the game's engine, from /data/engine.json (the game repo's develop branch, see cloudflare/worker.js),
+   memory holding the game's engine, from /data/engine.json (the game repo's main branch, see cloudflare/worker.js),
    and the course's files: from import.js for the editor's courses, or from /data/course/<n>.json for one of Ballkour's.
 
    Messages in: { type: "maps" }, answered with { type: "maps", maps: [{ key, names: { "en-US": …, … } }] }, and
@@ -90,7 +90,7 @@ importScripts("import.js");
 
 const post = (message) => self.postMessage(message);
 
-// The engine's files, { "src/…": text }, from the Worker, which reads them from the game repo's develop branch
+// The engine's files, { "src/…": text }, from the Worker, which reads them from the game repo's main branch
 async function engine() {
   const r = await fetch("/data/engine.json");
   if (!r.ok) throw new Error("engine");
@@ -98,10 +98,11 @@ async function engine() {
   if (!data || !data.files || !data.files["src/ballkour.opy"]) throw new Error("engine");
   return data.files;
 }
-// One of Ballkour's courses: { main, files: { "src/courses/…" or "leaderboards/…": text } }, from the Worker too
+// One of Ballkour's courses: { main, files: { "src/courses/…" or "leaderboards/…": text } }, from the Worker too, live
+// (its in-game top 10 and a community course's files from the leaderboard-data branch, the rest from main)
 async function officialCourse(n) {
   const r = await fetch(`/data/course/${encodeURIComponent(n)}.json`);
-  // A community course that was just approved, which isn't on develop yet (see "Community courses" in cloudflare/worker.js)
+  // A community course that was just approved, whose files aren't added yet (see "Community courses" in cloudflare/worker.js)
   if (r.status === 409) throw new Error("adding");
   if (!r.ok) throw new Error("engine");
   const data = await r.json();
@@ -267,7 +268,7 @@ function lobbyOf(lobby) {
 
 // Runs a #!postCompileHook script as OverPy does: the compiled script in `content`, and back what the script ends on.
 // Evaluated in a function of its own, so the script's variables stay out of this worker's (and OverPy's) globals.
-// An engine from before the hook (develop without src/minify.js) gives the script as compiled.
+// An engine from before the hook (without src/minify.js) gives the script as compiled.
 function postCompile(content, script) {
   return script ? String(new Function("content", "script", "return eval(script);")(content, script)) : content;
 }

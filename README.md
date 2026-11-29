@@ -41,10 +41,10 @@ A link to a run, a board, or a player shows its own preview when it's pasted on 
 `ballkour.com/editor` (`editor/index.html`) turns a course made with the game's editor into Workshop code, with nothing to install: the creator drops in the Workshop Inspector log of the match where they used **Export Course**, and gets the course to play and the course with the editor in it, each with Copy and Download. It does what the game's `tools/editor.py import` does for a course of their own, and its output is the same, byte for byte:
 
 - `editor/import.js` reads the newest export in the log and writes the course's OverPy files (a port of the game's `tools/course_import.py`, kept in step with it). The page's CP ring and end ring colors start on the export's, and picking others does what `--cp-color` and `--end-color` do there.
-- `editor/compile-worker.js`, a Web Worker, compiles them with OverPy (`editor/overpy.js`, the npm package's file as it is, GPL-3.0, its license beside it) and the game's engine, `/data/engine.json`: every file such a course pulls in, from the game repo's develop branch. The Worker builds it (`buildEngine`) by following the engine's includes, and keeps it for 10 minutes.
+- `editor/compile-worker.js`, a Web Worker, compiles them with OverPy (`editor/overpy.js`, the npm package's file as it is, GPL-3.0, its license beside it) and the game's engine, `/data/engine.json`: every file such a course pulls in, from the game repo's `main` branch. The Worker builds it (`buildEngine`) by following the engine's includes, and keeps it for 10 minutes.
 - OverPy reads files with Node's `fs`, so the worker gives it one that reads from memory, and a `window` so it skips the JavaScript macros it can only run in Node (only leaderboards' run info uses them, which these courses don't have).
 
-`python3 tools/serve.py` builds `/data/engine.json` from a copy of the game next to this folder (or `BALLKOUR_GAME`), so the importer can be tried with engine changes that aren't on develop yet.
+`python3 tools/serve.py` builds `/data/engine.json` from a copy of the game next to this folder (or `BALLKOUR_GAME`), so the importer can be tried with engine changes that aren't released to `main` yet.
 
 ## Reduce motion
 
@@ -103,7 +103,7 @@ Someone browsing never gets near 100 in 10 seconds (a first visit is about 13, f
 
 `cloudflare/worker.js` is a Cloudflare Worker on `ballkour.com/*` that serves the whole site: every request runs it first, and it hands out the site's own files along with the data below. The fonts, pictures, and translations (`assets/` and `locales/`) are the exception: Cloudflare serves them straight away (`run_worker_first` in `cloudflare/wrangler.toml`), with the headers in `_headers` and the redirects in `_redirects`. Visitors' browsers only ever talk to ballkour.com: the Worker fetches what the page needs from GitHub and Discord, caches it at Cloudflare and serves it from here. That keeps the site fast, keeps visitors' IPs away from GitHub and Discord, avoids GitHub's limits on anonymous requests, and works where GitHub and Discord are blocked.
 
-- `/data/game.json`: the game repo's leaderboard files and in-game FAQ from `develop`, its runs and leaderboard history from `leaderboard-data`, plus the latest releases. Refreshed at most once a minute.
+- `/data/game.json`: the game repo's course list and in-game FAQ from `main`, its in-game top 10s, runs and leaderboard history from `leaderboard-data`, plus the latest releases. Refreshed at most once a minute.
 - `/data/widget.json`: the Discord server's member count and voice channels. Refreshed at most once a minute.
 - `/code/game`, `/code/site` (or `/code/website`): redirect to the game's and this website's GitHub repos.
 - `/releases`, `/releases/site` (or `/releases/website`): redirect to the game's and this website's release notes.
@@ -129,7 +129,7 @@ Resetting Ballkyrie's token in the Discord Developer Portal breaks the copy here
 
 ### Runs sent from the website
 
-Players sign in with Discord (one click, no new account) and send their run from the form under Submit a run. It goes on the board straight away (a top-10 run waits for a check first: see below): the Worker saves it under their Discord ID in `leaderboards/runs.json` on the game repo's `leaderboard-data` branch, one commit per run (on its own branch, so these commits stay off `develop`). The site shows it at once, and the leaderboard bot posts the board on Discord and updates roles. A run is always the sender's own, whatever in-game name they type, so nobody can send one as someone else. Each Discord account can send 5 runs a minute (`SUBMIT_LIMIT` in `wrangler.toml`) and 20 a day.
+Players sign in with Discord (one click, no new account) and send their run from the form under Submit a run. It goes on the board straight away (a top-10 run waits for a check first: see below): the Worker saves it under their Discord ID in `leaderboards/runs.json` on the game repo's `leaderboard-data` branch, one commit per run (on its own branch, so these commits stay off the code). The site shows it at once, and the leaderboard bot posts the board on Discord and updates roles. A run is always the sender's own, whatever in-game name they type, so nobody can send one as someone else. Each Discord account can send 5 runs a minute (`SUBMIT_LIMIT` in `wrangler.toml`) and 20 a day.
 
 **Only top-10 runs need a video**, since a moderator checks those first (see below). Every other run can be sent with or without one. As the run is typed in, the form's video field says which it is: **Needed: this run would put you #4…** in gold, or **Optional: this run won't go in the top 10** (`videoRank()` in `index.html`), and it won't send a top-10 run without one. The Worker works it out again as the run is saved (`placeOf()` in `cloudflare/worker.js`) and turns down a top-10 run without a video, so the two have to agree. A link that's there has to be one, either way. Submit a run and the FAQ say so too. The FAQ's answers are read from the game, so the game repo's `src/engine/faq.opy` says it as well.
 
@@ -177,7 +177,11 @@ To turn it on:
 
 Until those are set, the form stays hidden and the Discord ticket is the only way. (A `GITHUB_TOKEN` that can write the game repo works instead of the app, but then runs are committed as its owner.) The test copy needs its own secrets, and its `…workers.dev/api/login/callback` address added as a redirect too.
 
-The remakes' in-game top 10s (their `.opy` files in the game repo) follow their boards on their own: after posting the boards, the leaderboard bot rewrites the files that are behind and commits them straight to `develop` (`tools/leaderboard-bot/game-boards.mjs`), so **Get code**, which builds from `develop`, has every run. A share code still only gets them with a release.
+### Code and live data
+
+What players get comes from the game repo's `main` branch: the engine, the courses, and the FAQ, so a change reaches them once it's released. The live data is on the `leaderboard-data` branch, and changes without a release: the runs and boards, the in-game top 10s (`leaderboards/*.opy`), and the community courses' files (`src/courses/<n>-<name>/`). The in-game top 10s and community courses are at the same paths as in the code, and the Worker reads those paths from `leaderboard-data` first, and from `main` when they aren't there (`isLive` and `repoFiles` in `cloudflare/worker.js`). So **Get code** compiles `main`'s code with the live top 10s and courses.
+
+The remakes' in-game top 10s follow their boards on their own: after posting the boards, the leaderboard bot rewrites the files that are behind on `leaderboard-data` (`tools/leaderboard-bot/game-boards.mjs`), so **Get code** has every run. `main`'s copies are only where each started. A share code still only gets them with a release.
 
 ### Courses sent from the website
 
@@ -187,7 +191,7 @@ The Worker keeps only the export's lines, with nothing but numbers past each lin
 
 Moderators (the same `REVIEWER_ROLES` as runs) get **Courses to check** over the form: each course waiting, with its map, checkpoints, hints, elements, who made it and who sent it, its description and video, **Get code** (a play build compiled right there from its export, to try it first), **Approve**, and **Turn down** (with a reason its sender sees). Ballkyrie tells the sender in a DM either way, and posts each course sent in `COURSES_CHANNEL` (`wrangler.toml`), which turns green or red once it's checked. Without that channel, nothing is posted.
 
-Approving one makes it one of Ballkour's courses: it gets the next number (from 16), shows on the courses list straight away in a **Community courses** group, and takes runs, with its own board, assisted board, and place in the ratings, like the remakes. The Worker can't write `develop` itself (its ruleset only lets deploy keys past it), so it starts the game repo's `community-course.yml` workflow, which writes the course's files with the game's own importer (`tools/community_course.py`), checks that it compiles and pastes, adds it to the leaderboard bot's `courses.json`, and commits it to `develop`. Until that's done, a minute or two, **Get code** says it's still being added. The workflow also makes the course its two Discord forums, like the other courses' (one under Leaderboards, one under Courses), with the same tags and permissions.
+Approving one makes it one of Ballkour's courses: it gets the next number (from 16), shows on the courses list straight away in a **Community courses** group, and takes runs, with its own board, assisted board, and place in the ratings, like the remakes. The Worker starts the game repo's `community-course.yml` workflow, which writes the course's files with the game's own importer (`tools/community_course.py`), checks that it compiles and pastes with `main`'s engine, and commits them to `leaderboard-data` (see Code and live data), so it's playable without a release. The leaderboard bot lists it from `community/courses.json` there. Until that's done, a minute or two, **Get code** says it's still being added. The workflow also makes the course its two Discord forums, like the other courses' (one under Leaderboards, one under Courses), with the same tags and permissions.
 
 ### Claiming legacy runs
 
@@ -298,10 +302,10 @@ The emoji font has the flags of the course countries and of the other Overwatch 
 
 Course numbers, flags, and codes live in the `COURSES` list in the script at the bottom of `index.html`. The remakes of Spiz's courses (1–5) have only their Beta code (`beta`) for now, with no `latest` code, and the remakes of Senimar's (9–15) have no code: the list's **Get code** makes it. Which courses are broken comes from `tools/leaderboard-bot/courses.json` in the game repo (`"broken": true`), through the Worker, so marking a course broken there, or fixing it, does it on the site too, along with the boards, the ratings, and the form. For a remake, broken means its latest code: its Beta code still works, so it can still be run and sent. The broken flags in `COURSES` are only for when the game data can't be loaded. The Worker turns away runs on a broken course (other than a remake), like the form.
 
-Leaderboards load live from the game repo's `develop` branch (through the Worker), so they update without a deploy:
+Leaderboards load live from the game repo (through the Worker), so they update without a deploy:
 
-- **Remakes (1–5, 9–15):** `leaderboards/<n>-<slug>.opy`
-- **Classic course (8):** `leaderboards/8-paraíso.json` (the slug is in `CLASSIC_FILES`)
+- **Remakes (1–5, 9–15), and community courses:** `leaderboards/<n>-<slug>.opy`, on `leaderboard-data`
+- **Classic course (8):** `leaderboards/8-paraíso.json` on `main` (the slug is in `CLASSIC_FILES`)
 
 The runs written into `COURSES` are only a fallback for when GitHub can't be reached.
 
