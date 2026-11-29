@@ -4125,7 +4125,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       showTab(tab.dataset.course, to.dataset.tab);
     }
   });
-  // One list grouped by creator ("Courses by Spiz"); COURSES is already in that order, so the numbers run 1–15
+  // One list grouped by creator ("Courses by Spiz & ballhallaa"); COURSES is already in that order, so the numbers run 1–15
   function renderCourses() {
     let html = "";
     let open = null;
@@ -4134,7 +4134,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       const group = c.community ? "\u0001community" : c.by;
       if (group !== open) {
         if (open !== null) html += "</ul></div>";
-        const title = c.community ? esc(t("course.community")) : esc(t("course.by", { creator: "\u0000" })).replace("\u0000", `<span class="by-name">${esc(c.by)}</span>`);
+        // As the game credits them (credit, or else by): each name in white, with the "&" between them like the rest
+        const names = String(c.credit || c.by).split(" & ").map((name) => `<span class="by-name">${esc(name)}</span>`).join(" &amp; ");
+        const title = c.community ? esc(t("course.community")) : esc(t("course.by", { creator: "\u0000" })).replace("\u0000", names);
         const ramp = c.ordered ? `<span class="ramp">${esc(t("course.easiest"))} <i></i> ${esc(t("course.hardest"))}</span>` : "";
         html += `<div class="group"><div class="by"><h3 class="by-title">${title}</h3>${ramp}</div><ul class="course-list">`;
         open = group;
