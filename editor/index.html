@@ -815,7 +815,7 @@ html[data-motion="reduce"] #logo { transition: none; }
     if (!builds) return;
     const b = builds[el.dataset.build];
     const name = isNew ? "new-course" : (state.course && state.course.slug) || BallkourImport.slug((state.course && state.course.name) || "course");
-    const file = `${name}${{ editor: " (editor)", lobby: " (lobby)" }[el.dataset.build] || ""}.txt`;
+    const file = `${name}${{ editor: " (editor)", lobby: " (lobby finder)" }[el.dataset.build] || ""}.txt`;
     if (btn.hasAttribute("data-copy")) {
       const label = btn.textContent;
       navigator.clipboard.writeText(b.text).then(() => {

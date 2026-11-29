@@ -7,7 +7,7 @@
    Messages in: { type: "maps" }, answered with { type: "maps", maps: [{ key, names: { "en-US": …, … } }] }, and
    { type: "compile", kind, ... }:
      kind "import": { log, author, lobby?, language?, only? }: an Export Course from a Workshop Inspector log, to play, to keep editing
-       and to find where its lobby goes (the lobby finder, +lobby), with the lobby the finder set (lobby, from
+       and to find where its lobby goes (the lobby finder, +lobby-finder), with the lobby the finder set (lobby, from
        BallkourImport.latestLobby) or else the export's, the finder in the host's language (language, see
        hostSettings), or just one of the three (only: "play", "editor" or "lobby")
      kind "new": { map, team, author }: a blank course on a map (a settings key from OverPy's mapKw), to edit
@@ -206,7 +206,7 @@ function hostSettings(host) {
 // see hostSettings). OverPy only runs the course's #!postCompileHook (src/minify.js) in Node, so the line
 // is blanked (kept, for OverPy's line numbers) and the hook run here instead, on each build. An editor build gets the
 // boop-practice bots, as every one does (tools/course_import.py compile_builds).
-const BUILD_TAGS = { play: "", editor: "+editor", lobby: "+lobby" };
+const BUILD_TAGS = { play: "", editor: "+editor", lobby: "+lobby-finder" };
 async function compileBuilds(engineFiles, main, kinds, settings = {}) {
   const folder = path.dirname(main) + "/", name = path.basename(main);
   // OverPy reads a course's translations beside it, as <course>.<language>.po
