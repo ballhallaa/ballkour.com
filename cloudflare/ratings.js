@@ -126,7 +126,7 @@ function isoDate(s) {
   const mi = m ? MONTHS.indexOf(m[1].toLowerCase()) : -1;
   return mi >= 0 ? `${m[3]}-${String(mi + 1).padStart(2, "0")}-${m[2].padStart(2, "0")}` : "";
 }
-// lb[i] = "NAME, M:SS.cc, MISTAKES, '...'"  # discord: ID, and lbRunInfo(rank, "YYYY-MM-DD", "host/path")
+// lb[i] = "NAME, M:SS.cc, MISTAKES"  # discord: ID, and lbRunInfo(rank, "YYYY-MM-DD", "host/path")
 function parseOpy(text) {
   if (!/\blb\s*=\s*\[\s*\]/.test(text)) return null; // file layout changed: don't guess
   const rows = [];

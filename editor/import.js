@@ -316,7 +316,7 @@ rule "Leaderboard":
     # Not in editor builds, which have no lobby or run end to show it
     @Condition isEditorOn == false
 
-    # lb[i]: [0]name [1]time [2]mistakes [3]alignmentSeparator
+    # lb[i]: [0]name [1]time [2]mistakes
     lb = []
     # The assisted leaderboard, for runs played in Assist Mode, laid out the same way
     assistedLb = []
