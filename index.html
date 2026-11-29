@@ -470,7 +470,6 @@ main:focus { outline: none; }
 .panel-text { margin: 0; max-width: 62ch; font: 400 15.5px/1.55 var(--body); color: var(--ink-2); }
 
 .tag { display: inline-flex; align-items: center; height: 19px; padding: 0 7px; border-radius: 5px; font: 600 10.5px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; }
-.tag-beta { color: var(--ember); background: rgba(255, 154, 46, .12); border: 1px solid rgba(255, 154, 46, .32); }
 
 /* How to load a code */
 .steps {
@@ -1749,7 +1748,7 @@ a.res-row:hover .res-label, a.res-row:focus-visible .res-label { color: var(--in
 .f-icon { width: 38px; height: 38px; flex: none; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 10px; background: rgba(255, 255, 255, .035); color: var(--c, var(--ink)); }
 .f-title { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font: 500 16px/1.25 var(--body); color: var(--ink); }
 .f-text .tag { vertical-align: 1px; margin-right: 1px; }
-/* The beta features sit under one Beta tag */
+/* Group headings in the features list, like On ballkour.com */
 .f-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 8px; padding: 14px 10px 2px; border-top: 1px solid var(--line); font: 500 14.5px/1.4 var(--body); color: var(--ink-2); }
 
 /* FAQ: one row per question, read live from the game's develop branch */
@@ -2113,9 +2112,6 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
           <span class="f-icon" style="--c: var(--hud)"><svg class="icon" aria-hidden="true"><use href="#i-skip"/></svg></span>
           <div><p class="f-title"><span data-i18n="f.practice.title">Skip, go back, freemode</span></p><p class="f-text" data-i18n="f.practice.text">Practice any checkpoint, or roam the map with the clock paused.</p></div>
         </li>
-      </ul>
-      <div class="f-group"><span class="tag tag-beta" data-i18n="tag.beta">Beta</span><span data-i18n="f.beta.tryList">Try these with a Beta code from the course list.</span></div>
-      <ul class="features">
         <li class="feature">
           <span class="f-icon" style="--c: var(--coral)"><svg class="icon" aria-hidden="true"><use href="#i-heart"/></svg></span>
           <div><p class="f-title"><span data-i18n="f.qol.title">Quality of life</span></p><p class="f-text" data-i18n="f.qol.text">A cleaner HUD with easier menu controls. Hold to restart a checkpoint or your whole run, pause anytime and resume later, and get a bhop of grace on every checkpoint.</p></div>
@@ -2175,7 +2171,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         <h2 class="panel-title" id="faq-title"><svg class="icon" aria-hidden="true"><use href="#i-help"/></svg><span data-i18n="faq.title">FAQ</span></h2>
       </div>
       <div class="panel-body faq-intro">
-        <p class="panel-text" data-i18n-html="faq.intro">The same answers as the in-game FAQ in {beta} codes, which opens with <b><kbd>Ultimate</kbd> + <kbd>Melee</kbd></b> in a match.</p>
+        <p class="panel-text" data-i18n-html="faq.intro">The same answers as the in-game FAQ, which opens with <b><kbd>Ultimate</kbd> + <kbd>Melee</kbd></b> in a match.</p>
       </div>
       <div class="faq" id="faq-list"></div>
       <a class="link-row" href="https://ballkour.com/issues" target="_blank" rel="noopener">
@@ -2249,7 +2245,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         <h2 class="panel-title" id="tr-title"><svg class="icon" aria-hidden="true"><use href="#i-langs"/></svg><span data-i18n="tr.title">Translations</span></h2>
       </div>
       <div class="panel-body">
-        <p class="panel-text" data-i18n="tr.invite">This website and Ballkour’s beta builds are translated into 13 languages on Weblate. If you speak one of these languages well, you’re welcome to review and improve the translations there.</p>
+        <p class="panel-text" data-i18n="tr.invite">This website and Ballkour are translated into 13 languages on Weblate. If you speak one of these languages well, you’re welcome to review and improve the translations there.</p>
         <ul class="langs" id="lang-chips" data-i18n-aria="tr.langs" aria-label="Languages"></ul>
       </div>
       <a class="link-row" href="https://hosted.weblate.org/projects/ballkour/" target="_blank" rel="noopener">
@@ -3050,15 +3046,14 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     dict = cache[code] || {};
     try { return fn(); } finally { [lang, dict] = was; }
   }
-  // Translations may only use <b> and <code>; everything else is shown as text. {beta} becomes the Beta tag, and the
-  // footer's {overwatch} and {blizzard} links to their sites (Overwatch by its name in the language).
+  // Translations may only use <b> and <code>; everything else is shown as text. The footer's {overwatch} and
+  // {blizzard} become links to their sites (Overwatch by its name in the language).
   const outLink = (href, text) => `<a href="${href}" target="_blank" rel="noopener">${esc(text)}</a>`;
   const safeHtml = (s) => esc(s).replace(/&lt;(\/?)(b|code|kbd)&gt;/g, "<$1$2>")
-    .replace("{beta}", `<span class="tag tag-beta">${esc(t("tag.beta"))}</span>`)
     .replace("{overwatch}", () => outLink("https://overwatch.blizzard.com/", t("foot.overwatch")))
     .replace("{blizzard}", () => outLink("https://www.blizzard.com/", "Blizzard Entertainment"));
-  // The English is already on the page, but its {beta}, {overwatch}, and {blizzard} still need filling in
-  $$("[data-i18n-html]").forEach((el) => { if (/\{(beta|overwatch|blizzard)\}/.test(el.innerHTML)) el.innerHTML = safeHtml(EN[el.dataset.i18nHtml]); });
+  // The English is already on the page, but its {overwatch} and {blizzard} still need filling in
+  $$("[data-i18n-html]").forEach((el) => { if (/\{(overwatch|blizzard)\}/.test(el.innerHTML)) el.innerHTML = safeHtml(EN[el.dataset.i18nHtml]); });
 
   function applyStatic() {
     $$("[data-i18n]").forEach((el) => { el.textContent = t(el.dataset.i18n); });
