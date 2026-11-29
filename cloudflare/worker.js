@@ -280,7 +280,7 @@ async function buildGame(env, previous, part = null) {
   // top 10 and the runs taken off the boards, for the boards' "Show all" and the player ratings.
   // Its course names and flags are kept too, for the log of runs sent from the website and Ballkyrie's posts about
   // them, and each course's number, file, whether it's broken, and whether it's a remake, for the stats on players'
-  // Discord profiles and for the page (which courses are struck through). A remake's broken is its latest code: its
+  // Discord profiles and for the page (which courses say Broken). A remake's broken is its latest code: its
   // Beta code still works, so it can still be run.
   let paths = previous ? Object.keys(previous.files) : [];
   let names = (previous && previous.names) || {};

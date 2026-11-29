@@ -1365,11 +1365,13 @@ a.tag-tier:focus-visible { outline-offset: 2px; }
 .sub-pick .chev { width: 16px; height: 16px; flex: none; color: var(--ink-3); transition: transform .2s ease; }
 .sub-pick[aria-expanded="true"] .chev { transform: rotate(180deg); }
 .sub-course-menu { left: 0; right: 0; top: calc(100% + 6px); max-height: 340px; overflow-y: auto; overscroll-behavior: contain; transform-origin: top center; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; }
-/* A broken course: dimmed, and struck through like its code in the course list. It lights up under the pointer like
-   the others, with a "not allowed" cursor, but it can't be picked. */
+/* A broken course: dimmed and struck through, with a Broken chip after its name like on players' pages, and the course
+   list's Broken title on hover. It lights up under the pointer like the others, with a "not allowed" cursor, but it
+   can't be picked. */
 .opt.broken { cursor: not-allowed; color: var(--ink-3); }
 .opt.broken .opt-label { text-decoration-line: line-through; text-decoration-color: var(--coral); text-decoration-thickness: 2px; }
 .opt.broken .opt-flag { opacity: .45; }
+.opt.broken .tag-broken { flex: none; vertical-align: 0; }
 @media (max-width: 600px) {
   .sub-course-menu { position: static; max-height: none; margin-top: 6px; grid-template-columns: minmax(0, 1fr); }
 }
@@ -2019,7 +2021,6 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
 
       <div id="leaderboards"></div>
       <noscript><p class="note">Turn on JavaScript to see the course codes, or find them in the README on GitHub.</p></noscript>
-      <p class="note" data-i18n="courses.note">Struck-through courses haven’t worked since Overwatch’s August 2026 map updates.</p>
       <!-- Runs to check (for reviewers) and Submitted runs, over the form: ballkour.com/runs -->
       <div class="sub-sent" id="runs" hidden>
         <div class="sub-review" id="sub-review" hidden></div>
@@ -7110,11 +7111,12 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   }
   // Signed out: the sign-in button. Signed in: who they are, and the form.
   function renderSubmit() {
-    // Every course, the broken ones struck through like in the course list: they show, but can't be picked, since
+    // Every course, the broken ones struck through with a Broken chip: they show, but can't be picked, since
     // nobody can run them right now
     subCoursePicker.fill(COURSES.map((c) => `<li class="opt${c.broken ? " broken" : ""}" role="option" id="sub-course-opt-${c.n}" data-value="${c.n}" aria-selected="false"` +
-      `${c.broken ? ` aria-disabled="true" title="${esc(t("courses.note"))}"` : ""}>` +
-      `<span class="opt-num">${c.n}</span><span class="opt-flag" aria-hidden="true">${c.flag}</span><span class="opt-label">${esc(c.name)}</span>${CHECK}</li>`).join(""));
+      `${c.broken ? ` aria-disabled="true" title="${esc(t("code.brokenTitle"))}"` : ""}>` +
+      `<span class="opt-num">${c.n}</span><span class="opt-flag" aria-hidden="true">${c.flag}</span><span class="opt-label">${esc(c.name)}</span>` +
+      `${c.broken ? `<span class="tag tag-broken">${esc(t("code.broken"))}</span>` : ""}${CHECK}</li>`).join(""));
     setSubCourse(subCourse);
     $("#sub-login").href = loginFor("submit");
     $("#sub-signin").hidden = !loginOn || !!me;
