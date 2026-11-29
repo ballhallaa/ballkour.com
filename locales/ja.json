@@ -184,6 +184,7 @@
   "cc.hud.23": "歴代トップ3",
   "cc.hud.24": "ロビートップ3",
   "cc.make": "ワークショップコードを作成",
+  "cc.reset": "リセット",
   "cc.step.engine": "Ballkourの最新コードを取得中…",
   "cc.step.overpy": "OverPyを起動中…",
   "cc.step.course": "コースを読み込み中…",

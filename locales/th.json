@@ -184,6 +184,7 @@
   "cc.hud.23": "ท็อป 3 ตลอดกาล",
   "cc.hud.24": "ท็อป 3 ล็อบบี้",
   "cc.make": "สร้างโค้ด Workshop",
+  "cc.reset": "รีเซ็ต",
   "cc.step.engine": "กำลังดึงโค้ดล่าสุดของ Ballkour…",
   "cc.step.overpy": "กำลังเริ่ม OverPy…",
   "cc.step.course": "กำลังอ่านคอร์ส…",

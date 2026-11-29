@@ -184,6 +184,7 @@
   "cc.hud.23": "Top 3 de tous les temps",
   "cc.hud.24": "Top 3 du lobby",
   "cc.make": "Créer le code Workshop",
+  "cc.reset": "Réinitialiser",
   "cc.step.engine": "Récupération du code le plus récent de Ballkour…",
   "cc.step.overpy": "Démarrage d’OverPy…",
   "cc.step.course": "Lecture du parcours…",
