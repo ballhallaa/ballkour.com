@@ -3086,9 +3086,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
      from GitHub's develop branch on ballkour.com; the runs below are the fallback. legacyCode is the code of the original
      course its legacy board (before 2026-04-29) was set on, for that board's picture. The remakes of Senimar's courses have
      no code of their own, only Get code. A classic course with a beta
-     shows its Beta code beside its code, like a remake's. */
+     shows its Beta code beside its code, like a remake's. by is who made the course (what the list groups it under), and
+     credit, where it's different, the credit the game gives it (COURSE_AUTHOR in its .opy file in the game repo), for
+     its board pictures (see "Board pictures"). */
   const COURSES = [
-    { n: 1, legacyCode: "W1RWY", flag: "🇬🇮", name: "Watchpoint: Gibraltar", by: "Spiz", remaker: "ballhallaa", beta: "9GTJH",
+    { n: 1, legacyCode: "W1RWY", flag: "🇬🇮", name: "Watchpoint: Gibraltar", by: "Spiz", credit: "Spiz & ballhallaa", remaker: "ballhallaa", beta: "9GTJH",
       file: "leaderboards/1-watchpoint-gibraltar.opy",
       runs: [
         { name: "BALLMYBLOVED", time: "3:54.23", miss: 5, date: "Jun 2, 2026", video: "https://youtu.be/Rkz9kWNEiHM" },
@@ -3102,14 +3104,14 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         { name: "KINGO", time: "6:26.18", miss: 37, date: "Jun 10, 2026", video: "https://youtu.be/OaXIV4kSh_k" },
         { name: "VANESSA", time: "6:59.56", miss: 58, date: "Sep 30, 2026", video: "https://medal.tv/games/overwatch/clips/nDcPQeGIujXfUqe5G" }
       ] },
-    { n: 2, legacyCode: "6B9Z09", flag: "🇺🇸", name: "Blizzard World (Winter)", by: "Spiz", remaker: "ballhallaa", beta: "8Y14F",
+    { n: 2, legacyCode: "6B9Z09", flag: "🇺🇸", name: "Blizzard World (Winter)", by: "Spiz", credit: "Spiz & ballhallaa", remaker: "ballhallaa", beta: "8Y14F",
       file: "leaderboards/2-blizzard-world.opy",
       runs: [{ name: "BALLMYBLOVED", time: "7:14.76", miss: 16, date: "Jun 5, 2026", video: "https://youtu.be/hNSpNvWyNcI" }] },
-    { n: 3, legacyCode: "3700E", flag: "🇧🇷", name: "Paraíso", by: "Spiz", remaker: "ballhallaa", beta: "MXJ0W",
+    { n: 3, legacyCode: "3700E", flag: "🇧🇷", name: "Paraíso", by: "Spiz", credit: "Spiz & ballhallaa", remaker: "ballhallaa", beta: "MXJ0W",
       file: "leaderboards/3-paraíso.opy", runs: [] },
-    { n: 4, legacyCode: "9AVPN", flag: "🇩🇪", name: "Eichenwalde", by: "Spiz", remaker: "ballhallaa", beta: "S7QD6",
+    { n: 4, legacyCode: "9AVPN", flag: "🇩🇪", name: "Eichenwalde", by: "Spiz", credit: "Spiz & ballhallaa", remaker: "ballhallaa", beta: "S7QD6",
       file: "leaderboards/4-eichenwalde.opy", runs: [] },
-    { n: 5, legacyCode: "KSG9E9", flag: "🎯", name: "Practice Range", by: "Spiz", remaker: "ballhallaa", beta: "7RR2Z",
+    { n: 5, legacyCode: "KSG9E9", flag: "🎯", name: "Practice Range", by: "Spiz", credit: "Spiz & ballhallaa", remaker: "ballhallaa", beta: "7RR2Z",
       file: "leaderboards/5-practice-range.opy", runs: [] },
     { n: 8, flag: "🇧🇷", name: "Paraíso", by: "Senimar", ordered: true, code: "5P58Q", broken: true,
       file: "leaderboards/8-paraíso.opy", runs: [] },
@@ -5910,9 +5912,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     // Top 10 or Unassisted Top 10)
     line(d.legacy ? [up(t(sorted ? "lb.tab.legacy" : "pic.legacyTop")), sorted, up(t("pic.beforeMay"))]
       : [sorted || up(t("lb.tab.top")), d.board ? up(t("lb.boardOf", { n: d.board, total: d.boards })) : "", d.date], textTop + 48.6 + 12 + 7.5);
-    // The course's code, named Beta where it's a remake's Beta code (like the leaderboard bot's pictures on Discord)
-    const [codeKind, code] = d.legacy ? ["code", c.legacyCode] : c.remaker && !latestCode(c) ? ["beta", c.beta] : ["code", c.remaker ? latestCode(c) : c.code];
-    line([field(t("code." + codeKind), code), field(t("pic.creator"), c.by)], textTop + 48.6 + 12 + 15 + 9 + 7.5);
+    // Who made the course, as the game credits it. A legacy board also has the code of the original course it was set
+    // on, and keeps Spiz alone, as those were Spiz's courses. The other boards have no code, as Get code is how to play
+    // them now.
+    line(d.legacy ? [field(t("code.code"), c.legacyCode), field(t("pic.creator"), c.by)] : [field(t("pic.creator"), c.credit || c.by)], textTop + 48.6 + 12 + 15 + 9 + 7.5);
     // The runs, in two columns of five
     const colW = (W - 2 * PIC.pad - PIC.colGap) / 2;
     const TIER = ["#ffd54f", "#d3dde2", "#e8a066"];
@@ -6171,7 +6174,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const ctx = cv.getContext("2d");
     if ("lang" in ctx) ctx.lang = htmlLang();
     // Whose run it is, measured first, on two lines: the player and the day, with its status at the right, then the
-    // course, Assisted, and the course's code under them. The course only gives way (…) if it's too long even for that.
+    // course and Assisted under them (no code, as Get code is how to play the courses now). The course only gives way
+    // (…) if it's too long even for that.
     const { run, n, assisted, status } = meta;
     const c = course(n);
     const statusText = status ? t(status === "declined" ? "run.declined" : "run.pending") : "";
@@ -6181,18 +6185,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const day = run.date ? formatDate(run.date) : "";
     picFont(ctx, '600 10.5px "JetBrains Mono", monospace', 1.05);
     const tagW = tag ? ctx.measureText(tag).width + 12 : 0;
-    // The course's code, like its button in the course list: a remake's Beta code (the only one the remakes list for
-    // now), or the course's code (like the Worker's codes for the picture on Discord)
-    const code = !c ? null : c.remaker ? (c.beta ? ["beta", c.beta] : latestCode(c) ? ["code", c.latest] : null) : c.code ? ["code", c.code] : null;
-    const codeKind = code ? up(t("code." + code[0])) : "";
-    picFont(ctx, '600 10px "JetBrains Mono", monospace', 1);
-    const codeKindW = code ? ctx.measureText(codeKind).width : 0;
-    picFont(ctx, '600 12.5px "JetBrains Mono", monospace', 0.75);
-    const codeW = code ? 7 + codeKindW + 6 + ctx.measureText(code[1]).width + 7 : 0;
     let place = c ? `${c.n} ${c.flag ? c.flag + " " : ""}${c.name}` : "";
     picFont(ctx, `500 14px Barlow, ${EMOJI}`);
-    const lineW = W - 2 * (pad + 4), tagRoom = (tag ? tagW + 9 : 0) + (code ? codeW + 9 : 0);
-    const two = !!place || !!tag || !!code;
+    const lineW = W - 2 * (pad + 4), tagRoom = tag ? tagW + 9 : 0;
+    const two = !!place || !!tag;
     const room = lineW - tagRoom;
     while (place && ctx.measureText(place).width > room && place.length > 4) place = place.slice(0, -2).trimEnd() + "…";
     const line2 = 25;
@@ -6262,7 +6258,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     }
     let x = pad + 4;
     const dot = () => { picFont(ctx, "500 14px Barlow, sans-serif"); x += 9; x += picText(ctx, "·", x, rcy, "#76867f") + 9; };
-    // The course, Assisted, and the course's code, at the middle of a line (cy)
+    // The course and Assisted, at the middle of a line (cy)
     const where = (cy) => {
       if (place) { picFont(ctx, `500 14px Barlow, ${EMOJI}`); x += picText(ctx, place, x, cy, "#a7b6b0"); }
       if (tag) {
@@ -6272,16 +6268,6 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         picFont(ctx, '600 10.5px "JetBrains Mono", monospace', 1.05);
         picText(ctx, tag, x + 6, cy, "#ff80c0");
         x += tagW;
-      }
-      if (code) {
-        x += 9;
-        picBox(ctx, x, cy - 9.5, codeW, 19, 5);
-        ctx.fillStyle = "rgba(255,255,255,.03)"; ctx.fill(); ctx.strokeStyle = "rgba(196,255,232,.24)"; ctx.stroke();
-        picFont(ctx, '600 10px "JetBrains Mono", monospace', 1);
-        picText(ctx, codeKind, x + 7, cy, code[0] === "beta" ? "#ff9a2e" : "#76867f");
-        picFont(ctx, '600 12.5px "JetBrains Mono", monospace', 0.75);
-        picText(ctx, code[1], x + 7 + codeKindW + 6, cy, "#ecf6f2");
-        x += codeW;
       }
     };
     picFont(ctx, "700 14px Barlow, sans-serif");
