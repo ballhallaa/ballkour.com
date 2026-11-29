@@ -285,12 +285,12 @@ The emoji font has the flags of the course countries and of the other Overwatch 
 
 ## Courses and leaderboards
 
-Course numbers, flags, and codes live in the `COURSES` list in the script at the bottom of `index.html`. The remakes (1–5) have only their Beta code (`beta`) for now, with no `latest` code. Which courses are broken comes from `tools/leaderboard-bot/courses.json` in the game repo (`"broken": true`), through the Worker, so marking a course broken there, or fixing it, does it on the site too, along with the boards, the ratings, and the form. For a remake, broken means its latest code: its Beta code still works, so it can still be run and sent. The broken flags in `COURSES` are only for when the game data can't be loaded. The Worker turns away runs on a broken course (other than a remake), like the form.
+Course numbers, flags, and codes live in the `COURSES` list in the script at the bottom of `index.html`. The remakes of Spiz's courses (1–5) have only their Beta code (`beta`) for now, with no `latest` code, and the remakes of Senimar's (9–15) have no code: the list's **Get code** makes it. Which courses are broken comes from `tools/leaderboard-bot/courses.json` in the game repo (`"broken": true`), through the Worker, so marking a course broken there, or fixing it, does it on the site too, along with the boards, the ratings, and the form. For a remake, broken means its latest code: its Beta code still works, so it can still be run and sent. The broken flags in `COURSES` are only for when the game data can't be loaded. The Worker turns away runs on a broken course (other than a remake), like the form.
 
 Leaderboards load live from the game repo's `develop` branch (through the Worker), so they update without a deploy:
 
-- **Remakes (1–5):** `leaderboards/<n>-<slug>.opy`
-- **Classic courses (6–15):** `leaderboards/<n>-<slug>.json` (the slugs are in `CLASSIC_FILES`)
+- **Remakes (1–5, 9–15):** `leaderboards/<n>-<slug>.opy`
+- **Classic course (8):** `leaderboards/8-paraíso.json` (the slug is in `CLASSIC_FILES`)
 
 The runs written into `COURSES` are only a fallback for when GitHub can't be reached.
 
