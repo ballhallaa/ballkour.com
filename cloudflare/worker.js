@@ -273,6 +273,8 @@ async function buildGame(env, previous, part = null) {
       headers: viaApi ? { ...headers, ...auth, Accept: "application/vnd.github.raw+json" } : headers,
       signal: AbortSignal.timeout(5000),
     });
+    // community/courses.json only starts with the first course sent from the website
+    if (r.status === 404 && path === COMMUNITY_FILE) return null;
     if (!r.ok) throw new Error(`${path}: ${r.status}`);
     return r.text();
   };
@@ -297,7 +299,8 @@ async function buildGame(env, previous, part = null) {
       flags = Object.fromEntries(courses.filter((c) => c.flag).map((c) => [c.n, c.flag]));
       codes = Object.fromEntries(courses.filter((c) => c.code || c.beta)
         .map((c) => [c.n, c.beta && (c.remaker || !c.code) ? { kind: "Beta", code: c.beta } : { kind: "Code", code: c.code }]));
-      list = courses.map(({ n, file, broken, remaker }) => ({ n, file, broken: !!broken, remake: !!remaker }));
+      // A community course (see "Community courses") says so, for the page's Community courses group
+      list = courses.map(({ n, file, broken, remaker, community }) => ({ n, file, broken: !!broken, remake: !!remaker, ...(community ? { community: true } : {}) }));
     } catch (e) {
       if (!paths.length) throw e;
     }
@@ -343,7 +346,7 @@ async function buildGame(env, previous, part = null) {
   const [releases, siteReleases] = want("releases")
     ? await Promise.all([releasesOf(REPO, kept[0]), releasesOf(SITE_REPO, kept[1])])
     : kept;
-  return JSON.stringify({ files, names, flags, codes, ...(list ? { courses: list } : {}), releases, siteReleases });
+  return JSON.stringify(withCommunity({ files, names, flags, codes, ...(list ? { courses: list } : {}), releases, siteReleases }));
 }
 const game = (env, ctx) => cached("game", 60, ctx, gameSource(env));
 
@@ -507,7 +510,8 @@ async function buildPlayers(env, ctx, previous) {
    GET /api/pending and POST /api/review are for checking top-10 runs (see below), GET /api/run is a run's numbers
    from when it was sent (see "Each run's page"), GET /api/comments is the comments on a run's YouTube video (see
    "YouTube comments"), POST /api/claim and /api/claim/review are for claiming legacy runs (see "Claiming legacy
-   runs"), and POST /api/link is for the name on a player's own link (see "Players' own links").
+   runs"), POST /api/link is for the name on a player's own link (see "Players' own links"), and /api/courses/… are
+   for courses sent from the website (see "Community courses").
    The session is a cookie signed with SESSION_SECRET that lasts 30 days. Nothing about it is stored here.
    Secrets: DISCORD_CLIENT_ID and DISCORD_CLIENT_SECRET (Ballkyrie's app in Discord's Developer Portal, OAuth2 page,
    with https://ballkour.com/api/login/callback added as a redirect), SESSION_SECRET (any long random string) and
@@ -521,8 +525,11 @@ const RUNS_FILE = "leaderboards/runs.json";
 const HISTORY_FILE = "leaderboards/history.json";
 // Players' numbers and the names they picked for their links (see "Players' own links")
 const LINKS_FILE = "links.json";
-// The files on the game repo's data branch: runs.json, every board the leaderboard bot has posted, and players' links
-const DATA_FILES = [RUNS_FILE, HISTORY_FILE, LINKS_FILE];
+// The courses sent from the website's Submit your course, and what moderators did with them (see "Community courses")
+const COMMUNITY_FILE = "community/courses.json";
+// The files on the game repo's data branch: runs.json, every board the leaderboard bot has posted, players' links, and
+// the community courses
+const DATA_FILES = [RUNS_FILE, HISTORY_FILE, LINKS_FILE, COMMUNITY_FILE];
 // The game repo's branch with DATA_FILES, kept apart so the commits for every run stay off develop: leaderboard-data,
 // or DATA_BRANCH (the test copy's own test-runs, so trying it out never touches the real boards)
 const dataBranch = (env) => env.DATA_BRANCH || "leaderboard-data";
@@ -1849,7 +1856,10 @@ async function pending(request, env, ctx) {
   })).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
   // And the claims to legacy runs waiting for a check, oldest first (see "Claiming legacy runs")
   const claims = (Array.isArray(data.claims) ? data.claims : []).filter((x) => x && x.status === "pending");
-  return answer(200, { runs, claims });
+  // And the community courses (see "Community courses"), oldest first
+  let courses = [];
+  try { courses = loadCommunity((await readData(env, await runsApi(env), COMMUNITY_FILE)).raw).courses.filter((c) => c && c.status === "pending"); } catch (e) { console.error(`pending courses: ${e.message}`); }
+  return answer(200, { runs, claims, courses });
 }
 // Approve (onto the board) or turn down (into "declined") a run waiting for a check. It keeps its id, so its page
 // still works, and says who checked it and when.
@@ -2029,6 +2039,416 @@ async function reviewClaim(request, env, ctx) {
   if (done.error) return answer(done.status, { error: done.error });
   ctx.waitUntil(tellPlayer(env, id, checkedClaimMessage({ claim: checked, approve, site: new URL(request.url).origin }), `claim to ${name}`));
   return answer(200, { ok: true, claim: checked });
+}
+
+/* ---------- Community courses ----------
+   Anyone signed in with Discord can send a course they made with the game's editor from the courses list (Submit your
+   course, under Make your own, at ballkour.com/submit-course): its Export Course, from a Workshop Inspector log, with
+   the map it's on, its name, who made it ("Anonymous" when that's left blank), and optionally how hard it is, a short
+   description and a video of a run. It waits in community/courses.json on the game repo's data branch until a
+   moderator checks it under Courses to check (the same reviewers as runs: REVIEWER_ROLES). Approving it makes it one
+   of Ballkour's courses: it gets the next number (from FIRST_COMMUNITY_N), a board, runs and ratings like the others,
+   and shows on the courses list straight away, in its Community courses group (see withCommunity). Turning it down
+   keeps it, with the moderator's reason, which its sender sees under the form and in a DM.
+   Only the export's own lines are kept (cleanExport), and only numbers from them: the name, author and map lines are
+   written again from the form's fields, which are checked first (COURSE_TEXT_OK, MAP_FLAGS). So nothing anyone sends
+   can be OverPy or Workshop code of its own. The export is saved beside the list as community/exports/<hash>.txt.
+   The website can't write the game repo's develop branch (its ruleset only lets deploy keys past it, and GitHub won't
+   make an exception for an app on a personal repo), so approving a course starts the game repo's community-course.yml
+   workflow with its id (startCourseWorkflow). That writes its files with the game's own importer
+   (tools/community_course.py), checks it compiles and pastes, and commits it to develop with the leaderboard bot's
+   deploy key. Until then the course is on the list from the data branch alone: its board and its runs work, and Get
+   code says it's still being added (a 409 from /data/course/<n>.json).
+     POST /api/courses/submit   { log, name, author, map, difficulty, description, video, elements } → { ok, course }
+                                or { error }: login, log (no complete export in it), name, author, map, difficulty,
+                                description, video, big (over Workshop's element limit), same (already sent, with
+                                status), waiting (MAX_WAITING of theirs waiting already), wait (one every COURSE_WAIT
+                                seconds, with seconds), rate, off or bad
+     GET  /api/courses/export?id=<id>   { log }: an approved course's export for anyone, a waiting or turned-down one's
+                                for its sender and reviewers (to try it with Get code before approving it)
+     POST /api/courses/review   { id, approve, reason } (reviewers only) → { ok, course } or { error }: gone, reason
+   GET /api/pending lists the courses waiting too.
+   COURSES_CHANNEL (wrangler.toml) is where Ballkyrie posts each course sent, for moderators, with the same permissions
+   as the runs channels. Its post turns green or red once it's checked (kept in PROFILES as coursepost:<id> until then).
+   Without it, nothing is posted. community/courses.json:
+     { "lastId": 3, "courses": [{ "id", "status": "pending" | "approved" | "declined", "name", "author", "map" (OverPy's
+       settings key), "difficulty" ("", one of DIFFICULTIES, or a
+       Progressive course's floor and ceiling, "easy-hard"), "description", "video", "discord" (the sender's), "sentAt",
+       "cps", "hints", "elements", "export" (its file's hash), "shape" (its numbers' hash, for sending it twice),
+       then once checked "checkedBy", "checkedAt", and "n" and "slug" (its number and folder, <n>-<name>) or "reason" }] } */
+const COMMUNITY_EXPORTS = "community/exports";
+const COURSE_WORKFLOW = "community-course.yml";
+// The first community course's number: the one after the last of Ballkour's own (15)
+const FIRST_COMMUNITY_N = 16;
+// One course every 5 minutes from one Discord account, and at most 3 of theirs waiting for a check at once
+const COURSE_WAIT = 5 * 60;
+const MAX_WAITING = 3;
+// An export is a few hundred KB at most (4,000 lines for a long course with every hint recorded)
+const MAX_EXPORT = 2 * 1024 * 1024;
+const ELEMENT_LIMIT = 32768;
+const DIFFICULTIES = ["easy", "medium", "hard", "expert"];
+// "" (not given), one of DIFFICULTIES, or a Progressive course's: where it starts and where it ends up, the second
+// harder than the first ("easy-hard")
+function difficultyOk(d) {
+  if (d === "" || DIFFICULTIES.includes(d)) return true;
+  const [from, to, more] = d.split("-");
+  return more === undefined && DIFFICULTIES.includes(from) && DIFFICULTIES.indexOf(to) > DIFFICULTIES.indexOf(from);
+}
+// A course's name and author: letters in any language, numbers, spaces and a little punctuation, so nothing in them
+// can be read as OverPy (quotes, backslashes, # comments, {placeholders}, macro names with _). The game repo's
+// tools/community_course.py checks them the same way.
+const COURSE_TEXT_OK = /^(?=.*[\p{L}\p{N}])[\p{L}\p{M}\p{N} .,:;!?'’&()+/-]{1,40}$/u;
+// Each map a course can be on (Skirmish's, and the Practice Range: OverPy's mapKw keys), with its flag on the boards and
+// its name in English, which the export's map line gets. The page and tools/community_course.py have the same list.
+const MAP_FLAGS = {
+  aatlis: ["🇲🇦", "Aatlis"], antarcticPeninsula: ["🇦🇶", "Antarctic Peninsula"], blizzWorld: ["🇺🇸", "Blizzard World"],
+  blizzWorldWinter: ["🇺🇸", "Blizzard World Winter"], busan: ["🇰🇷", "Busan"], circuitRoyal: ["🇲🇨", "Circuit Royal"],
+  colosseo: ["🇮🇹", "Colosseo"], dorado: ["🇲🇽", "Dorado"], eichenwalde: ["🇩🇪", "Eichenwalde"],
+  eichenwaldeHalloween: ["🇩🇪", "Eichenwalde Halloween"], esperanca: ["🇵🇹", "Esperança"], grimsvotn: ["🇮🇸", "Grímsvötn"],
+  hanamura: ["🇯🇵", "Hanamura"], hanamuraWinter: ["🇯🇵", "Hanamura Winter"], hanaoka: ["🇯🇵", "Hanaoka"],
+  havana: ["🇨🇺", "Havana"], hollywood: ["🇺🇸", "Hollywood"], hollywoodHalloween: ["🇺🇸", "Hollywood Halloween"],
+  horizonLunarColony: ["🌙", "Horizon Lunar Colony"], ilios: ["🇬🇷", "Ilios"], junkertown: ["🇦🇺", "Junkertown"],
+  kingsRow: ["🇬🇧", "King's Row"], kingsRowWinter: ["🇬🇧", "King's Row Winter"], lijiangTower: ["🇨🇳", "Lijiang Tower"],
+  lijiangTowerLny: ["🇨🇳", "Lijiang Tower Lunar New Year"], neonJunction: ["🇯🇵", "Neon Junction"], nepal: ["🇳🇵", "Nepal"],
+  newJunkCity: ["🇦🇺", "New Junk City"], newQueenStreet: ["🇨🇦", "New Queen Street"], numbani: ["🇳🇬", "Numbani"],
+  oasis: ["🇮🇶", "Oasis"], paraiso: ["🇧🇷", "Paraíso"], paris: ["🇫🇷", "Paris"], practiceRange: ["🎯", "Practice Range"],
+  rialto: ["🇮🇹", "Rialto"], route66: ["🇺🇸", "Route 66"], runasapi: ["🇵🇪", "Runasapi"], samoa: ["🇼🇸", "Samoa"],
+  shambaliMonastery: ["🇳🇵", "Shambali Monastery"], suravasa: ["🇮🇳", "Suravasa"], templeOfAnubis: ["🇪🇬", "Temple of Anubis"],
+  throneOfAnubis: ["🇪🇬", "Throne of Anubis"], volskaya: ["🇷🇺", "Volskaya Industries"],
+  watchpointGibraltar: ["🇬🇮", "Watchpoint: Gibraltar"], workshopChamber: ["🛠️", "Workshop Chamber"],
+  workshopExpanse: ["🛠️", "Workshop Expanse"], workshopExpanseNight: ["🛠️", "Workshop Expanse Night"],
+  workshopGreenScreen: ["🛠️", "Workshop Green Screen"], workshopIsland: ["🛠️", "Workshop Island"],
+  workshopIslandNight: ["🛠️", "Workshop Island Night"],
+};
+const SLUG_OK = /^\d{1,3}-[\p{L}\p{N}_][\p{L}\p{N}_-]{0,60}$/u;
+// A folder name for a course's name, like the game's importer (editor/import.js slug)
+const courseSlug = (n, name) => `${n}-${String(name).toLowerCase().replace(/[^\p{L}\p{N}_]+/gu, "-").replace(/^-+|-+$/g, "").slice(0, 40).replace(/-+$/, "") || "course"}`;
+// The in-game top 10 of a course that isn't on develop yet: an empty one, as tools/community_course.py writes it
+const boardStub = (slug) => `#!mainFile "../src/courses/${slug}/${slug}.opy"\n\nrule "Leaderboard":\n    @Condition isEditorOn == false\n    lb = []\n    assistedLb = []\n`;
+
+function loadCommunity(raw) {
+  let data;
+  try { data = raw === null ? {} : JSON.parse(raw); } catch (e) { throw new Error("it isn't valid JSON"); }
+  if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("it isn't a JSON object");
+  if (!Array.isArray(data.courses)) data.courses = [];
+  if (!Number.isInteger(data.lastId)) data.lastId = Math.max(0, ...data.courses.map((c) => Number(c && c.id) || 0));
+  return data;
+}
+// One course a line, like runs.json
+const dumpCommunity = (data) => `{\n  "lastId": ${data.lastId},\n  "courses": [${data.courses.length ? "\n" + data.courses.map((c) => "    " + JSON.stringify(c)).join(",\n") + "\n  " : ""}]\n}\n`;
+const communityOf = (files) => { try { return loadCommunity(files && files[COMMUNITY_FILE] != null ? files[COMMUNITY_FILE] : null); } catch (e) { return loadCommunity(null); } };
+const isApproved = (c) => !!c && c.status === "approved" && Number.isInteger(c.n) && SLUG_OK.test(c.slug || "") && !!MAP_FLAGS[c.map];
+
+// The game data with every approved community course in its course list, names and flags, and an empty board for one
+// whose files aren't on develop yet, so it's on the courses list, takes runs and counts for the ratings as soon as
+// it's approved, before community-course.yml has added it to courses.json. Once it's there, courses.json's line is
+// the one kept.
+function withCommunity(d) {
+  const approved = communityOf(d.files).courses.filter(isApproved);
+  if (!approved.length) return d;
+  d.courses = Array.isArray(d.courses) ? d.courses : [];
+  d.names = d.names || {};
+  d.flags = d.flags || {};
+  for (const c of approved) {
+    const file = `leaderboards/${c.slug}.opy`;
+    if (!d.courses.some((x) => x.n === c.n)) {
+      d.courses.push({ n: c.n, file, broken: false, remake: true, community: true });
+      d.names[c.n] = c.name;
+      d.flags[c.n] = MAP_FLAGS[c.map][0];
+    }
+    if (typeof d.files[file] !== "string") d.files[file] = boardStub(c.slug);
+  }
+  d.courses.sort((a, b) => a.n - b.n);
+  return d;
+}
+
+/* The newest complete export in a log (the same as editor/import.js latestExport), cut down to its own lines, each
+   with nothing but numbers past its kind, and the name, author and map lines written from the form's fields
+   → { text, cps, hints, shape } or null */
+const EXPORT_LINE = /\beditor export (\w+)\b ?(.*?)\s*$/;
+const NUMBERS_ONLY = /^[-\d.eE ,()]*$/;
+const HINT_LINE = /^\d{1,4} (?:start|point|action|end)(?: [-\d.eE ,()]*)?$/;
+function exportIn(lines) {
+  let found = null, current = null;
+  for (const line of lines) {
+    const m = EXPORT_LINE.exec(line);
+    if (!m) continue;
+    if (m[1] === "start") current = [[m[1], m[2]]];
+    else if (current && current.length === 1 && m[1] !== "course") current = null;
+    else if (current) {
+      current.push([m[1], m[2]]);
+      if (m[1] === "end") { found = current; current = null; }
+    }
+  }
+  return found;
+}
+async function cleanExport(log, { name, author, map }) {
+  const lines = String(log).split(/\r?\n/);
+  const block = exportIn(lines) || exportIn(lines.slice().reverse());
+  if (!block) return null;
+  const out = [], numbers = [];
+  let cps = 0, hints = 0, last = false;
+  for (const [kind, rest] of block) {
+    if (!/^[a-z]{1,12}$/.test(kind)) return null;
+    if (kind === "course") {
+      out.push(`course -1 ${name}`, `author ${author}`, `map ${MAP_FLAGS[map][1]}`);
+      continue;
+    }
+    if (kind === "author" || kind === "map") continue;
+    // The game mode's name only picks its settings key (skirmish, else the Practice Range's own)
+    if (kind === "mode") { if (/^[\p{L}\p{M}\p{N} '’()-]{1,40}$/u.test(rest)) out.push(`mode ${rest}`); continue; }
+    // A hint line the importers don't read (an older export's "points" lines) is left out, as they leave it out
+    if (kind === "hint" && !HINT_LINE.test(rest)) continue;
+    if (kind !== "hint" && !NUMBERS_ONLY.test(rest)) return null;
+    if (kind === "cp") cps++;
+    if (kind === "hint" && / start\b/.test(rest)) hints++;
+    if (kind === "last") last = true;
+    out.push(rest ? `${kind} ${rest}` : kind);
+    numbers.push(out[out.length - 1]);
+  }
+  if (!cps || !last) return null;
+  const hex = async (s) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", utf8.encode(s)))].map((b) => b.toString(16).padStart(2, "0")).join("");
+  const text = out.map((l) => `editor export ${l}`).join("\n") + "\n";
+  return { text, cps, hints, shape: (await hex(numbers.join("\n"))).slice(0, 32), hash: (await hex(text)).slice(0, 32) };
+}
+// Free text on one line: control characters out, spaces squeezed, at most max characters
+const oneLine = (v, max) => String(v ?? "").replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
+
+async function submitCourse(request, env, ctx) {
+  if (request.method !== "POST") return answer(405, { error: "bad" });
+  const url = new URL(request.url);
+  if (request.headers.get("Origin") !== url.origin) return answer(403, { error: "bad" });
+  if (!loginOn(env)) return answer(503, { error: "off" });
+  const user = await readSession(request, env);
+  if (!user) return answer(401, { error: "login" });
+  if (env.SUBMIT_LIMIT && !(await env.SUBMIT_LIMIT.limit({ key: `course:${user.id}` })).success) return answer(429, { error: "rate" });
+  const waitKey = `course-wait:${user.id}`;
+  const waitUntil = env.PROFILES ? Number(await env.PROFILES.get(waitKey).catch(() => null)) || 0 : 0;
+  if (waitUntil > Date.now()) return answer(429, { error: "wait", seconds: Math.ceil((waitUntil - Date.now()) / 1000) });
+
+  let body;
+  try {
+    const raw = await request.text();
+    body = raw.length <= MAX_EXPORT + 8192 ? JSON.parse(raw) : null;
+  } catch (e) { body = null; }
+  if (!body || typeof body !== "object") return answer(400, { error: "bad" });
+  const name = oneLine(body.name, 41), author = oneLine(body.author, 41) || "Anonymous", map = String(body.map || "");
+  const difficulty = String(body.difficulty || ""), description = oneLine(body.description, 201);
+  const rawVideo = String(body.video ?? "").trim(), video = rawVideo ? cleanVideo(rawVideo) : "";
+  const elements = Number(body.elements);
+  if (typeof body.log !== "string" || !body.log.trim() || body.log.length > MAX_EXPORT) return answer(400, { error: "log" });
+  if (!COURSE_TEXT_OK.test(name)) return answer(400, { error: "name" });
+  if (!COURSE_TEXT_OK.test(author)) return answer(400, { error: "author" });
+  if (!Object.hasOwn(MAP_FLAGS, map)) return answer(400, { error: "map" });
+  if (!difficultyOk(difficulty)) return answer(400, { error: "difficulty" });
+  if (description.length > 200) return answer(400, { error: "description" });
+  if (rawVideo && !video) return answer(400, { error: "video" });
+  // The page compiles it before it's sent (with the editor's compiler), so a course too big to paste never waits
+  if (Number.isInteger(elements) && elements > ELEMENT_LIMIT) return answer(400, { error: "big" });
+  const ex = await cleanExport(body.log, { name, author, map });
+  if (!ex) return answer(400, { error: "log" });
+
+  const sentAt = stamp();
+  // Whether it can go in (sent already, too many of theirs waiting, too many today), asked again as it's saved
+  const refused = (data) => {
+    const same = data.courses.find((c) => c && c.shape === ex.shape && c.status !== "declined");
+    if (same) return { error: "same", status: 409, same };
+    if (data.courses.filter((c) => c && c.discord === user.id && c.status === "pending").length >= MAX_WAITING) return { error: "waiting", status: 429 };
+    const today = data.courses.filter((c) => c && c.discord === user.id && String(c.sentAt || "").slice(0, 10) === sentAt.slice(0, 10)).length;
+    return today >= 10 ? { error: "rate", status: 429 } : null;
+  };
+  const course = {
+    id: "", status: "pending", name, author, map, difficulty, ...(description ? { description } : {}), ...(video ? { video } : {}),
+    discord: user.id, sentAt, cps: ex.cps, hints: ex.hints, ...(Number.isInteger(elements) && elements > 0 ? { elements } : {}),
+    export: ex.hash, shape: ex.shape,
+  };
+  // The export first, so the list never names one that isn't there (the same export sent again is already there)
+  let headers, before;
+  try {
+    headers = await runsApi(env);
+    before = refused(loadCommunity((await readData(env, headers, COMMUNITY_FILE)).raw));
+  } catch (e) { console.error(`course: ${e.message}`); return answer(502, { error: "off" }); }
+  if (before) return answer(before.status, { error: before.error, ...(before.same ? { status: before.same.status, n: before.same.n } : {}) });
+  const path = `${COMMUNITY_EXPORTS}/${ex.hash}.txt`;
+  const put = await fetch(`https://api.github.com/repos/${REPO}/contents/${path}`, {
+    method: "PUT",
+    headers: { ...headers, "Content-Type": "application/json" },
+    body: JSON.stringify({ message: `chore(courses): add the export of ${name}, sent from ballkour.com`, content: base64(utf8.encode(ex.text)), branch: dataBranch(env) }),
+    signal: AbortSignal.timeout(10000),
+  }).catch((e) => ({ ok: false, status: String((e && e.message) || e), text: async () => "" }));
+  if (!put.ok && put.status !== 422) { console.error(`course: couldn't save its export, GitHub said ${put.status} ${(await put.text()).slice(0, 200)}`); return answer(502, { error: "off" }); }
+
+  const saved = await editData(env, COMMUNITY_FILE, loadCommunity, dumpCommunity, (data) => {
+    const no = refused(data);
+    if (no) return no;
+    data.lastId += 1;
+    course.id = String(data.lastId);
+    data.courses.push(course);
+    return { message: `chore(courses): hold ${name} by ${author} (${MAP_FLAGS[map][1]}), sent from ballkour.com, for a check` };
+  });
+  if (saved.error) return answer(saved.status, { error: saved.error, ...(saved.same ? { status: saved.same.status, n: saved.same.n } : {}) });
+  if (env.PROFILES) ctx.waitUntil(env.PROFILES.put(waitKey, String(Date.now() + COURSE_WAIT * 1000), { expirationTtl: COURSE_WAIT }).catch(() => {}));
+  await showCommunity(env, saved.text, user).catch((e) => console.error(`course: couldn't update the cached copy: ${(e && e.message) || e}`));
+  ctx.waitUntil(postCourse(env, course, url.origin).catch((e) => console.error(`course ${course.id}: couldn't post it: ${(e && e.message) || e}`)));
+  return answer(200, { ok: true, course });
+}
+
+// The cached game data with the new community/courses.json (and so, through withCommunity, an approved course on the
+// list), straight away, like showSaved
+async function showCommunity(env, text, user) {
+  const copy = text && (await latestCopy(env, "game"));
+  if (copy) {
+    const d = JSON.parse(copy);
+    d.files[COMMUNITY_FILE] = text;
+    await saveCopy(env, "game", 60, JSON.stringify(withCommunity(d)));
+  }
+  if (user) await showSaved(env, null, user);
+}
+
+async function courseExport(request, env) {
+  const url = new URL(request.url);
+  const id = url.searchParams.get("id") || "";
+  if (!/^\d{1,9}$/.test(id)) return answer(400, { error: "bad" });
+  let headers, list;
+  try {
+    headers = await runsApi(env);
+    list = loadCommunity((await readData(env, headers, COMMUNITY_FILE)).raw);
+  } catch (e) { console.error(`course export: ${e.message}`); return answer(502, { error: "off" }); }
+  const c = list.courses.find((x) => x && x.id === id);
+  if (!c || !/^[0-9a-f]{32}$/.test(c.export || "")) return answer(404, { error: "gone" });
+  if (!isApproved(c)) {
+    const user = await readSession(request, env);
+    if (!user || (user.id !== c.discord && !(await isReviewer(env, user, 60)))) return answer(403, { error: "bad" });
+  }
+  const r = await fetch(`https://api.github.com/repos/${REPO}/contents/${COMMUNITY_EXPORTS}/${c.export}.txt?ref=${dataBranch(env)}`, {
+    headers: { ...headers, Accept: "application/vnd.github.raw+json" },
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!r.ok) { console.error(`course ${id}: couldn't read its export, GitHub said ${r.status}`); return answer(502, { error: "off" }); }
+  return answer(200, { log: await r.text() });
+}
+
+async function reviewCourse(request, env, ctx) {
+  if (request.method !== "POST") return answer(405, { error: "bad" });
+  const url = new URL(request.url);
+  if (request.headers.get("Origin") !== url.origin) return answer(403, { error: "bad" });
+  const user = await readSession(request, env);
+  if (!(await isReviewer(env, user))) return answer(403, { error: "bad" });
+  let body;
+  try { body = JSON.parse(await request.text()); } catch (e) { body = null; }
+  const id = String((body && body.id) || ""), approve = !!(body && body.approve), reason = oneLine(body && body.reason, 301);
+  if (!/^\d{1,9}$/.test(id)) return answer(400, { error: "bad" });
+  if (reason.length > 300) return answer(400, { error: "reason" });
+  const { courses } = await gameInfo(env, ctx);
+  let course = null;
+  const done = await editData(env, COMMUNITY_FILE, loadCommunity, dumpCommunity, (data) => {
+    const at = data.courses.findIndex((c) => c && c.id === id && c.status === "pending");
+    if (at < 0) return { error: "gone", status: 404 }; // someone else checked it already
+    const checked = { checkedBy: user.id, checkedAt: stamp() };
+    if (approve) {
+      // The next number after every course there is, on develop or approved here (16 at the least)
+      const n = Math.max(FIRST_COMMUNITY_N - 1, ...courses.map((c) => c.n), ...data.courses.filter((c) => c && Number.isInteger(c.n)).map((c) => c.n)) + 1;
+      if (n > 999) return { error: "off", status: 503 };
+      course = data.courses[at] = { ...data.courses[at], status: "approved", ...checked, n, slug: courseSlug(n, data.courses[at].name) };
+    } else {
+      course = data.courses[at] = { ...data.courses[at], status: "declined", ...checked, ...(reason ? { reason } : {}) };
+    }
+    return { message: approve ? `chore(courses): approve ${course.name} by ${course.author} as course ${course.n}, checked by ${user.name}` : `chore(courses): turn down ${course.name} by ${course.author}, checked by ${user.name}` };
+  });
+  if (done.error) return answer(done.status, { error: done.error });
+  await showCommunity(env, done.text, null).catch(() => {});
+  if (approve) ctx.waitUntil(startCourseWorkflow(env, course));
+  ctx.waitUntil(afterCourseCheck(env, course, user.name, url.origin).catch((e) => console.error(`course ${id}: couldn't change its post or tell its sender: ${(e && e.message) || e}`)));
+  return answer(200, { ok: true, course });
+}
+
+// community-course.yml in the game repo adds an approved course to develop (see above). The test copy, whose data is
+// on its own branch, never starts it: the workflow reads leaderboard-data.
+async function startCourseWorkflow(env, course) {
+  if (dataBranch(env) !== "leaderboard-data") { console.log(`course ${course.id}: approved on ${dataBranch(env)}, so it isn't added to develop`); return; }
+  let headers;
+  try { headers = await runsApi(env); } catch (e) { console.error(`course ${course.id}: couldn't start ${COURSE_WORKFLOW}: ${e.message}`); return; }
+  const r = await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/${COURSE_WORKFLOW}/dispatches`, {
+    method: "POST",
+    headers: { ...headers, "Content-Type": "application/json" },
+    body: JSON.stringify({ ref: "develop", inputs: { id: course.id } }),
+    signal: AbortSignal.timeout(8000),
+  }).catch((e) => ({ status: String((e && e.message) || e), text: async () => "" }));
+  if (r.status !== 204) console.error(`course ${course.id}: couldn't start ${COURSE_WORKFLOW}, GitHub said ${r.status} ${(await r.text()).slice(0, 200)}`);
+}
+
+const DIFFICULTY_NAMES = { easy: "Easy", medium: "Medium", hard: "Hard", expert: "Expert" };
+const difficultyName = (d) => {
+  const [from, to] = String(d || "").split("-");
+  return !DIFFICULTY_NAMES[from] ? "Not given" : to ? `Progressive, ${DIFFICULTY_NAMES[from]} → ${DIFFICULTY_NAMES[to]}` : DIFFICULTY_NAMES[from];
+};
+// A course sent from the website, for its post and the DM: its fields, then who sent it
+function courseFields(c) {
+  return [
+    { name: "Map", value: `${MAP_FLAGS[c.map][0]} ${MAP_FLAGS[c.map][1]}${GAP}`, inline: true },
+    { name: "Made by", value: `${mdSafe(c.author)}${GAP}`, inline: true },
+    { name: "Difficulty", value: `${difficultyName(c.difficulty)}${GAP}`, inline: true },
+    { name: "Checkpoints", value: `${c.cps}${GAP}`, inline: true },
+    { name: "Hints", value: `${c.hints}${GAP}`, inline: true },
+    { name: "Elements", value: `${c.elements ? c.elements.toLocaleString("en") : "Unknown"}${GAP}`, inline: true },
+    { name: "Sent by", value: `<@${c.discord}>`, inline: true },
+    { name: "Video", value: c.video ? `[Watch](${c.video})` : "None", inline: true },
+  ];
+}
+function coursePost(c, site) {
+  return {
+    allowed_mentions: { parse: [] },
+    embeds: [{
+      title: `New course to check: ${titleSafe(c.name)}`,
+      url: `${site}/submit-course`,
+      color: YELLOW,
+      ...(c.description ? { description: mdSafe(c.description) } : {}),
+      fields: courseFields(c),
+      ...(Date.parse(c.sentAt) ? { timestamp: new Date(c.sentAt).toISOString() } : {}),
+    }],
+    components: [{ type: 1, components: [{ type: 2, style: 5, label: "Check it", url: `${site}/submit-course` }] }],
+  };
+}
+const coursePostKey = (id) => `coursepost:${id}`;
+async function postCourse(env, c, site) {
+  if (!env.COURSES_CHANNEL || !env.DISCORD_BOT_TOKEN) return;
+  const message = coursePost(c, site);
+  const sent = await postIn(env, env.COURSES_CHANNEL, message, `course ${c.id}`);
+  if (sent && sent.id && env.PROFILES) await env.PROFILES.put(coursePostKey(c.id), JSON.stringify({ channel: env.COURSES_CHANNEL, id: sent.id, message }));
+}
+// Once it's checked: its post turns green (with its number and link) or red (with the reason), and its sender gets a DM
+async function afterCourseCheck(env, c, by, site) {
+  const approve = c.status === "approved";
+  const link = approve ? `${site}/courses/${c.n}` : `${site}/submit-course`;
+  const title = approve ? `${titleSafe(c.name)} is course ${c.n}!` : `~~${titleSafe(c.name)}~~ was turned down`;
+  const note = approve ? "" : c.reason ? `**Why:** ${mdSafe(c.reason)}` : "No reason given.";
+  const kept = env.PROFILES && env.DISCORD_BOT_TOKEN ? await env.PROFILES.get(coursePostKey(c.id), "json").catch(() => null) : null;
+  if (kept && kept.id) {
+    const e = kept.message.embeds[0];
+    const embed = { ...e, title, url: link, color: approve ? GREEN : RED, description: [e.description, note].filter(Boolean).join("\n\n") || undefined, ...checkedFooter(c, { approve, by }) };
+    const res = await fetch(`${DISCORD_API}/channels/${kept.channel}/messages/${kept.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", Authorization: `Bot ${env.DISCORD_BOT_TOKEN}` },
+      body: JSON.stringify({ embeds: [embed], components: [{ type: 1, components: [{ type: 2, style: 5, label: approve ? "Open it" : "See it", url: link }] }], allowed_mentions: { parse: [] } }),
+      signal: AbortSignal.timeout(5000),
+    }).catch((e) => ({ ok: false, status: String((e && e.message) || e), text: async () => "" }));
+    if (res.ok) await env.PROFILES.delete(coursePostKey(c.id)).catch(() => {});
+    else console.error(`course ${c.id}: Ballkyrie couldn't change its post, Discord said ${res.status} ${(await res.text()).slice(0, 200)}`);
+  }
+  await tellPlayer(env, c.discord, {
+    allowed_mentions: { parse: [] },
+    embeds: [{
+      title: approve ? `Your course ${titleSafe(c.name)} is course ${c.n} on Ballkour!` : `Your course ${titleSafe(c.name)} was turned down`,
+      url: link,
+      color: approve ? GREEN : RED,
+      description: approve
+        ? "A moderator checked it and approved it. It’s on the courses list at ballkour.com now, with its own leaderboard, and Get code has it within a few minutes."
+        : `A moderator checked it and turned it down, so it won’t go on the courses list.\n\n${note}\n\nYou can send it again once it’s fixed, and if you think it’s a mistake, open a ticket on our Discord here: <#${TICKETS_CHANNEL}>`,
+      fields: courseFields(c).filter((f) => f.name !== "Sent by"),
+      ...checkedFooter(c, { approve, by }),
+    }],
+    components: [{ type: 1, components: [{ type: 2, style: 5, label: approve ? "Open it" : "See it", url: link }] }],
+  }, `course ${c.id}`);
 }
 
 /* ---------- Players' own links ----------
@@ -3165,7 +3585,7 @@ function previewOf(pathname, data, players) {
 // /stats/2026-11-05/week, /stats/day, /stats/3-months), and each player's panel (/players/<number or name>, see "Players' own links",
 // and /players/<…>/runs for their Runs), are the home page. On ballkour.com a Cloudflare rule already serves the
 // sections that way, but the test copy on workers.dev has no such rule, so the Worker does it too.
-const DEEP_LINK = /^\/(?:(?:courses|submit|features|faq|source-code|translations|runs|stats|my-stats)\/?|courses\/\d+(?:-[\w-]*)?(?:\/get-code|\/leaderboard(?:\/legacy|\/assisted|\/\d+)?)?\/?|ratings(?:\/unassisted|\/assisted|\/global|\/legacy)?\/?|faq\/[\w-]+\/?|runs\/[\w-]+\/?|stats(?:\/\d{4}-\d{2}-\d{2})?(?:\/(?:day|week|3-months|6-months|12-months))?\/?|players\/[^/]{1,300}(?:\/runs)?\/?)$/i;
+const DEEP_LINK = /^\/(?:(?:courses|submit|submit-course|features|faq|source-code|translations|runs|stats|my-stats)\/?|courses\/\d+(?:-[\w-]*)?(?:\/get-code|\/leaderboard(?:\/legacy|\/assisted|\/\d+)?)?\/?|ratings(?:\/unassisted|\/assisted|\/global|\/legacy)?\/?|faq\/[\w-]+\/?|runs\/[\w-]+\/?|stats(?:\/\d{4}-\d{2}-\d{2})?(?:\/(?:day|week|3-months|6-months|12-months))?\/?|players\/[^/]{1,300}(?:\/runs)?\/?)$/i;
 async function page(request, env, ctx) {
   // Ask for the full page every time (no 304 Not Modified), so a browser never reuses old data from its cache
   const headers = new Headers(request.headers);
@@ -3261,6 +3681,9 @@ async function handle(request, env, ctx) {
       if (path === "/api/claim") return await claim(request, env, ctx);
       if (path === "/api/claim/review") return await reviewClaim(request, env, ctx);
       if (path === "/api/link") return await setLink(request, env, ctx);
+      if (path === "/api/courses/submit") return await submitCourse(request, env, ctx);
+      if (path === "/api/courses/review") return await reviewCourse(request, env, ctx);
+      if (path === "/api/courses/export" && request.method === "GET") return await courseExport(request, env);
       if (path === "/api/run" && request.method === "GET") return await runInfo(request, env);
       if (path === "/api/comments" && request.method === "GET") return await comments(request, env, ctx);
       if (path === "/api/visits" && request.method === "GET") return await pageViews(env, ctx);
@@ -3280,8 +3703,13 @@ async function handle(request, env, ctx) {
     const courseFile = /^\/data\/course\/(\d{1,3})\.json$/.exec(path);
     if (courseFile) {
       const n = Number(courseFile[1]);
-      const body = await cached(`course-${n}-${engineBranch(env)}`, ENGINE_TTL, ctx, async () => (await buildCourse(env, n)) || "null");
-      return body === "null" ? answer(404, { error: "That course can't be compiled here" }) : json(body, ENGINE_TTL);
+      // One that isn't there is asked about again after a minute, not ENGINE_TTL: a community course is on the list
+      // as soon as it's approved, a minute or two before community-course.yml has added it to develop
+      const body = await cached(`course-${n}-${engineBranch(env)}`, ENGINE_TTL, ctx, async () => (await buildCourse(env, n)) || { body: "null", ttl: 60 });
+      if (body !== "null") return json(body, ENGINE_TTL);
+      const { courses } = await gameInfo(env, ctx);
+      const adding = courses.some((c) => c.n === n && c.community);
+      return adding ? answer(409, { error: "adding" }) : answer(404, { error: "That course can't be compiled here" });
     }
     if (path === "/editor" || path === "/editor/") return await editorPage(request, env);
     if (path === "/data/widget.json") return json(await cached("widget", 60, ctx, widgetSource(env)), 60);
