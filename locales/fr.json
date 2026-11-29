@@ -19,7 +19,7 @@
   "steps.start": "Lancez la partie.",
   "steps.luck": "Bonne chance !",
   "courses.note": "Les parcours barrés ne fonctionnent plus depuis les mises à jour de cartes d’Overwatch d’août 2026.",
-  "courses.editor": "Crée ton propre parcours",
+  "steps.editor": "Ou crée ton propre parcours",
   "lb.submit.title": "Envoyez votre partie",
   "lb.submit.web": "Envoyez-la ici et elle va directement au classement. Seules les parties du top 10 ont besoin d’une vidéo comme preuve.",
   "sub.signin": "Se connecter avec Discord",

@@ -472,7 +472,6 @@ main:focus { outline: none; }
   display: grid;
   gap: 10px;
   counter-reset: step;
-  border-bottom: 1px solid var(--line);
   background: rgba(0, 230, 151, .035);
 }
 .steps li { min-width: 0; display: flex; align-items: baseline; gap: 10px; counter-increment: step; font: 500 14.5px/1.55 var(--body); color: var(--ink-2); }
@@ -490,6 +489,19 @@ main:focus { outline: none; }
 }
 .steps b { font-weight: 600; color: var(--ink); }
 .step-aside { margin-inline-start: .3em; }
+/* Or make your own course: under the steps, in their box, its pencil where a step's number would be */
+.steps-or { margin: 0; padding: 0 18px 14px; border-bottom: 1px solid var(--line); background: rgba(0, 230, 151, .035); }
+/* On a narrow screen the address wraps under the words, not under the pencil */
+.steps-or a { display: inline-flex; align-items: flex-start; gap: 10px; color: var(--volt); text-decoration: none; font: 500 14.5px/1.55 var(--body); }
+.steps-or .icon { width: 22px; height: 22px; padding: 4px; box-sizing: border-box; flex: none; border-radius: 6px; background: rgba(0, 230, 151, .12); }
+.steps-or-text { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; }
+.steps-or-url { white-space: nowrap; font: 400 12.5px/1.4 var(--mono); color: var(--ink-2); }
+.steps-or-url { transition: color .15s; }
+/* On hover the words underline and the address brightens, one link with two parts */
+@media (hover: hover) {
+  .steps-or a:hover .steps-or-label { text-decoration: underline; text-underline-offset: 3px; }
+  .steps-or a:hover .steps-or-url { color: var(--ink); }
+}
 /* A menu path ("Play → More → Custom Games → Create") shows as one bar, its last stop in mint (see renderPaths()) */
 /* Chips in running text (menu paths, the example code, keycaps, the hint colors) share one look and one height
    (24px), so they line up with each other and with the text around them */
@@ -1678,9 +1690,6 @@ a.res-row:hover .res-label, a.res-row:focus-visible .res-label { color: var(--in
 /* Game / Website: an h3, so its default margins are cleared; padding keeps it centered between the rows */
 .src-group { margin: 0; font-weight: 600; padding: 18px 18px 4px; }
 .link-row + .src-group { border-top: 1px solid var(--line); }
-/* Make your own course, under the course list */
-.editor-row { border-top: 1px solid var(--line); }
-.editor-row .lr-arrow { transform: rotate(-90deg); }
 @media (hover: hover) { .link-row:hover { background: var(--glass-hi); } }
 .lr-icon { width: 38px; height: 38px; flex: none; display: grid; place-items: center; border-radius: 10px; background: rgba(0, 230, 151, .12); color: var(--volt); }
 .lr-text { flex: 1; min-width: 0; }
@@ -1984,19 +1993,12 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         <li><span data-i18n-html="steps.get">Press <b>Get code</b> on a course below, copy its code, then paste it in <b>Settings</b> with <b>Paste settings</b> (the clipboard button at the top).</span></li>
         <li><span><span data-i18n="steps.start">Start the match.</span><span class="step-aside" data-i18n="steps.luck">Good luck!</span></span></li>
       </ol>
+      <!-- Or the editor's page: start a course on any map, and turn it into Workshop code -->
+      <p class="steps-or"><a href="/editor/"><svg class="icon" aria-hidden="true"><use href="#i-pencil"/></svg><span class="steps-or-text"><span class="steps-or-label" data-i18n="steps.editor">Or make your own course</span><span class="steps-or-url">ballkour.com/editor</span></span></a></p>
 
       <div id="leaderboards"></div>
       <noscript><p class="note">Turn on JavaScript to see the course codes, or find them in the README on GitHub.</p></noscript>
       <p class="note" data-i18n="courses.note">Struck-through courses haven’t worked since Overwatch’s August 2026 map updates.</p>
-      <!-- The editor's page: start a course on any map, and turn it into Workshop code -->
-      <a class="link-row editor-row" href="/editor/">
-        <span class="lr-icon"><svg class="icon" aria-hidden="true"><use href="#i-pencil"/></svg></span>
-        <span class="lr-text">
-          <span class="lr-title" data-i18n="courses.editor">Make your own course</span>
-          <span class="lr-sub">ballkour.com/editor</span>
-        </span>
-        <svg class="lr-arrow" aria-hidden="true"><use href="#i-chev"/></svg>
-      </a>
       <!-- Runs to check (for reviewers) and Submitted runs, over the form: ballkour.com/runs -->
       <div class="sub-sent" id="runs" hidden>
         <div class="sub-review" id="sub-review" hidden></div>

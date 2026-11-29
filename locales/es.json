@@ -19,7 +19,7 @@
   "steps.start": "Inicia la partida.",
   "steps.luck": "¡Buena suerte!",
   "courses.note": "Los recorridos tachados no funcionan desde las actualizaciones de mapas de Overwatch de agosto de 2026.",
-  "courses.editor": "Crea tu propio recorrido",
+  "steps.editor": "O crea tu propio recorrido",
   "lb.submit.title": "Envía tu carrera",
   "lb.submit.web": "Envíala aquí y entra directa en la clasificación. Solo las carreras del top 10 necesitan un video como prueba.",
   "sub.signin": "Iniciar sesión con Discord",

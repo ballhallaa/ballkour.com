@@ -19,7 +19,7 @@
   "steps.start": "マッチを開始しましょう。",
   "steps.luck": "幸運を祈ります！",
   "courses.note": "取り消し線のコースは、Overwatchの2026年8月のマップアップデート以降動作しません。",
-  "courses.editor": "自分のコースを作る",
+  "steps.editor": "または、自分のコースを作る",
   "lb.submit.title": "記録を提出する",
   "lb.submit.web": "ここから提出すると、そのままランキングに載ります。証拠として動画が必要なのは、トップ10の記録だけです。",
   "sub.signin": "Discordでログイン",
