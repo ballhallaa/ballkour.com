@@ -202,6 +202,7 @@
   "cc.hud.24": "Lobby Top 3",
   "cc.make": "Make Workshop code",
   "cc.reset": "Reset",
+  "ed.credit": "Compiled in your browser by {overpy} ({license}), with Ballkour’s newest code.",
   "cc.step.engine": "Getting Ballkour’s newest code…",
   "cc.step.overpy": "Starting OverPy…",
   "cc.step.course": "Reading the course…",
@@ -807,6 +808,5 @@
   "ed.err.no-lobby": "That log has no lobby set. In the lobby code’s game, use Set Lobby Here (or Reset Lobby), then leave the match and pick that match’s log.",
   "ed.err.lobby-other": "That lobby was set for {name}, not this course. Pick the log from this course’s lobby code.",
   "ed.err.engine": "Couldn’t get Ballkour’s code just now. Try again in a minute.",
-  "ed.err.overpy": "OverPy couldn’t compile the course:",
-  "ed.credit": "Compiled in your browser by {overpy} ({license}), with Ballkour’s newest code."
+  "ed.err.overpy": "OverPy couldn’t compile the course:"
 }

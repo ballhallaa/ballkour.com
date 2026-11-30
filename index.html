@@ -1297,6 +1297,9 @@ button.run-name:focus-visible { text-decoration: underline; text-decoration-thic
 .cc-result:empty { display: none; }
 .cc-status { margin: 0; text-align: center; color: var(--ink-2); font-size: 14px; }
 .cc-status.error { color: var(--coral); }
+/* OverPy's credit, as on the editor page: its last line, under the code */
+.cc-credit { margin: 0; font-size: 12.5px; color: var(--ink-3); text-align: center; }
+.cc-credit a { color: var(--volt-hi); text-underline-offset: 3px; }
 .cc-detail { margin: 0; max-height: 140px; overflow: auto; white-space: pre-wrap; font: 400 12px/1.4 var(--mono); color: var(--ink-2); }
 .cc-paste { margin: 0; font-size: 13.5px; color: var(--ink-2); }
 .cc-build { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -2552,6 +2555,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "cc.hud.24": "Lobby Top 3",
   "cc.make": "Make Workshop code",
   "cc.reset": "Reset",
+  "ed.credit": "Compiled in your browser by {overpy} ({license}), with Ballkour’s newest code.",
   "cc.step.engine": "Getting Ballkour’s newest code…",
   "cc.step.overpy": "Starting OverPy…",
   "cc.step.course": "Reading the course…",
@@ -7613,7 +7617,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       // Reset: every setting back to how it starts, with no preset (only for To play, which has settings)
       `<div class="cc-foot"><div class="cc-actions">${ccFor === "play" ? `<button class="btn" type="button" data-cc-reset${busy || (!ccPreset && sameHost(host, HOST_DEFAULTS)) ? " disabled" : ""}>${esc(t("cc.reset"))}</button>` : ""}` +
       `<button class="btn btn-primary cc-make" type="button" data-cc-make${busy ? " disabled" : ""}>${esc(t("cc.make"))}</button></div>` +
-      `<div class="cc-result" role="status" aria-live="polite">${ccResultHtml()}</div></div>`;
+      `<div class="cc-result" role="status" aria-live="polite">${ccResultHtml()}</div>` +
+      // The editor page's credit (the same words), with OverPy's name and licence as links
+      `<p class="cc-credit">${esc(t("ed.credit")).replace("{overpy}", () => outLink("https://github.com/Zezombye/overpy", "OverPy"))
+        .replace("{license}", () => outLink("/editor/OVERPY-LICENSE.txt", "GPL-3.0"))}</p></div>`;
     if (scroll) cc.querySelector(".cc-body").scrollTop = scroll;
   }
   function saveHost() {
