@@ -323,7 +323,7 @@
   "rt.global.title": "Rankingi bez wspomagania i wspomagane, wspomagane w połowie",
   "rt.global.how": "Twój ranking globalny to suma twoich rankingów tras bez wspomagania i połowy każdego wspomaganego rankingu trasy, podzielona przez liczbę działających tras. Trasa, której jeszcze nie przeszedłeś, daje 0, a wspomagany rekord daje połowę tego, co rekord bez wspomagania. Dawne rankingi się do niego nie liczą, bo ich tablice już się nie zmieniają.",
   "rt.global.tiers": "Top % pokazuje twoje miejsce wśród wszystkich <a>graczy z rankingiem ({count})</a>. Na naszym Discordzie dostajesz też rolę. Wszyscy poniżej Top 90% (Global) mają rolę Rated (Global), a ci, którzy jeszcze nie mają rankingu, mają Unrated (Global). 10 najlepszych graczy dostaje też Top-10 Rating (Global).",
-  "rt.meta": "Wszystkie trasy w jednym rankingu",
+  "rt.meta": "Twój ranking ze wszystkich tras i twój Top %",
   "rt.none": "Brak rankingów",
   "rt.empty": "Nie ma jeszcze rankingów. Ustanów czas na dowolnej trasie, aby dostać ranking.",
   "rt.tier": "Top {pct}%",

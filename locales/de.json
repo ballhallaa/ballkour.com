@@ -323,7 +323,7 @@
   "rt.global.title": "Wertungen ohne Assistenz und assistierte Wertungen, assistierte zur Hälfte",
   "rt.global.how": "Für deine globale Wertung werden deine Streckenwertungen ohne Assistenz und die Hälfte jeder assistierten Streckenwertung zusammengezählt und dann durch die Zahl der funktionierenden Strecken geteilt. Eine Strecke, die du noch nicht gelaufen bist, bringt 0, und ein assistierter Rekord bringt halb so viel wie einer ohne Assistenz. Frühere Wertungen zählen nicht dazu, da sich ihre Listen nicht mehr ändern.",
   "rt.global.tiers": "Top % zeigt, wo du unter allen <a>{count} gewerteten Spielern</a> stehst. Auf unserem Discord bekommst du auch eine Rolle. Alle unter Top 90% (Global) haben die Rolle Rated (Global), und wer noch keine Wertung hat, hat Unrated (Global). Die 10 besten Spieler bekommen außerdem Top-10 Rating (Global).",
-  "rt.meta": "Alle Strecken in einer Wertung",
+  "rt.meta": "Deine Wertung über alle Strecken und dein Top %",
   "rt.none": "Noch keine Wertungen",
   "rt.empty": "Noch keine Wertungen. Stell auf irgendeiner Strecke eine Zeit auf, um eine Wertung zu bekommen.",
   "rt.tier": "Top {pct}%",
