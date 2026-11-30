@@ -296,8 +296,8 @@
 #!define COURSE_NAME "New Course"
 # Who made the course, credited under BALLKOUR.COM and in the description
 #!define COURSE_AUTHOR "Unknown"
-# Its share code (Workshop > Summary > Import Code), and its game mode and map
-settings editorCourseSettings(N/A, "skirmish": {"enablePerks": false})
+# Its game mode and map
+settings editorCourseSettings("skirmish": {"enablePerks": false})
 
 #!include "../../src/declarations.opy"
 
@@ -563,8 +563,8 @@ rule "Checkpoints":
       text = text.replace(TEAM_2, "");
       if (team === 2) text = text.replace(GAME_SETTINGS_INCLUDE, GAME_SETTINGS_INCLUDE + TEAM_2);
     }
-    return text.replace(/^settings editorCourseSettings\(([^,]*), (.*)\)$/m, (m, code, mode) =>
-      `settings editorCourseSettings(${code}, ${mapKey ? gamemodeSetting(mapKey, modeKey) : mode})`);
+    return text.replace(/^settings editorCourseSettings\((.*)\)$/m, (m, mode) =>
+      `settings editorCourseSettings(${mapKey ? gamemodeSetting(mapKey, modeKey) : mode})`);
   }
 
   // A folder's files, as { "<slug>.opy": ..., "leaderboard.opy": ..., ... }
