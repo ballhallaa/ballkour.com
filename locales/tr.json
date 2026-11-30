@@ -416,7 +416,7 @@
   "dcp.set": "İstatistiklerin Discord profilinde ve tablolarla birlikte kendiliğinden güncel kalıyor. İlk seferde Discord’un bunları göstermesi birkaç dakika sürebilir.",
   "dcp.off": "Kaldır",
   "dcp.offFail": "Şu anda kaldırılamadı. Bir dakika sonra tekrar dene.",
-  "dcp.cancel": "İptal et",
+  "dcp.cancel": "İptal",
   "dcp.cancelFail": "Şu anda iptal edilemedi. Bir dakika sonra tekrar dene.",
   "dcp.flaky": "Dikkat: Discord’da şu anda bu tür kutuları profillerden ara sıra gizleyen bir hata var; sadece bizimkinde değil, tüm uygulamalarda. İstatistiklerin bu süre boyunca Discord’da kalır ve kutu kendiliğinden geri gelir.",
   "dcp.flakyShort": "Discord hatası: bu tür kutular, tüm uygulamalarda, profillerden ara sıra kaybolur. İstatistiklerin Discord’da kalır.",
