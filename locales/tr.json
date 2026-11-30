@@ -508,7 +508,7 @@
   "sc.err.author": "Adlar en fazla 40 harf, rakam, boşluk ve basit noktalama işaretinden oluşabilir (tırnak, # veya alt çizgi olmadan).",
   "sc.err.map": "Parkurun bulunduğu haritayı seç.",
   "sc.err.desc": "Açıklama en fazla 200 karakter olabilir.",
-  "sc.err.video": "Bu video bağlantısı doğru görünmüyor. Bağlantının tamamını yapıştır, örneğin https://youtu.be/…",
+  "sc.err.video": "Bu video bağlantısı doğru görünmüyor. Bağlantının tamamını yapıştır, örneğin https://youtu.be/….",
   "sc.err.ok": "Göndermeye hakkın olduğunu belirtmek için kutuyu işaretle.",
   "sc.err.big": "{count} öğeden oluşuyor, Workshop'un {max} sınırını aşıyor, bu yüzden yapıştırılamaz. Editörde kısalt ve yeniden dışa aktar.",
   "sc.err.overpy": "Derlenmiyor, bu yüzden gönderilemez:",

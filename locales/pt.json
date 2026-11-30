@@ -508,7 +508,7 @@
   "sc.err.author": "Os nomes podem ter até 40 letras, números, espaços e pontuação simples (sem aspas, # ou sublinhados).",
   "sc.err.map": "Escolha o mapa em que o percurso está.",
   "sc.err.desc": "A descrição pode ter no máximo 200 caracteres.",
-  "sc.err.video": "Esse link de vídeo não parece certo. Cole o link completo, como https://youtu.be/…",
+  "sc.err.video": "Esse link de vídeo não parece certo. Cole o link completo, como https://youtu.be/….",
   "sc.err.ok": "Marque a caixa para dizer que você pode enviar.",
   "sc.err.big": "Ele tem {count} elementos, acima dos {max} do Workshop, então não colaria. Reduza no editor e exporte de novo.",
   "sc.err.overpy": "Ele não compila, então não pode ser enviado:",

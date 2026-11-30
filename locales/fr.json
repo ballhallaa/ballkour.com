@@ -508,7 +508,7 @@
   "sc.err.author": "Les noms peuvent compter jusqu’à 40 lettres, chiffres, espaces et signes de ponctuation simples (pas de guillemets, de # ni de tirets bas).",
   "sc.err.map": "Choisissez la carte du parcours.",
   "sc.err.desc": "La description est limitée à 200 caractères.",
-  "sc.err.video": "Ce lien vidéo ne semble pas correct. Collez le lien complet, par exemple https://youtu.be/…",
+  "sc.err.video": "Ce lien vidéo ne semble pas correct. Collez le lien complet, par exemple https://youtu.be/….",
   "sc.err.ok": "Cochez la case pour confirmer que vous pouvez l’envoyer.",
   "sc.err.big": "Il fait {count} éléments, plus que les {max} du Workshop, donc il ne pourrait pas être collé. Allégez-le dans l’éditeur et exportez-le à nouveau.",
   "sc.err.overpy": "Il ne compile pas, il ne peut donc pas être envoyé :",
