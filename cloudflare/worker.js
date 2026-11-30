@@ -2083,6 +2083,8 @@ async function reviewClaim(request, env, ctx) {
                                 for its sender and reviewers (to try it with Get code before approving it)
      POST /api/courses/review   { id, approve, reason } (reviewers only) → { ok, course } or { error }: gone, reason
    GET /api/pending lists the courses waiting too.
+   Approving a course also gives its sender the Map Maker role on our Discord (MAP_MAKER_ROLE in wrangler.toml, see
+   giveMapMaker), and the DM telling them says so. It's never taken away, and the test copy never gives it.
    COURSES_CHANNEL (wrangler.toml) is where Ballkyrie posts each course sent, for moderators, with the same permissions
    as the runs channels. Its post turns green or red once it's checked (kept in PROFILES as coursepost:<id> until then).
    Without it, nothing is posted. community/courses.json:
@@ -2431,9 +2433,33 @@ async function postCourse(env, c, site) {
   const sent = await postIn(env, env.COURSES_CHANNEL, message, `course ${c.id}`);
   if (sent && sent.id && env.PROFILES) await env.PROFILES.put(coursePostKey(c.id), JSON.stringify({ channel: env.COURSES_CHANNEL, id: sent.id, message }));
 }
-// Once it's checked: its post turns green (with its number and link) or red (with the reason), and its sender gets a DM
+// The Map Maker role on our Discord, for the sender of an approved course: MAP_MAKER_ROLE (wrangler.toml), which the
+// test copy leaves out, so it never gives it. Ballkyrie needs Manage Roles, with its own role above Map Maker in Server
+// Settings → Roles. It's never taken away. Discord is asked first whether they have it already, so the DM only says
+// they got it when they did: true when it was given just now.
+async function giveMapMaker(env, c) {
+  const role = env.MAP_MAKER_ROLE;
+  if (!/^\d{17,20}$/.test(role || "") || !env.DISCORD_BOT_TOKEN || !/^\d{17,20}$/.test(c.discord || "")) return false;
+  const member = await memberOf(env, c.discord, 0).catch((e) => {
+    console.error(`course ${c.id}: couldn't see ${c.discord}'s roles, so Map Maker is given anyway: ${(e && e.message) || e}`);
+    return undefined;
+  });
+  if (member === null) { console.log(`course ${c.id}: ${c.discord} isn't on the server, so they don't get Map Maker`); return false; }
+  if (member && member.roles.includes(role)) return false;
+  const r = await fetch(`${DISCORD_API}/guilds/${GUILD_ID}/members/${c.discord}/roles/${role}`, {
+    method: "PUT",
+    headers: { Authorization: `Bot ${env.DISCORD_BOT_TOKEN}`, "X-Audit-Log-Reason": encodeURIComponent(`Their course ${c.name} was approved as course ${c.n}`) },
+    signal: AbortSignal.timeout(5000),
+  }).catch((e) => ({ ok: false, status: String((e && e.message) || e), text: async () => "" }));
+  if (r.ok) return true;
+  console.error(`course ${c.id}: Ballkyrie couldn't give ${c.discord} Map Maker, Discord said ${r.status} ${(await r.text()).slice(0, 200)}`);
+  return false;
+}
+// Once it's checked: its post turns green (with its number and link) or red (with the reason), and its sender gets a DM,
+// and Map Maker if it's approved (see giveMapMaker), which the DM names under New Discord role
 async function afterCourseCheck(env, c, by, site) {
   const approve = c.status === "approved";
+  const mapMaker = approve ? await giveMapMaker(env, c).catch((e) => { console.error(`course ${c.id}: couldn't give Map Maker: ${(e && e.message) || e}`); return false; }) : false;
   const link = approve ? `${site}/courses/${c.n}` : `${site}/submit-course`;
   const title = approve ? `${titleSafe(c.name)} is course ${c.n}!` : `~~${titleSafe(c.name)}~~ was turned down`;
   const note = approve ? "" : c.reason ? `**Why:** ${mdSafe(c.reason)}` : "No reason given.";
@@ -2459,7 +2485,7 @@ async function afterCourseCheck(env, c, by, site) {
       description: approve
         ? "A moderator checked it and approved it. It’s on the courses list at ballkour.com now, with its own leaderboard, and Get code has it within a few minutes."
         : `A moderator checked it and turned it down, so it won’t go on the courses list.\n\n${note}\n\nYou can send it again once it’s fixed, and if you think it’s a mistake, open a ticket on our Discord here: <#${TICKETS_CHANNEL}>`,
-      fields: courseFields(c).filter((f) => f.name !== "Sent by"),
+      fields: [...courseFields(c).filter((f) => f.name !== "Sent by"), ...(mapMaker ? [{ name: roleName(["Map Maker"]), value: "Map Maker", inline: false }] : [])],
       ...checkedFooter(c, { approve, by }),
     }],
     components: [{ type: 1, components: [{ type: 2, style: 5, label: approve ? "Open it" : "See it", url: link }] }],

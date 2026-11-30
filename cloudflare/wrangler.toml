@@ -30,6 +30,10 @@ run_worker_first = ["/*", "!/assets/*", "!/locales/*"]
 # course (see "Community courses" in worker.js), with the same permissions there. Both are #misc for now. The test copy
 # leaves them out too.
 #
+# MAP_MAKER_ROLE is the role Ballkyrie gives whoever sent a course once a moderator approves it (see giveMapMaker() in
+# worker.js). Ballkyrie's own role has to be above it in Server Settings → Roles. The test copy leaves it out, so it
+# never gives it.
+#
 # NOTIFY_PLAYERS = "on": Ballkyrie tells a player in a DM when a moderator checks their top-10 run or legacy claim (see
 # tellPlayer() in worker.js). The test copy leaves it out, so it never messages anyone.
 [vars]
@@ -38,6 +42,7 @@ RUNS_CHANNEL = "1569040889756655658" # runs-unassisted
 ASSISTED_RUNS_CHANNEL = "1569881952658399394" # runs-assisted
 CLAIMS_CHANNEL = "1569164212901773453" # misc
 COURSES_CHANNEL = "1569164212901773453" # misc
+MAP_MAKER_ROLE = "1524824413369929869" # Map Maker
 NOTIFY_PLAYERS = "on"
 
 # Runs sent from the website: at most 5 a minute from one Discord account (submit() in worker.js), claims to legacy runs
