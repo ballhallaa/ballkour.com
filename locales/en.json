@@ -107,7 +107,7 @@
   "beta.ok": "Understood",
   "steps.goto": "In Overwatch, go to <b>Play → More → Custom Games → Create</b>.",
   "steps.get": "Press <b>Get code</b> on a course below, copy its code, then paste it in <b>Settings</b> with <b>Paste settings</b> (the clipboard button at the top).",
-  "sc.exportHint": "In the editor, pick <b>Export Course</b>, then paste the <b>Workshop Inspector</b> log here, or pick or drop its file (Log-….txt in Documents/Overwatch/Workshop). Only the export is sent.",
+  "sc.exportHint": "In the editor, pick <b>Export Course</b>, then paste the <b>Workshop Inspector</b> log here, or pick or drop its file (Log-….txt in Documents/Overwatch/Workshop).",
   "faq.intro": "The same answers as the in-game FAQ, which opens with <b><kbd>Ultimate</kbd> + <kbd>Melee</kbd></b> in a match.",
   "foot.disclaimer": "Ballkour is a fan-made {overwatch} Workshop mode. It isn’t affiliated with {blizzard}.",
   "motion.label": "Reduce motion",
