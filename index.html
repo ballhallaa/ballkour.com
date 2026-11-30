@@ -722,8 +722,10 @@ main:focus { outline: none; }
 .run-who { grid-area: who; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .run .stat.time { grid-area: time; }
 .run .stat.miss { grid-area: miss; }
-/* An assisted run's ground time ("1:05.20") needs more room than mistakes */
-.run.g { grid-template-columns: 26px minmax(0, 1fr) auto 82px; }
+/* An assisted run's ground time ("6.22", "1:05.20") needs more room than mistakes: its column is as wide as the
+   board's longest one (--ground-ch characters, see runsHtml), its arrow (15px) and the gap after it (5px), so a board
+   of short ones doesn't leave a gap after the time. A character of JetBrains Mono is 0.6 of its size (14.5px). */
+.run.g { grid-template-columns: 26px minmax(0, 1fr) auto calc(20px + var(--ground-ch, 7) * 8.7px); }
 .run-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 16px/1.2 var(--body); letter-spacing: .03em; color: var(--ink-2); }
 .run-date { grid-area: date; justify-self: end; display: flex; align-items: center; gap: 10px; margin-top: 3px; font: 400 11.5px/1.2 var(--mono); color: var(--ink-3); }
 /* A rating beside a run's date: the player's over every course on a board, the course's in a player's panel */
@@ -1389,6 +1391,7 @@ a.tag-tier:focus-visible { outline-offset: 2px; }
 .submit .lr-sub { font: 400 14px/1.45 var(--body); }
 @media (max-width: 480px) {
   .run, .course-board .run { grid-template-columns: 22px minmax(0, 1fr) auto 40px; gap: 0 8px; padding: 8px 12px; }
+  .run.g, .course-board .run.g { grid-template-columns: 22px minmax(0, 1fr) auto calc(20px + var(--ground-ch, 7) * 8.7px); }
   .rt-board .run { grid-template-columns: 22px minmax(0, 1fr) auto auto; }
   /* The date goes on its own line under the rating, so the rating and what the run adds to it fit under the time and
      mistakes, and the names keep their room */
@@ -3712,17 +3715,18 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   const searchHtml = (row) => `<label class="lb-search">${icon("search")}<input type="search" data-course="${row.n}" value="${esc(viewOf(row).q || "")}" ` +
     `placeholder="${esc(t("lb.search"))}" aria-label="${esc(t("lb.searchLabel"))}" autocomplete="off" spellcheck="false" enterkeyhint="search"></label>`;
   // A board's rows: its top 10, then the rest behind "Show all". draw(x, i) draws whoever is in place i (from 0).
-  // While the board is searched, it's just the players found, the top 10's apart from the rest's.
-  function rowsHtml(row, top, rest, draw) {
+  // While the board is searched, it's just the players found, the top 10's apart from the rest's. style: an
+  // attribute for the rows' box, like the width of the board's ground times (see runsHtml)
+  function rowsHtml(row, top, rest, draw, style = "") {
     const q = queryOf(row);
     if (!q) {
-      return `<div class="lb-rows"><ol class="board">${top.map((x, i) => draw(x, i)).join("")}</ol>` +
+      return `<div class="lb-rows"${style}><ol class="board">${top.map((x, i) => draw(x, i)).join("")}</ol>` +
         moreHtml(row, () => rest.map((x, j) => draw(x, top.length + j)), top.length + rest.length, rest.length) + `</div>`;
     }
     const hits = (list, from) => list.map((x, j) => (found(x, q) ? draw(x, from + j) : "")).join("");
     const inTop = hits(top, 0);
     const inRest = hits(rest, top.length);
-    return `<div class="lb-rows">` + (inTop || inRest
+    return `<div class="lb-rows"${style}>` + (inTop || inRest
       ? (inTop ? `<ol class="board">${inTop}</ol>` : "") + (inRest ? `<ol class="board board-rest">${inRest}</ol>` : "")
       : `<p class="board-empty">${esc(t("lb.noMatch", { query: viewOf(row).q.trim() }))}</p>`) + `</div>`;
   }
@@ -3772,11 +3776,13 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       rest = all.slice(10);
     }
     const shown = viewOf(c).all ? top.concat(rest) : top;
+    // An assisted board's ground times take as many characters as its longest one, past its top 10 too (see .run.g)
+    const groundCh = Math.max(0, ...top.concat(rest).filter(isGround).map((r) => missText(r).length));
     const notes = [];
     if (shown.some((r) => r.video)) notes.push(t("lb.videoHint"));
     if (shown.some((r) => r.date)) notes.push(t("lb.datesFormat"));
     if (shown.some((r) => ratingOf.has(playerKey(r)))) notes.push(day ? t(c.assisted ? "lb.assisted.ratingThen" : "lb.ratingThen", { date: day }) : t(c.assisted ? "lb.assisted.ratingNote" : "lb.ratingNote"));
-    return sortHtml(c) + rowsHtml(c, top, rest, (r, i) => runRow(r, i, i < top.length ? fresh : null, false, ratingOf, podium(r), isMarked(c, r) && (boardMark.plain ? "plain" : true))) +
+    return sortHtml(c) + rowsHtml(c, top, rest, (r, i) => runRow(r, i, i < top.length ? fresh : null, false, ratingOf, podium(r), isMarked(c, r) && (boardMark.plain ? "plain" : true)), groundCh ? ` style="--ground-ch: ${groundCh}"` : "") +
       (notes.length ? `<p class="lb-foot">${notes.map((s) => `<span>${esc(s)}</span>`).join("")}</p>` : "");
   }
   // Boards are sorted by time (the leaderboard itself), by mistakes (fewest first, then fastest), by rating (each
