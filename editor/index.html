@@ -98,6 +98,8 @@ input[type="text"], textarea, select {
   background: rgba(0, 0, 0, .35); color: var(--ink); font: 500 15px/1.3 var(--body);
 }
 textarea { resize: vertical; min-height: 64px; font: 400 12.5px/1.4 var(--mono); }
+/* A log box's example line, like Submit your course's on the site */
+textarea::placeholder { color: var(--ink-3); opacity: 1; }
 :is(input[type="text"], textarea, select):focus-visible { outline: 2px solid var(--volt); outline-offset: 1px; }
 select { min-width: 0; }
 select:disabled { opacity: .6; }
@@ -242,7 +244,7 @@ html[data-motion="reduce"] #logo { transition: none; }
 
   <section class="panel" id="import" aria-labelledby="ed-course">
     <h2 id="ed-course" data-i18n="ed.import">Import a course</h2>
-    <label class="field"><span data-i18n-html="ed.pasteLog">On Windows, paste the log you copied from the <b>Workshop Inspector</b></span><textarea id="pasted" rows="3" spellcheck="false" autocomplete="off"></textarea></label>
+    <label class="field"><span data-i18n-html="ed.pasteLog">On Windows, paste the log you copied from the <b>Workshop Inspector</b></span><textarea id="pasted" rows="3" spellcheck="false" autocomplete="off" placeholder="[00:00:35] editor export start …"></textarea></label>
     <label class="drop" id="drop">
       <input type="file" id="file" accept=".txt,text/plain">
       <span class="drop-title" id="drop-title" data-i18n="ed.drop">Or pick or drop the log file</span>
@@ -300,7 +302,7 @@ html[data-motion="reduce"] #logo { transition: none; }
         <button type="button" data-copy data-i18n="ed.copy">Copy</button>
         <button type="button" data-download data-i18n="ed.download">Download</button>
       </div>
-      <label class="field"><span data-i18n-html="ed.lobbyLog">Then, on Windows, paste that game’s log from the <b>Workshop Inspector</b></span><textarea id="lobby-pasted" rows="3" spellcheck="false" autocomplete="off"></textarea></label>
+      <label class="field"><span data-i18n-html="ed.lobbyLog">Then, on Windows, paste that game’s log from the <b>Workshop Inspector</b></span><textarea id="lobby-pasted" rows="3" spellcheck="false" autocomplete="off" placeholder="[00:00:35] editor lobby …"></textarea></label>
       <label class="drop" id="lobby-drop">
         <input type="file" id="lobby-file" accept=".txt,text/plain">
         <span class="drop-title" id="lobby-drop-title" data-i18n="ed.drop">Or pick or drop the log file</span>
