@@ -78,16 +78,23 @@ p { margin: 0; color: var(--ink-2); text-wrap: pretty; }
 header p { text-wrap: balance; }
 b { color: var(--ink); font-weight: 600; }
 .panel { border: 1px solid var(--line); border-radius: 14px; background: var(--glass); padding: 18px; display: grid; gap: 14px; }
-/* The log file: picked or dropped */
-.drop {
-  display: grid; justify-items: center; gap: 4px; padding: 26px 16px; text-align: center; cursor: pointer;
-  border: 1.5px dashed var(--line-hi); border-radius: 12px; transition: border-color .15s, background-color .15s;
+/* A log: pasted in its box, or its file picked with the button under it or dropped anywhere on it, like Submit your
+   course on the site (.sc-file there) */
+.drop { display: grid; gap: 8px; }
+.drop .field { gap: 6px; }
+.drop.over textarea { border-color: var(--volt); background: var(--wash); }
+.drop-hint { font: 400 12.5px/1.4 var(--body); color: var(--ink-3); overflow-wrap: anywhere; }
+.file-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.file-btn {
+  position: relative; overflow: hidden; display: inline-flex; align-items: center; gap: 9px; min-height: 36px; padding: 0 12px; cursor: pointer;
+  border: 1px solid var(--line-hi); border-radius: 10px; background: rgba(0, 0, 0, .3); color: var(--ink); font: 500 14.5px/1.1 var(--body);
+  transition: border-color .15s;
 }
-.drop:hover, .drop.over { border-color: var(--volt); background: var(--wash); }
-.drop:focus-within { outline: 2px solid var(--volt); outline-offset: 3px; }
-.drop input { position: absolute; width: 1px; height: 1px; opacity: 0; }
-.drop-title { font: 600 17px/1.3 var(--body); }
-.drop-sub { font: 400 12.5px/1.4 var(--mono); color: var(--ink-3); overflow-wrap: anywhere; }
+.file-btn:hover { border-color: var(--volt); }
+.file-btn:focus-within { outline: 2px solid var(--volt); outline-offset: 2px; }
+.file-btn input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.file-btn svg { width: 16px; height: 16px; flex: none; }
+.picked { font: 500 13.5px/1.4 var(--body); color: var(--ink-2); overflow-wrap: anywhere; }
 .found { color: var(--ink); white-space: pre-line; }
 .field { display: grid; gap: 4px; }
 .field > span { font: 600 13px/1.3 var(--body); color: var(--ink-2); }
@@ -189,8 +196,8 @@ a:focus-visible { outline: 2px solid var(--volt); outline-offset: 3px; }
 [hidden] { display: none !important; }
 @media (max-width: 520px) { .fields { grid-template-columns: 1fr; } .map-menu, .lang-menu { grid-template-columns: 1fr; } }
 /* Reduce motion: the device's setting, or the pick from the button on the home page (data-motion on <html>) */
-@media (prefers-reduced-motion: reduce) { html:not([data-motion="full"]) :is(.drop, .link-row, .picker-btn .chev, #logo) { transition: none; } html:not([data-motion="full"]) :is(.menu, .beta[open]) { animation: none; } }
-html[data-motion="reduce"] :is(.drop, .link-row, .picker-btn .chev) { transition: none; }
+@media (prefers-reduced-motion: reduce) { html:not([data-motion="full"]) :is(.file-btn, .link-row, .picker-btn .chev, #logo) { transition: none; } html:not([data-motion="full"]) :is(.menu, .beta[open]) { animation: none; } }
+html[data-motion="reduce"] :is(.file-btn, .link-row, .picker-btn .chev) { transition: none; }
 html[data-motion="reduce"] :is(.menu, .beta[open]) { animation: none; }
 html[data-motion="reduce"] #logo { transition: none; }
 </style>
@@ -244,12 +251,14 @@ html[data-motion="reduce"] #logo { transition: none; }
 
   <section class="panel" id="import" aria-labelledby="ed-course">
     <h2 id="ed-course" data-i18n="ed.import">Import a course</h2>
-    <label class="field"><span data-i18n-html="ed.pasteLog">On Windows, paste the log you copied from the <b>Workshop Inspector</b></span><textarea id="pasted" rows="3" spellcheck="false" autocomplete="off" placeholder="[00:00:35] editor export start …"></textarea></label>
-    <label class="drop" id="drop">
-      <input type="file" id="file" accept=".txt,text/plain">
-      <span class="drop-title" id="drop-title" data-i18n="ed.drop">Or pick or drop the log file</span>
-      <span class="drop-sub" id="drop-sub" data-i18n="ed.dropSub">Log-….txt in Documents/Overwatch/Workshop</span>
-    </label>
+    <div class="drop" id="drop">
+      <label class="field"><span data-i18n-html="ed.pasteLog">On Windows, paste the log you copied from the <b>Workshop Inspector</b></span><textarea id="pasted" rows="3" spellcheck="false" autocomplete="off" placeholder="[00:00:35] editor export start …"></textarea></label>
+      <span class="drop-hint"><span data-i18n="ed.drop">Or pick or drop the log file</span> (<span data-i18n="ed.dropSub">Log-….txt in Documents/Overwatch/Workshop</span>)</span>
+      <div class="file-row">
+        <label class="file-btn"><input type="file" id="file" accept=".txt,text/plain"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></g></svg><span data-i18n="sc.file">Pick the log file</span></label>
+        <span class="picked" id="drop-title" role="status" hidden></span>
+      </div>
+    </div>
     <p class="found" id="found" hidden></p>
     <div class="field"><span id="author-label" data-i18n="ed.author">Made by</span>
       <div class="tags" id="author-tags"><input type="text" id="author" maxlength="80" autocomplete="off" spellcheck="false" aria-labelledby="author-label" aria-describedby="author-hint"></div>
@@ -302,12 +311,14 @@ html[data-motion="reduce"] #logo { transition: none; }
         <button type="button" data-copy data-i18n="ed.copy">Copy</button>
         <button type="button" data-download data-i18n="ed.download">Download</button>
       </div>
-      <label class="field"><span data-i18n-html="ed.lobbyLog">Then, on Windows, paste that game’s log from the <b>Workshop Inspector</b></span><textarea id="lobby-pasted" rows="3" spellcheck="false" autocomplete="off" placeholder="[00:00:35] editor lobby …"></textarea></label>
-      <label class="drop" id="lobby-drop">
-        <input type="file" id="lobby-file" accept=".txt,text/plain">
-        <span class="drop-title" id="lobby-drop-title" data-i18n="ed.drop">Or pick or drop the log file</span>
-        <span class="drop-sub" data-i18n="ed.dropSub">Log-….txt in Documents/Overwatch/Workshop</span>
-      </label>
+      <div class="drop" id="lobby-drop">
+        <label class="field"><span data-i18n-html="ed.lobbyLog">Then, on Windows, paste that game’s log from the <b>Workshop Inspector</b></span><textarea id="lobby-pasted" rows="3" spellcheck="false" autocomplete="off" placeholder="[00:00:35] editor lobby …"></textarea></label>
+        <span class="drop-hint"><span data-i18n="ed.drop">Or pick or drop the log file</span> (<span data-i18n="ed.dropSub">Log-….txt in Documents/Overwatch/Workshop</span>)</span>
+        <div class="file-row">
+          <label class="file-btn"><input type="file" id="lobby-file" accept=".txt,text/plain"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></g></svg><span data-i18n="sc.file">Pick the log file</span></label>
+          <span class="picked" id="lobby-drop-title" role="status" hidden></span>
+        </div>
+      </div>
       <p class="found" id="lobby-found" hidden></p>
       <button class="primary" id="make-lobby" type="button" disabled data-i18n="ed.makeLobby">Make code with this lobby</button>
       <div class="status" id="lobby-status" role="status" aria-live="polite"></div>
@@ -688,7 +699,9 @@ html[data-motion="reduce"] #logo { transition: none; }
     showStatus($("new-status"), fresh);
     $("new-build").hidden = !fresh.builds;
     if (fresh.builds) showBuild($("new-build"), fresh.builds.editor);
-    $("drop-title").textContent = state.file ? t("ed.picked", { file: state.file }) : t("ed.drop");
+    // The file picked, beside its button
+    $("drop-title").hidden = !state.file;
+    $("drop-title").textContent = state.file ? t("ed.picked", { file: state.file }) : "";
     const found = $("found");
     found.hidden = !state.course;
     // Without the map when the course is named after it (Watchpoint: Gibraltar on Watchpoint: Gibraltar)
@@ -703,7 +716,8 @@ html[data-motion="reduce"] #logo { transition: none; }
     showStatus($("lobby-status"), lobbyState.error ? lobbyState : state.run === "lobby" ? state : {});
     showStatus($("lang-status"), state.run === "language" ? state : {});
     $("lang-status").hidden = state.run !== "language";
-    $("lobby-drop-title").textContent = lobbyState.file ? t("ed.picked", { file: lobbyState.file }) : t("ed.drop");
+    $("lobby-drop-title").hidden = !lobbyState.file;
+    $("lobby-drop-title").textContent = lobbyState.file ? t("ed.picked", { file: lobbyState.file }) : "";
     const lobbyFound = $("lobby-found"), l = lobbyState.lobby;
     lobbyFound.hidden = !l;
     if (l) lobbyFound.textContent = l.spot ? t("ed.lobbyFound", { spot: `(${l.spot.join(", ")})`, angle: l.angle }) : t("ed.lobbyUsual", { angle: l.angle });
