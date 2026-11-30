@@ -1364,8 +1364,16 @@ html[data-motion="reduce"] .cc-swatch.cycle { animation: none; background: conic
   .pf-count { margin-left: 5px; }
 }
 /* Player ratings: a row like a course's, its board with each player's rating, courses run and Top % tier */
-.rt-flag { display: grid; place-items: center; color: var(--gold); }
-.rt-flag .icon { width: 20px; height: 20px; }
+/* Its group is a faint green card at the top of the course list, headed Player ratings, so it stands out and isn't
+   read as one more course */
+.rt-group { margin: 14px 12px 6px; padding: 0 0 6px; border: 1px solid rgba(0, 230, 151, .32); border-radius: 14px; background: rgba(0, 230, 151, .045); box-shadow: 0 0 28px -14px rgba(0, 230, 151, .5); }
+.rt-group + .group { border-top: 0; }
+.rt-group .by { padding: 16px 16px 4px; }
+.rt-group .by-title { color: var(--volt); }
+.rt-group .course { padding: 8px 16px; border-radius: 10px; }
+/* A bigger star, beside the name (not halfway down the row, by the leader's button) */
+.rt-flag { display: grid; place-items: center; align-self: start; margin-top: -3px; color: var(--gold); }
+.rt-flag .icon { width: 26px; height: 26px; filter: drop-shadow(0 0 6px rgba(255, 213, 79, .4)); }
 /* Each row's rating and courses run are as wide as the widest on the board (--pts and --ran characters, from
    ratingCols()), so the icons line up and sit close to their numbers. 20px is the icon and its gap. */
 .rt-board .run { grid-template-columns: 26px minmax(0, 1fr) auto auto; }
@@ -2651,7 +2659,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "find.keys": "↑ ↓ to pick, Enter to see their stats. Press / anywhere on the site to open this.",
   "find.toTop": "To the top of the list",
   "find.toEnd": "To the end of the list",
-  "rt.group": "Every course",
+  "rt.group": "All courses",
   "rt.title": "Player ratings",
   "rt.assisted.title": "Ratings from runs played in Assist Mode",
   "rt.assisted.empty": "No assisted ratings yet. Send a run you played in Assist Mode to get one.",
@@ -2665,7 +2673,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "rt.global.title": "Unassisted and assisted ratings, assisted at half",
   "rt.global.how": "To get your global rating, add up your unassisted course ratings and half of each assisted course rating, then divide by the number of courses that work. A course you haven’t run adds 0, and an assisted record adds half as much as an unassisted one. Legacy ratings don’t count toward it, as their boards don’t change anymore.",
   "rt.global.tiers": "Top % is where you place among all <a>{count} rated players</a>. On our Discord, you also get a role. Everyone below Top 90% (Global) is Rated (Global), and anyone without a rating yet is Unrated (Global). The 10 best players get Top-10 Rating (Global) too.",
-  "rt.meta": "All courses in one rating",
+  "rt.meta": "Your rating over every course, and your Top %",
   "rt.none": "No ratings yet",
   "rt.empty": "No ratings yet. Set a time on any course to get rated.",
   "rt.tier": "Top {pct}%",
@@ -4154,7 +4162,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   });
   // One list grouped by creator ("Courses by Spiz & ballhallaa"); COURSES is already in that order, so the numbers run 1–15
   function renderCourses() {
-    let html = "";
+    // First the Player ratings, over every course: under that heading, the row's name is All courses
+    let html = `<div class="group rt-group"><div class="by"><h3 class="by-title">${esc(t("rt.title"))}</h3></div><ul class="course-list">${ratingsRow()}</ul></div>`;
     let open = null;
     COURSES.forEach((c) => {
       // The community courses are one group, whoever made them
@@ -4170,8 +4179,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       }
       html += courseRow(c);
     });
-    // Then the Player ratings, over every course
-    html += `</ul></div><div class="group"><div class="by"><h3 class="by-title">${esc(t("rt.group"))}</h3></div><ul class="course-list">${ratingsRow()}</ul></div>`;
+    html += "</ul></div>";
     $("#leaderboards").innerHTML = html;
     fitSorts($("#leaderboards"));
     placeBoardJump();
@@ -4641,7 +4649,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       : `<span class="rec-none">${esc(t("rt.none"))}</span>`;
     return `<li class="course" id="course-ratings">` +
       `<span class="num" aria-hidden="true"></span><span class="flag rt-flag" aria-hidden="true">${icon("star")}</span>` +
-      `<div class="course-info"><p class="course-name">${esc(t("rt.title"))}</p><p class="course-meta">${esc(t("rt.meta"))}</p>` +
+      `<div class="course-info"><p class="course-name">${esc(t("rt.group"))}</p><p class="course-meta">${esc(t("rt.meta"))}</p>` +
       `<button class="rec" type="button" data-course="${RATINGS.n}" aria-expanded="${open}" aria-controls="board-ratings" aria-label="${esc(t("rt.title"))}">${body}${icon("chev", "icon chev")}</button></div>` +
       `<div class="course-board rt-board" id="board-ratings"${open ? "" : " hidden"}>${open ? ratingsBoardHtml() : ""}</div></li>`;
   }
