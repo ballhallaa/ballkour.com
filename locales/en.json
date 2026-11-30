@@ -464,6 +464,7 @@
   "lb.rating.unassisted": "Unassisted rating: {points}",
   "lb.rating.assisted": "Assisted rating: {points}",
   "lb.rating.legacy": "Legacy rating: {points}",
+  "lb.courseRatingNote": "Course ratings: each player’s points on this course, out of 1,000",
   "lb.ratingNote": "Ratings: each player’s rating over every course",
   "lb.ratingThen": "Ratings: each player’s rating over every course, as it was on {date}",
   "sub.sentSlower": "Your run is sent, but your best on {course} is still {time} (#{rank}).",
