@@ -351,3 +351,7 @@ Each page comes with the visitor's translation already in it, so it draws in the
 Translations may use `<b>` and `<code>` only. Anything else shows up as text. Keep `{placeholders}` as they are.
 
 In the FAQ, `<b>` marks the game's own labels (controls like Reset CP, HUD and lobby names like Runs and Lobby Top 3), which show in orange. Use each label as the game shows it in that language. A word in a `<fgRRGGBBAA>` tag keeps that color from the game's HUD instead (the modes Freemode in violet and Spectator or Spectate in blue, along with spectating and just the word spectator in spectator controls, disqualified in red, grayed out in gray, and (DISCONNECTED) in white), so keep those tags around the same words.
+
+## Contributing
+
+Pull requests are welcome, including ones written with AI tools. Whoever opens one is responsible for it, so read the changes yourself, try them with `python3 tools/serve.py` (see [Previewing](#previewing)), and say in the pull request what you tested. `tools/check.py` runs on every pull request.
