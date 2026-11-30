@@ -131,7 +131,7 @@
   "cc.preset.new": "Nuevo…",
   "cc.preset.name": "Nombre",
   "cc.preset.save": "Guardar",
-  "cc.preset.delete": "Eliminar",
+  "cc.preset.delete": "Borrar",
   "cc.preset.saved": "Guardado en tu cuenta de Discord.",
   "cc.preset.changed": "Ha cambiado desde que lo guardaste.",
   "cc.preset.full": "Tienes {max}, el máximo. Elimina uno para guardar otro.",
