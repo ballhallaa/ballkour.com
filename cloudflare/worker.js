@@ -2115,27 +2115,40 @@ function difficultyOk(d) {
 // can be read as OverPy (quotes, backslashes, # comments, {placeholders}, macro names with _). The game repo's
 // tools/community_course.py checks them the same way.
 const COURSE_TEXT_OK = /^(?=.*[\p{L}\p{N}])[\p{L}\p{M}\p{N} .,:;!?'’&()+/-]{1,40}$/u;
-// Each map a course can be on (Skirmish's, and the Practice Range: OverPy's mapKw keys), with its flag on the boards and
-// its name in English, which the export's map line gets. The page and tools/community_course.py have the same list.
+// Each map a course can be on (Skirmish's, the deathmatch maps, played in Team Deathmatch, and the Practice Range: OverPy's
+// mapKw keys), with its flag on the boards and its name in English, which the export's map line gets. The page and
+// tools/community_course.py have the same list.
 const MAP_FLAGS = {
-  aatlis: ["🇲🇦", "Aatlis"], antarcticPeninsula: ["🇦🇶", "Antarctic Peninsula"], blizzWorld: ["🇺🇸", "Blizzard World"],
-  blizzWorldWinter: ["🇺🇸", "Blizzard World Winter"], busan: ["🇰🇷", "Busan"], circuitRoyal: ["🇲🇨", "Circuit Royal"],
-  colosseo: ["🇮🇹", "Colosseo"], dorado: ["🇲🇽", "Dorado"], eichenwalde: ["🇩🇪", "Eichenwalde"],
-  eichenwaldeHalloween: ["🇩🇪", "Eichenwalde Halloween"], esperanca: ["🇵🇹", "Esperança"], grimsvotn: ["🇮🇸", "Grímsvötn"],
-  hanamura: ["🇯🇵", "Hanamura"], hanamuraWinter: ["🇯🇵", "Hanamura Winter"], hanaoka: ["🇯🇵", "Hanaoka"],
-  havana: ["🇨🇺", "Havana"], hollywood: ["🇺🇸", "Hollywood"], hollywoodHalloween: ["🇺🇸", "Hollywood Halloween"],
-  horizonLunarColony: ["🌙", "Horizon Lunar Colony"], ilios: ["🇬🇷", "Ilios"], junkertown: ["🇦🇺", "Junkertown"],
-  kingsRow: ["🇬🇧", "King's Row"], kingsRowWinter: ["🇬🇧", "King's Row Winter"], lijiangTower: ["🇨🇳", "Lijiang Tower"],
-  lijiangTowerLny: ["🇨🇳", "Lijiang Tower Lunar New Year"], neonJunction: ["🇯🇵", "Neon Junction"], nepal: ["🇳🇵", "Nepal"],
+  aatlis: ["🇲🇦", "Aatlis"], antarcticPeninsula: ["🇦🇶", "Antarctic Peninsula"], blackForest: ["🇩🇪", "Black Forest"],
+  blackForestWinter: ["🇩🇪", "Black Forest Winter"], blizzWorld: ["🇺🇸", "Blizzard World"],
+  blizzWorldWinter: ["🇺🇸", "Blizzard World Winter"], busan: ["🇰🇷", "Busan"], castillo: ["🇲🇽", "Castillo"],
+  chateauGuillard: ["🇫🇷", "Château Guillard"], chateauGuillardHalloween: ["🇫🇷", "Château Guillard Halloween"],
+  circuitRoyal: ["🇲🇨", "Circuit Royal"], colosseo: ["🇮🇹", "Colosseo"], dorado: ["🇲🇽", "Dorado"],
+  ecopointAntarctica: ["🇦🇶", "Ecopoint: Antarctica"], ecopointAntarcticaWinter: ["🇦🇶", "Ecopoint: Antarctica Winter"],
+  eichenwalde: ["🇩🇪", "Eichenwalde"], eichenwaldeHalloween: ["🇩🇪", "Eichenwalde Halloween"],
+  esperanca: ["🇵🇹", "Esperança"], grimsvotn: ["🇮🇸", "Grímsvötn"], hanamura: ["🇯🇵", "Hanamura"],
+  hanamuraWinter: ["🇯🇵", "Hanamura Winter"], hanaoka: ["🇯🇵", "Hanaoka"], havana: ["🇨🇺", "Havana"],
+  hollywood: ["🇺🇸", "Hollywood"], hollywoodHalloween: ["🇺🇸", "Hollywood Halloween"],
+  horizonLunarColony: ["🌙", "Horizon Lunar Colony"], ilios: ["🇬🇷", "Ilios"],
+  iliosLighthouse: ["🇬🇷", "Ilios Lighthouse"], iliosRuins: ["🇬🇷", "Ilios Ruins"], iliosWell: ["🇬🇷", "Ilios Well"],
+  junkertown: ["🇦🇺", "Junkertown"], kanezaka: ["🇯🇵", "Kanezaka"], kingsRow: ["🇬🇧", "King's Row"],
+  kingsRowWinter: ["🇬🇧", "King's Row Winter"], lijiangControlCenter: ["🇨🇳", "Lijiang Control Center"],
+  lijiangControlCenterLny: ["🇨🇳", "Lijiang Control Center Lunar New Year"], lijiangGarden: ["🇨🇳", "Lijiang Garden"],
+  lijiangGardenLny: ["🇨🇳", "Lijiang Garden Lunar New Year"], lijiangNightMarket: ["🇨🇳", "Lijiang Night Market"],
+  lijiangNightMarketLny: ["🇨🇳", "Lijiang Night Market Lunar New Year"], lijiangTower: ["🇨🇳", "Lijiang Tower"],
+  lijiangTowerLny: ["🇨🇳", "Lijiang Tower Lunar New Year"], malevento: ["🇮🇹", "Malevento"],
+  necropolis: ["🇪🇬", "Necropolis"], neonJunction: ["🇯🇵", "Neon Junction"], nepal: ["🇳🇵", "Nepal"],
+  nepalSanctum: ["🇳🇵", "Nepal Sanctum"], nepalShrine: ["🇳🇵", "Nepal Shrine"], nepalVillage: ["🇳🇵", "Nepal Village"],
   newJunkCity: ["🇦🇺", "New Junk City"], newQueenStreet: ["🇨🇦", "New Queen Street"], numbani: ["🇳🇬", "Numbani"],
-  oasis: ["🇮🇶", "Oasis"], paraiso: ["🇧🇷", "Paraíso"], paris: ["🇫🇷", "Paris"], practiceRange: ["🎯", "Practice Range"],
-  rialto: ["🇮🇹", "Rialto"], route66: ["🇺🇸", "Route 66"], runasapi: ["🇵🇪", "Runasapi"], samoa: ["🇼🇸", "Samoa"],
-  shambaliMonastery: ["🇳🇵", "Shambali Monastery"], suravasa: ["🇮🇳", "Suravasa"], templeOfAnubis: ["🇪🇬", "Temple of Anubis"],
-  throneOfAnubis: ["🇪🇬", "Throne of Anubis"], volskaya: ["🇷🇺", "Volskaya Industries"],
-  watchpointGibraltar: ["🇬🇮", "Watchpoint: Gibraltar"], workshopChamber: ["🛠️", "Workshop Chamber"],
-  workshopExpanse: ["🛠️", "Workshop Expanse"], workshopExpanseNight: ["🛠️", "Workshop Expanse Night"],
-  workshopGreenScreen: ["🛠️", "Workshop Green Screen"], workshopIsland: ["🛠️", "Workshop Island"],
-  workshopIslandNight: ["🛠️", "Workshop Island Night"],
+  oasis: ["🇮🇶", "Oasis"], oasisCityCenter: ["🇮🇶", "Oasis City Center"], oasisGardens: ["🇮🇶", "Oasis Gardens"],
+  oasisUniversity: ["🇮🇶", "Oasis University"], paraiso: ["🇧🇷", "Paraíso"], paris: ["🇫🇷", "Paris"],
+  petra: ["🇯🇴", "Petra"], practiceRange: ["🎯", "Practice Range"], rialto: ["🇮🇹", "Rialto"], route66: ["🇺🇸", "Route 66"],
+  runasapi: ["🇵🇪", "Runasapi"], samoa: ["🇼🇸", "Samoa"], shambaliMonastery: ["🇳🇵", "Shambali Monastery"],
+  suravasa: ["🇮🇳", "Suravasa"], templeOfAnubis: ["🇪🇬", "Temple of Anubis"], throneOfAnubis: ["🇪🇬", "Throne of Anubis"],
+  volskaya: ["🇷🇺", "Volskaya Industries"], watchpointGibraltar: ["🇬🇮", "Watchpoint: Gibraltar"],
+  workshopChamber: ["🛠️", "Workshop Chamber"], workshopExpanse: ["🛠️", "Workshop Expanse"],
+  workshopExpanseNight: ["🛠️", "Workshop Expanse Night"], workshopGreenScreen: ["🛠️", "Workshop Green Screen"],
+  workshopIsland: ["🛠️", "Workshop Island"], workshopIslandNight: ["🛠️", "Workshop Island Night"],
 };
 const SLUG_OK = /^\d{1,3}-[\p{L}\p{N}_][\p{L}\p{N}_-]{0,60}$/u;
 // A folder name for a course's name, like the game's importer (editor/import.js slug)
@@ -2211,7 +2224,7 @@ async function cleanExport(log, { name, author, map }) {
       continue;
     }
     if (kind === "author" || kind === "map") continue;
-    // The game mode's name only picks its settings key (skirmish, else the Practice Range's own)
+    // The game mode's name only picks its settings key (skirmish, tdm on a deathmatch map, or the Practice Range's own)
     if (kind === "mode") { if (/^[\p{L}\p{M}\p{N} '’()-]{1,40}$/u.test(rest)) out.push(`mode ${rest}`); continue; }
     // A hint line the importers don't read (an older export's "points" lines) is left out, as they leave it out
     if (kind === "hint" && !HINT_LINE.test(rest)) continue;

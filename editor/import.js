@@ -120,7 +120,7 @@
   // The export as a course (tools/course_import.py parse_export): cps as tools/editor.py's read_cps gives them, the
   // defaults, hint recordings and what it says about itself
   function parseExport(lines) {
-    const ex = { defaults: {}, courseId: -1, name: "", author: "", map: "", mode: "", team: 0, lobby: null };
+    const ex = { defaults: {}, courseId: -1, name: "", author: "", map: "", mode: "", team: 0, point: 0, lobby: null };
     const cpLines = {}, orbs = {}, objects = {}, bots = {}, hintLines = [];
     const push = (to, i, item) => (to[i] = to[i] || []).push(item);
     let last = null;
@@ -138,6 +138,8 @@
         ex.name = space < 0 ? "" : rest.slice(space + 1).trim();
       } else if (kind === "author" || kind === "map" || kind === "mode") ex[kind] = rest.trim();
       else if (kind === "team") ex.team = Math.trunc(Number(rest));
+      // The control point it's on (CONTROL_POINT), 0 for none
+      else if (kind === "point") ex.point = Math.trunc(Number(rest)) || 0;
       // The lobby: its spot (a vector, or 0 for the usual one above CP 0), its angle and its tilt
       else if (kind === "lobby") ex.lobby = { spot: v.length > 4 ? roundVect(v.slice(0, 3)) : null, angle: round2(v[v.length - 2] || 0), tilt: round2(v[v.length - 1] || 0) };
       else if (kind === "cp") cpLines[Math.trunc(v[0])] = v.slice(1);
@@ -519,15 +521,28 @@ rule "Checkpoints":
     if (!wanted) return null;
     return Object.keys(table || {}).find((k) => Object.entries(table[k]).some(([lang, n]) => /^\w\w-\w\w$/.test(lang) && String(n).toLowerCase() === wanted)) || null;
   };
-  // The course's game mode entry for its settings: the map and mode it was exported on (tools/course_import.py
-  // gamemode_setting). The Practice Range is only in its own mode. Perks are off in every mode.
-  function gamemodeSetting(mapKey, modeKey) {
+  // The game mode a map's course is made in when no mode is given (a new course, or an export without one): Skirmish,
+  // which the courses use, or Team Deathmatch on a map Skirmish doesn't have (Kanezaka, Petra, and the other deathmatch
+  // maps), as its two teams keep each course's spawn and team slots. mapKw is OverPy's.
+  const defaultMode = (mapKw, mapKey) => {
+    const modes = (mapKw && mapKw[mapKey] && mapKw[mapKey].gamemodes) || [];
+    return !modes.includes("skirmish") && modes.includes("tdm") ? "tdm" : "skirmish";
+  };
+  // Limit Valid Control Points' settings keys, by CONTROL_POINT: a Control map's three (tools/course_import.py
+  // CONTROL_POINTS)
+  const CONTROL_POINTS = ["all", "first", "second", "third"];
+  const isPoint = (point) => Number.isInteger(point) && point > 0 && point < CONTROL_POINTS.length;
+  // The course's game mode entry for its settings: the map and mode it was exported on, and the control point it's on,
+  // if any (tools/course_import.py gamemode_setting). The Practice Range is only in its own mode. Perks are off in
+  // every mode.
+  function gamemodeSetting(mapKey, modeKey, point) {
     if (mapKey === "practiceRange") modeKey = "practiceRange";
     modeKey = modeKey || "skirmish";
     if (modeKey === "practiceRange") {
       return `"practiceRange": {"enabledMaps": ["${mapKey}"], "spawnTrainingBots": false, "enableTrainingPartner": false, "enablePerks": false}`;
     }
-    return `"${modeKey}": {"enabledMaps": ["${mapKey}"], "enablePerks": false}`;
+    const points = isPoint(point) ? `, "setValidControlPoints": "${CONTROL_POINTS[point]}"` : "";
+    return `"${modeKey}": {"enabledMaps": ["${mapKey}"]${points}, "enablePerks": false}`;
   }
 
   // A course on team 2: PLAYER_TEAM, TEAM_NUMBER and the slots defined again, right after game-settings.opy's team 1
@@ -538,6 +553,12 @@ rule "Checkpoints":
 #!define TEAM_SLOTS "team1Slots": 0, "team2Slots": 12
 `;
   const GAME_SETTINGS_INCLUDE = '#!include "../../src/game-settings.opy"\n';
+  // A course on a Control map's point: CONTROL_POINT defined again, right after game-settings.opy's 0, which Export
+  // Course logs (tools/course_import.py POINT_LINES)
+  const pointLines = (point) => `# On the map's control point ${point} (tools/editor.py --point)
+#!allowMacroRedeclaration
+#!define CONTROL_POINT ${point}
+`;
   // Boop-practice bots: every editor build, and a course with a bot spot. They take the Spawn More Dummy Bots
   // extension, whose 2 extension points the lobby only has with 11 player slots. Right before the settings line.
   const BOTS_RE = /# Boop-practice bots: [\s\S]*?#!extension spawnMoreDummyBots\n/;
@@ -555,16 +576,18 @@ rule "Checkpoints":
     return text.replace(/^settings /m, (m) => lines + m);
   }
 
-  // The course file: its name, author, team and game mode (tools/course_import.py write_template and update_main)
-  function mainOpy({ name, author, team, mapKey, modeKey }) {
+  // The course file: its name, author, team, control point and game mode (tools/course_import.py write_template and
+  // update_main)
+  function mainOpy({ name, author, team, point, mapKey, modeKey }) {
     let text = MAIN_TEMPLATE.replace('"New Course"', opyString(name));
     if (author) text = text.replace(/^#!define COURSE_AUTHOR .*$/m, () => `#!define COURSE_AUTHOR ${opyString(author)}`);
     if (team) {
       text = text.replace(TEAM_2, "");
       if (team === 2) text = text.replace(GAME_SETTINGS_INCLUDE, GAME_SETTINGS_INCLUDE + TEAM_2);
     }
+    if (isPoint(point)) text = text.replace(GAME_SETTINGS_INCLUDE, GAME_SETTINGS_INCLUDE + pointLines(point));
     return text.replace(/^settings editorCourseSettings\((.*)\)$/m, (m, mode) =>
-      `settings editorCourseSettings(${mapKey ? gamemodeSetting(mapKey, modeKey) : mode})`);
+      `settings editorCourseSettings(${mapKey ? gamemodeSetting(mapKey, modeKey, point) : mode})`);
   }
 
   // A folder's files, as { "<slug>.opy": ..., "leaderboard.opy": ..., ... }
@@ -589,9 +612,9 @@ rule "Checkpoints":
     const author = String(options.author || "").trim() || ex.author || "";
     const s = slug(name);
     const mapKey = keyByName(options.mapKw, ex.map);
-    const modeKey = keyByName(options.gamemodes, ex.mode);
+    const modeKey = keyByName(options.gamemodes, ex.mode) || defaultMode(options.mapKw, mapKey);
     const hints = courseHints(ex);
-    const main = withBots(mainOpy({ name, author, team: ex.team, mapKey, modeKey }), ex.cps.slice(0, -1).some((cp) => cp.bot));
+    const main = withBots(mainOpy({ name, author, team: ex.team, point: ex.point, mapKey, modeKey }), ex.cps.slice(0, -1).some((cp) => cp.bot));
     return {
       slug: s,
       name,
@@ -605,11 +628,13 @@ rule "Checkpoints":
   }
 
   // A blank course to start one with (tools/editor.py new): its folder's files, for the editor build only. options:
-  // mapKey (a settings key from OverPy's mapKw), team (1 or 2), author, name.
+  // mapKey (a settings key from OverPy's mapKw), mapKw (OverPy's, for the map's mode: defaultMode), team (1 or 2),
+  // point (a Control map's control point, 1 to 3), author, name.
   function newCourseFiles(options = {}) {
     const name = String(options.name || "").trim() || "New Course";
     const s = slug(name);
-    const main = mainOpy({ name, author: String(options.author || "").trim(), team: options.team, mapKey: options.mapKey, modeKey: null });
+    const modeKey = defaultMode(options.mapKw, options.mapKey);
+    const main = mainOpy({ name, author: String(options.author || "").trim(), team: options.team, point: options.point, mapKey: options.mapKey, modeKey });
     return {
       slug: s,
       name,

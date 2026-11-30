@@ -152,6 +152,8 @@ a:focus-visible { outline: 2px solid var(--volt); outline-offset: 3px; }
 }
 .picker-btn[aria-expanded="true"] { border-color: var(--volt); }
 .picker-btn:disabled { opacity: .6; cursor: progress; }
+/* Spawn on a deathmatch map, which has no team spawn rooms: Team 1's, grayed out */
+.picker-btn.fixed:disabled { cursor: not-allowed; }
 .picker-val { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .picker-val.placeholder { color: var(--ink-3); }
 .picker-btn .chev { width: 16px; height: 16px; flex: none; color: var(--ink-3); transition: transform .15s; }
@@ -230,6 +232,16 @@ html[data-motion="reduce"] #logo { transition: none; }
             <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></svg>
           </button>
           <ul class="menu team-menu" id="team-menu" role="listbox" tabindex="-1" aria-labelledby="team-label" hidden></ul>
+        </div>
+      </div>
+      <!-- On a Control map (Ilios, Nepal, …): which of its points the course is on (Limit Valid Control Points) -->
+      <div class="field" id="point-field" hidden><span id="point-label" data-i18n="ed.point">Control point</span>
+        <div class="picker" id="point-wrap">
+          <button class="picker-btn" id="point-btn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="point-menu" aria-labelledby="point-label point-btn">
+            <span class="picker-val" id="point-val">First</span>
+            <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <ul class="menu team-menu" id="point-menu" role="listbox" tabindex="-1" aria-labelledby="point-label" hidden></ul>
         </div>
       </div>
       <div class="field wide"><span id="new-author-label" data-i18n="ed.author">Made by</span>
@@ -362,6 +374,9 @@ html[data-motion="reduce"] #logo { transition: none; }
   "ed.mapLoading": "Loading the maps…",
   "ed.spawn1": "Team 1’s",
   "ed.spawn2": "Team 2’s, on the map’s other side",
+  "ed.point1": "First",
+  "ed.point2": "Second",
+  "ed.point3": "Third",
   "ed.authorRemove": "Remove {name}",
   "ed.picked": "Picked {file}",
   "ed.step.engine": "Getting Ballkour’s newest code…",
@@ -500,14 +515,19 @@ html[data-motion="reduce"] #logo { transition: none; }
   // Each map's flag, by its settings key: the country it's in, the Moon for Horizon (as on the home page's courses), and a
   // target for the Practice Range and the Workshop's own maps. One not here yet gets none.
   const MAP_FLAGS = {
-    aatlis: "🇲🇦", antarcticPeninsula: "🇦🇶", blizzWorld: "🇺🇸", blizzWorldWinter: "🇺🇸", busan: "🇰🇷", circuitRoyal: "🇲🇨",
-    colosseo: "🇮🇹", dorado: "🇲🇽", eichenwalde: "🇩🇪", eichenwaldeHalloween: "🇩🇪", esperanca: "🇵🇹", grimsvotn: "🇮🇸",
-    hanamura: "🇯🇵", hanamuraWinter: "🇯🇵", hanaoka: "🇯🇵", havana: "🇨🇺", hollywood: "🇺🇸", hollywoodHalloween: "🇺🇸",
-    horizonLunarColony: "🌙", ilios: "🇬🇷", junkertown: "🇦🇺", kingsRow: "🇬🇧", kingsRowWinter: "🇬🇧", lijiangTower: "🇨🇳",
-    lijiangTowerLny: "🇨🇳", neonJunction: "🇯🇵", nepal: "🇳🇵", newJunkCity: "🇦🇺", newQueenStreet: "🇨🇦", numbani: "🇳🇬",
-    oasis: "🇮🇶", paraiso: "🇧🇷", paris: "🇫🇷", practiceRange: "🎯", rialto: "🇮🇹", route66: "🇺🇸", runasapi: "🇵🇪",
-    samoa: "🇼🇸", shambaliMonastery: "🇳🇵", suravasa: "🇮🇳", templeOfAnubis: "🇪🇬", throneOfAnubis: "🇪🇬", volskaya: "🇷🇺",
-    watchpointGibraltar: "🇬🇮",
+    aatlis: "🇲🇦", antarcticPeninsula: "🇦🇶", blackForest: "🇩🇪", blackForestWinter: "🇩🇪", blizzWorld: "🇺🇸",
+    blizzWorldWinter: "🇺🇸", busan: "🇰🇷", castillo: "🇲🇽", chateauGuillard: "🇫🇷", chateauGuillardHalloween: "🇫🇷",
+    circuitRoyal: "🇲🇨", colosseo: "🇮🇹", dorado: "🇲🇽", ecopointAntarctica: "🇦🇶", ecopointAntarcticaWinter: "🇦🇶",
+    eichenwalde: "🇩🇪", eichenwaldeHalloween: "🇩🇪", esperanca: "🇵🇹", grimsvotn: "🇮🇸", hanamura: "🇯🇵",
+    hanamuraWinter: "🇯🇵", hanaoka: "🇯🇵", havana: "🇨🇺", hollywood: "🇺🇸", hollywoodHalloween: "🇺🇸",
+    horizonLunarColony: "🌙", ilios: "🇬🇷", iliosLighthouse: "🇬🇷", iliosRuins: "🇬🇷", iliosWell: "🇬🇷", junkertown: "🇦🇺",
+    kanezaka: "🇯🇵", kingsRow: "🇬🇧", kingsRowWinter: "🇬🇧", lijiangControlCenter: "🇨🇳", lijiangControlCenterLny: "🇨🇳",
+    lijiangGarden: "🇨🇳", lijiangGardenLny: "🇨🇳", lijiangNightMarket: "🇨🇳", lijiangNightMarketLny: "🇨🇳",
+    lijiangTower: "🇨🇳", lijiangTowerLny: "🇨🇳", malevento: "🇮🇹", necropolis: "🇪🇬", neonJunction: "🇯🇵", nepal: "🇳🇵",
+    nepalSanctum: "🇳🇵", nepalShrine: "🇳🇵", nepalVillage: "🇳🇵", newJunkCity: "🇦🇺", newQueenStreet: "🇨🇦", numbani: "🇳🇬",
+    oasis: "🇮🇶", oasisCityCenter: "🇮🇶", oasisGardens: "🇮🇶", oasisUniversity: "🇮🇶", paraiso: "🇧🇷", paris: "🇫🇷",
+    petra: "🇯🇴", practiceRange: "🎯", rialto: "🇮🇹", route66: "🇺🇸", runasapi: "🇵🇪", samoa: "🇼🇸", shambaliMonastery: "🇳🇵",
+    suravasa: "🇮🇳", templeOfAnubis: "🇪🇬", throneOfAnubis: "🇪🇬", volskaya: "🇷🇺", watchpointGibraltar: "🇬🇮",
   };
   const mapFlag = (key) => MAP_FLAGS[key] || (/^workshop/.test(key) ? "🎯" : "");
   const escHtml = (v) => String(v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -584,13 +604,33 @@ html[data-motion="reduce"] #logo { transition: none; }
     flag.hidden = !(m && mapFlag(m.key));
   }
 
-  /* ---------- Spawn: the same drop-down as the maps, one column ---------- */
+  /* ---------- Spawn: the same drop-down as the maps, one column ----------
+     A deathmatch map's course is in Team Deathmatch, where players spawn all over the map, not in a team's spawn room,
+     so it's Team 1's there, grayed out. The pick comes back on another map. */
   let pickedTeam = 1;
+  const pickedMapInfo = () => (maps && maps.find((m) => m.key === pickedMap)) || null;
+  const teamFor = () => (pickedMapInfo() && pickedMapInfo().deathmatch ? 1 : pickedTeam);
   const teamPicker = makeMenu($("team-wrap"), $("team-btn"), $("team-menu"), () => 1, (team) => { pickedTeam = Number(team); refresh(); });
   function fillTeams() {
     teamPicker.fill([1, 2].map((n) => `<li class="opt" role="option" id="team-opt-${n}" data-value="${n}" aria-selected="false"><span class="opt-label">${escHtml(t(`ed.spawn${n}`))}</span>${CHECK}</li>`).join(""));
-    teamPicker.select(String(pickedTeam));
-    $("team-val").textContent = t(`ed.spawn${pickedTeam}`);
+    teamPicker.select(String(teamFor()));
+    $("team-val").textContent = t(`ed.spawn${teamFor()}`);
+    const fixed = !!(pickedMapInfo() && pickedMapInfo().deathmatch);
+    $("team-btn").disabled = fixed;
+    $("team-btn").classList.toggle("fixed", fixed);
+  }
+
+  /* ---------- Control point: on a Control map, which of its points the course is on, in the game's words ---------- */
+  let pickedPoint = 1;
+  const pointPicker = makeMenu($("point-wrap"), $("point-btn"), $("point-menu"), () => 1, (point) => { pickedPoint = Number(point); refresh(); });
+  function fillPoints() {
+    const points = (pickedMapInfo() && pickedMapInfo().points) || 0;
+    $("point-field").hidden = !points;
+    if (!points) return;
+    pickedPoint = Math.min(pickedPoint, points);
+    pointPicker.fill(Array.from({ length: points }, (_, i) => i + 1).map((n) => `<li class="opt" role="option" id="point-opt-${n}" data-value="${n}" aria-selected="false"><span class="opt-label">${escHtml(t(`ed.point${n}`))}</span>${CHECK}</li>`).join(""));
+    pointPicker.select(String(pickedPoint));
+    $("point-val").textContent = t(`ed.point${pickedPoint}`);
   }
 
   /* ---------- The lobby finder's language: the same drop-down, two columns ----------
@@ -690,6 +730,7 @@ html[data-motion="reduce"] #logo { transition: none; }
     credit();
     fillMaps();
     fillTeams();
+    fillPoints();
     fillLangs();
     makeNew.disabled = !!busy || !pickedMap;
     make.disabled = !!busy || !state.course;
@@ -754,7 +795,8 @@ html[data-motion="reduce"] #logo { transition: none; }
     busy = "new";
     Object.assign(fresh, { step: "engine", error: null, builds: null });
     refresh();
-    worker.postMessage({ type: "compile", kind: "new", map: pickedMap, team: pickedTeam, author: newAuthor.value() });
+    const info = pickedMapInfo();
+    worker.postMessage({ type: "compile", kind: "new", map: pickedMap, team: teamFor(), point: info && info.points ? pickedPoint : 0, author: newAuthor.value() });
   }
 
   /* ---------- Import a course: the log, the course in it, and its Workshop code ---------- */
