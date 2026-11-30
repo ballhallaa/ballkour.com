@@ -508,7 +508,7 @@
   "sc.err.author": "I nomi possono avere fino a 40 lettere, numeri, spazi e punteggiatura semplice (niente virgolette, # o trattini bassi).",
   "sc.err.map": "Scegli la mappa su cui si trova il percorso.",
   "sc.err.desc": "La descrizione può avere al massimo 200 caratteri.",
-  "sc.err.video": "Quel link video non sembra corretto. Incolla il link completo, tipo https://youtu.be/…",
+  "sc.err.video": "Quel link video non sembra corretto. Incolla il link completo, tipo https://youtu.be/….",
   "sc.err.ok": "Spunta la casella per confermare che puoi inviarlo.",
   "sc.err.big": "Ha {count} elementi, più dei {max} del Workshop, quindi non si potrebbe incollare. Riducilo nell’editor ed esportalo di nuovo.",
   "sc.err.overpy": "Non compila, quindi non si può inviare:",
