@@ -4,13 +4,14 @@
    memory holding the game's engine, from /data/engine.json (the game repo's main branch, see cloudflare/worker.js),
    and the course's files: from import.js for the editor's courses, or from /data/course/<n>.json for one of Ballkour's.
 
-   Messages in: { type: "maps" }, answered with { type: "maps", maps: [{ key, names: { "en-US": …, … } }] }, and
+   Messages in: { type: "maps" }, answered with { type: "maps", maps: [{ key, names: { "en-US": …, … }, deathmatch, points }] }, and
    { type: "compile", kind, ... }:
      kind "import": { log, author, lobby?, language?, only? }: an Export Course from a Workshop Inspector log, to play, to keep editing
        and to find where its lobby goes (the lobby finder, +lobby-finder), with the lobby the finder set (lobby, from
        BallkourImport.latestLobby) or else the export's, the finder in the host's language (language, see
        hostSettings), or just one of the three (only: "play", "editor" or "lobby")
-     kind "new": { map, team, author }: a blank course on a map (a settings key from OverPy's mapKw), to edit
+     kind "new": { map, team, point, author }: a blank course on a map (a settings key from OverPy's mapKw), on a Control
+       map's point (1 to 3), to edit
      kind "course": { course, host, build? }: one of Ballkour's courses (its number), to play with the host's settings
        (see hostSettings), or with build "editor" to edit it (the editor's own build, as tools/course_import.py
        compile_builds makes it, without the host's settings, which only the lobby and runs use)
@@ -248,7 +249,7 @@ async function compileRequest(msg) {
   }
   const gamemodes = overpy.customGameSettingsSchema.gamemodes.values;
   const course = msg.kind === "new"
-    ? BallkourImport.newCourseFiles({ mapKey: overpy.mapKw[msg.map] ? msg.map : null, team: msg.team === 2 ? 2 : 1, author: msg.author })
+    ? BallkourImport.newCourseFiles({ mapKey: overpy.mapKw[msg.map] ? msg.map : null, mapKw: overpy.mapKw, team: msg.team === 2 ? 2 : 1, point: hasPoints(msg.map) ? msg.point : 0, author: msg.author })
     : BallkourImport.courseFiles(msg.log, { author: msg.author, lobby: lobbyOf(msg.lobby), mapKw: overpy.mapKw, gamemodes });
   const folder = `/my-courses/${course.slug}`;
   for (const [file, text] of Object.entries(course.files)) disk.set(`${folder}/${file}`, text);
@@ -273,13 +274,23 @@ function postCompile(content, script) {
   return script ? String(new Function("content", "script", "return eval(script);")(content, script)) : content;
 }
 
-// The maps a course can be made on (Start a course): every one Skirmish has, which the courses use, and the Practice
-// Range, each with its name in every language OverPy has (mapKw)
+// The maps a course can be made on (Start a course): every one Skirmish has, which the courses use, the deathmatch maps
+// (Kanezaka, Petra, …), whose courses are made in Team Deathmatch (import.js defaultMode), and the Practice Range, each
+// with its name in every language OverPy has (mapKw). deathmatch: its course is in Team Deathmatch, where players
+// spawn all over the map, not in a team's spawn room. points: a Control map's, whose course is on one of them.
+const modesOf = (key) => (overpy.mapKw[key] && overpy.mapKw[key].gamemodes) || [];
+const isDeathmatch = (key) => !modesOf(key).includes("skirmish") && modesOf(key).includes("tdm");
+const hasPoints = (key) => modesOf(key).includes("skirmish") && modesOf(key).includes("control");
 async function mapList() {
   await overpy.readyPromise;
   return Object.entries(overpy.mapKw)
-    .filter(([key, m]) => key === "practiceRange" || (m.gamemodes || []).includes("skirmish"))
-    .map(([key, m]) => ({ key, names: Object.fromEntries(Object.entries(m).filter(([k]) => /^\w\w-\w\w$/.test(k))) }));
+    .filter(([key]) => key === "practiceRange" || ["skirmish", "tdm"].some((mode) => modesOf(key).includes(mode)))
+    .map(([key, m]) => ({
+      key,
+      names: Object.fromEntries(Object.entries(m).filter(([k]) => /^\w\w-\w\w$/.test(k))),
+      deathmatch: isDeathmatch(key),
+      points: hasPoints(key) ? 3 : 0,
+    }));
 }
 
 self.onmessage = async (e) => {
