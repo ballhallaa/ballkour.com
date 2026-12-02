@@ -3101,8 +3101,11 @@ function cleanSettings(v) {
   const int = (n, lo, hi) => Number.isInteger(n) && n >= lo && n <= hi;
   const colors = Array.isArray(v.colors) && v.colors.length === 3 && v.colors.every((c) => int(c, 0, COURSE_COLOR)) ? v.colors : null;
   const hud = Array.isArray(v.hud) && v.hud.length <= HUD_LINES && v.hud.every((h) => int(h, 0, HUD_LINES - 1)) ? [...new Set(v.hud)].sort((a, b) => a - b) : null;
-  if (!colors || !hud || !int(v.language, -1, LANGUAGES - 1) || !int(v.start, 0, 4) || typeof v.hints !== "boolean" || typeof v.assist !== "boolean") return null;
-  return { colors, hud, language: v.language, hints: v.hints, assist: v.assist, start: v.start };
+  // Reset CP and Reset Run, true for Press: Hold for presets saved before they were settings
+  const resetPress = v.resetPress === undefined ? [false, false]
+    : Array.isArray(v.resetPress) && v.resetPress.length === 2 && v.resetPress.every((r) => typeof r === "boolean") ? v.resetPress : null;
+  if (!colors || !resetPress || !hud || !int(v.language, -1, LANGUAGES - 1) || !int(v.start, 0, 4) || typeof v.hints !== "boolean" || typeof v.assist !== "boolean") return null;
+  return { colors, resetPress, hud, language: v.language, hints: v.hints, assist: v.assist, start: v.start };
 }
 export class Presets extends DurableObject {
   constructor(ctx, env) {
