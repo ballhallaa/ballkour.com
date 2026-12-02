@@ -2503,6 +2503,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "cc.cpRing": "Checkpoint ring",
   "cc.endRing": "End ring",
   "cc.shaft": "Fly-through light shaft",
+  "cc.misc": "Misc.",
+  "cc.resetCp": "Reset CP",
+  "cc.resetRun": "Reset Run",
+  "cc.reset.hold": "Hold",
+  "cc.reset.press": "Press",
   "cc.color.course": "Course default",
   "cc.color.none": "None",
   "cc.color.0": "White",
@@ -7503,13 +7508,14 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   /* ---------- Get code: a course's Workshop code with the host's settings ----------
      Ballkour's own courses (the remakes, whose files are in the game repo) are compiled right here in the browser, the
      way /editor does it (editor/compile-worker.js, with the engine from the game repo), with the settings the host
-     picks: the rings' colors, the HUD's lines, where they start, Assist Mode, hints and their language. They're only
+     picks: the rings' colors, how Reset CP and Reset Run go, the HUD's lines, where they start, Assist Mode, hints and their language. They're only
      the host's, as the match starts: the game sets them for hostPlayer as they join (the game's src/host-settings.opy),
      and everyone else starts as usual. The settings last picked stay in this browser. Signed in, they can be saved as
      presets on their Discord account (/api/presets, see "Presets" in cloudflare/worker.js). */
   const cc = $("#cc");
   const COURSE_COLOR = 17;
-  const HOST_DEFAULTS = { colors: [COURSE_COLOR, COURSE_COLOR, COURSE_COLOR], hud: [], language: -1, hints: false, assist: false, start: 0 };
+  // resetPress: [Reset CP, Reset Run], true for Press (at once), false for Hold, like the lobby's Settings page's Misc
+  const HOST_DEFAULTS = { colors: [COURSE_COLOR, COURSE_COLOR, COURSE_COLOR], resetPress: [false, false], hud: [], language: -1, hints: false, assist: false, start: 0 };
   // The game's ringColors (Checkpoint: Load Objects), in its order, with each one's <fg> color: Rainbow and Color
   // Cycle draw their own swatch. A light shaft's 15 is None, not Rainbow.
   const RING_HEX = ["#FFFFFF", "#FFFF00", "#A0E81B", "#45FF57", "#00E697", "#00EAEA", "#6CBEF4", "#27AAFF", "#6432FF", "#A149C5", "#FF3291", "#C80013", "#EC9900", "#7F7F7F", "#000000", null, null];
@@ -7531,6 +7537,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (!v || typeof v !== "object") v = HOST_DEFAULTS;
     return {
       colors: [0, 1, 2].map((k) => (Array.isArray(v.colors) && int(v.colors[k], 0, COURSE_COLOR) ? v.colors[k] : COURSE_COLOR)),
+      resetPress: [0, 1].map((k) => Array.isArray(v.resetPress) && v.resetPress[k] === true),
       hud: Array.isArray(v.hud) ? [...new Set(v.hud.filter((h) => int(h, 0, 27) && h !== HUD_LOCKED))].sort((a, b) => a - b) : [],
       language: int(v.language, -1, GAME_LANGS.length - 1) ? v.language : -1,
       hints: v.hints === true,
@@ -7609,6 +7616,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const box = (lines) => `<div class="cc-box">${lines.map((n) => `<label class="cc-check${n === HUD_LOCKED ? " locked" : ""}"${n === HUD_LOCKED ? ` title="${esc(t("cc.hud.locked"))}"` : ""}>` +
       `<input type="checkbox" data-cc-hud="${n}"${n === HUD_LOCKED || !host.hud.includes(n) ? " checked" : ""}${n === HUD_LOCKED ? " disabled" : ""}><span>${esc(t(`cc.hud.${n}`))}</span></label>`).join("")}</div>`;
     const colorField = (k, key, shaft) => pickHtml(`color${k}`, t(key), colorOptions(shaft), host.colors[k]);
+    const resetField = (k, key) => pickHtml(`reset${k}`, t(key), ["hold", "press"].map((v) => ({ value: v, html: optLabel(t(`cc.reset.${v}`)) })), host.resetPress[k] ? "press" : "hold");
     const langName = (code) => (LANGS.find((l) => l[0] === code) || [code, code])[1];
     // Drawn again on every tick, pick, and compile step, so it stays scrolled where it was (closed, it reads 0, so it opens at the top)
     const was = cc.querySelector(".cc-body");
@@ -7625,6 +7633,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       `<div class="cc-toggles"><label class="cc-check"><input type="checkbox" data-cc="assist"${host.assist ? " checked" : ""}><span>${esc(t("cc.assist"))}</span></label>` +
       `<label class="cc-check"><input type="checkbox" data-cc="hints"${host.hints ? " checked" : ""}><span>${esc(t("cc.hints"))}</span></label></div></fieldset>` +
       `<fieldset class="cc-group"><legend>${esc(t("cc.colors"))}</legend><div class="cc-grid three">${colorField(0, "cc.cpRing", false)}${colorField(1, "cc.endRing", false)}${colorField(2, "cc.shaft", true)}</div></fieldset>` +
+      `<fieldset class="cc-group"><legend>${esc(t("cc.misc"))}</legend><div class="cc-grid">${resetField(0, "cc.resetCp")}${resetField(1, "cc.resetRun")}</div></fieldset>` +
       `<fieldset class="cc-group"><legend>${esc(t("cc.hud"))}</legend><p class="cc-note">${esc(t("cc.hudSub"))}</p>` +
       `<div class="cc-hud"><div class="cc-top">${box(HUD_TOP)}</div>${HUD_BOXES.map((col) => `<div class="cc-col">${col.map(box).join("")}</div>`).join("")}</div></fieldset></div>`) +
       // Reset: every setting back to how it starts, with no preset (only for To play, which has settings)
@@ -7776,6 +7785,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       if (p) host = cleanHost(p.settings);
     } else if (key === "start" || key === "language") host[key] = Number(value);
     else if (/^color\d$/.test(key)) host.colors[Number(key.slice(5))] = Number(value);
+    else if (/^reset\d$/.test(key)) host.resetPress[Number(key.slice(5))] = value === "press";
     else return;
     saveHost();
     renderCc();

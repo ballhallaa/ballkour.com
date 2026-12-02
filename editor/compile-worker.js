@@ -179,7 +179,7 @@ function expandScriptMacros() {
 /* ---------- The host's settings ----------
    One of Ballkour's courses compiled with the host's picks from the page: the engine's src/host-settings.opy written
    again, which Player: Joins reads for hostPlayer. host: { colors: [CP ring, end ring, fly-through light shaft]
-   (ringColors indexes, 17 the course's), hud: [the HUD_ numbers turned off], language (an index of ballkour.opy's
+   (ringColors indexes, 17 the course's), resetPress: [Reset CP, Reset Run] (true for Press, false for Hold), hud: [the HUD_ numbers turned off], language (an index of ballkour.opy's
    #!translations, -1 their game's), hints, assist (true or false), start (0 the lobby, 1 a run, 2 Freemode, 3 Practice
    Mode, 4 spectating) }. Only whole numbers in range get in, as they're written into the code. */
 const COURSE_COLOR = 17;
@@ -190,7 +190,8 @@ function hostSettings(host) {
   const hud = [...new Set((h.hud || []).filter((v) => int(v, 0, 63, -1) >= 0))].sort((a, b) => a - b);
   const language = int(h.language, -1, 99, -1), start = int(h.start, 0, 4, 0);
   const hints = h.hints === true ? 1 : 0, assist = h.assist === true ? 1 : 0;
-  const on = colors.some((c) => c !== COURSE_COLOR) || hud.length || language >= 0 || hints || assist || start;
+  const resetPress = [0, 1].map((k) => (Array.isArray(h.resetPress) && h.resetPress[k] === true ? 1 : 0));
+  const on = colors.some((c) => c !== COURSE_COLOR) || resetPress.some((r) => r) || hud.length || language >= 0 || hints || assist || start;
   if (!on) return null;
   return [
     "# Written by ballkour.com's course compiler, with the host's settings (see the game repo's src/host-settings.opy)",
@@ -201,6 +202,7 @@ function hostSettings(host) {
     `#!define HOST_HINTS ${hints}`,
     `#!define HOST_ASSIST ${assist}`,
     `#!define HOST_START ${start}`,
+    `#!define HOST_RESET_PRESS [${resetPress.join(", ")}]`,
     "",
   ].join("\n");
 }
