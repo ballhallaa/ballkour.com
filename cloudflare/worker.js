@@ -16,7 +16,8 @@
                        straight away. See "Signing in with Discord, and runs sent from the website" below. Players'
                        stats on their Discord profiles too: see "Stats on Discord profiles". And players claiming their
                        runs from before 2026-04-29: see "Claiming legacy runs". And the names players pick for their
-                       links: see "Players' own links".
+                       links: see "Players' own links". And players changing the name on their runs: see "Changing
+                       your name on the boards".
    /runs/<id>          A run sent from the website: the home page, which opens the run's page. Ballkyrie's post for
                        it in the run submissions channel links here. See "Each run's page".
    /my-stats           The home page, which opens My profile: the visitor's own player panel (signing them in first).
@@ -516,8 +517,9 @@ async function buildPlayers(env, ctx, previous) {
    GET /api/pending and POST /api/review are for checking top-10 runs (see below), GET /api/run is a run's numbers
    from when it was sent (see "Each run's page"), GET /api/comments is the comments on a run's YouTube video (see
    "YouTube comments"), POST /api/claim and /api/claim/review are for claiming legacy runs (see "Claiming legacy
-   runs"), POST /api/link is for the name on a player's own link (see "Players' own links"), and /api/courses/… are
-   for courses sent from the website (see "Community courses").
+   runs"), POST /api/link is for the name on a player's own link (see "Players' own links"), POST /api/name changes
+   the name on all of a player's runs (see "Changing your name on the boards"), and /api/courses/… are for courses sent
+   from the website (see "Community courses").
    The session is a cookie signed with SESSION_SECRET that lasts 30 days. Nothing about it is stored here.
    Secrets: DISCORD_CLIENT_ID and DISCORD_CLIENT_SECRET (Ballkyrie's app in Discord's Developer Portal, OAuth2 page,
    with https://ballkour.com/api/login/callback added as a redirect), SESSION_SECRET (any long random string) and
@@ -2695,6 +2697,237 @@ async function setLink(request, env, ctx) {
   return answer(200, { ok: true, n: Number.isInteger(entry.n) ? entry.n : null, link: entry.link || "" });
 }
 
+/* ---------- Changing your name on the boards ----------
+   A signed-in player can change the in-game name on every run of theirs (Your name, in their own panel), for when they
+   go by a new one in Overwatch: BALLMYBLOVED's runs all say BALLHALLAA from then on. It's every run with their Discord
+   ID: the runs sent from the website (runs.json, waiting, turned down and taken off too), the boards posted before and
+   the legacy runs linked to them (history.json), the in-game top 10s (the leaderboards/*.opy files on the data
+   branch), and the in-game legacy boards (a copy of src/courses/<course>/legacy.opy on the data branch, see
+   legacyBoards). They all change in one commit, so the boards never have some runs under the old name and some under
+   the new. Get code has them within ENGINE_TTL, like new runs on the in-game top 10s. The leaderboard bot goes by Discord ID where a run has one, so to it the boards haven't changed: it posts
+   nothing new and pings nobody, and the next in-game top 10s it writes keep the new name. Pictures of boards already
+   posted on Discord keep the old one.
+   Names follow the same rules as a run's (NAME_OK, saved in capitals) and, like a run's, aren't checked against
+   other players', since in-game names aren't unique.
+     POST /api/name   { name } → { ok: true, name, changed } (changed: how many runs it changed, 0 when they all had
+                      it already) or { error }: login (not signed in), name (not a name like that), none (no runs
+                      to change), rate (too many), off or bad
+   SUBMIT_LIMIT (wrangler.toml) allows 5 changes a minute from one Discord account, apart from their runs'. */
+// The rows of an in-game top 10 with a Discord ID: lb[1] = "NAME, 3:54.23, 5"  # discord: <id> (assistedLb[…] too)
+const BOARD_ROW = /^([ \t]*\w+\[\d+\][ \t]*=[ \t]*")([^",\n]*)(,[^"\n]*"[ \t]*#[ \t]*discord:[ \t]*)(\d{17,20})\b/gm;
+// Gives one run of player id the name, if it's theirs, and keeps count in tally: { mine (their runs), changed, was
+// (the names they had) }
+function renameRun(r, id, name, tally) {
+  if (!r || r.discord !== id || typeof r.name !== "string") return;
+  tally.mine++;
+  if (r.name === name) return;
+  tally.was.add(r.name);
+  r.name = name;
+  tally.changed++;
+}
+// runs.json's data: every group, so a run that's waiting, turned down or taken off has it too
+function renameRuns(data, id, name, tally) {
+  for (const k of RUN_GROUPS) {
+    for (const list of Object.values(data[k])) for (const r of Array.isArray(list) ? list : []) renameRun(r, id, name, tally);
+  }
+}
+// history.json's data: the legacy runs, and every board posted, regular and assisted
+function renameHistory(data, id, name, tally) {
+  for (const e of Object.values(data)) {
+    if (!e || typeof e !== "object") continue;
+    if (Array.isArray(e.legacy)) e.legacy.forEach((r) => renameRun(r, id, name, tally));
+    for (const k of ["boards", ASSISTED]) {
+      if (Array.isArray(e[k])) e[k].forEach((b) => Array.isArray(b) && b.forEach((r) => renameRun(r, id, name, tally)));
+    }
+  }
+}
+// An in-game top 10's text → the new text. It has names in capitals, the way the leaderboard bot writes them
+// (opyText() in its game-boards.mjs).
+function renameBoard(body, id, name, tally) {
+  const upperName = name.toUpperCase();
+  return body.replace(BOARD_ROW, (all, before, had, after, who) => {
+    if (who !== id) return all;
+    const run = { name: had.trim(), discord: who };
+    renameRun(run, id, upperName, tally);
+    return before + run.name + after + who;
+  });
+}
+// GitHub's GraphQL API, as the GitHub App (or GITHUB_TOKEN): → its data, or throws with what it said
+async function graphql(headers, query, variables) {
+  const r = await fetch("https://api.github.com/graphql", {
+    method: "POST",
+    headers: { ...headers, "Content-Type": "application/json" },
+    body: JSON.stringify({ query, variables }),
+    signal: AbortSignal.timeout(10000),
+  });
+  const out = await r.json().catch(() => null);
+  if (!r.ok || !out || out.errors) throw new Error(`GitHub said ${r.status} ${JSON.stringify((out && out.errors) || out).slice(0, 300)}`);
+  return out.data;
+}
+// The data branch's files with runs in them (runs.json, history.json and the in-game top 10s), as they are at its
+// newest commit: → { head (that commit), files: { path: text } }. Two questions, the commit and then its files, so
+// the files are that commit's even when something's saved in between.
+async function boardFiles(env, headers) {
+  const [owner, repo] = REPO.split("/");
+  const branch = dataBranch(env);
+  const head = await graphql(headers, `query($owner: String!, $repo: String!, $ref: String!) {
+    repository(owner: $owner, name: $repo) { ref(qualifiedName: $ref) { target { oid } } } }`, { owner, repo, ref: `refs/heads/${branch}` });
+  const oid = head.repository && head.repository.ref && head.repository.ref.target.oid;
+  if (!oid) throw new Error(`there's no ${branch} branch`);
+  const dir = await graphql(headers, `query($owner: String!, $repo: String!, $at: String!) {
+    repository(owner: $owner, name: $repo) { object(expression: $at) { ... on Tree { entries { name object { ... on Blob { text isTruncated } } } } } } }`,
+  { owner, repo, at: `${oid}:leaderboards` });
+  const files = {};
+  for (const e of (dir.repository.object && dir.repository.object.entries) || []) {
+    const path = `leaderboards/${e.name}`;
+    if (path !== RUNS_FILE && path !== HISTORY_FILE && !/\.opy$/.test(e.name)) continue;
+    if (!e.object || typeof e.object.text !== "string" || e.object.isTruncated) throw new Error(`${path} is too big to read this way`);
+    files[path] = e.object.text;
+  }
+  return { head: oid, files };
+}
+/* The in-game legacy boards: each course's src/courses/<course>/legacy.opy, legacyLb[i] = "NAME, 4:39.--, 9", the
+   legacy runs in history.json written out for the lobby. They're the game's code, on main, but the website's Get code
+   reads src/courses/ from the data branch first (isLive), so a copy there with the new name is what everyone gets from
+   then on, without a release. Their rows have no Discord ID, so a player's are found by their legacy runs in
+   history.json: the same time and mistakes, and the same name when two rows have those. */
+const LEGACY_ROW = /^([ \t]*legacyLb\[\d+\][ \t]*=[ \t]*")([^",\n]*)(,[ \t]*([^,"\n]*?)[ \t]*,[ \t]*(\d+)[ \t]*")/gm;
+// Their legacy runs in history.json's data (before it's changed), by course number: { "1": [{ name, time, mistakes }] }
+function legacyOfPlayer(history, id) {
+  const out = {};
+  for (const [n, e] of Object.entries(history)) {
+    const runs = (e && Array.isArray(e.legacy) ? e.legacy : []).filter((r) => r && r.discord === id && typeof r.name === "string");
+    if (runs.length) out[n] = runs.map((r) => ({ name: r.name, time: r.time, mistakes: r.mistakes }));
+  }
+  return out;
+}
+// The legacy boards of these courses (numbers), as they'd be compiled: the data branch's copy at that commit (oid),
+// or else the code branch's → { path: text }
+async function legacyBoards(env, headers, oid, ns) {
+  if (!ns.length) return {};
+  const [owner, repo] = REPO.split("/");
+  const code = codeBranch(env);
+  const list = await graphql(headers, `query($owner: String!, $repo: String!, $at: String!) {
+    repository(owner: $owner, name: $repo) { object(expression: $at) { ... on Tree { entries { name } } } } }`,
+  { owner, repo, at: `${code}:src/courses` });
+  const dirs = ((list.repository.object && list.repository.object.entries) || []).map((e) => e.name)
+    .filter((d) => ns.includes((/^(\d+)-/.exec(d) || [])[1]));
+  if (!dirs.length) return {};
+  const blob = (k, at) => `${k}: object(expression: ${JSON.stringify(at)}) { ... on Blob { text isTruncated } }`;
+  const got = await graphql(headers, `query($owner: String!, $repo: String!) { repository(owner: $owner, name: $repo) {
+    ${dirs.map((d, i) => blob(`d${i}`, `${oid}:src/courses/${d}/legacy.opy`) + " " + blob(`c${i}`, `${code}:src/courses/${d}/legacy.opy`)).join("\n")} } }`,
+  { owner, repo });
+  const files = {};
+  dirs.forEach((d, i) => {
+    const b = got.repository[`d${i}`] || got.repository[`c${i}`];
+    if (!b) return; // a course with no legacy board
+    if (typeof b.text !== "string" || b.isTruncated) throw new Error(`src/courses/${d}/legacy.opy is too big to read this way`);
+    files[`src/courses/${d}/legacy.opy`] = b.text;
+  });
+  return files;
+}
+// A legacy board's text, with the rows of these runs ({ name, time, mistakes }, theirs before) under the new name, in
+// capitals like the rest of it → { text, n (rows changed) }
+function renameLegacyBoard(body, runs, name) {
+  const upperName = name.toUpperCase();
+  const rows = [...body.matchAll(LEGACY_ROW)].map((m) => ({ at: m.index, name: m[2].trim(), time: m[4], mistakes: Number(m[5]) }));
+  const theirs = new Set();
+  for (const run of runs) {
+    const same = rows.filter((r) => !theirs.has(r) && r.time === run.time && r.mistakes === run.mistakes);
+    const row = same.find((r) => r.name.toUpperCase() === run.name.toUpperCase()) || (same.length === 1 ? same[0] : null);
+    if (row) theirs.add(row);
+  }
+  let n = 0;
+  const text = body.replace(LEGACY_ROW, (all, before, had, after, time, miss, at) => {
+    const row = rows.find((r) => r.at === at);
+    if (!row || !theirs.has(row) || had.trim() === upperName) return all;
+    n++;
+    return before + upperName + after;
+  });
+  return { text, n };
+}
+async function rename(request, env, ctx) {
+  if (request.method !== "POST") return answer(405, { error: "bad" });
+  if (request.headers.get("Origin") !== new URL(request.url).origin) return answer(403, { error: "bad" });
+  if (!loginOn(env)) return answer(503, { error: "off" });
+  const user = await readSession(request, env);
+  if (!user) return answer(401, { error: "login" });
+  if (env.SUBMIT_LIMIT && !(await env.SUBMIT_LIMIT.limit({ key: `name:${user.id}` })).success) return answer(429, { error: "rate" });
+  let body;
+  try {
+    const raw = await request.text();
+    body = raw.length <= 1024 ? JSON.parse(raw) : null;
+  } catch (e) { body = null; }
+  if (!body || typeof body.name !== "string") return answer(400, { error: "bad" });
+  const name = caps(body.name.trim().normalize("NFC"));
+  if (!NAME_OK.test(name)) return answer(400, { error: "name" });
+
+  let headers;
+  try { headers = await runsApi(env); } catch (e) { console.error(`name: ${e.message}`); return answer(502, { error: "off" }); }
+  // Read, change and save it all in one commit, read again from the top when something else was saved in between
+  for (let attempt = 0; attempt < 3; attempt++) {
+    let head, files;
+    try { ({ head, files } = await boardFiles(env, headers)); } catch (e) { console.error(`name: couldn't read the boards, ${e.message}`); return answer(502, { error: "off" }); }
+    const tally = { mine: 0, changed: 0, was: new Set() };
+    const next = {};
+    let legacy = {};
+    try {
+      for (const [path, raw] of Object.entries(files)) {
+        const before = tally.changed;
+        let out;
+        if (path === RUNS_FILE) { const data = loadRuns(raw); renameRuns(data, user.id, name, tally); out = () => dumpRuns(data); }
+        else if (path === HISTORY_FILE) {
+          const data = loadHistory(raw);
+          legacy = legacyOfPlayer(data, user.id);
+          renameHistory(data, user.id, name, tally);
+          out = () => dumpHistory(data);
+        } else { const edited = renameBoard(raw, user.id, name, tally); out = () => edited; }
+        if (tally.changed > before) next[path] = out();
+      }
+      // Their rows on the in-game legacy boards too, even when history.json had the new name already
+      for (const [path, raw] of Object.entries(await legacyBoards(env, headers, head, Object.keys(legacy)))) {
+        const { text: edited, n } = renameLegacyBoard(raw, legacy[(/^src\/courses\/(\d+)-/.exec(path) || [])[1]] || [], name);
+        if (n) next[path] = edited;
+      }
+    } catch (e) { console.error(`name: couldn't read the boards, ${e.message}`); return answer(502, { error: "off" }); }
+    if (!tally.mine) return answer(400, { error: "none" });
+    if (!Object.keys(next).length) return answer(200, { ok: true, name, changed: 0 });
+    const [owner, repo] = REPO.split("/");
+    try {
+      await graphql(headers, `mutation($input: CreateCommitOnBranchInput!) { createCommitOnBranch(input: $input) { commit { oid } } }`, {
+        input: {
+          branch: { repositoryNameWithOwner: `${owner}/${repo}`, branchName: dataBranch(env) },
+          expectedHeadOid: head,
+          message: { headline: `chore(leaderboard): ${user.name} goes by ${name} on the boards now, not ${[...tally.was].join(", ")}` },
+          fileChanges: { additions: Object.entries(next).map(([path, out]) => ({ path, contents: base64(utf8.encode(out)) })) },
+        },
+      });
+    } catch (e) {
+      // The branch moved on since it was read (GitHub says it "expected" it at that commit): read it again. Anything
+      // else won't go better a second time.
+      if (/expect/i.test(e.message) && attempt < 2) continue;
+      console.error(`name: couldn't save it, ${e.message}`);
+      return answer(502, { error: "off" });
+    }
+    // The site shows it straight away, like a saved run (see showSaved)
+    try {
+      const copy = await latestCopy(env, "game");
+      if (copy) {
+        const d = JSON.parse(copy);
+        for (const [path, out] of Object.entries(next)) {
+          const key = Object.keys(d.files).find((k) => k.normalize("NFC") === path.normalize("NFC"));
+          if (key) d.files[key] = out;
+        }
+        await saveCopy(env, "game", 60, JSON.stringify(d));
+      }
+    } catch (e) { console.error(`name: couldn't update the cached copy: ${(e && e.message) || e}`); }
+    // And on their Discord profile, which has their name (see "Stats on Discord profiles")
+    ctx.waitUntil(profileAfterRun(env, ctx, user.id));
+    return answer(200, { ok: true, name, changed: tally.changed });
+  }
+  return answer(502, { error: "off" });
+}
+
 /* ---------- Stats on Discord profiles ----------
    Players can put their stats on their Discord profile, under Apps, like a linked game account. It's Discord's
    "role connection", which shows as:
@@ -3757,6 +3990,7 @@ async function handle(request, env, ctx) {
       if (path === "/api/claim") return await claim(request, env, ctx);
       if (path === "/api/claim/review") return await reviewClaim(request, env, ctx);
       if (path === "/api/link") return await setLink(request, env, ctx);
+      if (path === "/api/name") return await rename(request, env, ctx);
       if (path === "/api/courses/submit") return await submitCourse(request, env, ctx);
       if (path === "/api/courses/review") return await reviewCourse(request, env, ctx);
       if (path === "/api/courses/export" && request.method === "GET") return await courseExport(request, env);
