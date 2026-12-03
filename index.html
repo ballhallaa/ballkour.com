@@ -2226,7 +2226,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
           </div>
           <div class="field field-wide">
             <label class="field-label" for="sub-name" data-i18n="sub.name">In-game name</label>
-            <input id="sub-name" maxlength="32" autocomplete="nickname" spellcheck="false" required aria-describedby="sub-name-hint">
+            <input id="sub-name" maxlength="48" autocomplete="nickname" spellcheck="false" required aria-describedby="sub-name-hint">
             <span class="field-hint" id="sub-name-hint" data-i18n="sub.nameHint">As it shows in Overwatch</span>
           </div>
           <div class="field">
@@ -3012,7 +3012,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "name.yours": "<b>Your name on the boards:</b> {name}",
   "name.title": "Your name on the boards:",
   "name.rules": "It changes on every run of yours, your legacy runs, and the in-game top 10s too.",
-  "name.bad": "That name won’t work. Use your name as it shows in Overwatch, without spaces, commas, or quotes.",
+  "name.bad": "That name won’t work. It needs 3 to 12 letters, numbers, hyphens, or underscores (2 to 8 Chinese, Japanese, or Korean characters), with no spaces, other symbols, or emoji.",
   "name.none": "You don’t have any runs to change the name on yet.",
   "name.saved": "Your runs say {name} now.",
   "run.up": "On the board",
@@ -3057,7 +3057,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "run.slowerNow": "Their best on {course} is {time} now (#{rank}), so this run doesn’t count toward their place or rating. Only each player’s best run counts.",
   "run.missing": "There’s no run at this link. It may have been taken off the boards, or part of the link is missing.",
   "sub.err.course": "Pick the course you ran.",
-  "sub.err.name": "Enter your name as it shows in Overwatch, without commas or quotes.",
+  "sub.err.name": "Enter your name as it shows in Overwatch: 3 to 12 letters, numbers, hyphens, or underscores (2 to 8 Chinese, Japanese, or Korean characters), with no spaces, other symbols, or emoji.",
   "sub.err.time": "Enter your time as it shows on the finish screen, like 4:05.81.",
   "sub.err.miss": "Enter how many mistakes you made.",
   "sub.err.ground": "Enter your ground time from the finish screen, like 12.34.",
@@ -7417,10 +7417,45 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     $("#sub-alt").hidden = true;
     $$("#submit .submit-alt .btn").forEach((b) => b.classList.add("btn-primary"));
   }
-  // The same checks as the Worker's. Names can't have commas or quotes, which the in-game boards' files use, braces,
-  // which the Workshop reads as placeholders ({0}), or spaces, which Overwatch names never have.
-  const NAME_OK = /^[^\u0000-\u001f\u007f"`\\,<>{}\s]{1,32}$/u;
-  const noSpaces = (s) => s.replace(/\s+/gu, "");
+  // The same checks as the Worker's, which go by a BattleTag's (Overwatch names are BattleTags): letters, numbers,
+  // hyphens, or underscores, with at least one letter or number, and no spaces, NAME_MIN to NAME_MAX long. Blizzard
+  // allows 3 to 12 Latin letters, or 2 to 8 Chinese characters (and Korean ones), so a 漢字, 한글 or かな character
+  // counts as 1½ (WIDE): 安宁 is 3, and 8 of them are 12. Unlike a BattleTag, a number can come first, and - and _ are
+  // allowed. Letters can be from any language (accented ones, кириллица, ไทย, …), but not the special-font ones
+  // BattleTags don't take: 𝓫𝓸𝓵𝓭 and ｗｉｄｅ letters, ⓒⓘⓡⓒⓛⓔⓓ ones and the like (anything NFKC would turn into a plain
+  // letter), and ᴄᴀᴘꜱ (SMALL_CAPS). No other symbols or emoji, which also keeps out what the in-game top 10s can't
+  // hold: a comma, which the game splits each line on ("NAME, 3:54.23, 5"), quotes, backslashes, and braces. Names on
+  // the boards from before stay as they are. cleanName() goes first, taking out any spaces.
+  const NAME_MIN = 3, NAME_MAX = 12;
+  const NAME_CHARS = /^(?=.*[\p{L}\p{Nd}])[\p{L}\p{M}\p{Nd}_-]+$/u;
+  const SMALL_CAPS = /[\u0262\u026A\u0274\u0280\u028F\u0299\u029C\u029F\u1D00-\u1D2B\uA730\uA731\uA7AF]/u;
+  const WIDE = /[\p{Script=Han}\p{Script=Hangul}\p{Script=Hiragana}\p{Script=Katakana}]/u;
+  const charSize = (c) => (WIDE.test(c) ? 1.5 : 1);
+  const nameSize = (s) => [...s].reduce((sum, c) => sum + charSize(c), 0);
+  const nameOk = (s) => NAME_CHARS.test(s) && nameSize(s) >= NAME_MIN && nameSize(s) <= NAME_MAX &&
+    s.normalize("NFKC") === s && !SMALL_CAPS.test(s);
+  const cleanName = (s) => String(s).replace(/\s+/gu, "").normalize("NFC");
+  // A name box as it's typed or pasted: in capitals (special-font letters stay as they are, see caps()), any spaces
+  // out, and cut where it would go past NAME_MAX, counted the way nameOk counts it (8 漢字 fill it, where a maxlength
+  // would count characters, some as two). Not while an input method is still putting a word together, which would
+  // break it. caps() keeps every letter the same length, so the cursor only moves back by the spaces taken out before it.
+  const squeeze = (s) => s.replace(/\s+/gu, "");
+  function fitName(s) {
+    let size = 0, out = "";
+    for (const c of s) {
+      if ((size += charSize(c)) > NAME_MAX) break;
+      out += c;
+    }
+    return out;
+  }
+  function tidyName(field) {
+    const v = field.value, tidy = fitName(squeeze(caps(v)));
+    if (tidy === v) return;
+    const { selectionStart: from, selectionEnd: to, selectionDirection: dir } = field;
+    const at = (i) => Math.min(squeeze(v.slice(0, i)).length, tidy.length);
+    field.value = tidy;
+    field.setSelectionRange(at(from), at(to), dir);
+  }
   // "4:05.81" (or "1:04:05.81", or with a decimal comma) → "4:05.81", or "" if it isn't a time
   function cleanTime(v) {
     const m = /^(?:(\d{1,2}):)?(\d{1,2}):(\d{2})[.,](\d{2})$/.exec(v.trim());
@@ -7492,11 +7527,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   function fillName() {
     const name = subField("name");
     if (name.value || !me) return;
-    try { name.value = noSpaces(caps(JSON.parse(localStorage.getItem("ballkour-submit") || "{}").name || "")); } catch (e) { /* private mode */ }
+    try { name.value = cleanName(caps(JSON.parse(localStorage.getItem("ballkour-submit") || "{}").name || "")); } catch (e) { /* private mode */ }
     if (name.value) return;
     const mine = COURSES.flatMap((c) => [...c.runs, ...moreOf(c), ...moreOf(assistedOf(c))]).filter((r) => r.discord === me.id)
       .sort((a, b) => formatDate(b.date).localeCompare(formatDate(a.date)));
-    if (mine[0]) name.value = noSpaces(mine[0].name);
+    if (mine[0]) name.value = cleanName(mine[0].name);
   }
   function signedIn(user) {
     me = user && /^\d{17,20}$/.test(user.id) ? user : null;
@@ -8238,7 +8273,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const value = nameDraft !== null ? nameDraft : nameNow;
     return `<form class="pl-claim pl-url pl-url-form pl-name-form" data-name-form novalidate>` +
       `<label class="pl-claim-text" for="pl-name-input"><b>${esc(t("name.title"))}</b> ${esc(t("name.rules"))}</label>` +
-      `<div class="pl-url-field"><input id="pl-name-input" name="name" value="${esc(value)}" maxlength="32" autocomplete="nickname" spellcheck="false" dir="auto"` +
+      `<div class="pl-url-field"><input id="pl-name-input" name="name" value="${esc(value)}" maxlength="48" autocomplete="nickname" spellcheck="false" dir="auto"` +
         `${nameNote ? ` aria-invalid="true" aria-describedby="pl-name-note"` : ""}></div>` +
       (nameNote ? `<p class="pl-claim-note" id="pl-name-note" role="alert">${esc(t(nameNote))}</p>` : "") +
       `<div class="pl-url-go"><button class="btn btn-sm btn-primary" type="submit">${icon("check")}<span>${esc(t("link.save"))}</span></button>` +
@@ -8261,11 +8296,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   }
   const NAME_NOTES = { name: "name.bad", none: "name.none", rate: "link.rate" };
   async function saveName(value) {
-    const name = caps(noSpaces(value).normalize("NFC"));
-    nameNote = !NAME_OK.test(name) ? "name.bad" : "";
+    const name = caps(cleanName(value));
+    // The same as now: nothing to save (even a name from before these rules, like one with a dot)
+    if (name === nameNow) { nameEditing = false; nameDraft = null; nameNote = ""; renderPlayer("[data-name-edit]"); return; }
+    nameNote = !nameOk(name) ? "name.bad" : "";
     if (nameNote) { renderPlayer("#pl-name-input"); return; }
-    // The same as now: nothing to save
-    if (name === nameNow) { nameEditing = false; nameDraft = null; renderPlayer("[data-name-edit]"); return; }
     $$("[data-name-form] button", pl).forEach((b) => { b.disabled = true; });
     let out = {};
     try {
@@ -8291,7 +8326,16 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     e.preventDefault();
     saveName(form.elements.name.value);
   });
-  pl.addEventListener("input", (e) => { if (e.target.id === "pl-name-input") nameDraft = e.target.value; });
+  pl.addEventListener("input", (e) => {
+    if (e.target.id !== "pl-name-input") return;
+    if (!e.isComposing) tidyName(e.target);
+    nameDraft = e.target.value;
+  });
+  pl.addEventListener("compositionend", (e) => {
+    if (e.target.id !== "pl-name-input") return;
+    tidyName(e.target);
+    nameDraft = e.target.value;
+  });
   pl.addEventListener("click", (e) => {
     if (e.target.closest("[data-name-edit]")) {
       nameEditing = true;
@@ -9962,20 +10006,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // field's own listener, below, tidies it first.
   subForm.addEventListener("input", (e) => { if (e.target === subField("assisted")) renderScoreField(); });
   subForm.addEventListener("input", renderVideoNeed);
-  // The name goes into capitals as it's typed or pasted (special-font letters stay as they are, see caps()), and any
-  // spaces come out, but not while an input method is still putting a word together, which would break it. caps()
-  // keeps every letter the same length, so the cursor only moves back by the spaces taken out before it.
+  // The name goes into capitals as it's typed or pasted, cut at NAME_MAX characters (see tidyName)
   const nameField = subField("name");
-  function tidyName() {
-    const v = nameField.value, tidy = noSpaces(caps(v));
-    if (tidy === v) return;
-    const { selectionStart: from, selectionEnd: to, selectionDirection: dir } = nameField;
-    const at = (i) => noSpaces(v.slice(0, i)).length;
-    nameField.value = tidy;
-    nameField.setSelectionRange(at(from), at(to), dir);
-  }
-  nameField.addEventListener("input", (e) => { if (!e.isComposing) tidyName(); });
-  nameField.addEventListener("compositionend", tidyName);
+  nameField.addEventListener("input", (e) => { if (!e.isComposing) tidyName(nameField); });
+  nameField.addEventListener("compositionend", () => tidyName(nameField));
   // The time's : and . fill themselves in from the right as the digits are typed, like a stopwatch: 40581 is 4:05.81,
   // and 1234567 is 1:23:45.67. Typing or pasting them yourself works too, since only the digits are kept. The ground
   // time's do the same (1234 is 12.34), up to 99:59.99.
@@ -10515,13 +10549,13 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const miss = subField("miss").value.trim();
     const run = {
       course: Number(subCourse),
-      name: noSpaces(caps(subField("name").value)),
+      name: cleanName(caps(subField("name").value)),
       time: cleanTime(subField("time").value),
       ...(assisted ? { ground: groundFrom(subField("ground").value) } : { mistakes: /^\d{1,4}$/.test(miss) ? Number(miss) : null }),
       video: cleanVideo(subField("video").value),
     };
     const bad = !COURSES.some((c) => c.n === run.course && !c.broken) ? "course"
-      : !NAME_OK.test(run.name) ? "name"
+      : !nameOk(run.name) ? "name"
       : !run.time ? "time"
       : assisted && run.ground === null ? "ground"
       : !assisted && run.mistakes === null ? "miss"

@@ -554,9 +554,24 @@ const SESSION_DAYS = 30;
 // Ballkyrie's own Discord ID, which is the same as its app's ID
 const botId = (env) => (/^\d{17,20}$/.test(env.DISCORD_CLIENT_ID || "") ? env.DISCORD_CLIENT_ID : "");
 const loginOn = (env) => !!(env.DISCORD_CLIENT_ID && env.DISCORD_CLIENT_SECRET && env.SESSION_SECRET && (appOn(env) || env.GITHUB_TOKEN));
-// The same checks as the page's. Names can't have commas or quotes, which the in-game boards' files use, braces,
-// which the Workshop reads as placeholders ({0}), or spaces, which Overwatch names never have.
-const NAME_OK = /^[^\u0000-\u001f\u007f"`\\,<>{}\s]{1,32}$/u;
+// The same checks as the page's, which go by a BattleTag's (Overwatch names are BattleTags): letters, numbers,
+// hyphens, or underscores, with at least one letter or number, and no spaces, NAME_MIN to NAME_MAX long. Blizzard
+// allows 3 to 12 Latin letters, or 2 to 8 Chinese characters (and Korean ones), so a 漢字, 한글 or かな character
+// counts as 1½ (WIDE): 安宁 is 3, and 8 of them are 12. Unlike a BattleTag, a number can come first, and - and _ are
+// allowed. Letters can be from any language (accented ones, кириллица, ไทย, …), but not the special-font ones
+// BattleTags don't take: 𝓫𝓸𝓵𝓭 and ｗｉｄｅ letters, ⓒⓘⓡⓒⓛⓔⓓ ones and the like (anything NFKC would turn into a plain
+// letter), and ᴄᴀᴘꜱ (SMALL_CAPS). No other symbols or emoji, which also keeps out what the in-game top 10s can't
+// hold: a comma, which the game splits each line on ("NAME, 3:54.23, 5"), quotes, backslashes, and braces. Names on
+// the boards from before stay as they are. cleanName() goes first, taking out any spaces.
+const NAME_MIN = 3, NAME_MAX = 12;
+const NAME_CHARS = /^(?=.*[\p{L}\p{Nd}])[\p{L}\p{M}\p{Nd}_-]+$/u;
+const SMALL_CAPS = /[\u0262\u026A\u0274\u0280\u028F\u0299\u029C\u029F\u1D00-\u1D2B\uA730\uA731\uA7AF]/u;
+const WIDE = /[\p{Script=Han}\p{Script=Hangul}\p{Script=Hiragana}\p{Script=Katakana}]/u;
+const charSize = (c) => (WIDE.test(c) ? 1.5 : 1);
+const nameSize = (s) => [...s].reduce((sum, c) => sum + charSize(c), 0);
+const nameOk = (s) => NAME_CHARS.test(s) && nameSize(s) >= NAME_MIN && nameSize(s) <= NAME_MAX &&
+  s.normalize("NFKC") === s && !SMALL_CAPS.test(s);
+const cleanName = (s) => String(s).replace(/\s+/gu, "").normalize("NFC");
 // Names are saved in capitals, the same as the page's caps(): letters in a special font (𝓫𝓸𝓵𝓭, ᴄᴀᴘꜱ, ⓒⓘⓡⓒⓛⓔⓓ,
 // ｗｉｄｅ) stay as they are, and so does one whose capital is longer (ß is SS). Of the small capitals, only ɪ and ʀ
 // have capitals of their own (Ɪ and Ʀ), so they're kept by name.
@@ -1787,7 +1802,7 @@ async function submit(request, env, ctx) {
   } catch (e) { body = null; }
   if (!body || typeof body !== "object") return answer(400, { error: "bad" });
   const n = Number(body.course);
-  const name = String(body.name ?? "").trim();
+  const name = cleanName(body.name ?? "");
   const time = cleanTime(String(body.time ?? ""));
   // Played in Assist Mode: it goes on the course's assisted board (see ofMode), with its ground time instead of
   // mistakes (whole hundredths, under 100 minutes)
@@ -1797,7 +1812,7 @@ async function submit(request, env, ctx) {
   const rawVideo = String(body.video ?? "").trim();
   const video = rawVideo ? cleanVideo(rawVideo) : "";
   if (!Number.isInteger(n) || n < 1 || n > 99) return answer(400, { error: "course" });
-  if (!NAME_OK.test(name)) return answer(400, { error: "name" });
+  if (!nameOk(name)) return answer(400, { error: "name" });
   if (!time) return answer(400, { error: "time" });
   if (assisted && (!Number.isInteger(ground) || ground < 0 || ground >= 600000)) return answer(400, { error: "ground" });
   if (!assisted && (!Number.isInteger(mistakes) || mistakes < 0 || mistakes > 9999)) return answer(400, { error: "miss" });
@@ -2707,7 +2722,7 @@ async function setLink(request, env, ctx) {
    the new. Get code has them within ENGINE_TTL, like new runs on the in-game top 10s. The leaderboard bot goes by Discord ID where a run has one, so to it the boards haven't changed: it posts
    nothing new and pings nobody, and the next in-game top 10s it writes keep the new name. Pictures of boards already
    posted on Discord keep the old one.
-   Names follow the same rules as a run's (NAME_OK, saved in capitals) and, like a run's, aren't checked against
+   Names follow the same rules as a run's (nameOk, saved in capitals) and, like a run's, aren't checked against
    other players', since in-game names aren't unique.
      POST /api/name   { name } → { ok: true, name, changed } (changed: how many runs it changed, 0 when they all had
                       it already) or { error }: login (not signed in), name (not a name like that), none (no runs
@@ -2859,8 +2874,8 @@ async function rename(request, env, ctx) {
     body = raw.length <= 1024 ? JSON.parse(raw) : null;
   } catch (e) { body = null; }
   if (!body || typeof body.name !== "string") return answer(400, { error: "bad" });
-  const name = caps(body.name.trim().normalize("NFC"));
-  if (!NAME_OK.test(name)) return answer(400, { error: "name" });
+  const name = caps(cleanName(body.name));
+  if (!nameOk(name)) return answer(400, { error: "name" });
 
   let headers;
   try { headers = await runsApi(env); } catch (e) { console.error(`name: ${e.message}`); return answer(502, { error: "off" }); }
