@@ -45,7 +45,7 @@ NOTIFY_PLAYERS = "on"
 
 # Runs sent from the website: at most 5 a minute from one Discord account (submit() in worker.js), claims to legacy runs
 # included (claim()). Courses sent from the website have their own 5 a minute (submitCourse()), on top of one every 5
-# minutes, which PROFILES keeps (COURSE_WAIT). Changes to the name on a player's link have their own 5 a minute (setLink()). The test copy below
+# minutes, which PROFILES keeps (COURSE_WAIT). Changes to the name on a player's link have their own 5 a minute (setLink()), and so do changes to the name on their runs (rename()). The test copy below
 # doesn't get it, since environments don't inherit bindings, and goes without the limit.
 [[ratelimits]]
 name = "SUBMIT_LIMIT"

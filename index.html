@@ -1073,6 +1073,7 @@ button.run-name:focus-visible { text-decoration: underline; text-decoration-thic
 .pl-url-field:focus-within { outline: 2px solid var(--volt); outline-offset: 1px; border-color: var(--volt); }
 .pl-url-pre { flex: none; padding-left: 12px; font: 400 14.5px/1 var(--body); color: var(--ink-3); white-space: nowrap; }
 .pl-url-field input { flex: 1; min-width: 6ch; height: 100%; padding: 0 12px 0 1px; border: 0; background: none; color: var(--ink); font: 500 14.5px/1 var(--body); outline: none; }
+.pl-name-form .pl-url-field input { padding-left: 12px; }
 .pl-url-go { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 /* Their own panel: their stats on their Discord profile, or the button that puts them there */
 .pl-dcp { margin: 0 18px 16px; padding: 12px 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; border: 1px solid rgba(88, 101, 242, .35); border-radius: 10px; background: rgba(88, 101, 242, .07); font: 400 14px/1.45 var(--body); color: var(--ink-2); }
@@ -3008,6 +3009,12 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "link.their": "Their link: {link}",
   "link.remove": "Remove the name",
   "link.removed": "Their link is {link} again.",
+  "name.yours": "<b>Your name on the boards:</b> {name}",
+  "name.title": "Your name on the boards:",
+  "name.rules": "It changes on every run of yours, your legacy runs, and the in-game top 10s too.",
+  "name.bad": "That name won’t work. Use your name as it shows in Overwatch, without spaces, commas, or quotes.",
+  "name.none": "You don’t have any runs to change the name on yet.",
+  "name.saved": "Your runs say {name} now.",
   "run.up": "On the board",
   "run.slower": "Not their best",
   "run.pending": "Waiting for a check",
@@ -4810,6 +4817,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   let linkEditing = false; // whether Your link is the form
   let linkDraft = null; // what's typed in it, kept when the panel is drawn again
   let linkNote = ""; // why the last Save (or Remove the name) didn't go through, as a translation key
+  // The same for Your name on the boards (see nameHtml)
+  let nameEditing = false; // whether Your name on the boards is the form
+  let nameDraft = null; // what's typed in it, kept when the panel is drawn again
+  let nameNote = ""; // why the last Save didn't go through, as a translation key
+  let nameNow = ""; // the name the box shows, for Save to tell whether it changed
   function applyLinks(data) {
     LINKS.clear();
     const players = data && data.players && typeof data.players === "object" ? data.players : {};
@@ -4985,9 +4997,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       `<button class="pl-close" type="button" data-pl-close aria-label="${esc(t("pl.close"))}">${icon("x")}</button></div></div>`;
     const modesHtml = plModesHtml(modes, mode);
     if (plView === "runs" && runsIn(shown)) return html + modesHtml + allRunsHtml(shown);
-    // Their link and their stats on Discord profile in their own panel (Remove the name in someone else's, for
-    // moderators) are about the player, not the runs a tab shows, so they're under the name, above the tabs
-    const account = mine ? linkHtml() + profileHtml() : modLinkHtml(key);
+    // Their name on the boards, their link and their stats on Discord profile in their own panel (Remove the name in
+    // someone else's, for moderators) are about the player, not the runs a tab shows, so they're under the name, above the tabs
+    const account = mine ? (ranNone ? "" : nameHtml(named.name)) + linkHtml() + profileHtml() : modLinkHtml(key);
     html += (account ? `<div class="pl-account">${account}</div>` : "") + modesHtml;
     // Rating, Place and Top % open the Player ratings (on the view's tab) with their row marked (see openBoard), and
     // Runs lists every run of theirs here. Before they're rated, or before their first run, there's nothing to open.
@@ -5356,6 +5368,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     linkEditing = false;
     linkDraft = null;
     linkNote = "";
+    nameEditing = false;
+    nameDraft = null;
+    nameNote = "";
     plOpen.clear();
     if (n) plOpen.add(String(n));
     if (!pl.open) pl.showModal();
@@ -8206,6 +8221,90 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (out.ok) {
       showPlayerLink(plKey);
       announce.textContent = t("link.removed", { link: shownLink("d:" + id) });
+    }
+  });
+
+  /* Your name on the boards, in their own panel once they have a run (see "Changing your name on the boards" in
+     cloudflare/worker.js): the name on their newest run, with Change. That turns the box into the form, Save and
+     Cancel, like Your link's. Saving changes the name on every run of theirs (legacy ones and the in-game top 10s too),
+     here straight away, and the form under Submit a run fills it in from then on. */
+  function nameHtml(now) {
+    if (!loginOn) return "";
+    nameNow = caps(now);
+    if (!nameEditing) {
+      return `<div class="pl-claim pl-url"><p class="pl-claim-text">${safeHtml(t("name.yours", { name: "\u0000" })).replace("\u0000", `<span class="pl-url-text is-name">${esc(nameNow)}</span>`)}</p>` +
+        `<button class="btn btn-sm" type="button" data-name-edit>${icon("pencil")}<span>${esc(t("link.change"))}</span></button></div>`;
+    }
+    const value = nameDraft !== null ? nameDraft : nameNow;
+    return `<form class="pl-claim pl-url pl-url-form pl-name-form" data-name-form novalidate>` +
+      `<label class="pl-claim-text" for="pl-name-input"><b>${esc(t("name.title"))}</b> ${esc(t("name.rules"))}</label>` +
+      `<div class="pl-url-field"><input id="pl-name-input" name="name" value="${esc(value)}" maxlength="32" autocomplete="nickname" spellcheck="false" dir="auto"` +
+        `${nameNote ? ` aria-invalid="true" aria-describedby="pl-name-note"` : ""}></div>` +
+      (nameNote ? `<p class="pl-claim-note" id="pl-name-note" role="alert">${esc(t(nameNote))}</p>` : "") +
+      `<div class="pl-url-go"><button class="btn btn-sm btn-primary" type="submit">${icon("check")}<span>${esc(t("link.save"))}</span></button>` +
+        `<button class="pl-signout" type="button" data-name-cancel>${esc(t("rev.cancel"))}</button></div></form>`;
+  }
+  // Every run of theirs the page has gets the new name: the boards' files (in capitals, like the in-game top 10s),
+  // runs.json's, and history.json's, the same runs the Worker changed
+  function renameMine(name) {
+    const one = (to) => (r) => { if (r && r.discord === me.id) r.name = to; };
+    COURSES.forEach((c) => (c.runs || []).forEach(one(name.toUpperCase())));
+    [MORE, REMOVED, AMORE, AREMOVED].forEach((m) => Object.values(m).forEach((list) => list.forEach(one(name))));
+    Object.values(HISTORY).forEach((h) => [h.legacy, ...h.boards, ...h.assisted].forEach((list) => list.forEach(one(name))));
+    if (RUNS_DATA) ["runs", "pending", "declined", "removed"].forEach((k) => Object.values(RUNS_DATA[k] || {}).forEach((list) => Array.isArray(list) && list.forEach(one(name))));
+    COURSES.forEach(refreshCourse);
+    renderSentRuns();
+    statsChanged();
+    // The form under Submit a run fills it in from now on
+    try { localStorage.setItem("ballkour-submit", JSON.stringify({ name })); } catch (e) { /* private mode */ }
+    if (subField("name").value) subField("name").value = name;
+  }
+  const NAME_NOTES = { name: "name.bad", none: "name.none", rate: "link.rate" };
+  async function saveName(value) {
+    const name = caps(noSpaces(value).normalize("NFC"));
+    nameNote = !NAME_OK.test(name) ? "name.bad" : "";
+    if (nameNote) { renderPlayer("#pl-name-input"); return; }
+    // The same as now: nothing to save
+    if (name === nameNow) { nameEditing = false; nameDraft = null; renderPlayer("[data-name-edit]"); return; }
+    $$("[data-name-form] button", pl).forEach((b) => { b.disabled = true; });
+    let out = {};
+    try {
+      const res = await fetch("/api/name", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name }) });
+      out = await res.json().catch(() => ({}));
+    } catch (e) { out = {}; }
+    // Signed out since (their session ran out): sign in again, back to their panel
+    if (out.error === "login") { openSignIn("mine"); return; }
+    if (!out.ok) {
+      nameNote = NAME_NOTES[out.error] || "rev.fail";
+      renderPlayer("#pl-name-input");
+      return;
+    }
+    nameEditing = false;
+    nameDraft = null;
+    renameMine(out.name || name);
+    renderPlayer("[data-name-edit]");
+    announce.textContent = t("name.saved", { name: out.name || name });
+  }
+  pl.addEventListener("submit", (e) => {
+    const form = e.target.closest("[data-name-form]");
+    if (!form || !me) return;
+    e.preventDefault();
+    saveName(form.elements.name.value);
+  });
+  pl.addEventListener("input", (e) => { if (e.target.id === "pl-name-input") nameDraft = e.target.value; });
+  pl.addEventListener("click", (e) => {
+    if (e.target.closest("[data-name-edit]")) {
+      nameEditing = true;
+      renderPlayer("#pl-name-input");
+      const input = pl.querySelector("#pl-name-input");
+      if (input) input.select();
+      return;
+    }
+    if (e.target.closest("[data-name-cancel]")) {
+      nameEditing = false;
+      nameDraft = null;
+      nameNote = "";
+      renderPlayer("[data-name-edit]");
     }
   });
 
