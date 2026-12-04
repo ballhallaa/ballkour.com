@@ -825,6 +825,7 @@
   "ed.err.read": "O dosya okunamadı.",
   "ed.err.no-export": "O logda tamamlanmış bir Parkuru dışa aktar yok. Parkuru editörde dışa aktar, Parkur dışa aktarıldı’yı bekle, sonra maçtan çıkıp o maçın logunu seç.",
   "ed.err.export-incomplete": "O logdaki dışa aktarma yarıda kesilmiş. Parkuru yeniden dışa aktar.",
+  "ed.err.code": "O kodda bir Ballkour parkuru bulunamadı. Workshop kodunun tamamını yeniden kopyala.",
   "ed.err.lobby-log": "Bu, lobi kodundan bir günlük. Parkuru içe aktardıktan sonra Lobiyi taşımak için bölümüne yapıştır.",
   "ed.err.no-lobby": "O günlükte koyulmuş bir lobi yok. Lobi kodunun oyununda Lobiyi buraya koy'u (ya da Lobiyi sıfırla'yı) kullan, sonra maçtan çık ve o maçın günlüğünü seç.",
   "ed.err.lobby-other": "O lobi bu parkur için değil, {name} için koyulmuş. Bu parkurun lobi kodundan gelen günlüğü seç.",
