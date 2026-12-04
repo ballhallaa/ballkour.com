@@ -35,8 +35,9 @@
   // The last CP's abilities when its cps line has none (Checkpoint: Expand Data)
   const LAST_ABILITIES = [7, 1, 1];
   const CPS_PER_RULE = 10;
-  // cpDefaults[3] and [4]: a white ring and a Color Cycle end ring, for an export made before them
-  const DEFAULT_COLORS = [0, 16];
+  // cpDefaults[3] to [5]: a white ring and a Color Cycle end ring with a gray light shaft, for an export made before
+  // them
+  const DEFAULT_COLORS = [0, 16, 13];
 
   const numbers = (text) => (String(text).match(NUMBER_RE) || []).map(Number);
   // Python's round(n): halves to the even neighbour
@@ -127,10 +128,10 @@
     for (const [kind, rest] of lines) {
       const v = numbers(rest);
       if (kind === "start") {
-        // The sizes (cpDefaults[0] to [2]), then the ring colors ([3] and [4])
+        // The sizes (cpDefaults[0] to [2]), then the ring colors ([3] and [4]) and the end ring's light shaft's ([5])
         ex.defaults = {};
         v.slice(1, 4).forEach((n, i) => { ex.defaults[i] = round2(n); });
-        v.slice(4, 6).forEach((n, i) => { ex.defaults[3 + i] = Math.trunc(n); });
+        v.slice(4, 7).forEach((n, i) => { ex.defaults[3 + i] = Math.trunc(n); });
       } else if (kind === "course") {
         const space = rest.indexOf(" ");
         const id = space < 0 ? rest : rest.slice(0, space);
@@ -175,8 +176,9 @@
         rules: v.length > 11 ? roundHalfEven(v[11]) : 0,
         objects: objects[i] || [],
         bot: bots[i] || null,
-        // Its own ring and end ring colors (CP_COLOR_SLOT), each a ringColors index + 1, 0 for the course's
-        colors: v.length > 13 ? v.slice(12, 14).map(roundHalfEven) : [0, 0],
+        // Its own ring, end ring and light shaft colors (CP_COLOR_SLOT), each a ringColors index + 1, 0 for the
+        // course's
+        colors: v.length > 14 ? v.slice(12, 15).map(roundHalfEven) : [0, 0, 0],
       };
     });
     const lastSize = round2(last[3]);
@@ -326,19 +328,21 @@ rule "Leaderboard":
   const checkpointsTemplate = (main) => `#!mainFile "${main}"
 # Written by tools/editor.py import from the editor's Export Course.
 # 1 once a checkpoint has other objects (cpObjects) or rules (cpRules:
-# fly-through, freewalk, bhops), which Expand Data then reads (HAS_OBJECTS, HAS_FREEWALK)
+# freewalk, bhops), which Expand Data then reads (HAS_OBJECTS, HAS_FREEWALK)
 #!define CP_OBJECTS 0
 #!define FREEWALK 0
 
 rule "Checkpoints":
-    # cpDefaults[i]: [0]cpSize [1]orbSize [2]nextCpSize [3]cpColor [4]nextCpColor, the colors
-    # as indexes of ringColors (0 white, 15 Rainbow, 16 Color Cycle; Checkpoint: Load Objects)
+    # cpDefaults[i]: [0]cpSize [1]orbSize [2]nextCpSize [3]cpColor [4]nextCpColor [5]the end
+    # ring's light shaft's color, the colors as indexes of ringColors (0 white, 13 gray, 15
+    # Rainbow, None for the light shaft, 16 Color Cycle; Checkpoint: Load Objects)
     cpDefaults = []
     cpDefaults[0] = 2.5
     cpDefaults[1] = 1
     cpDefaults[2] = 2.5
     cpDefaults[3] = 0
     cpDefaults[4] = 16
+    cpDefaults[5] = 13
     # cps is one compressed vector array, which Expand Data unpacks. Each line is a checkpoint:
     # its location, vect(grapples, shield bounces, isPiledriverAllowed), and its
     # orb location, or vect(0, 0, 0) without an orb. The final checkpoint only has its location,
@@ -369,9 +373,9 @@ rule "Checkpoints":
       "# it lands. Clearing it there teleports the player to the checkpoint.",
     ]],
     ["cpRules", [
-      "# Checkpoint rules: vect(checkpoint, rules, 0), rules adding up 1 for fly-through, the",
-      "# freewalk (2 Grapple/Fireball, 4 On, 6 Fireball) and 8 * ((bhops + 7) % 8) (0 to 5 bhops,",
-      "# 7 for any number)",
+      "# Checkpoint rules: vect(checkpoint, rules, 0), rules adding up the freewalk (2",
+      "# Grapple/Fireball, 4 On, 6 Fireball) and 8 * ((bhops + 7) % 8) (0 to 5 bhops, 7 for any",
+      "# number)",
     ]],
     ["cpObjects", [
       "# Other objects, as pairs: vect(checkpoint, value, code), then where it is. The code is",
@@ -381,20 +385,20 @@ rule "Checkpoints":
     ]],
     ["cpDefaults[7]", [
       "# Checkpoints' own colors: vect(checkpoint, which, color), which 0 its ring, 1 its end ring,",
-      "# and color the color's index in cpDefaults' + 1.",
+      "# 2 its end ring's light shaft, and color the color's index in cpDefaults' + 1.",
     ]],
   ];
 
-  // The lobby's lines in checkpoints.opy, right after cpDefaults[4] (tools/course_import.py write_lobby): the comment,
-  // then cpDefaults[5] (its spot), [6] (its angle) and [8] (its tilt), each only when set
+  // The lobby's lines in checkpoints.opy, right after cpDefaults[5] (tools/course_import.py write_lobby): the comment,
+  // then cpDefaults[9] (its spot), [6] (its angle) and [8] (its tilt), each only when set
   const LOBBY_COMMENT =
-    "    # The lobby (tools/editor.py lobby): [5] where it holds players' eyes, 0 for\n" +
+    "    # The lobby (tools/editor.py lobby): [9] where it holds players' eyes, 0 for\n" +
     "    # 100 m above CP 0, [6] the horizontal angle they face, and [8] how many degrees\n" +
     "    # lower than usual they look\n";
   function withLobby(text, lobby) {
-    const lines = (lobby.spot ? `    cpDefaults[5] = ${vect(lobby.spot)}\n` : "") + (lobby.angle ? `    cpDefaults[6] = ${fmtG(lobby.angle)}\n` : "") +
+    const lines = (lobby.spot ? `    cpDefaults[9] = ${vect(lobby.spot)}\n` : "") + (lobby.angle ? `    cpDefaults[6] = ${fmtG(lobby.angle)}\n` : "") +
       (lobby.tilt ? `    cpDefaults[8] = ${fmtG(lobby.tilt)}\n` : "");
-    return lines ? text.replace(/^\s*cpDefaults\[4\] = .*\n/m, (m) => m + LOBBY_COMMENT + lines) : text;
+    return lines ? text.replace(/^\s*cpDefaults\[5\] = .*\n/m, (m) => m + LOBBY_COMMENT + lines) : text;
   }
 
   // checkpoints.opy for the export (tools/course_import.py write_defaults and write_lobby, then tools/editor.py

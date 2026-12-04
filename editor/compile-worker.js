@@ -178,7 +178,7 @@ function expandScriptMacros() {
 
 /* ---------- The host's settings ----------
    One of Ballkour's courses compiled with the host's picks from the page: the engine's src/host-settings.opy written
-   again, which Player: Joins reads for hostPlayer. host: { colors: [CP ring, end ring, fly-through light shaft]
+   again, which Player: Joins reads for hostPlayer. host: { colors: [CP ring, end ring, end ring's light shaft]
    (ringColors indexes, 17 the course's), resetPress: [Reset CP, Reset Run] (true for Press, false for Hold), hud: [the HUD_ numbers turned off], language (an index of ballkour.opy's
    #!translations, -1 their game's), hints, assist (true or false), start (0 the lobby, 1 a run, 2 Freemode, 3 Practice
    Mode, 4 spectating) }. Only whole numbers in range get in, as they're written into the code. */
