@@ -4,9 +4,12 @@
    memory holding the game's engine, from /data/engine.json (the game repo's main branch, see cloudflare/worker.js),
    and the course's files: from import.js for the editor's courses, or from /data/course/<n>.json for one of Ballkour's.
 
-   Messages in: { type: "maps" }, answered with { type: "maps", maps: [{ key, names: { "en-US": …, … }, deathmatch, points }] }, and
-   { type: "compile", kind, ... }:
-     kind "import": { log, author, lobby?, language?, only? }: an Export Course from a Workshop Inspector log, to play, to keep editing
+   Messages in: { type: "maps" }, answered with { type: "maps", maps: [{ key, names: { "en-US": …, … }, deathmatch, points }] },
+   { type: "read", code, id }: a course's Workshop code, read (readCode), answered with { type: "read", id, course } (the
+   course, as BallkourImport.parseCode gives it, with its map's English name in map) or { type: "read", id, error },
+   and { type: "compile", kind, ... }:
+     kind "import": { log or code, author, lobby?, language?, only? }: an Export Course from a Workshop Inspector log, or
+       a course's Workshop code to compile again with the newest engine, to play, to keep editing
        and to find where its lobby goes (the lobby finder, +lobby-finder), with the lobby the finder set (lobby, from
        BallkourImport.latestLobby) or else the export's, the finder in the host's language (language, see
        hostSettings), or just one of the three (only: "play", "editor" or "lobby")
@@ -252,6 +255,7 @@ async function compileRequest(msg) {
   const gamemodes = overpy.customGameSettingsSchema.gamemodes.values;
   const course = msg.kind === "new"
     ? BallkourImport.newCourseFiles({ mapKey: overpy.mapKw[msg.map] ? msg.map : null, mapKw: overpy.mapKw, team: msg.team === 2 ? 2 : 1, point: hasPoints(msg.map) ? msg.point : 0, author: msg.author })
+    : msg.code ? BallkourImport.codeFiles(readCode(msg.code).opy, { author: msg.author, lobby: lobbyOf(msg.lobby), mapKw: overpy.mapKw, gamemodes })
     : BallkourImport.courseFiles(msg.log, { author: msg.author, lobby: lobbyOf(msg.lobby), mapKw: overpy.mapKw, gamemodes });
   const folder = `/my-courses/${course.slug}`;
   for (const [file, text] of Object.entries(course.files)) disk.set(`${folder}/${file}`, text);
@@ -259,6 +263,55 @@ async function compileRequest(msg) {
   const kinds = msg.kind === "new" ? ["editor"] : ["play", "editor", "lobby"].filter((kind) => !msg.only || kind === msg.only);
   const builds = await compileBuilds(engineFiles, `${folder}/${course.slug}.opy`, kinds, { lobby: hostSettings({ language: msg.language }) });
   return { course, builds };
+}
+
+/* ---------- A course's Workshop code ----------
+   Decompiled by OverPy, in the language it was copied in (from the game, each word is in the game's language), then read
+   by BallkourImport.parseCode. The language is the one whose word for "settings" the code starts with, English first
+   (Korean and Russian codes start with "settings" too). Only the rules the course is in are decompiled (courseRules):
+   the whole code took 3.3 s for Eichenwalde, those 0.1 s; the whole code is the fallback. The last one read is kept, as
+   Make reads it again. */
+let lastRead = null;
+function readCode(code) {
+  if (lastRead && lastRead.code === code) return lastRead;
+  const first = (/^\s*(\S+?)\s*\{/.exec(code) || [])[1];
+  const words = overpy.ruleKw.__settings__;
+  const langs = Object.keys(words).filter((l) => /^\w\w-\w\w$/.test(l) && words[l] === first)
+    .sort((a, b) => (b === "en-US") - (a === "en-US"));
+  // Without the maps' numbers ("Neon Junction 972777519512068154"), which the decompiler only knows for older maps,
+  // and the course only needs the map
+  const text = code.replace(/^(\s*\S.*?) \d{15,}\s*$/gm, "$1");
+  for (const whole of [courseRules(text), text]) {
+    for (const lang of langs) {
+      try {
+        const opy = overpy.decompileAllRules(whole, lang);
+        const course = BallkourImport.parseCode(opy);
+        lastRead = { code, opy, course };
+        return lastRead;
+      } catch (e) { /* another language, or not a course */ }
+    }
+  }
+  throw new Error("code");
+}
+// The code with only the rules BallkourImport.parseCode reads (the course's own, "Course: …", and Checkpoint: Expand
+// Data), and everything outside rules (the settings, variables and subroutines). A rule starts with a line like
+// rule ("Name") { or, as the game copies it, rule("Name") with its { on the next line, its keyword in the game's
+// language, and ends where its brackets close (not counting those in strings, like "{0}").
+const KEPT_RULE = /^(?:\w+: )?(?:Checkpoints|Hint Routes\b.*|Expand Data)$/;
+function courseRules(text) {
+  const out = [];
+  let rule = null, depth = 0, opened = false;
+  for (const line of text.split("\n")) {
+    const head = !rule && /^\s*(?:\S+\s+)?\S+?\s*\(\s*"((?:[^"\\]|\\.)*)"\s*\)\s*\{?\s*$/.exec(line);
+    if (head) { rule = { keep: KEPT_RULE.test(head[1]) }; depth = 0; opened = false; }
+    if (!rule) { out.push(line); continue; }
+    if (rule.keep) out.push(line);
+    const brackets = line.replace(/"(?:[^"\\]|\\.)*"/g, "");
+    depth += (brackets.match(/\{/g) || []).length - (brackets.match(/\}/g) || []).length;
+    if (depth > 0) opened = true;
+    if (opened && depth <= 0) rule = null;
+  }
+  return out.join("\n");
 }
 
 // The page's lobby, { spot: [x, y, z] or null, angle, tilt }, as only numbers get into the code, or null for the
@@ -295,16 +348,28 @@ async function mapList() {
     }));
 }
 
-self.onmessage = async (e) => {
-  const msg = e.data || {};
+// One message at a time, as a code read while a course compiles would use OverPy at the same time
+let queue = Promise.resolve();
+self.onmessage = (e) => { queue = queue.then(() => handle(e.data || {})).catch(() => {}); };
+async function handle(msg) {
   if (msg.type === "maps") return post({ type: "maps", maps: await mapList() });
+  if (msg.type === "read") {
+    await overpy.readyPromise;
+    try {
+      const { course } = readCode(String(msg.code || ""));
+      const map = overpy.mapKw[course.mapKey];
+      return post({ type: "read", id: msg.id, course: { ...course, map: map ? String(map["en-US"]).replace(/<\/?en>/g, "") : "" } });
+    } catch (err) {
+      return post({ type: "read", id: msg.id, error: "code" });
+    }
+  }
   if (msg.type !== "compile") return;
   try {
     const { course, builds } = await compileRequest(msg);
     post({ type: "done", course, builds });
   } catch (err) {
-    const known = ["engine", "no-export", "export-incomplete", "adding"];
+    const known = ["engine", "no-export", "export-incomplete", "adding", "code"];
     const message = (err && err.message) || String(err);
     post({ type: "error", error: known.includes(message) ? message : "overpy", detail: known.includes(message) ? "" : message });
   }
-};
+}
