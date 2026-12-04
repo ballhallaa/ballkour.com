@@ -268,7 +268,9 @@ async function compileRequest(msg) {
 /* ---------- A course's Workshop code ----------
    Decompiled by OverPy, in the language it was copied in (from the game, each word is in the game's language), then read
    by BallkourImport.parseCode. The language is the one whose word for "settings" the code starts with, English first
-   (Korean and Russian codes start with "settings" too). The last one read is kept, as Make reads it again. */
+   (Korean and Russian codes start with "settings" too). Only the rules the course is in are decompiled (courseRules):
+   the whole code took 3.3 s for Eichenwalde, those 0.1 s; the whole code is the fallback. The last one read is kept, as
+   Make reads it again. */
 let lastRead = null;
 function readCode(code) {
   if (lastRead && lastRead.code === code) return lastRead;
@@ -279,15 +281,37 @@ function readCode(code) {
   // Without the maps' numbers ("Neon Junction 972777519512068154"), which the decompiler only knows for older maps,
   // and the course only needs the map
   const text = code.replace(/^(\s*\S.*?) \d{15,}\s*$/gm, "$1");
-  for (const lang of langs) {
-    try {
-      const opy = overpy.decompileAllRules(text, lang);
-      const course = BallkourImport.parseCode(opy);
-      lastRead = { code, opy, course };
-      return lastRead;
-    } catch (e) { /* another language, or not a course */ }
+  for (const whole of [courseRules(text), text]) {
+    for (const lang of langs) {
+      try {
+        const opy = overpy.decompileAllRules(whole, lang);
+        const course = BallkourImport.parseCode(opy);
+        lastRead = { code, opy, course };
+        return lastRead;
+      } catch (e) { /* another language, or not a course */ }
+    }
   }
   throw new Error("code");
+}
+// The code with only the rules BallkourImport.parseCode reads (the course's own, "Course: …", and Checkpoint: Expand
+// Data), and everything outside rules (the settings, variables and subroutines). A rule starts with a line like
+// rule ("Name") { or, as the game copies it, rule("Name") with its { on the next line, its keyword in the game's
+// language, and ends where its brackets close (not counting those in strings, like "{0}").
+const KEPT_RULE = /^(?:\w+: )?(?:Checkpoints|Hint Routes\b.*|Expand Data)$/;
+function courseRules(text) {
+  const out = [];
+  let rule = null, depth = 0, opened = false;
+  for (const line of text.split("\n")) {
+    const head = !rule && /^\s*(?:\S+\s+)?\S+?\s*\(\s*"((?:[^"\\]|\\.)*)"\s*\)\s*\{?\s*$/.exec(line);
+    if (head) { rule = { keep: KEPT_RULE.test(head[1]) }; depth = 0; opened = false; }
+    if (!rule) { out.push(line); continue; }
+    if (rule.keep) out.push(line);
+    const brackets = line.replace(/"(?:[^"\\]|\\.)*"/g, "");
+    depth += (brackets.match(/\{/g) || []).length - (brackets.match(/\}/g) || []).length;
+    if (depth > 0) opened = true;
+    if (opened && depth <= 0) rule = null;
+  }
+  return out.join("\n");
 }
 
 // The page's lobby, { spot: [x, y, z] or null, angle, tilt }, as only numbers get into the code, or null for the
