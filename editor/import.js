@@ -200,6 +200,218 @@
     return ex;
   }
 
+  /* ---------- Reading a course's Workshop code ----------
+     A code the site or the game's tools compiled (To keep editing, To play or To move the lobby, or one of Ballkour's
+     courses), as OverPy's decompiler gives it back (compile-worker.js decompiles it first, in its language), read
+     into the course an Export Course of it would give: the same object parseExport returns, so it can be compiled
+     again with the newest engine. minify.js renames the variables by how often they're used, so each block is found
+     by where it is: the course's Checkpoints rule sets cpDefaults first (X = [] then X[i] = …), then cps and the
+     other blocks as hintPack strings; Checkpoint: Expand Data unpacks cpExtraOrbs, cpSizes, cpLandings, cps, then
+     cpRules and cpObjects (when the course has them), each with "<scratch> = <block>" then a subroutine call;
+     cpObjects is the one it reads in pairs. */
+
+  // hintPack's alphabet (the game's src/hint-pack.js): 2 symbols a number, 6 a vector, a "0" between vectors
+  const PACK_ALPHABET = [[0x2190, 0x21ff], [0x2200, 0x22ff], [0x2500, 0x257f]]
+    .map(([from, to]) => Array.from({ length: to - from + 1 }, (_, k) => String.fromCharCode(from + k)).join("")).join("");
+  const PACK_BASE = PACK_ALPHABET.length;
+  const PACK_OFFSET = Math.floor((PACK_BASE * PACK_BASE) / 200);
+  function unpack(text) {
+    if (!text) return [];
+    const number = (s) => round2((PACK_ALPHABET.indexOf(s[0]) + PACK_ALPHABET.indexOf(s[1]) * PACK_BASE) / 100 - PACK_OFFSET);
+    return String(text).split("0").map((v) => {
+      if (v.length !== 6 || [...v].some((c) => PACK_ALPHABET.indexOf(c) < 0)) throw new Error("code");
+      return [number(v.slice(0, 2)), number(v.slice(2, 4)), number(v.slice(4, 6))];
+    });
+  }
+
+  // The decompiled script's rules, { name: [line, …] }, the lines being the rule's body
+  function rulesOf(opy) {
+    const rules = {};
+    let body = null;
+    for (const line of String(opy).split("\n")) {
+      const m = /^rule "((?:[^"\\]|\\.)*)":\s*$/.exec(line);
+      if (m) rules[m[1]] = body = [];
+      else if (/^\S/.test(line)) body = null;
+      else if (body) body.push(line);
+    }
+    return rules;
+  }
+  const ruleNamed = (rules, re) => rules[Object.keys(rules).find((name) => re.test(name))] || null;
+  // A value as OverPy decompiles it: 0 and 1 can come back as null, false and true (#!optimizeForSize)
+  const valueOf = (text) => {
+    const t = String(text).trim();
+    if (t === "null" || t === "false") return 0;
+    if (t === "true") return 1;
+    const v = /^vect\((.*)\)$/.exec(t);
+    if (v) return v[1].split(",").map(valueOf);
+    const n = Number(t);
+    if (!Number.isFinite(n)) throw new Error("code");
+    return n;
+  };
+  // A string as OverPy decompiles it: a long one is split, as "…{}".format("…{}".format("…")), from the Workshop's
+  // 128-character Custom Strings
+  function stringOf(text) {
+    let at = 0;
+    const expr = () => {
+      const m = /^"(?:[^"\\]|\\.)*"/.exec(text.slice(at));
+      if (!m) throw new Error("code");
+      at += m[0].length;
+      let value = JSON.parse(m[0]);
+      if (text.startsWith(".format(", at)) {
+        at += ".format(".length;
+        const args = [expr()];
+        while (text.startsWith(", ", at)) { at += 2; args.push(expr()); }
+        if (text[at++] !== ")") throw new Error("code");
+        let next = 0;
+        value = value.replace(/\{(\d*)\}/g, (all, k) => (k === "" ? args[next++] : args[Number(k)]) ?? all);
+      }
+      return value;
+    };
+    const value = expr();
+    if (at !== text.length) throw new Error("code");
+    return value;
+  }
+
+  // Which variable is which block (above): { cps: "F", cpExtraOrbs: "HB", … }
+  function blockNames(expand, cps) {
+    const reads = [];
+    expand.forEach((line, k) => {
+      const m = /^\s+(\w+) = (\w+)$/.exec(line);
+      if (m && /^\s+\w+\(\)$/.test(expand[k + 1] || "")) reads.push({ name: m[2], scratch: m[1], at: k });
+    });
+    const at = reads.findIndex((r) => r.name === cps);
+    if (at !== 3) throw new Error("code");
+    const names = { cps, cpExtraOrbs: reads[0].name, cpSizes: reads[1].name, cpLandings: reads[2].name };
+    reads.slice(at + 1).forEach((r, k, after) => {
+      const until = k + 1 < after.length ? after[k + 1].at : expand.length;
+      const pairs = expand.slice(r.at, until).some((line) => line.includes(`range(0, len(${r.scratch}), 2)`));
+      names[pairs ? "cpObjects" : "cpRules"] = r.name;
+    });
+    return names;
+  }
+
+  // The course in a decompiled code (above), as parseExport gives an export, with the map's and mode's settings keys
+  // (mapKey, modeKey) for its name, or an Error("code") when it isn't one of Ballkour's courses
+  function parseCode(opy) {
+    const text = String(opy);
+    // The settings, which OverPy decompiles as JSON
+    const end = text.indexOf("\n}\n");
+    if (!/^settings \{/.test(text) || end < 0) throw new Error("code");
+    let settings;
+    try { settings = JSON.parse(text.slice("settings ".length, end + 2)); } catch (e) { throw new Error("code"); }
+    const rules = rulesOf(text);
+    const checkpoints = ruleNamed(rules, /^(?:\w+: )?Checkpoints$/), expand = ruleNamed(rules, /^(?:\w+: )?Expand Data$/);
+    if (!checkpoints || !expand) throw new Error("code");
+
+    // Its name, who made it and its number, from the description (the game's courseSettings and editorCourseSettings)
+    const ex = { defaults: {}, courseId: -1, name: "", author: "", map: "", mode: "", team: 0, point: 0, lobby: null };
+    const description = String((settings.main && settings.main.description) || "");
+    const d = /^(?:Course (\d+) ● )?([\s\S]*?) \nBy ([\s\S]*?) \n\nv/.exec(description);
+    if (!d) throw new Error("code");
+    ex.courseId = d[1] ? Number(d[1]) : -1;
+    ex.name = d[2].trim();
+    ex.author = d[3].trim();
+    // Its map and mode, and the control point it's on, if any
+    const modes = Object.entries(settings.gamemodes || {}).filter(([key]) => key !== "general");
+    if (modes.length) {
+      const [modeKey, mode] = modes[0];
+      ex.modeKey = modeKey;
+      // A map can come with its variant's number, as { key: [number] }
+      const map = (mode.enabledMaps || [])[0];
+      ex.mapKey = (map && typeof map === "object" ? Object.keys(map)[0] : map) || null;
+      ex.point = Math.max(0, CONTROL_POINTS.indexOf(mode.setValidControlPoints));
+    }
+    // The team players start on: team 2 has every slot on a course on the map's other spawn
+    const lobby = settings.lobby || {};
+    ex.team = !lobby.team1Slots && lobby.team2Slots ? 2 : 1;
+
+    // cpDefaults and the blocks, in the Checkpoints rule
+    let defaultsName = null;
+    const defaults = {}, strings = [];
+    for (const line of checkpoints) {
+      let m;
+      if (!defaultsName && (m = /^\s+(\w+) = \[\]$/.exec(line))) defaultsName = m[1];
+      else if (defaultsName && (m = new RegExp(`^\\s+${defaultsName}\\[(\\w+)\\] = (.+)$`).exec(line))) defaults[valueOf(m[1])] = /^"/.test(m[2]) ? stringOf(m[2]) : valueOf(m[2]);
+      else if ((m = /^\s+(\w+) = (".*)$/.exec(line))) strings.push([m[1], stringOf(m[2])]);
+    }
+    if (!defaultsName || !strings.length) throw new Error("code");
+    const names = blockNames(expand, strings[0][0]);
+    const block = (name) => { const s = strings.find(([n]) => n === names[name]); return s ? unpack(s[1]) : []; };
+    // The sizes and colors ([0] to [5]). A code from before the light shafts (the game's v2026.12.01) had the lobby's
+    // spot in [5].
+    const oldLobby = Array.isArray(defaults[5]);
+    for (let i = 0; i <= 5; i++) if (typeof defaults[i] === "number") ex.defaults[i] = i < 3 ? round2(defaults[i]) : Math.trunc(defaults[i]);
+    if (oldLobby) delete ex.defaults[5];
+    const spot = oldLobby ? defaults[5] : defaults[9];
+    if (Array.isArray(spot) || defaults[6] || defaults[8]) {
+      ex.lobby = { spot: Array.isArray(spot) ? roundVect(spot) : null, angle: round2(defaults[6] || 0), tilt: round2(defaults[8] || 0) };
+    }
+
+    // The checkpoints: each line's location, abilities and orb, the last one's location and abilities
+    const cps = block("cps");
+    const lastCp = Math.floor((cps.length - 1) / 3);
+    if (lastCp < 1) throw new Error("code");
+    ex.cps = [];
+    for (let i = 0; i <= lastCp; i++) {
+      const last = i === lastCp;
+      const orb = !last && cps[i * 3 + 2];
+      ex.cps.push({
+        loc: cps[i * 3],
+        abilities: last ? cps[i * 3 + 1] || null : cps[i * 3 + 1].map(roundHalfEven),
+        orbs: orb && orb.some((c) => c) ? [[orb, 0]] : [],
+        size: null,
+        endSize: null,
+        landing: null,
+        rules: 0,
+        objects: [],
+        bot: null,
+        colors: last ? [0, 0] : [0, 0, 0],
+      });
+    }
+    if (ex.cps[lastCp].abilities) ex.cps[lastCp].abilities = ex.cps[lastCp].abilities.map(roundHalfEven);
+    const cpAt = (n) => { const cp = ex.cps[Math.trunc(n)]; if (!cp) throw new Error("code"); return cp; };
+    const pairs = (list) => { const out = []; for (let k = 0; k + 1 < list.length; k += 2) out.push([list[k], list[k + 1]]); return out; };
+    for (const [[n, size], orb] of pairs(block("cpExtraOrbs"))) cpAt(n).orbs.push([orb, size]);
+    for (const [n, size, end] of block("cpSizes")) Object.assign(cpAt(n), { size: size || null, endSize: end || null });
+    // A landing is on the checkpoint whose jump lands there, the one before the CP it names
+    for (const [[n], landing] of pairs(block("cpLandings"))) cpAt(n - 1).landing = landing;
+    for (const [n, rules] of block("cpRules")) cpAt(n).rules = roundHalfEven(rules);
+    for (const [[n, value, code], pos] of pairs(block("cpObjects"))) {
+      if (code === OBJECT_BOT) { cpAt(n).bot = pos; continue; }
+      const packed = Math.round(code * 100);
+      const kind = packed % OBJECT_CODE_KINDS, size = round2(Math.floor(packed / OBJECT_CODE_KINDS) / OBJECT_SIZE_STEPS);
+      // Kinds whose value is their size keep it as their strength too, as the game's Expand Data does
+      cpAt(n).objects.push([kind, size, pos, value]);
+    }
+    if (typeof defaults[7] === "string") for (const [n, which, color] of unpack(defaults[7])) cpAt(n).colors[Math.trunc(which)] = roundHalfEven(color);
+
+    // The hints: hintData[b] has CPs 10b to 10b + 9, each vect(keyframes, actions, anchors) then those, or
+    // vect(0, 0, 0) for none (hintsOpy)
+    ex.hints = [];
+    for (const [name, body] of Object.entries(rules)) {
+      if (!/^(?:\w+: )?Hint Routes\b/.test(name)) continue;
+      for (const line of body) {
+        const m = /^\s+\w+\[(\w+)\] = (".*)$/.exec(line);
+        if (!m) continue;
+        const data = unpack(stringOf(m[2]));
+        let cp = valueOf(m[1]) * CPS_PER_RULE, k = 0;
+        while (k < data.length) {
+          const [count, actionCount, anchorCount] = data[k++].map(Math.trunc);
+          if (count) {
+            const points = data.slice(k, (k += count));
+            const times = data.slice(k, (k += Math.ceil(count / 3))).flat().slice(0, count);
+            const actions = data.slice(k, (k += actionCount));
+            const anchors = data.slice(k, (k += anchorCount));
+            ex.hints.push([cp, points, times, actions, actions.map((_, a) => anchors[a] || null)]);
+          }
+          cp++;
+        }
+      }
+    }
+    ex.hints.sort((a, b) => a[0] - b[0]);
+    return ex;
+  }
+
   /* ---------- Hints (tools/hints.py simplify) ---------- */
 
   const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
@@ -609,14 +821,19 @@ rule "Checkpoints":
   function courseFiles(logText, options = {}) {
     const lines = latestExport(logText);
     if (!lines) throw new Error("no-export");
-    const ex = parseExport(lines);
+    return exportFiles(parseExport(lines), options);
+  }
+  // The same from a course's code, decompiled (parseCode), to compile it again with the newest engine
+  const codeFiles = (opy, options = {}) => exportFiles(parseCode(opy), options);
+  function exportFiles(ex, options) {
     const defaults = { ...ex.defaults };
     DEFAULT_COLORS.forEach((c, i) => { if (!(3 + i in defaults)) defaults[3 + i] = c; });
     const name = ex.name || "New Course";
     const author = String(options.author || "").trim() || ex.author || "";
     const s = slug(name);
-    const mapKey = keyByName(options.mapKw, ex.map);
-    const modeKey = keyByName(options.gamemodes, ex.mode) || defaultMode(options.mapKw, mapKey);
+    // A code has the map's and mode's settings keys themselves, an export their names
+    const mapKey = ex.mapKey || keyByName(options.mapKw, ex.map);
+    const modeKey = ex.modeKey || keyByName(options.gamemodes, ex.mode) || defaultMode(options.mapKw, mapKey);
     const hints = courseHints(ex);
     const main = withBots(mainOpy({ name, author, team: ex.team, point: ex.point, mapKey, modeKey }), ex.cps.slice(0, -1).some((cp) => cp.bot));
     return {
@@ -647,7 +864,7 @@ rule "Checkpoints":
     };
   }
 
-  const api = { latestExport, latestLobby, parseExport, courseFiles, newCourseFiles, withBots, simplify, slug };
+  const api = { latestExport, latestLobby, parseExport, parseCode, courseFiles, codeFiles, newCourseFiles, withBots, simplify, slug };
   // Node (the tests) by its own process object, as the worker has a module stand-in of its own for OverPy
   if (typeof process === "object" && process.versions && process.versions.node) module.exports = api;
   else root.BallkourImport = api;

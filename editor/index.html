@@ -266,6 +266,9 @@ html[data-motion="reduce"] #logo { transition: none; }
     <div class="drop" id="drop">
       <label class="field"><span data-i18n-html="ed.pasteLog">On Windows, paste the log you copied from the <b>Workshop Inspector</b></span><textarea id="pasted" rows="3" spellcheck="false" autocomplete="off" placeholder="[00:00:35] editor export start …"></textarea></label>
       <span class="drop-hint"><span data-i18n="ed.drop">Or pick or drop the log file</span> (<span data-i18n="ed.dropSub">Log-….txt in Documents/Overwatch/Workshop</span>)</span>
+      <!-- Or a course's Workshop code, read back into its course and compiled again with the newest engine
+           (BallkourImport.parseCode) -->
+      <span class="drop-hint" data-i18n="ed.codeHint">To update a course to Ballkour’s newest version, paste or pick its Workshop code instead.</span>
       <div class="file-row">
         <label class="file-btn"><input type="file" id="file" accept=".txt,text/plain"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></g></svg><span data-i18n="sc.file">Pick the log file</span></label>
         <span class="picked" id="drop-title" role="status" hidden></span>
@@ -395,6 +398,7 @@ html[data-motion="reduce"] #logo { transition: none; }
   "ed.err.read": "Couldn’t read that file.",
   "ed.err.no-export": "That log has no finished Export Course. Export the course in the editor, wait for Course exported, then leave the match and pick that match’s log.",
   "ed.err.export-incomplete": "The export in that log is cut short. Export the course again.",
+  "ed.err.code": "Couldn’t find a Ballkour course in that code. Copy the whole Workshop code again.",
   "ed.err.lobby-log": "That’s a log from the lobby code. Paste it under To move the lobby, once you’ve imported the course.",
   "ed.err.no-lobby": "That log has no lobby set. In the lobby code’s game, use Set Lobby Here (or Reset Lobby), then leave the match and pick that match’s log.",
   "ed.err.lobby-other": "That lobby was set for {name}, not this course. Pick the log from this course’s lobby code.",
@@ -467,12 +471,14 @@ html[data-motion="reduce"] #logo { transition: none; }
   let pickedMap = "";
   // Each panel's own: what it's compiled (builds), how far along it is (step) and what went wrong (error). The
   // import's also has the log and the course in it.
-  const state = { log: null, file: "", course: null, step: "", error: null, builds: null, run: "import", sent: null, compiling: null };
+  const state = { log: null, code: null, reading: 0, file: "", course: null, step: "", error: null, builds: null, run: "import", sent: null, compiling: null };
   // The lobby finder's log, under To move the lobby: the lobby it set (BallkourImport.latestLobby), or what's wrong
   // with it. state.run is what the import's last compile was for, which says where its status shows: "import", "lobby"
   // (that lobby) or "language" (the finder's, below); state.compiling is the message the
   // compiler is working on, null once another log is in, and state.sent the one the codes up now are from.
   const lobbyState = { file: "", lobby: null, error: null };
+  // state.code is a course's Workshop code in place of a log, and state.reading the number of the read the compiler is
+  // doing for it (readCode), 0 once it's done.
   const fresh = { step: "", error: null, builds: null };
   // Which panel the compiler is working for ("import" or "new"), or null
   let busy = null;
@@ -485,6 +491,7 @@ html[data-motion="reduce"] #logo { transition: none; }
   worker.onmessage = (e) => {
     const m = e.data || {};
     if (m.type === "maps") { maps = m.maps; return refresh(); }
+    if (m.type === "read") return codeRead(m);
     const st = forPanel();
     // Another log since: its course isn't this one's
     if (busy === "import" && !state.compiling) { if (m.type !== "step") busy = null; return refresh(); }
@@ -733,7 +740,7 @@ html[data-motion="reduce"] #logo { transition: none; }
     fillPoints();
     fillLangs();
     makeNew.disabled = !!busy || !pickedMap;
-    make.disabled = !!busy || !state.course;
+    make.disabled = !!busy || !state.course || !!state.reading;
     $("make-lobby").disabled = !!busy || !state.course || !lobbyState.lobby;
     // Not the import's old codes while new ones compile (only the finder's, for its language)
     for (const btn of results.querySelectorAll("button[data-copy], button[data-download]")) btn.disabled = busy === "import" && (state.run !== "language" || !!btn.closest('[data-build="lobby"]'));
@@ -749,11 +756,15 @@ html[data-motion="reduce"] #logo { transition: none; }
     if (state.course) {
       const c = state.course, kinds = c.objects.filter(([, count]) => count);
       const total = kinds.reduce((n, [, count]) => n + count, 0);
-      found.textContent = t(c.name.toLowerCase() === c.map.toLowerCase() ? "ed.foundSameMap" : "ed.found", { ...c, objects: total })
+      // A code's map by its settings key, in the page's language
+      const m = c.mapKey && maps && maps.find((x) => x.key === c.mapKey);
+      const map = m ? mapName(m) : c.map;
+      const sameMap = [map, c.map].some((name) => c.name.toLowerCase() === name.toLowerCase());
+      found.textContent = t(sameMap ? "ed.foundSameMap" : "ed.found", { ...c, map, objects: total })
         // Then each kind it has, on its own line: 45 × Goal Orb · 3 × Bounce Pad
         + (kinds.length ? "\n" + kinds.map(([key, count]) => t("ed.objCount", { count, name: t(key) })).join(" · ") : "");
     }
-    showStatus(status, state.run === "import" ? state : {});
+    showStatus(status, state.reading ? { step: "course" } : state.run === "import" ? state : {});
     showStatus($("lobby-status"), lobbyState.error ? lobbyState : state.run === "lobby" ? state : {});
     showStatus($("lang-status"), state.run === "language" ? state : {});
     $("lang-status").hidden = state.run !== "language";
@@ -820,22 +831,44 @@ html[data-motion="reduce"] #logo { transition: none; }
     }
     return [...counts];
   }
+  // The course in an export (BallkourImport.parseExport) or a code (parseCode), as the page shows it
+  const courseOf = (ex) => ({ name: ex.name || "New Course", courseId: ex.courseId, cps: ex.cps.length - 1, objects: objectCounts(ex), hints: ex.hints.length, map: ex.map || "?", mapKey: ex.mapKey || null });
+  // A Workshop code rather than a log: its settings' opening line ("settings {", in the game's language), and long
+  const isCode = (text) => text.length > 2000 && /^\s*[^\s{}]+\s*\{/.test(text);
+  let reads = 0;
   function useLog(text, fileName, error) {
-    Object.assign(state, { error: error ? { key: error, detail: "" } : null, builds: null, step: "", course: null, file: fileName, log: text, run: "import", sent: null, compiling: null });
+    Object.assign(state, { error: error ? { key: error, detail: "" } : null, builds: null, step: "", course: null, file: fileName, log: text, code: null, reading: 0, run: "import", sent: null, compiling: null });
     // Another course's, or the same one again: its lobby log goes too
     Object.assign(lobbyState, { file: "", lobby: null, error: null });
     lobbyPasted.value = "";
     lobbyInput.value = "";
     if (state.log) {
-      const lines = BallkourImport.latestExport(state.log);
-      if (!lines) state.error = { key: BallkourImport.latestLobby(state.log) ? "lobby-log" : "no-export", detail: "" };
+      // A course's Workshop code, which the compiler reads, as only it has OverPy (codeRead). First, as an editor
+      // code has the export's lines in it, as text.
+      const code = isCode(state.log);
+      const lines = code ? null : BallkourImport.latestExport(state.log);
+      if (code) {
+        Object.assign(state, { code: state.log, log: null, reading: ++reads });
+        worker.postMessage({ type: "read", code: state.code, id: state.reading });
+      } else if (!lines) state.error = { key: BallkourImport.latestLobby(state.log) ? "lobby-log" : "no-export", detail: "" };
       else {
         try {
           const ex = BallkourImport.parseExport(lines);
-          state.course = { name: ex.name || "New Course", courseId: ex.courseId, cps: ex.cps.length - 1, objects: objectCounts(ex), hints: ex.hints.length, map: ex.map || "?" };
+          state.course = courseOf(ex);
           if (importAuthor.isEmpty() && ex.author && ex.author !== "Unknown") importAuthor.set(ex.author);
         } catch (e) { state.error = { key: "export-incomplete", detail: "" }; }
       }
+    }
+    refresh();
+  }
+  // The compiler's read of the code (compile-worker.js readCode), if it's still the one in the box
+  function codeRead(m) {
+    if (m.id !== state.reading) return;
+    state.reading = 0;
+    if (m.error) state.error = { key: m.error, detail: "" };
+    else {
+      state.course = courseOf(m.course);
+      if (importAuthor.isEmpty() && m.course.author && m.course.author !== "Unknown") importAuthor.set(m.course.author);
     }
     refresh();
   }
@@ -853,13 +886,13 @@ html[data-motion="reduce"] #logo { transition: none; }
   // The course compiled, with the lobby from the lobby finder's log if there is one. For that lobby (fromLobby), the
   // codes stay up as the new ones compile, as the lobby's box is with them.
   function compileImport(fromLobby) {
-    if (busy || !state.log) return;
+    if (busy || !(state.log || state.code) || state.reading) return;
     busy = "import";
     Object.assign(state, { error: null, step: "engine", run: fromLobby ? "lobby" : "import" }, fromLobby ? {} : { builds: null });
     lobbyState.error = null;
     refresh();
     const l = lobbyState.lobby;
-    const message = { type: "compile", kind: "import", log: state.log, author: importAuthor.value(), lobby: l && { spot: l.spot, angle: l.angle, tilt: l.tilt }, language: pickedLang };
+    const message = { type: "compile", kind: "import", ...(state.code ? { code: state.code } : { log: state.log }), author: importAuthor.value(), lobby: l && { spot: l.spot, angle: l.angle, tilt: l.tilt }, language: pickedLang };
     state.compiling = message;
     worker.postMessage(message);
   }
