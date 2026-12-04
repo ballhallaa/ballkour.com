@@ -825,6 +825,7 @@
   "ed.err.read": "No se pudo leer ese archivo.",
   "ed.err.no-export": "Ese registro no tiene un Exportar recorrido terminado. Exporta el recorrido en el editor, espera a Recorrido exportado, luego sal de la partida y elige el registro de esa partida.",
   "ed.err.export-incomplete": "La exportación de ese registro está cortada. Vuelve a exportar el recorrido.",
+  "ed.err.code": "No se encontró ningún recorrido de Ballkour en ese código. Vuelve a copiar el código del Workshop completo.",
   "ed.err.lobby-log": "Ese es un registro del código del lobby. Pégalo en Para mover el lobby cuando hayas importado el recorrido.",
   "ed.err.no-lobby": "Ese registro no tiene ningún lobby fijado. En la partida del código del lobby, usa Fijar lobby aquí (o Restablecer lobby), sal de la partida y elige su registro.",
   "ed.err.lobby-other": "Ese lobby se fijó para {name}, no para este recorrido. Elige el registro del código del lobby de este recorrido.",

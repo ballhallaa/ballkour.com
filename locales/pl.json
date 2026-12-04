@@ -825,6 +825,7 @@
   "ed.err.read": "Nie udało się odczytać tego pliku.",
   "ed.err.no-export": "W tym logu nie ma ukończonego Eksportuj trasę. Wyeksportuj trasę w edytorze, poczekaj na Trasa wyeksportowana, potem wyjdź z meczu i wybierz log tego meczu.",
   "ed.err.export-incomplete": "Eksport w tym logu jest ucięty. Wyeksportuj trasę ponownie.",
+  "ed.err.code": "Nie znaleziono trasy Ballkour w tym kodzie. Skopiuj ponownie cały kod Warsztatu.",
   "ed.err.lobby-log": "To log z kodu lobby. Wklej go w sekcji Aby przenieść lobby, gdy już zaimportujesz trasę.",
   "ed.err.no-lobby": "W tym logu nie ustawiono lobby. W grze z kodem lobby użyj Ustaw lobby tutaj (lub Zresetuj lobby), potem wyjdź z meczu i wybierz jego log.",
   "ed.err.lobby-other": "To lobby ustawiono dla {name}, nie dla tej trasy. Wybierz log z kodu lobby tej trasy.",

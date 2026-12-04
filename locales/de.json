@@ -825,6 +825,7 @@
   "ed.err.read": "Die Datei ließ sich nicht lesen.",
   "ed.err.no-export": "In diesem Log gibt es kein fertiges „Kurs exportieren“. Exportiere den Kurs im Editor, warte auf „Kurs exportiert“, verlass dann das Match und wähle das Log dieses Matches.",
   "ed.err.export-incomplete": "Der Export in diesem Log bricht ab. Exportiere den Kurs noch einmal.",
+  "ed.err.code": "In diesem Code wurde kein Ballkour-Kurs gefunden. Kopiere den ganzen Workshop-Code noch einmal.",
   "ed.err.lobby-log": "Das ist ein Log aus dem Lobby-Code. Füge es unter „Zum Verschieben der Lobby“ ein, sobald du den Kurs importiert hast.",
   "ed.err.no-lobby": "In diesem Log wurde keine Lobby gesetzt. Nutze im Spiel mit dem Lobby-Code „Lobby hier setzen“ (oder „Lobby zurücksetzen“), verlass dann das Match und wähle das Log dieses Matches.",
   "ed.err.lobby-other": "Diese Lobby wurde für {name} gesetzt, nicht für diesen Kurs. Wähle das Log aus dem Lobby-Code dieses Kurses.",

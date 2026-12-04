@@ -825,6 +825,7 @@
   "ed.err.read": "Impossible de lire ce fichier.",
   "ed.err.no-export": "Ce journal n’a pas d’Exporter le parcours terminé. Exporte le parcours dans l’éditeur, attends Parcours exporté, puis quitte la partie et choisis le journal de cette partie.",
   "ed.err.export-incomplete": "L’export dans ce journal est coupé. Exporte le parcours à nouveau.",
+  "ed.err.code": "Aucun parcours Ballkour trouvé dans ce code. Copie à nouveau le code Workshop en entier.",
   "ed.err.lobby-log": "C’est un journal du code du lobby. Colle-le sous Pour déplacer le lobby, une fois le parcours importé.",
   "ed.err.no-lobby": "Aucun lobby n’a été placé dans ce journal. Dans la partie du code du lobby, utilise Placer le lobby ici (ou Réinitialiser le lobby), puis quitte la partie et choisis son journal.",
   "ed.err.lobby-other": "Ce lobby a été placé pour {name}, pas pour ce parcours. Choisis le journal du code du lobby de ce parcours.",

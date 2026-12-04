@@ -825,6 +825,7 @@
   "ed.err.read": "Não foi possível ler esse arquivo.",
   "ed.err.no-export": "Esse log não tem um Exportar percurso concluído. Exporte o percurso no editor, espere Percurso exportado, saia da partida e escolha o log dessa partida.",
   "ed.err.export-incomplete": "A exportação nesse log está cortada. Exporte o percurso de novo.",
+  "ed.err.code": "Não foi possível encontrar um percurso do Ballkour nesse código. Copie o código do Workshop inteiro de novo.",
   "ed.err.lobby-log": "Esse é um log do código do lobby. Cole em Para mudar o lobby depois de importar o percurso.",
   "ed.err.no-lobby": "Esse log não tem nenhum lobby definido. Na partida do código do lobby, use Definir lobby aqui (ou Redefinir lobby), saia da partida e escolha o log dela.",
   "ed.err.lobby-other": "Esse lobby foi definido para {name}, não para este percurso. Escolha o log do código do lobby deste percurso.",

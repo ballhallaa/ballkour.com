@@ -825,6 +825,7 @@
   "ed.err.read": "Impossibile leggere quel file.",
   "ed.err.no-export": "Quel log non ha un Esporta percorso completato. Esporta il percorso nell’editor, aspetta Percorso esportato, poi esci dalla partita e scegli il log di quella partita.",
   "ed.err.export-incomplete": "L’esportazione in quel log è interrotta. Esporta di nuovo il percorso.",
+  "ed.err.code": "Nessun percorso di Ballkour trovato in quel codice. Copia di nuovo l’intero codice del Workshop.",
   "ed.err.lobby-log": "Questo è un log del codice della lobby. Incollalo sotto Per spostare la lobby, dopo aver importato il percorso.",
   "ed.err.no-lobby": "In quel log non è impostata nessuna lobby. Nella partita del codice della lobby, usa Imposta lobby qui (o Ripristina lobby), poi esci dalla partita e scegli il suo log.",
   "ed.err.lobby-other": "Quella lobby è stata impostata per {name}, non per questo percorso. Scegli il log del codice della lobby di questo percorso.",
