@@ -2698,6 +2698,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "rt.mathRating": "Rating = (your course ratings added up) ÷ {n}",
   "rt.mathGlobal": "Global rating = (your unassisted course ratings added up + ½ × your assisted course ratings added up) ÷ {n}",
   "rt.mathNote": "ln is the natural log, and e is about 2.718. {n} is the number of courses that count, and a course you haven’t run adds 0. With a 4:00.00 record, a 5:00.00 run gets a course rating of {a}, and an 8:00.00 run gets {b}.",
+  "rt.mathMax": "The highest Unassisted rating possible is {max}, for holding the Unassisted record on every course that counts.",
+  "rt.assisted.mathMax": "The highest Assisted rating possible is {max}, for holding the Assisted record on every course that counts.",
+  "rt.legacy.mathMax": "The highest Legacy rating possible is {max}, for holding the Legacy record on every course that counts.",
+  "rt.global.mathMax": "The highest Global rating possible is {max}, for holding every unassisted and assisted record on the courses that count.",
   "sub.pick": "Pick a course",
   "sub.assisted": "Played in Assist Mode",
   "sub.assistedHint": "It goes on the course’s assisted board, with ratings of its own",
@@ -4602,7 +4606,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     }));
     const counted = sets[0].counted.concat(...sets.slice(1).map((set) => set.counted.filter((c) => !sets[0].counted.some((x) => x.n === c.n))));
     const list = [...players.values()].map(({ ran, ...p }) => Object.assign(p, { courses: ran.size }));
-    return { counted, players: ranked(list), global: true };
+    // The highest Global rating possible: every record, unassisted (1,000) and assisted (scaled like the rest)
+    return { counted, players: ranked(list), global: true, max: 1000 * (weights[0] + scale) };
   }
   // Which ratings a board's are (see ratings): a course's, its assisted twin's, or its legacy twin's
   const ratingsOf = (c) => (c.legacy ? "legacy" : !!c.assisted);
@@ -4766,14 +4771,16 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (link === undefined) return esc(before);
     return esc(before) + `<button class="text-link" type="button" data-find="${view}">${esc(link)}</button>` + esc(after);
   }
-  // The formulas under the board, with two runs on a 4:00.00 record as an example
+  // The formulas under the board, with two runs on a 4:00.00 record as an example, and the highest rating possible:
+  // 1,000, or for the Global rating, 1,000 plus the most its assisted half can add (r.max, from ratingsSum)
   function mathHtml(r) {
     const n = r.counted.length.toLocaleString(htmlLang());
     const eg = (time) => points(coursePoints({ time: "4:00.00" }, { time }));
     return `<div class="rt-math"><p class="rt-math-title">${esc(t("rt.mathTitle"))}</p>` +
       `<p class="rt-math-f">${esc(t("rt.mathCourse"))}</p>` +
       `<p class="rt-math-f">${esc(t(r.global ? "rt.mathGlobal" : "rt.mathRating", { n }))}</p>` +
-      `<p class="rt-math-note">${esc(t("rt.mathNote", { n, a: eg("5:00.00"), b: eg("8:00.00") }))}</p></div>`;
+      `<p class="rt-math-note">${esc(t("rt.mathNote", { n, a: eg("5:00.00"), b: eg("8:00.00") }))}</p>` +
+      `<p class="rt-math-note">${esc(t(r.legacy ? "rt.legacy.mathMax" : r.assisted ? "rt.assisted.mathMax" : r.global ? "rt.global.mathMax" : "rt.mathMax", { max: Math.round(r.max || 1000).toLocaleString(htmlLang()) }))}</p></div>`;
   }
   // runs.json as it is, for the runs sent from the website by their id: their pages, and the reviewers' All runs
   // (see "A run's page")
