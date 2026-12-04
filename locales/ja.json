@@ -770,7 +770,7 @@
   "ed.makeNew": "エディターのコードを作成",
   "ed.copy": "コピー",
   "ed.download": "ダウンロード",
-  "ed.import": "コースを読み込む",
+  "ed.import": "コースを読み込む/更新する",
   "ed.drop": "またはログファイルを選ぶか、ここにドロップ",
   "ed.dropSub": "Documents/Overwatch/Workshop の Log-….txt",
   "ed.make": "ワークショップコードを作成",

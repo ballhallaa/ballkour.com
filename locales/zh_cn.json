@@ -770,7 +770,7 @@
   "ed.makeNew": "生成编辑器代码",
   "ed.copy": "复制",
   "ed.download": "下载",
-  "ed.import": "导入赛道",
+  "ed.import": "导入/更新赛道",
   "ed.drop": "或选择或拖入日志文件",
   "ed.dropSub": "Documents/Overwatch/Workshop 中的 Log-….txt",
   "ed.make": "生成地图工坊代码",

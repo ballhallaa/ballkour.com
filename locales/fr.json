@@ -770,7 +770,7 @@
   "ed.makeNew": "Créer le code de l’éditeur",
   "ed.copy": "Copier",
   "ed.download": "Télécharger",
-  "ed.import": "Importer un parcours",
+  "ed.import": "Importer/mettre à jour un parcours",
   "ed.drop": "Ou choisis ou dépose le fichier journal",
   "ed.dropSub": "Log-….txt dans Documents/Overwatch/Workshop",
   "ed.make": "Créer le code Workshop",

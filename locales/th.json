@@ -770,7 +770,7 @@
   "ed.makeNew": "สร้างโค้ดตัวแก้ไข",
   "ed.copy": "คัดลอก",
   "ed.download": "ดาวน์โหลด",
-  "ed.import": "นำเข้าคอร์ส",
+  "ed.import": "นำเข้า/อัปเดตคอร์ส",
   "ed.drop": "หรือเลือกหรือลากไฟล์ล็อกมาวาง",
   "ed.dropSub": "Log-….txt ใน Documents/Overwatch/Workshop",
   "ed.make": "สร้างโค้ด Workshop",

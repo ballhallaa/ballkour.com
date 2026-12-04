@@ -770,7 +770,7 @@
   "ed.makeNew": "Utwórz kod edytora",
   "ed.copy": "Kopiuj",
   "ed.download": "Pobierz",
-  "ed.import": "Importuj tor",
+  "ed.import": "Importuj/aktualizuj tor",
   "ed.drop": "Albo wybierz lub upuść plik logu",
   "ed.dropSub": "Log-….txt w Documents/Overwatch/Workshop",
   "ed.make": "Utwórz kod Workshopu",

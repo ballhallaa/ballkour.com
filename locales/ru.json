@@ -770,7 +770,7 @@
   "ed.makeNew": "Создать код редактора",
   "ed.copy": "Копировать",
   "ed.download": "Скачать",
-  "ed.import": "Импортировать трассу",
+  "ed.import": "Импортировать/обновить трассу",
   "ed.drop": "Или выберите или перетащите файл лога",
   "ed.dropSub": "Log-….txt в Documents/Overwatch/Workshop",
   "ed.make": "Создать код Workshop",

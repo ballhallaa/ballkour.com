@@ -770,7 +770,7 @@
   "ed.makeNew": "Editor-Code erstellen",
   "ed.copy": "Kopieren",
   "ed.download": "Herunterladen",
-  "ed.import": "Strecke importieren",
+  "ed.import": "Strecke importieren/aktualisieren",
   "ed.drop": "Oder Logdatei auswählen oder hierher ziehen",
   "ed.dropSub": "Log-….txt in Documents/Overwatch/Workshop",
   "ed.make": "Workshop-Code erstellen",

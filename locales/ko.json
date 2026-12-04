@@ -770,7 +770,7 @@
   "ed.makeNew": "에디터 코드 만들기",
   "ed.copy": "복사",
   "ed.download": "다운로드",
-  "ed.import": "코스 가져오기",
+  "ed.import": "코스 가져오기/업데이트",
   "ed.drop": "또는 로그 파일을 선택하거나 끌어다 놓으세요",
   "ed.dropSub": "Documents/Overwatch/Workshop의 Log-….txt",
   "ed.make": "워크샵 코드 만들기",

@@ -771,7 +771,7 @@
   "ed.makeNew": "Make editor code",
   "ed.copy": "Copy",
   "ed.download": "Download",
-  "ed.import": "Import a course",
+  "ed.import": "Import/Update a course",
   "ed.drop": "Or pick or drop the log file",
   "ed.dropSub": "Log-….txt in Documents/Overwatch/Workshop",
   "ed.codeHint": "To update a course to Ballkour’s newest version, paste or pick its Workshop code instead.",

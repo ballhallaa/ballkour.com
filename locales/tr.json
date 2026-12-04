@@ -770,7 +770,7 @@
   "ed.makeNew": "Editör kodu oluştur",
   "ed.copy": "Kopyala",
   "ed.download": "İndir",
-  "ed.import": "Parkur içe aktar",
+  "ed.import": "Parkur içe aktar/güncelle",
   "ed.drop": "Ya da log dosyasını seç veya buraya bırak",
   "ed.dropSub": "Documents/Overwatch/Workshop içindeki Log-….txt",
   "ed.make": "Workshop kodu oluştur",
