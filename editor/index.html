@@ -264,13 +264,12 @@ html[data-motion="reduce"] #logo { transition: none; }
   <section class="panel" id="import" aria-labelledby="ed-course">
     <h2 id="ed-course" data-i18n="ed.import">Import/Update a course</h2>
     <div class="drop" id="drop">
-      <label class="field"><span data-i18n-html="ed.pasteLog">On Windows, paste the log you copied from the <b>Workshop Inspector</b></span><textarea id="pasted" rows="3" spellcheck="false" autocomplete="off" placeholder="[00:00:35] editor export start …"></textarea></label>
-      <span class="drop-hint"><span data-i18n="ed.drop">Or pick or drop the log file</span> (<span data-i18n="ed.dropSub">Log-….txt in Documents/Overwatch/Workshop</span>)</span>
+      <label class="field"><span data-i18n-html="ed.pasteLog">On Windows, paste the log you copied from the <b>Workshop Inspector</b></span><span data-i18n="ed.pasteCode">Or to update, paste its Workshop code instead</span><textarea id="pasted" rows="3" spellcheck="false" autocomplete="off" placeholder="[00:00:35] editor export start …"></textarea></label>
       <!-- Or a course's Workshop code, read back into its course and compiled again with the newest engine
            (BallkourImport.parseCode) -->
-      <span class="drop-hint" data-i18n="ed.codeHint">To update a course to Ballkour’s newest version, paste or pick its Workshop code instead.</span>
+      <span class="drop-hint" data-i18n="ed.dropCode">Or pick or drop the log file (Log-….txt in Documents/Overwatch/Workshop) or code file</span>
       <div class="file-row">
-        <label class="file-btn"><input type="file" id="file" accept=".txt,text/plain"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></g></svg><span data-i18n="sc.file">Pick the log file</span></label>
+        <label class="file-btn"><input type="file" id="file" accept=".txt,text/plain"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></g></svg><span data-i18n="ed.pickFile">Pick a file</span></label>
         <span class="picked" id="drop-title" role="status" hidden></span>
       </div>
     </div>
