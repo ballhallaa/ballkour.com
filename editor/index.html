@@ -61,11 +61,11 @@ body {
 }
 main { max-width: 640px; margin: 0 auto; display: grid; gap: 18px; }
 header { display: grid; justify-items: center; gap: 12px; text-align: center; }
-#logo { display: block; width: 96px; height: 96px; transform: rotate(-12deg); transition: transform .2s ease; }
+#logo { display: block; width: 96px; height: 96px; transition: transform .2s ease; }
 /* The logo goes back to the home page, like the link at the bottom */
 .logo-link { display: block; border-radius: 50%; }
 .logo-link:focus-visible { outline: 2px solid var(--volt); outline-offset: 4px; }
-@media (hover: hover) { .logo-link:hover #logo { transform: rotate(-12deg) scale(1.06); } }
+@media (hover: hover) { .logo-link:hover #logo { transform: scale(1.06); } }
 h1 {
   margin: 0;
   font: italic 800 clamp(40px, 10vw, 64px)/.9 var(--display);
