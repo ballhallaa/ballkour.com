@@ -87,6 +87,12 @@ To try changes before merging, deploy a test copy from `cloudflare/`. It has no 
 npx wrangler deploy --env test
 ```
 
+It reads and saves the live data (runs, history, links, claims, and courses) on the game repo's `test-data` branch instead of `live-data`, so the real boards aren't touched. To start from a fresh copy of the real data, make `test-data` again from `live-data` first, in the game repo's folder:
+
+```
+git push --force origin origin/live-data:refs/heads/test-data
+```
+
 The test copy doesn't have the Worker's secrets, so player names and pictures are missing there. When you're done, delete it in the Cloudflare dashboard (Workers & Pages → ballkour-discord-widget-test → Settings). Don't use `wrangler delete` without `--env test`: that deletes the live site.
 
 ### The free plan's daily limit
