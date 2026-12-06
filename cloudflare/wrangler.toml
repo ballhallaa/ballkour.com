@@ -25,13 +25,12 @@ run_worker_first = ["/*", "!/assets/*", "!/locales/*"]
 # messages and embed links there. The test copy below leaves it out, so its runs aren't posted.
 #
 # CLAIMS_CHANNEL is where Ballkyrie posts every claim to legacy runs (runs from before May 2026, see "Claiming legacy
-# runs" in worker.js) for moderators to check, and COURSES_CHANNEL every course sent from the website's Submit your
-# course (see "Community courses" in worker.js), with the same permissions there. Both are #misc for now. The test copy
-# leaves them out too.
+# runs" in worker.js) for moderators to check, with the same permissions there. It's #misc for now. COURSES_CHANNEL is
+# where it posts every course as it's published from the website's Submit your course (see "Community courses" in
+# worker.js). The test copy leaves them both out.
 #
-# MAP_MAKER_ROLE is the role Ballkyrie gives whoever sent a course once a moderator approves it (see giveMapMaker() in
-# worker.js). Ballkyrie's own role has to be above it in Server Settings → Roles. The test copy leaves it out, so it
-# never gives it.
+# MAP_MAKER_ROLE is the role Ballkyrie gives whoever publishes a course (see giveMapMaker() in worker.js). Ballkyrie's
+# own role has to be above it in Server Settings → Roles. The test copy leaves it out, so it never gives it.
 #
 # NOTIFY_PLAYERS = "on": Ballkyrie tells a player in a DM when a moderator checks their top-10 run or legacy claim (see
 # tellPlayer() in worker.js). The test copy leaves it out, so it never messages anyone.
@@ -39,7 +38,7 @@ run_worker_first = ["/*", "!/assets/*", "!/locales/*"]
 REVIEWER_ROLES = "1497735437979226194" # mod
 RUNS_CHANNEL = "1569040889756655658" # new-runs
 CLAIMS_CHANNEL = "1569164212901773453" # misc
-COURSES_CHANNEL = "1569164212901773453" # misc
+COURSES_CHANNEL = "1579222259195711569"
 MAP_MAKER_ROLE = "1524824413369929869" # Map Maker
 NOTIFY_PLAYERS = "on"
 
