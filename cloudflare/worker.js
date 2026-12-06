@@ -539,7 +539,7 @@ const COMMUNITY_FILE = "community/courses.json";
 // the community courses
 const DATA_FILES = [RUNS_FILE, HISTORY_FILE, LINKS_FILE, COMMUNITY_FILE];
 // The game repo's branch with DATA_FILES, kept apart so the commits for every run stay off the code: live-data,
-// or DATA_BRANCH (the test copy's own test-runs, so trying it out never touches the real boards). It has the rest of
+// or DATA_BRANCH (the test copy's own test-data, so trying it out never touches the real boards). It has the rest of
 // the live data too (isLive).
 const dataBranch = (env) => env.DATA_BRANCH || "live-data";
 // The game repo's branch with the code, which players only get once it's released: main, or ENGINE_BRANCH (the test
