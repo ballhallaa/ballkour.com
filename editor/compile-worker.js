@@ -103,7 +103,7 @@ async function engine() {
   return data.files;
 }
 // One of Ballkour's courses: { main, files: { "src/courses/…" or "leaderboards/…": text } }, from the Worker too, live
-// (its in-game top 10 and a community course's files from the leaderboard-data branch, the rest from main)
+// (its in-game top 10 and a community course's files from the live-data branch, the rest from main)
 async function officialCourse(n) {
   const r = await fetch(`/data/course/${encodeURIComponent(n)}.json`);
   // A community course that was just approved, whose files aren't added yet (see "Community courses" in cloudflare/worker.js)

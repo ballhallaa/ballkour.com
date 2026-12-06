@@ -3149,7 +3149,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
 
   /* ---------- Courses (one list drives the codes, the numbers and the leaderboards) ----------
      Runs: { name, discord, time, miss, date, video }. The remakes (file set) re-read their leaderboards/<n>-<slug>.opy
-     from GitHub on ballkour.com (live, from the leaderboard-data branch); the runs below are the fallback. legacyCode is the code of the original
+     from GitHub on ballkour.com (live, from the live-data branch); the runs below are the fallback. legacyCode is the code of the original
      course its legacy board (before 2026-04-29) was set on, for that board's picture. The remakes of Senimar's courses have
      no code of their own, only Get code. A classic course with a beta
      shows its Beta code beside its code, like a remake's. by is who made the course (what the list groups it under), and
@@ -4407,7 +4407,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   });
 
   /* ---------- Leaderboard history ----------
-     leaderboards/history.json on the game's leaderboard-data branch keeps every board posted to Discord, oldest first,
+     leaderboards/history.json on the game's live-data branch keeps every board posted to Discord, oldest first,
      and the legacy boards from before 2026-04-29, by course number:
        { "1": { "course": "Watchpoint: Gibraltar", "legacy": [run, …], "boards": [[run, …], …] }, … }
      Runs are { "name", "discord", "time", "mistakes", "date", "video" }, like the classic files. Paste each new board at the
@@ -4471,7 +4471,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     .catch(() => {}));
 
   /* ---------- Every run, and the ratings ----------
-     A course's board ranks every run in its file and in leaderboards/runs.json on the game's leaderboard-data branch (the runs
+     A course's board ranks every run in its file and in leaderboards/runs.json on the game's live-data branch (the runs
      sent from the website, and runs that never made a top 10), once each per player with their best run, minus the
      runs taken off for good:
        { "runs": { "1": [run, …], … }, "removed": { "1": [{ "name", "discord", "time" }, …], … } }
@@ -4811,7 +4811,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
 
   /* ---------- Players' own links ----------
      Every player's panel has a short link: ballkour.com/profile/<number>, or /profile/<name> once they've picked a name
-     for it in their own panel (Your link). links.json on the game repo's leaderboard-data branch has both: the Worker
+     for it in their own panel (Your link). links.json on the game repo's live-data branch has both: the Worker
      hands out the numbers and saves the names (see "Players' own links" in cloudflare/worker.js). A name from the
      legacy boards with no Discord ID keeps /profile/<in-game name>, and a player with no number yet (for up to half an
      hour after their first run) has /profile/<Discord ID>. Moderators can take the name off anyone else's link, from

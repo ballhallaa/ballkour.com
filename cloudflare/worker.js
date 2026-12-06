@@ -4,7 +4,7 @@
    anonymous requests, and works where GitHub and Discord are blocked (mainland China, some schools).
 
    /data/game.json     The game repo's course list and in-game FAQ (main), its in-game top 10s, runs and leaderboard
-                       history (leaderboard-data branch), plus the latest releases of the game and of this website:
+                       history (live-data branch), plus the latest releases of the game and of this website:
                          { files: { "<path>": "<text>" | null }, releases: [...], siteReleases: [...] }.
                        Refreshed by the cron every 5 or 10 minutes (see "Refreshing the data").
    /data/widget.json   The Discord server's member count (from its invite), plus the widget's voice channels and
@@ -228,7 +228,7 @@ const githubHeaders = (env) => ({
 });
 
 /* The GitHub App that saves runs sent from the website to the game repo, as itself (ballkour.com's bot, not a person).
-   It only saves to the leaderboard-data branch (see dataBranch), which has no pull request rule. Secrets: GITHUB_APP_ID and
+   It only saves to the live-data branch (see dataBranch), which has no pull request rule. Secrets: GITHUB_APP_ID and
    GITHUB_APP_PRIVATE_KEY (the .pem GitHub hands out, as it is). The app needs Contents: Read and write, and to be
    installed on the game repo. With Actions: Read and write too, it starts the leaderboard bot's daily run (see
    startDailyBot). A token is made each time one's needed (each lasts an hour), so none is kept. */
@@ -496,7 +496,7 @@ async function buildPlayers(env, ctx, previous) {
 /* ---------- Signing in with Discord, and runs sent from the website ----------
    Players sign in with Discord (OAuth2 with the "identify" scope: their ID, name and picture, nothing else) to send a
    run from the form under Submit a run. The run goes on the boards straight away: it's saved under their Discord ID
-   in leaderboards/runs.json on the game repo's leaderboard-data branch (one commit per run), and the leaderboard bot picks that
+   in leaderboards/runs.json on the game repo's live-data branch (one commit per run), and the leaderboard bot picks that
    up to post the board and give out roles. Nobody can send a run as someone else: it's always the sender's, whatever
    in-game name they type (in-game names aren't unique, so they're never checked against other players').
      GET  /api/login     Discord's sign-in page, then /api/login/callback, then back to /submit
@@ -538,10 +538,10 @@ const COMMUNITY_FILE = "community/courses.json";
 // The files on the game repo's data branch: runs.json, every board the leaderboard bot has posted, players' links, and
 // the community courses
 const DATA_FILES = [RUNS_FILE, HISTORY_FILE, LINKS_FILE, COMMUNITY_FILE];
-// The game repo's branch with DATA_FILES, kept apart so the commits for every run stay off the code: leaderboard-data,
+// The game repo's branch with DATA_FILES, kept apart so the commits for every run stay off the code: live-data,
 // or DATA_BRANCH (the test copy's own test-runs, so trying it out never touches the real boards). It has the rest of
 // the live data too (isLive).
-const dataBranch = (env) => env.DATA_BRANCH || "leaderboard-data";
+const dataBranch = (env) => env.DATA_BRANCH || "live-data";
 // The game repo's branch with the code, which players only get once it's released: main, or ENGINE_BRANCH (the test
 // copy's, in wrangler.toml, to try out a branch)
 const codeBranch = (env) => env.ENGINE_BRANCH || "main";
@@ -2410,9 +2410,9 @@ async function reviewCourse(request, env, ctx) {
 }
 
 // community-course.yml in the game repo adds an approved course's files (see above). The test copy, whose data is on
-// its own branch, never starts it: the workflow reads and writes leaderboard-data.
+// its own branch, never starts it: the workflow reads and writes live-data.
 async function startCourseWorkflow(env, course) {
-  if (dataBranch(env) !== "leaderboard-data") { console.log(`course ${course.id}: approved on ${dataBranch(env)}, so its files aren't added`); return; }
+  if (dataBranch(env) !== "live-data") { console.log(`course ${course.id}: approved on ${dataBranch(env)}, so its files aren't added`); return; }
   let headers;
   try { headers = await runsApi(env); } catch (e) { console.error(`course ${course.id}: couldn't start ${COURSE_WORKFLOW}: ${e.message}`); return; }
   const r = await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/${COURSE_WORKFLOW}/dispatches`, {
@@ -2530,7 +2530,7 @@ async function afterCourseCheck(env, c, by, site) {
    players who started the same day by how old their Discord account is. New players get the next number. A number is
    never given to anyone else, even when a player's line is deleted by hand ("last" counts them, like runs.json's
    "lastId").
-   They're kept in links.json on the game repo's leaderboard-data branch, one player per line. It's outside leaderboards/
+   They're kept in links.json on the game repo's live-data branch, one player per line. It's outside leaderboards/
    so that saving it doesn't start the leaderboard bot, whose workflow there runs on every change to leaderboards/**:
      { "last": 16, "players": { "<discord id>": { "n": 1, "link": "ball" }, … } }   (link only once they've picked one)
    Every half hour (at :15 and :45, the second cron in wrangler.toml), players who have runs but no number get one, and

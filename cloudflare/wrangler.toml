@@ -119,7 +119,7 @@ class_name = "Presets"
 crons = []
 
 # The test copy reads and saves the runs and the leaderboard history on the game repo's test-runs branch, never
-# leaderboard-data, so the real boards aren't touched. Environments don't inherit [vars], so its reviewers are here too.
+# live-data, so the real boards aren't touched. Environments don't inherit [vars], so its reviewers are here too.
 [env.test.vars]
 REVIEWER_ROLES = "1497735437979226194" # mod
 DATA_BRANCH = "test-runs"
