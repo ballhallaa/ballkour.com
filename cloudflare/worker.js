@@ -835,8 +835,11 @@ function placeOf(run, pool, removed) {
   }
   return { rank: 1 + [...best.values()].filter((r) => runByTime(r, run) < 0).length, newBest: !mine || runByTime(run, mine) < 0 };
 }
-// runs.json's groups of runs, by course number, in the order they're written
-const RUN_GROUPS = ["runs", "pending", "declined", "removed"];
+// runs.json's groups of runs, by course number, in the order they're written. "archived" has the runs of a community
+// course from before a change to its layout archived them, each with "archive": its number in the course's "archives"
+// in history.json (see "Archiving a course's runs"). The boards only read "runs" and "removed", so they're on none
+// but their legacy board.
+const RUN_GROUPS = ["runs", "pending", "declined", "removed", "archived"];
 // The number for the next run's id: one more than runs.json's "lastId", or than any numbered run in it (in case
 // "lastId" is missing, or was edited by hand)
 function nextId(data) {
@@ -873,6 +876,12 @@ function dumpHistory(data) {
   const entry = (e) => Object.entries(e).map(([k, v]) => {
     if (k === "legacy" && Array.isArray(v)) return `    "legacy": [\n${v.map((r) => "      " + run(r)).join(",\n")}\n    ]`;
     if ((k === "boards" || k === ASSISTED) && Array.isArray(v)) return `    ${JSON.stringify(k)}: [\n${v.map((b) => `      [\n${b.map((r) => "        " + run(r)).join(",\n")}\n      ]`).join(",\n")}\n    ]`;
+    // Each archive (see "Archiving a course's runs") on a line, then its boards, one run per line
+    if (k === "archives" && Array.isArray(v)) return `    "archives": [\n${v.map((a) => {
+      const { boards = [], [ASSISTED]: assisted = [], ...meta } = a;
+      const list = (b) => `[${b.length ? `\n${b.map((x) => `          [\n${x.map((r) => "            " + run(r)).join(",\n")}\n          ]`).join(",\n")}\n        ` : ""}]`;
+      return `      {\n${Object.entries(meta).map(([mk, mv]) => `        ${JSON.stringify(mk)}: ${JSON.stringify(mv)}`).join(",\n")},\n        "boards": ${list(boards)},\n        ${JSON.stringify(ASSISTED)}: ${list(assisted)}\n      }`;
+    }).join(",\n")}\n    ]`;
     return `    ${JSON.stringify(k)}: ${JSON.stringify(v)}`;
   }).join(",\n");
   return `{\n${Object.entries(data).map(([k, e]) => `  ${JSON.stringify(k)}: {\n${entry(e)}\n  }`).join(",\n")}\n}\n`;
@@ -1913,13 +1922,18 @@ async function review(request, env, ctx) {
   const n = Number(body && body.course), id = String((body && body.id) || ""), approve = !!(body && body.approve);
   if (!Number.isInteger(n) || !/^[\w-]{1,16}$/.test(id)) return answer(400, { error: "bad" });
   let run = null, before = null;
+  let history = {};
+  try { history = JSON.parse((await gameInfo(env, ctx)).files[HISTORY_FILE]) || {}; } catch (e) { history = {}; }
   const done = await editRuns(env, (data) => {
     const waiting = listIn(data.pending, n);
     const at = waiting.findIndex((r) => r && r.id === id);
     if (at < 0) return { error: "gone", status: 404 }; // someone else checked it already
     before = structuredClone(data); // for what it does to the boards, in its post and the DM (afterCheck)
     run = { ...waiting.splice(at, 1)[0], checkedBy: user.id, checkedAt: stamp() };
-    listIn(approve ? data.runs : data.declined, n).push(run);
+    // Sent before its course's runs were archived: it was run on that layout, so it goes on that legacy board
+    const archive = approve ? archiveOf(history, n, run.sentAt) : 0;
+    if (archive) run.archive = archive;
+    listIn(approve ? (archive ? data.archived : data.runs) : data.declined, n).push(run);
     return { message: `chore(leaderboard): ${approve ? "add" : "turn down"} ${run.name}'s ${run.time} on course ${n}, checked by ${user.name}` };
   });
   if (done.error) return answer(done.status, { error: done.error });
@@ -2106,11 +2120,14 @@ async function reviewClaim(request, env, ctx) {
                                 description, video, big (over Workshop's element limit), same (already a course, with
                                 its n), wait (one every COURSE_WAIT seconds, with seconds), rate (MAX_A_DAY of theirs
                                 today already), off or bad
-     POST /api/courses/edit     { id, name, author, map, difficulty, description, video, log, elements, reason }
+     POST /api/courses/edit     { id, name, author, map, difficulty, description, video, log, elements, reason,
+                                archive } (archive: true to archive its runs with a new layout or map, see
+                                "Archiving a course's runs")
                                 → { ok, course } or { error }: login, gone (no such course), mine (not theirs, and
                                 they're not an admin), nothing (nothing changed), reason (a new layout or map needs one,
                                 up to 300 characters), the same as /api/courses/submit's, rate, off or bad. log is a
-                                new export, or "" to keep the layout.
+                                new export, or "" to keep the layout. With archive, the answer has archived:
+                                { i, from, to, runs }.
      GET  /api/courses/export?id=<id>   { log }: a published course's export for anyone, and one from before that a
                                 moderator turned down for its sender and reviewers
    Whoever sent a course can change anything about it, and so can admins (ADMIN_ROLES in wrangler.toml), anyone's:
@@ -2427,7 +2444,7 @@ async function editCourse(request, env, ctx) {
   const name = oneLine(body.name, 41), author = oneLine(body.author, 41) || "Anonymous", map = String(body.map || "");
   const difficulty = String(body.difficulty || ""), description = oneLine(body.description, 201);
   const rawVideo = String(body.video ?? "").trim(), video = rawVideo ? cleanVideo(rawVideo) : "";
-  const elements = Number(body.elements), reason = oneLine(body.reason, 301);
+  const elements = Number(body.elements), reason = oneLine(body.reason, 301), archive = body.archive === true;
   const log = typeof body.log === "string" ? body.log : "";
   if (log.length > MAX_EXPORT) return answer(400, { error: "log" });
   if (!COURSE_TEXT_OK.test(name)) return answer(400, { error: "name" });
@@ -2474,6 +2491,11 @@ async function editCourse(request, env, ctx) {
     if (!put.ok && put.status !== 422) { console.error(`course ${id}: couldn't save its new export, GitHub said ${put.status} ${(await put.text()).slice(0, 200)}`); return answer(502, { error: "off" }); }
   }
 
+  // Its runs onto a legacy board first, when that's asked for with a new layout or map (see "Archiving a course's runs")
+  let archived = null;
+  if (archive && (changed.includes("layout") || changed.includes("map"))) {
+    try { archived = await archiveRuns(env, headers, before, reason, user); } catch (e) { console.error(`course ${id}: couldn't archive its runs: ${(e && e.message) || e}`); return answer(502, { error: "off" }); }
+  }
   let course = null, done = [];
   const saved = await editData(env, COMMUNITY_FILE, loadCommunity, dumpCommunity, (data) => {
     const at = data.courses.findIndex((c) => c && c.id === id);
@@ -2481,7 +2503,7 @@ async function editCourse(request, env, ctx) {
     if (!isApproved(c)) return { error: "gone", status: 404 };
     done = changesOf(c);
     if (!done.length) return { error: "nothing", status: 400 };
-    const edit = { at: stamp(), by: user.id, changed: done, ...((done.includes("layout") || done.includes("map")) ? { reason } : {}) };
+    const edit = { at: stamp(), by: user.id, changed: done, ...((done.includes("layout") || done.includes("map")) ? { reason } : {}), ...(archived ? { archived: archived.i } : {}) };
     course = data.courses[at] = {
       ...c, name, author, map, difficulty, flag: MAP_FLAGS[map][0],
       ...(ex && done.includes("layout") ? { cps: ex.cps, hints: ex.hints, export: ex.hash, shape: ex.shape, ...(Number.isInteger(elements) && elements > 0 ? { elements } : {}) } : {}),
@@ -2493,8 +2515,78 @@ async function editCourse(request, env, ctx) {
   if (saved.error) return answer(saved.status, { error: saved.error });
   await showCommunity(env, saved.text, null).catch((e) => console.error(`course edit: couldn't update the cached copy: ${(e && e.message) || e}`));
   if (done.some((k) => FILE_FIELDS.includes(k))) ctx.waitUntil(startCourseWorkflow(env, course, true));
-  ctx.waitUntil(postEdit(env, before, course, done, user, admin, reason, url.origin).catch((e) => console.error(`course ${id}: couldn't post its change: ${(e && e.message) || e}`)));
-  return answer(200, { ok: true, course, changed: done });
+  ctx.waitUntil(postEdit(env, before, course, done, user, admin, reason, url.origin, archived).catch((e) => console.error(`course ${id}: couldn't post its change: ${(e && e.message) || e}`)));
+  return answer(200, { ok: true, course, changed: done, ...(archived ? { archived } : {}) });
+}
+
+/* ---------- Archiving a course's runs ----------
+   A change to a community course's layout or map (see editCourse) can archive its runs: they were run on a course that
+   isn't there any more, so they come off its boards onto a legacy board of its own, and its boards start empty. A
+   course can be archived more than once, each time onto a new legacy board, numbered from 1. Each one shows under the
+   course's Legacy tab with the days it covers, from the day the course was published (or its last archive) to the day
+   it was archived, on the board and its picture, and counts in the Legacy rating as a board of its own, like the
+   legacy boards from before 2026-04-29 (the page's legacyOf, and the leaderboard bot's loadCourses({ legacy: true })),
+   which the Legacy roles on our Discord go by. It's all one commit on the data branch, like a change of name (see
+   "Changing your name on the boards"), so the bot never sees half of it:
+     runs.json      the course's runs, regular and assisted, go from "runs" to "archived", each with "archive": its
+                    number. A run that was waiting for a check then goes there too once a moderator approves it (see
+                    review), as it was run on that layout.
+     history.json   the course's "archives" gets { "i" (its number), "from", "to" (days, YYYY-MM-DD), "at" (when),
+                    "name" (the course's then), "reason", "boards" and "assisted" (the boards posted until then, which
+                    come off the course's own) }
+     leaderboards/<slug>.opy   its in-game top 10 starts empty again (boardStub)
+   The runs keep their ids, so their pages still work, and say they're on a legacy board. */
+// The archive a run sent at sentAt was run on: the first of course n's archives (in history.json's data) made after
+// it, or 0 when it's from the course as it is now
+function archiveOf(history, n, sentAt) {
+  const list = history && history[n] && Array.isArray(history[n].archives) ? history[n].archives : [];
+  const a = list.find((x) => x && typeof x.at === "string" && String(sentAt || "") < x.at);
+  return a && Number.isInteger(a.i) ? a.i : 0;
+}
+// Archives course c's runs (its line in community/courses.json, as it is before the change) → { i, from, to }, or
+// throws
+async function archiveRuns(env, headers, c, reason, user) {
+  const [owner, repo] = REPO.split("/");
+  const board = `leaderboards/${c.slug}.opy`;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const { head, files } = await boardFiles(env, headers);
+    const runs = loadRuns(files[RUNS_FILE] ?? null), history = loadHistory(files[HISTORY_FILE] ?? "{}");
+    const e = history[c.n] && typeof history[c.n] === "object" ? history[c.n] : (history[c.n] = { course: c.name });
+    const archives = Array.isArray(e.archives) ? e.archives : (e.archives = []);
+    const i = archives.length + 1, at = stamp(), to = at.slice(0, 10);
+    const from = archives.length ? archives[archives.length - 1].to : String(c.sentAt || at).slice(0, 10);
+    archives.push({ i, from, to, at, name: c.name, ...(reason ? { reason } : {}), boards: Array.isArray(e.boards) ? e.boards : [], [ASSISTED]: Array.isArray(e[ASSISTED]) ? e[ASSISTED] : [] });
+    e.boards = [];
+    e[ASSISTED] = [];
+    const moved = listIn(runs.runs, c.n).splice(0).map((r) => ({ ...r, archive: i }));
+    listIn(runs.archived, c.n).push(...moved);
+    const next = { [RUNS_FILE]: dumpRuns(runs), [HISTORY_FILE]: dumpHistory(history), [board]: boardStub(c.slug) };
+    try {
+      await graphql(headers, `mutation($input: CreateCommitOnBranchInput!) { createCommitOnBranch(input: $input) { commit { oid } } }`, {
+        input: {
+          branch: { repositoryNameWithOwner: `${owner}/${repo}`, branchName: dataBranch(env) },
+          expectedHeadOid: head,
+          message: { headline: `chore(courses): archive course ${c.n} ${c.name}'s ${moved.length} runs as its legacy board ${i} (${from} to ${to}), by ${user.name}` },
+          fileChanges: { additions: Object.entries(next).map(([path, out]) => ({ path, contents: base64(utf8.encode(out)) })) },
+        },
+      });
+    } catch (err) {
+      // The branch moved on since it was read: read it again
+      if (/expect/i.test(err.message) && attempt < 2) continue;
+      throw err;
+    }
+    // The site shows it straight away, like a saved run (see showSaved)
+    try {
+      const copy = await latestCopy(env, "game");
+      if (copy) {
+        const d = JSON.parse(copy);
+        Object.assign(d.files, next);
+        await saveCopy(env, "game", 60, JSON.stringify(d));
+      }
+    } catch (err) { console.error(`course ${c.id}: couldn't update the cached copy after archiving: ${(err && err.message) || err}`); }
+    return { i, from, to, runs: moved.length };
+  }
+  throw new Error("the data branch kept moving");
 }
 
 // community-course.yml in the game repo adds a course's files (see above). The test copy, whose data is on its own
@@ -2549,7 +2641,7 @@ function coursePost(c, site) {
 // A change to a course, in COURSES_CHANNEL: what changed, from what to what, and for a new layout or map, why, in a
 // quote of its own at the top. An admin's change to someone else's course says so.
 const EDIT_LABELS = { name: "Name", author: "Made by", map: "Map", layout: "Layout", difficulty: "Difficulty", description: "Description", video: "Video" };
-function editPost(was, c, changed, user, admin, reason, site) {
+function editPost(was, c, changed, user, admin, reason, site, archived) {
   const link = `${site}/courses/${c.n}`;
   const show = (x, k) => (k === "map" ? `${MAP_FLAGS[x.map][0]} ${MAP_FLAGS[x.map][1]}`
     : k === "difficulty" ? difficultyName(x.difficulty)
@@ -2564,14 +2656,16 @@ function editPost(was, c, changed, user, admin, reason, site) {
       url: link,
       color: BLUE,
       ...(reason && (changed.includes("layout") || changed.includes("map")) ? { description: `**Why the ${changed.includes("layout") ? "layout" : "map"} changed**\n>>> ${mdSafe(reason)}` } : {}),
-      fields: [...fields, { name: "Changed by", value: `<@${user.id}>${admin ? " (admin)" : ""}`, inline: true }, { name: "Sent by", value: `<@${c.discord}>`, inline: true }],
+      fields: [...fields,
+        ...(archived ? [{ name: "Runs archived", value: `${archived.runs} run${archived.runs === 1 ? "" : "s"} onto [legacy board ${archived.i}](${link}/leaderboard/legacy/${archived.i}), ${archived.from} to ${archived.to}. The board starts empty.`, inline: false }] : []),
+        { name: "Changed by", value: `<@${user.id}>${admin ? " (admin)" : ""}`, inline: true }, { name: "Sent by", value: `<@${c.discord}>`, inline: true }],
       timestamp: new Date().toISOString(),
     }],
     components: [{ type: 1, components: [{ type: 2, style: 5, label: "Open it", url: link }] }],
   };
 }
-async function postEdit(env, was, c, changed, user, admin, reason, site) {
-  if (env.COURSES_CHANNEL && env.DISCORD_BOT_TOKEN) await postIn(env, env.COURSES_CHANNEL, editPost(was, c, changed, user, admin, reason, site), `course ${c.id}`);
+async function postEdit(env, was, c, changed, user, admin, reason, site, archived) {
+  if (env.COURSES_CHANNEL && env.DISCORD_BOT_TOKEN) await postIn(env, env.COURSES_CHANNEL, editPost(was, c, changed, user, admin, reason, site, archived), `course ${c.id}`);
 }
 // The Map Maker role on our Discord, for whoever sent a course: MAP_MAKER_ROLE (wrangler.toml), which the test copy
 // leaves out, so it never gives it. Ballkyrie needs Manage Roles, with its own role above Map Maker in Server Settings →
@@ -2824,13 +2918,15 @@ function renameRuns(data, id, name, tally) {
     for (const list of Object.values(data[k])) for (const r of Array.isArray(list) ? list : []) renameRun(r, id, name, tally);
   }
 }
-// history.json's data: the legacy runs, and every board posted, regular and assisted
+// history.json's data: the legacy runs, and every board posted, regular and assisted, the archived ones too
 function renameHistory(data, id, name, tally) {
   for (const e of Object.values(data)) {
     if (!e || typeof e !== "object") continue;
     if (Array.isArray(e.legacy)) e.legacy.forEach((r) => renameRun(r, id, name, tally));
-    for (const k of ["boards", ASSISTED]) {
-      if (Array.isArray(e[k])) e[k].forEach((b) => Array.isArray(b) && b.forEach((r) => renameRun(r, id, name, tally)));
+    for (const list of [e, ...(Array.isArray(e.archives) ? e.archives : [])]) {
+      for (const k of ["boards", ASSISTED]) {
+        if (list && Array.isArray(list[k])) list[k].forEach((b) => Array.isArray(b) && b.forEach((r) => renameRun(r, id, name, tally)));
+      }
     }
   }
 }
@@ -3894,6 +3990,7 @@ function previewOf(pathname, data, players) {
     const where = group === "pending" ? "Waiting for a moderator to check it"
       : group === "declined" ? "Turned down"
       : group === "removed" ? "Taken off the board"
+      : group === "archived" ? "On a legacy board, from before the course changed"
       : at >= 0 ? `#${at + 1} of ${board.length} on the board`
       : best ? `Their best there is ${best.time}` : "Taken off the board";
     return {
@@ -3903,7 +4000,7 @@ function previewOf(pathname, data, players) {
   }
   // A board: the top 3 on it (the newest board, an older one from its history, the legacy one, or the assisted one),
   // or the ratings' (the Global rating, the tab the board opens on, or the unassisted or assisted ratings)
-  if ((m = /^\/(?:courses\/(\d+)(?:-[\w-]*)?\/leaderboard|(ratings))(?:\/(legacy|assisted|unassisted|global|\d+))?\/?$/i.exec(pathname))) {
+  if ((m = /^\/(?:courses\/(\d+)(?:-[\w-]*)?\/leaderboard|(ratings))(?:\/(legacy(?:\/\d+)?|assisted|unassisted|global|\d+))?\/?$/i.exec(pathname))) {
     const which = m[2] ? "ratings" : m[1];
     const tab = m[3];
     const assisted = !!tab && tab.toLowerCase() === ASSISTED;
@@ -3925,7 +4022,22 @@ function previewOf(pathname, data, players) {
       return { title: `${name(n)} · Assisted Top 10`, description: board.length ? `Played in Assist Mode: ${top3(board)}` : "No assisted times yet" };
     }
     const boards = ((history[n] && history[n].boards) || []).filter((b) => Array.isArray(b) && b.length);
-    if (tab && tab.toLowerCase() === "legacy") {
+    // An archive of its runs (see "Archiving a course's runs"): /legacy/2, or /legacy on a course with only archives,
+    // its newest, like the page's legacyShown()
+    const archives = ((history[n] && Array.isArray(history[n].archives) && history[n].archives) || []).filter((a) => a && Number.isInteger(a.i));
+    const oldLegacy = !!(history[n] && Array.isArray(history[n].legacy) && history[n].legacy.length);
+    const wantArchive = tab && /^legacy\/\d+$/i.test(tab) ? Number(tab.split("/")[1]) : tab && tab.toLowerCase() === "legacy" && !oldLegacy && archives.length ? archives[archives.length - 1].i : 0;
+    const archive = wantArchive ? archives.find((a) => a.i === wantArchive) : null;
+    if (archive) {
+      const sent = (() => { try { return JSON.parse(data.files[RUNS_FILE]) || {}; } catch (e) { return {}; } })();
+      const list = ((sent.archived && sent.archived[n]) || []).filter((r) => r && r.archive === archive.i && !isAssisted(r) && typeof r.name === "string" && typeof r.time === "string")
+        .sort((a, b) => toSeconds(a.time) - toSeconds(b.time) || (a.mistakes || 0) - (b.mistakes || 0));
+      const seen = new Set();
+      const best = list.filter((r) => !seen.has(playerKey(r)) && seen.add(playerKey(r)));
+      const days = `${archive.from} to ${archive.to}`;
+      return { title: `${name(n)} · Legacy Top 10`, description: best.length ? `${days}: ${top3(best)}` : days };
+    }
+    if (tab && /^legacy/i.test(tab)) {
       // Timed to the second ("4:30.--"), and a player could be on it twice: their fastest, like the page's legacyHtml()
       const seen = new Set();
       const legacy = ((history[n] && history[n].legacy) || []).filter((r) => r && typeof r.name === "string" && typeof r.time === "string")
@@ -3981,13 +4093,14 @@ function previewOf(pathname, data, players) {
 
 /* ---------- Pages ---------- */
 // The sections (/submit, /faq, …) and the links into them (/courses/9 for a course's row, /courses/9/get-code,
-// /courses/9/leaderboard, /courses/3/leaderboard/legacy, /courses/3/leaderboard/12 for one of its older boards,
+// /courses/9/leaderboard, /courses/3/leaderboard/legacy (/legacy/2 for its second archive, see "Archiving a course's
+// runs"), /courses/3/leaderboard/12 for one of its older boards,
 // /ratings and /ratings/unassisted, /faq/pausing), and every run sent from the website (/runs, the list under the form)
 // and each one's page (/runs/<id>), /my-stats (My profile), Stats for a day picked in its history (/stats/2026-11-05,
 // /stats/2026-11-05/week, /stats/day, /stats/3-months), and each player's panel (/players/<number or name>, see "Players' own links",
 // and /players/<…>/runs for their Runs), are the home page. On ballkour.com a Cloudflare rule already serves the
 // sections that way, but the test copy on workers.dev has no such rule, so the Worker does it too.
-const DEEP_LINK = /^\/(?:(?:courses|submit|submit-course|features|faq|source-code|translations|runs|stats|my-stats)\/?|courses\/\d+(?:-[\w-]*)?(?:\/get-code|\/leaderboard(?:\/legacy|\/assisted|\/\d+)?)?\/?|ratings(?:\/unassisted|\/assisted|\/global|\/legacy)?\/?|faq\/[\w-]+\/?|runs\/[\w-]+\/?|stats(?:\/\d{4}-\d{2}-\d{2})?(?:\/(?:day|week|3-months|6-months|12-months))?\/?|players\/[^/]{1,300}(?:\/runs)?\/?)$/i;
+const DEEP_LINK = /^\/(?:(?:courses|submit|submit-course|features|faq|source-code|translations|runs|stats|my-stats)\/?|courses\/\d+(?:-[\w-]*)?(?:\/get-code|\/leaderboard(?:\/legacy(?:\/\d+)?|\/assisted|\/\d+)?)?\/?|ratings(?:\/unassisted|\/assisted|\/global|\/legacy)?\/?|faq\/[\w-]+\/?|runs\/[\w-]+\/?|stats(?:\/\d{4}-\d{2}-\d{2})?(?:\/(?:day|week|3-months|6-months|12-months))?\/?|players\/[^/]{1,300}(?:\/runs)?\/?)$/i;
 async function page(request, env, ctx) {
   // Ask for the full page every time (no 304 Not Modified), so a browser never reuses old data from its cache
   const headers = new Headers(request.headers);
