@@ -3015,6 +3015,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "rev.more": "Show {count} more",
   "rev.approvedBy": "Approved by {name}",
   "visits.today": "Today",
+  "visits.last24": "Last 24 hours",
   "visits.week": "Last 7 days",
   "visits.month": "Last 30 days",
   "visits.months3": "Last 3 months",
@@ -3062,8 +3063,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "stats.changeCourse": "Change in course rating",
   "stats.busiest": "Most runs",
   "stats.since": "They’re counted from {date} on.",
+  "stats.hoursSoon": "Until a full 24 hours have been counted, these are today’s, from midnight UTC.",
   "stats.recordedSince": "Runs started getting recorded on {date}.",
-  "stats.runsNote": "Days go from midnight to midnight UTC. Rating gained adds up how much each run raised its player’s Global rating. The two changes are how much the totals went up or down over the days picked, so they also count what other players lose when someone beats a record.",
+  "stats.runsNote": "Days go from midnight to midnight UTC, and Last 24 hours is the 24 hours up to now. Rating gained adds up how much each run raised its player’s Global rating. The two changes are how much the totals went up or down over the days picked, so they also count what other players lose when someone beats a record.",
   "runs.ratingGain.unassisted": "{player}’s Unassisted rating: {rating}, with {change} from this run",
   "runs.ratingGain.assisted": "{player}’s Assisted rating: {rating}, with {change} from this run",
   "runs.ratingGain.legacy": "{player}’s Legacy rating: {rating}, with {change} from this run",
@@ -4817,22 +4819,37 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   /* A course's board as it was at the end of a day ("2026-06-11"), for the ratings back then: its last board posted
      by that day (board: or this one, the older board on screen), then the players past its #10 with runs sent by
      that day, only slower than its #10 as on today's board. A course without boards then has the runs sent by that
-     day. Runs taken off for good never count, then or now. */
-  function standingsOn(c, day, board) {
+     day. Runs taken off for good never count, then or now.
+     at: or as it was at that moment (ms, on day), for Stats' Last 24 hours (see RECENT): only the runs sent by then
+     (see runMoment), and the last board with none sent after it. A run on a posted board that was sent from the
+     website goes by when it was sent, too. */
+  function standingsOn(c, day, board, at) {
     const gone = removedOf(c);
     const kept = (r) => !gone.some((x) => sameRun(x, r));
-    const sent = (r) => { const d = formatDate(r.date); return /^\d{4}-\d{2}-\d{2}$/.test(d) && d <= day && kept(r); };
+    const sentAt = new Map(at === undefined ? [] : [...c.runs, ...moreOf(c)].filter((r) => r.sentAt)
+      .map((r) => [`${playerKey(r)}|${r.time}|${r.miss}`, runMoment(r)]));
+    const late = (r) => at < (sentAt.get(`${playerKey(r)}|${r.time}|${r.miss}`) ?? runMoment(r));
+    const sent = (r) => { const d = formatDate(r.date); return /^\d{4}-\d{2}-\d{2}$/.test(d) && d <= day && kept(r) && !late(r); };
     const known = [...c.runs, ...moreOf(c), ...postedOf(c).flat()].filter(sent);
-    board = board || (boardsOf(c) || []).filter((b) => boardDate(b) <= day).pop();
+    board = board || (boardsOf(c) || []).filter((b) => boardDate(b) <= day && !b.some(late)).pop();
     if (!board) return bestEach(known);
     const top = bestEach(board.filter(kept));
     const last = top.length >= 10 ? top[9] : null;
     return bestEach([...top, ...(last ? known.filter((r) => byTime(r, last) >= 0) : [])]);
   }
+  // When a run was sent, in ms: from the website, to the second (sentAt), and from before it, the start of its date
+  // (UTC), or NaN with neither
+  function runMoment(r) {
+    const sent = Date.parse((r && r.sentAt) || "");
+    if (Number.isFinite(sent)) return sent;
+    const d = formatDate(r && r.date);
+    return /^\d{4}-\d{2}-\d{2}$/.test(d) ? Date.parse(`${d}T00:00:00Z`) : NaN;
+  }
   // then: { day, c, runs } for the ratings as they were on an older board's day (c's board being runs), or none for
-  // today's. which: true for the assisted ratings, from the assisted boards (see "Assisted boards"), or "legacy" for
-  // the Legacy rating, from the legacy boards (see legacyOf), "legacyAssisted" for the Legacy Assisted rating, from the
-  // archives' assisted runs (see archiveAssisted), or "global" for the Global rating (see ratingsSum).
+  // today's (at: or at that moment on day, see standingsOn). which: true for the assisted ratings, from the assisted
+  // boards (see "Assisted boards"), or "legacy" for the Legacy rating, from the legacy boards (see legacyOf),
+  // "legacyAssisted" for the Legacy Assisted rating, from the archives' assisted runs (see archiveAssisted), or "global"
+  // for the Global rating (see ratingsSum).
   // → { counted: [course, …], players: [{ key, name, discord, rating, points: { n: points }, runs: { n: their run }, courses, rank, tier }], assisted, legacy, legacyAssisted }
   function ratings(then, which = false) {
     if (which === "global") return ratingsSum([ratings(then), ratings(then, true)]);
@@ -4842,7 +4859,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     (legacyAssisted ? legacyAssistedCourses() : legacy ? legacyCourses() : assisted ? ACOURSES : COURSES).forEach((c) => {
       if (!isRated(c)) return;
       counted.push(c);
-      const { top, rest } = then ? { top: standingsOn(c, then.day, c === then.c ? then.runs : null), rest: [] } : standingsOf(c);
+      const { top, rest } = then ? { top: standingsOn(c, then.day, c === then.c ? then.runs : null, then.at), rest: [] } : standingsOf(c);
       const all = top.concat(rest);
       all.forEach((r) => {
         const key = playerKey(r);
@@ -8757,18 +8774,21 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
      number in Stats is made of"). While Stats is on screen, the
      address says what's picked, so the link shows the same: /stats (today, and the 30 days up to it), /stats/2026-11-05
      (that day), and /day, /week, /3-months, /6-months, or /12-months after either for just that day or the days up to
-     it. Days are UTC days.
+     it. Days are UTC days, except for Last 24 hours: the day with today picked is the 24 hours up to now (see RECENT).
      Page views come from the Worker, which counts them (see "Page views" in cloudflare/worker.js), as the page opens,
      so they're in before anyone scrolls down to them:
-       GET /api/visits → { since: "YYYY-MM-DD", days: [{ day, views, people, sections: { home: views, … } }, …] }
+       GET /api/visits → { since: "YYYY-MM-DD", days: [{ day, views, people, sections: { home: views, … } }, …],
+                           hoursSince: "YYYY-MM-DDTHH", hours: [{ hour, views, people, sections }, …] }
      oldest first. since is the first day counted: days picked from before it show "—", and a line says since when.
+     hours are the last 24, for Last 24 hours, and hoursSince the first one counted: until it's 24 hours back, Last 24
+     hours has today's page views instead, and says so.
      Each person counts once a day, so over a week someone who came on three days counts three times.
      The runs' numbers are worked out here, from the same files as the boards (see runStatsNow). */
   const STATS_LINK = /^\/stats(?:\/(\d{4}-\d{2}-\d{2}))?(?:\/(day|week|3-months|6-months|12-months))?\/?$/i;
   // Each button's days: that many up to the day picked, or months (from the day after the same date that many months
   // before: 2026-08-11 to 2026-11-10, or all of March to May for 2026-05-31), and what it says when that's today, and
   // when it's another day
-  const STAT_RANGES = { day: { days: 1, today: "visits.today", past: "stats.oneDay" }, week: { days: 7, today: "visits.week", past: "stats.days7" },
+  const STAT_RANGES = { day: { days: 1, today: "visits.last24", past: "stats.oneDay" }, week: { days: 7, today: "visits.week", past: "stats.days7" },
     month: { days: 30, today: "visits.month", past: "stats.days30" }, "3-months": { months: 3, today: "visits.months3", past: "stats.months3" },
     "6-months": { months: 6, today: "visits.months6", past: "stats.months6" }, "12-months": { months: 12, today: "visits.months12", past: "stats.months12" } };
   const statNum = (v) => Math.round(Number(v) || 0).toLocaleString(htmlLang());
@@ -8800,6 +8820,16 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const d = Number.isFinite(sent) ? utcDay(sent) : formatDate(x.run.date);
     return DAY.test(d) ? d : "";
   };
+  /* Last 24 hours: the day button with today picked is the 24 hours up to now (to the minute the runs' numbers were
+     worked out, see runStatsNow), rather than today's UTC day, so it means the same wherever someone is. The runs are
+     the ones sent then (see runMoment: one from before the website, with only a date, counts when it's dated today),
+     in runStatsNow's per under RECENT. Page views go by the hour (see renderStats), and the rating changes count from
+     the ratings 24 hours ago (see standingAt). */
+  const RECENT = "24h";
+  const recentFrom = () => Date.now() - 864e5;
+  const isRecent = (range, today) => today && range === "day";
+  // "2026-12-05 14:32"
+  const statTime = (ms) => new Date(ms).toISOString().slice(0, 16).replace("T", " ");
   // The days a range covers, up to the day picked (fewer at the very start of the history)
   function statSpan(range, days, pick) {
     const r = STAT_RANGES[range];
@@ -8836,7 +8866,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     return { part, wrap, btn: $("button", wrap), menu: makeMenu(wrap, $("button", wrap), $("ul", wrap), 1, (m) => pickMonth(m, wrap)) };
   });
   let statMonths = ""; // the language and months the menus have, so they're only filled again when they change
-  /* The days menu at the top: Today, Last 7 days, … with today picked, and Day, 7 days, … with another day (see
+  /* The days menu at the top: Last 24 hours, Last 7 days, … with today picked, and Day, 7 days, … with another day (see
      statRangeName). Like the month menus, it's made once and put back each time Stats is drawn (see renderStats). */
   const statRangeWrap = document.createElement("div");
   statRangeWrap.className = "stats-month-wrap stats-range-wrap";
@@ -8855,7 +8885,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     visits = d && Array.isArray(d.days) && d.days.length ? d : null;
     // Before November 2026, a player's panel was /players/<…> and My profile /my-stats: both are Profiles now, like
     // /profile links
-    if (visits) visits.days.forEach(({ sections: s }) => ["players", "my-stats"].forEach((k) => {
+    if (visits) [...visits.days, ...(Array.isArray(visits.hours) ? visits.hours : [])].forEach(({ sections: s }) => ["players", "my-stats"].forEach((k) => {
       if (!s || s[k] === undefined) return;
       s.profile = (Number(s.profile) || 0) + (Number(s[k]) || 0);
       delete s[k];
@@ -8877,8 +8907,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
      has them), gains ({ r, n, assisted, g }: each run that added to its player's rating, and how much), fresh ({ r, n,
      assisted, place, record }: the new times on the boards) and newcomers ({ key, r, n, assisted }: each new player's
      first run). assisted: it's on its course's assisted board.
-     → { per: Map(day → those), first: the first day with any, entryOf(n, r, assisted): a board's run as sentRuns has
-     it (so its page), or null }, or null until the files are in
+     Each is under RECENT too for the runs sent in the last 24 hours (see RECENT), with what they gained as one step:
+     everyone's best from before them, then with them.
+     → { per: Map(day, or RECENT → those), first: the first day with any, entryOf(n, r, assisted): a board's run as
+     sentRuns has it (so its page), or null, from: when the last 24 hours started }, or null until the files are in.
+     They're worked out again once that's more than 5 minutes old.
      Rated players and the two totals are as the Global rating was at the end of the day picked (see standingAt), and
      the two changes are how far the totals moved from the end of the day before the days picked. Unlike gained, they
      count everyone, so they also take off what other players lose when a record gets faster. */
@@ -8890,7 +8923,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     renderStats();
   }
   function runStatsNow() {
+    if (runStats && recentFrom() - runStats.from > 5 * 60e3) { runStats = null; standingOn.clear(); }
     if (runStats || !runsReady) return runStats;
+    const from = recentFrom();
     const per = new Map();
     const at = (d) => {
       if (!per.has(d)) per.set(d, { sent: 0, gained: 0, top10s: 0, podiums: 0, records: 0, players: 0, courses: new Map(),
@@ -8910,17 +8945,30 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       put(`${a}${x.n}|${playerKey(r)}|${r.time}|${r.miss}`, x);
       if (r.video) put(`${a}${x.n}|${r.video}`, x);
     });
+    const entryOf = (n, r, assisted) => {
+      const a = assisted ? "a" : "";
+      return index.get(`${a}${n}|${playerKey(r)}|${r.time}|${r.miss}`) || (r.video && index.get(`${a}${n}|${r.video}`)) || null;
+    };
+    // When a board's run was sent (see runMoment): when it was sent from the website, even as a copy on a posted board
+    const momentOf = (r, n, assisted) => {
+      if (r.sentAt) return runMoment(r);
+      const x = entryOf(n, r, assisted);
+      return x && x.run.sentAt ? runMoment(x.run) : runMoment(r);
+    };
+    // The day's numbers, and the last 24 hours' too when it was sent in them
+    const into = (d, ms) => (ms > from ? [at(d), at(RECENT)] : [at(d)]);
     all.forEach((x) => {
       const d = sentDay(x);
       if (!d) return;
-      const s = at(d);
-      s.sent++;
-      s.courses.set(x.n, (s.courses.get(x.n) || 0) + 1);
-      s.runs.push(x);
+      into(d, runMoment(x.run)).forEach((s) => {
+        s.sent++;
+        s.courses.set(x.n, (s.courses.get(x.n) || 0) + 1);
+        s.runs.push(x);
+      });
     });
     // A course rating's share of the Global rating: over the rated courses, and half as much on an assisted board
     const rated = COURSES.filter(isRated).length || 1;
-    const firstRun = new Map(); // player → the day of their first run, it, its course, and whether it's assisted
+    const firstRun = new Map(); // player → the day of their first run, when it was sent, it, its course, and whether it's assisted
     COURSES.concat(ACOURSES).forEach((c) => {
       const assisted = !!c.assisted;
       const share = (assisted ? ASSISTED_WEIGHT : 1) / rated;
@@ -8929,15 +8977,18 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         const d = formatDate(r.date);
         if (!DAY.test(d)) return;
         const k = playerKey(r);
-        if (!firstRun.has(k) || d < firstRun.get(k).d) firstRun.set(k, { d, r, n: c.n, assisted });
+        const ms = momentOf(r, c.n, assisted);
+        if (!firstRun.has(k) || d < firstRun.get(k).d || (d === firstRun.get(k).d && ms < firstRun.get(k).ms)) firstRun.set(k, { d, ms, r, n: c.n, assisted });
         if (!byDay.has(d)) byDay.set(d, []);
         byDay.get(d).push(r);
       });
       if (isRated(c)) {
-        const best = new Map(); // player → their best run by the end of the day
-        [...byDay.keys()].sort().forEach((d) => {
+        // runs: a day's, after everyone's best before it (best, which they go into). s: where what they gained goes,
+        // or none to only put them in best.
+        const step = (best, runs, s) => {
+          if (!runs.length) return;
           const was = new Map(best);
-          byDay.get(d).forEach((r) => {
+          runs.forEach((r) => {
             const k = playerKey(r);
             const had = best.get(k);
             if (!had || byTime(r, had) < 0) best.set(k, r);
@@ -8953,10 +9004,19 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
             const without = k === first ? [next, old].filter(Boolean).sort(byTime)[0] : record;
             const g = coursePoints(record, run) - (old ? coursePoints(without, old) : 0);
             gained += g;
-            if (g) at(d).gains.push({ r: run, n: c.n, assisted, g: g * share });
+            if (g && s) s.gains.push({ r: run, n: c.n, assisted, g: g * share });
           });
-          if (gained) at(d).gained += gained * share;
-        });
+          if (gained && s) s.gained += gained * share;
+        };
+        const best = new Map(); // player → their best run by the end of the day
+        [...byDay.keys()].sort().forEach((d) => step(best, byDay.get(d), at(d)));
+        // The last 24 hours, as one step
+        const runs = [...byDay.values()].flat(), recent = (r) => momentOf(r, c.n, assisted) > from;
+        if (runs.some(recent)) {
+          const then = new Map();
+          step(then, runs.filter((r) => !recent(r)));
+          step(then, runs.filter(recent), at(RECENT));
+        }
       }
       const live = standingsOf(c).top;
       const list = boardsOf(c) || (live.length ? [live] : []);
@@ -8965,25 +9025,21 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         board.forEach((r, place) => {
           const d = formatDate(r.date);
           if (!fresh.has(r) || !DAY.test(d)) return;
-          const s = at(d);
-          s.top10s++;
-          if (place < 3) s.podiums++;
           const record = place === 0 && isRecord(list, i);
-          if (record) s.records++;
-          s.fresh.push({ r, n: c.n, assisted, place, record });
+          into(d, momentOf(r, c.n, assisted)).forEach((s) => {
+            s.top10s++;
+            if (place < 3) s.podiums++;
+            if (record) s.records++;
+            s.fresh.push({ r, n: c.n, assisted, place, record });
+          });
         });
       });
     });
-    firstRun.forEach(({ d, r, n, assisted }, key) => {
-      const s = at(d);
+    firstRun.forEach(({ d, ms, r, n, assisted }, key) => into(d, ms).forEach((s) => {
       s.players++;
       s.newcomers.push({ key, r, n, assisted });
-    });
-    const entryOf = (n, r, assisted) => {
-      const a = assisted ? "a" : "";
-      return index.get(`${a}${n}|${playerKey(r)}|${r.time}|${r.miss}`) || (r.video && index.get(`${a}${n}|${r.video}`)) || null;
-    };
-    runStats = { per, first: [...per.keys()].sort()[0] || "", entryOf };
+    }));
+    runStats = { per, first: [...per.keys()].filter((d) => DAY.test(d)).sort()[0] || "", entryOf, from };
     return runStats;
   }
   // The Global rating at the end of a day, as it was then: how many players were rated, everyone's ratings added up
@@ -8992,9 +9048,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // Each player also has each course's part in both (byCourse: "6", or "a6" for its assisted board → { n, assisted,
   // run: their run there, pts: its course rating, share: what it adds to their Global rating }), for a player's
   // breakdown (see statWhoNow). Their shares add up to their rating, as in ratingsSum.
-  function standingAt(day, today) {
-    if (!standingOn.has(day)) {
-      const then = today ? null : { day };
+  // at: or as it was at that moment (ms), for Last 24 hours (see RECENT), with day ignored
+  function standingAt(day, today, at) {
+    const key = at === undefined ? day : `@${at}`;
+    if (!standingOn.has(key)) {
+      const then = today ? null : at === undefined ? { day } : { day: utcDay(at), at };
       const sets = [ratings(then), ratings(then, true)];
       const scale = (ASSISTED_WEIGHT * sets[1].counted.length) / (sets[0].counted.length || 1);
       const course = new Map(), byCourse = new Map();
@@ -9007,14 +9065,14 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       }));
       const { players } = ratingsSum(sets);
       players.forEach((p) => { p.course = course.get(p.key) || 0; p.byCourse = byCourse.get(p.key) || new Map(); });
-      standingOn.set(day, {
+      standingOn.set(key, {
         rated: players.length,
         global: players.reduce((a, p) => a + p.rating, 0),
         course: players.reduce((a, p) => a + p.course, 0),
         players,
       });
     }
-    return standingOn.get(day);
+    return standingOn.get(key);
   }
   // Every day there's anything for (and at least the last 30), oldest first, the day picked, and the 30 on show
   function statPick() {
@@ -9050,16 +9108,20 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   const STAT_NAMES = { home: "visits.home", courses: "courses.title", leaderboards: "nav.leaderboards", submit: "nav.submit", runs: "pl.runs",
     profile: "visits.profile", stats: "stats.title", features: "run.title", faq: "faq.title", "source-code": "src.title", translations: "tr.title" };
   // The days a button covers: "2026-11-05", "2026-10-30 to 2026-11-05", …, from the first day it covers (see
-  // statSpan) to the day picked
+  // statSpan) to the day picked, and for Last 24 hours, its times: "2026-12-05 14:32 to 2026-12-06 14:32 UTC"
   function statDates(range, days, pick) {
+    if (isRecent(range, pick === days.length - 1)) {
+      const from = runStats ? runStats.from : recentFrom();
+      return t("stats.fromTo", { from: statTime(from), to: `${statTime(from + 864e5)} UTC` });
+    }
     const span = statSpan(range, days, pick), from = span[0], to = days[pick];
     return from === to ? to : t("stats.fromTo", { from, to });
   }
-  // Which days a button covers, in words: "Today", "Last 7 days", … for today, and the dates before
+  // Which days a button covers, in words: "Last 24 hours", "Last 7 days", … for today, and the dates before
   function statLabel(range, days, pick, today) {
     return today ? t(STAT_RANGES[range].today) : statDates(range, days, pick);
   }
-  // A range's words in the days menu: Today, Last 7 days, … for today, and Day, 7 days, … for another day
+  // A range's words in the days menu: Last 24 hours, Last 7 days, … for today, and Day, 7 days, … for another day
   const statRangeName = (range, today) => t(STAT_RANGES[range][today ? "today" : "past"]);
   // The days menu's options, and its button's words (sized to the longest of both sets, so nothing moves when a pick
   // goes from today to another day or back)
@@ -9085,6 +9147,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const day = days[pick];
     const today = pick === last;
     const span = statSpan(statRange, days, pick);
+    const recent = isRecent(statRange, today);
     // A box, which opens what makes up its number with list (see STAT_LISTS)
     const tile = (key, value, ico, list) => {
       const tag = list ? "button" : "div";
@@ -9124,18 +9187,20 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     // Runs first, then Page views
     if (rs) {
       const of = (d) => rs.per.get(d) || {};
-      const add = (k) => span.reduce((a, d) => a + (of(d)[k] || 0), 0);
+      const keys = recent ? [RECENT] : span;
+      const add = (k) => keys.reduce((a, d) => a + (of(d)[k] || 0), 0);
       const sent = add("sent");
       // The course with the most runs sent (the lower number when two have as many)
       const courses = new Map();
-      span.forEach((d) => (of(d).courses || new Map()).forEach((count, cn) => courses.set(cn, (courses.get(cn) || 0) + count)));
+      keys.forEach((d) => (of(d).courses || new Map()).forEach((count, cn) => courses.set(cn, (courses.get(cn) || 0) + count)));
       const [busiest, most] = [...courses].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0] || [];
       const bc = busiest && course(busiest);
       // A row of the list under them, which opens what makes up its number (html: what it shows in place of it)
       const row = (key, value, list, html) => `<li><button class="stats-row" type="button" data-stat-list="${list}"><span>${esc(t(key))}</span>` +
         `<span class="stats-row-value">${html || `<span class="num">${esc(value)}</span>`}${icon("chev", "icon stats-row-arrow")}</span></button></li>`;
       const standing = standingAt(day, today);
-      const before = standingAt(dayAfter(span[0], -1), false); // the totals the day before the days picked
+      // the totals the day before the days picked, or 24 hours ago
+      const before = recent ? standingAt("", false, rs.from) : standingAt(dayAfter(span[0], -1), false);
       html += head("pl.runs", "runs") + `<div class="stats-part">` +
         `<div class="stats-tiles" style="--n: 4">${tile("runs.title", n(sent), "upload", "sent")}${tile("stats.gained", change(add("gained")), "star", "gained")}` +
         `${tile("res.top10s", n(add("top10s")), "bolt", "top10s")}${tile("res.records", n(add("records")), "trophy", "records")}</div>` +
@@ -9152,13 +9217,17 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (visits) {
       const byDay = new Map(visits.days.map((d) => [d.day, d]));
       const v = (d) => byDay.get(d) || { views: 0, people: 0, sections: {} };
+      // Last 24 hours: by the hour, once there are 24 of them, and until then, today's (and a line says so)
+      const hours = recent && Array.isArray(visits.hours) && visits.hours.length === 24 ? visits.hours : null;
+      const hourly = !!hours && /^\d{4}-\d{2}-\d{2}T\d{2}$/.test(visits.hoursSince || "") && visits.hoursSince < hours[0].hour;
+      const rows = hourly ? hours : span.map(v);
       // Each section's views over the days picked, most viewed first
       const sections = new Map();
-      span.forEach((d) => Object.entries(v(d).sections || {}).forEach(([key, views]) => {
+      rows.forEach((d) => Object.entries(d.sections || {}).forEach(([key, views]) => {
         sections.set(key, (sections.get(key) || 0) + (Number(views) || 0));
       }));
       const top = [...sections].filter(([, views]) => views > 0).sort((a, b) => b[1] - a[1]).slice(0, 6);
-      const sum = (k) => span.reduce((a, d) => a + (Number(v(d)[k]) || 0), 0);
+      const sum = (k) => rows.reduce((a, d) => a + (Number(d[k]) || 0), 0);
       // Days from before page views were counted have none to show, rather than 0
       const since = DAY.test(visits.since || "") ? visits.since : visits.days[0].day;
       const before = day < since;
@@ -9172,7 +9241,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
           top.map(([key, views]) => statSectionRow(key,
             `<span class="num"><span class="sr-only">${esc(t("stats.views"))} </span>${esc(n(views))}</span>`)).join("") +
           `</ul>` : "") +
-        `<p class="rev-note">${esc(t("visits.note"))}${span[0] < since ? ` ${esc(t("stats.since", { date: since }))}` : ""}</p></div>`;
+        `<p class="rev-note">${esc(t("visits.note"))}${span[0] < since ? ` ${esc(t("stats.since", { date: since }))}` : ""}` +
+        `${recent && !hourly ? ` ${esc(t("stats.hoursSoon"))}` : ""}</p></div>`;
     }
     // The days menu goes back at the top and the month menus beside their headings, keeping focus where it was on one
     const pickers = [{ wrap: statRangeWrap, btn: $("button", statRangeWrap) }, ...statMonthPickers];
@@ -9306,7 +9376,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const day = days[pick], today = pick === last;
     const span = statSpan(statRange, days, pick);
     const range = statLabel(statRange, days, pick, today);
-    const each = (k) => span.flatMap((d) => (rs.per.get(d) || {})[k] || []);
+    const recent = isRecent(statRange, today);
+    const each = (k) => (recent ? [RECENT] : span).flatMap((d) => (rs.per.get(d) || {})[k] || []);
     const when = (x) => String(x.run.sentAt || formatDate(x.run.date) || "");
     const records = {};
     // A run on a list, to sort (x: as sentRuns has it): extra is what the list says about it, and pts the number its
@@ -9359,9 +9430,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       return { when: then, value: statNum(kind === "rated" ? now.length : now.reduce((a, p) => a + p.rating, 0)),
         rows: now.map((p) => playerItemHtml(p, starHtml(points(p.rating)))) };
     }
-    // The changes: everyone whose rating (or course ratings added up) went up or down since the day before the days picked
+    // The changes: everyone whose rating (or course ratings added up) went up or down since the day before the days
+    // picked, or 24 hours ago
     const of = kind === "globalChange" ? (p) => p.rating : coursePts;
-    const was = new Map(standingAt(dayAfter(span[0], -1), false).players.map((p) => [p.key, p]));
+    const was = new Map((recent ? standingAt("", false, rs.from) : standingAt(dayAfter(span[0], -1), false)).players.map((p) => [p.key, p]));
     const moved = new Map(now.map((p) => [p.key, { p, by: of(p) - (was.has(p.key) ? of(was.get(p.key)) : 0) }]));
     was.forEach((p, key) => { if (!moved.has(key)) moved.set(key, { p, by: -of(p) }); });
     if (who) return moved.has(who) ? statWhoNow(kind, moved.get(who).p, now.find((p) => p.key === who), was.get(who), item, range) : null;
@@ -9572,7 +9644,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   });
   let runsReady = false;
   /* The menu beside its box: All time, or the days of Stats' buttons, up to today. They're UTC days, sent by when
-     they were sent (see sentDay), as Stats counts them, so the number by the title is Stats' Runs for the same days.
+     they were sent (see sentDay), and Last 24 hours the 24 hours up to now (see RECENT), as Stats counts them, so the
+     number by the title is Stats' Runs for the same days.
      It's made once, so its listeners stay, and put back each time Submitted runs is drawn (see renderSentRuns).
      Picking one only redraws the runs under it, like typing in the box. */
   const RUNS_RANGES = ["", ...Object.keys(STAT_RANGES)];
@@ -9660,9 +9733,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const records = {};
     const ptsOf = (x) => runPtsNow(x, records);
     const q = fold(runsQ).trim();
-    const from = runsRange ? rangeStart(runsRange, utcDay(Date.now())) : "";
+    const since = isRecent(runsRange, true) ? recentFrom() : 0;
+    const from = runsRange && !since ? rangeStart(runsRange, utcDay(Date.now())) : "";
     const mode = (x) => !runsMode || (runsMode === "assisted") === !!x.assisted;
-    const hits = q || from || runsMode ? all.filter((x) => (!q || found(x.run, q)) && (!from || sentDay(x) >= from) && mode(x)) : all;
+    const hits = q || from || since || runsMode ? all.filter((x) => (!q || found(x.run, q)) && (!from || sentDay(x) >= from) &&
+      (!since || runMoment(x.run) > since) && mode(x)) : all;
     return sortRuns(hits.map((x) => ({ x, r: cleanRun(x.run), day: sentWhen(x), order: sentWhen(x) ? 0 : 1, pts: ptsOf(x) })), runsSort, runsRev);
   }
   // The runs under the box (list: from sentRunsFound), with Show more and ↑ and ↓ under them (see placeJump), or that
