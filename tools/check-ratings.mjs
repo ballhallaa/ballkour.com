@@ -4,7 +4,7 @@
      - the Worker (cloudflare/ratings.js, for the stats on Discord profiles and Ballkyrie's posts),
      - and the leaderboard bot (tools/leaderboard-bot/ratings.mjs and boards.mjs in the game repo, for the Top % roles).
    Each works out every course's board and the player ratings from the same files (the game repo's courses.json on
-   main, its live in-game top 10s, runs.json, history.json and approved community courses on leaderboard-data), and
+   main, its live in-game top 10s, runs.json, history.json and approved community courses on live-data), and
    every board, place, rating, and
    Top % has to come out the same. .github/workflows/check.yml runs it on every pull request and once a day, since the
    bot's copy can change in the other repo.
@@ -21,7 +21,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const RAW = "https://raw.githubusercontent.com/ballhallaa/ballkour";
-const CODE = "main", DATA = "leaderboard-data";
+const CODE = "main", DATA = "live-data";
 // A file, or null if the branch doesn't have it
 const tryGet = async (branch, file) => {
   const r = await fetch(`${RAW}/${branch}/${encodeURI(file)}`);
@@ -34,7 +34,7 @@ const get = async (branch, file) => {
   if (text === null) throw new Error(`${file} (${branch}): GitHub said 404`);
   return text;
 };
-// A live file (an in-game top 10, as the Worker's isLive): leaderboard-data's, or else main's
+// A live file (an in-game top 10, as the Worker's isLive): live-data's, or else main's
 const live = async (file) => (await tryGet(DATA, file)) ?? (await get(CODE, file));
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "ballkour-ratings-"));
 
