@@ -3300,7 +3300,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
      data branch's community/courses.json before they're added there), and community/courses.json what's known about
      each (who made it, the map, how hard it is, its description and video). They're remakes for everything else
      (remaker: their author), as they're made on Ballkour's engine: Get code, an assisted board, and the ratings. They
-     go after Ballkour's own, in a group of their own (Community courses). */
+     go after Ballkour's own, grouped by who made them, like Ballkour's own (see renderCourses). */
   const COMMUNITY_FILE = "community/courses.json";
   const DIFFICULTIES = ["easy", "medium", "hard", "expert"];
   // "" (not given), one of DIFFICULTIES, or a Progressive course's: where it starts and where it ends up ("easy-hard"),
@@ -4485,19 +4485,26 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       showTab(tab.dataset.course, to.dataset.tab);
     }
   });
-  // One list grouped by creator ("Courses by Spiz & ballhallaa"); COURSES is already in that order, so the numbers run 1–15
+  /* One list grouped by creator ("Courses by Spiz & ballhallaa"); COURSES is already in that order, so the numbers run
+     1–15. The community courses go after them, grouped by their author too: each author's in turn, from the one whose
+     course came first, so someone with two courses has both under their name, even with someone else's between them by
+     number. A community course is never in one of Ballkour's own groups, even when its author made those too, as
+     theirs are in the order to play them (easiest to hardest). */
   function renderCourses() {
     // First the Player ratings, over every course: under that heading, the row's name is All courses
     let html = `<div class="group rt-group"><div class="by"><h3 class="by-title">${esc(t("rt.title"))}</h3></div><ul class="course-list">${ratingsRow()}</ul></div>`;
     let open = null;
-    COURSES.forEach((c) => {
-      // The community courses are one group, whoever made them
-      const group = c.community ? "\u0001community" : c.by;
+    const own = COURSES.filter((c) => !c.community), community = COURSES.filter((c) => c.community);
+    const authors = [...new Set(community.map((c) => c.by))];
+    const list = own.concat(authors.flatMap((by) => community.filter((c) => c.by === by)));
+    list.forEach((c) => {
+      const group = c.community ? `\u0001${c.by}` : c.by;
       if (group !== open) {
         if (open !== null) html += "</ul></div>";
         // As the game credits them (credit, or else by): each name in white, with the "&" between them like the rest
         const names = String(c.credit || c.by).split(" & ").map((name) => `<span class="by-name">${esc(name)}</span>`).join(" &amp; ");
-        const title = c.community ? esc(t("course.community")) : esc(t("course.by", { creator: "\u0000" })).replace("\u0000", names);
+        // A community course without an author's name (there shouldn't be one) is under Community courses
+        const title = c.community && !c.by ? esc(t("course.community")) : esc(t("course.by", { creator: "\u0000" })).replace("\u0000", names);
         const ramp = c.ordered ? `<span class="ramp">${esc(t("course.easiest"))} <i></i> ${esc(t("course.hardest"))}</span>` : "";
         html += `<div class="group"><div class="by"><h3 class="by-title">${title}</h3>${ramp}</div><ul class="course-list">`;
         open = group;
