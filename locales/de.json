@@ -271,6 +271,7 @@
   "lb.retired.note": "Am {date} aus dem Spiel gelöscht. Ihre Läufe zählen für die frühere Wertung.",
   "lb.retired.why": "Warum sie gelöscht wurde: {reason}",
   "lb.archive.pick": "Welche frühere Liste",
+  "lb.archive.assistedNote": "Assistierte Läufe auf einer früheren Liste zählen für keine Wertung",
   "lb.history": "Verlauf der Bestenliste",
   "lb.boardOf": "Stand {n} von {total}",
   "lb.prev": "Vorheriger Stand",

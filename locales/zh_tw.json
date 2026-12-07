@@ -271,6 +271,7 @@
   "lb.retired.note": "於 {date} 從遊戲中刪除。它的成績計入舊榜積分。",
   "lb.retired.why": "刪除原因：{reason}",
   "lb.archive.pick": "哪個舊榜",
+  "lb.archive.assistedNote": "舊榜上的輔助成績不計入任何積分",
   "lb.history": "排行榜歷史",
   "lb.boardOf": "第 {n} 版，共 {total} 版",
   "lb.prev": "上一版",

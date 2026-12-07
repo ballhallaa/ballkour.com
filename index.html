@@ -2651,6 +2651,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "lb.retired.note": "Deleted from the game on {date}. Its runs count for the Legacy rating.",
   "lb.retired.why": "Why it was deleted: {reason}",
   "lb.archive.pick": "Which legacy board",
+  "lb.archive.assistedNote": "Assisted runs on a legacy board count for no rating",
   "lb.history": "Board history",
   "lb.boardOf": "Board {n} of {total}",
   "lb.prev": "Previous board",
@@ -3428,10 +3429,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   /* A community course's runs from before a change to its layout or map, archived as a legacy board of their own (see
      "Archiving a course's runs" in cloudflare/worker.js): history.json's "archives" for the course, each { i, from, to,
      name, reason }, numbered from 1, and runs.json's "archived" runs (ARCHIVED), each with the archive it's on. An
-     archive's board is its archive twin's, made like the legacy twin, with the archive's regular runs (its assisted ones
-     keep their pages, on no board). Each counts in the Legacy rating as a board of its own, keyed "<n>.<i>" there (rk),
-     and shows under the course's Legacy tab with the days it covers. */
+     archive's board is its archive twin's, made like the legacy twin, with the archive's regular runs. Each counts in
+     the Legacy rating as a board of its own, keyed "<n>.<i>" there (rk), and shows under the course's Legacy tab with
+     the days it covers. Its assisted runs (AARCHIVED) are on a board of their own beside it (see archiveAssisted). */
   const ARCHIVED = {}; // runs.json's "archived" runs, by course number
+  const AARCHIVED = {}; // and the assisted ones
   const archivesOf = (c) => (HISTORY[c.n] && HISTORY[c.n].archives) || [];
   const ARCHIVE_TWINS = new Map();
   const archiveTwin = (c, i) => ARCHIVE_TWINS.get(`${c.n}.${i}`) || ARCHIVE_TWINS.set(`${c.n}.${i}`, Object.create(c, {
@@ -3439,23 +3441,40 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     archive: { get: () => archivesOf(c).find((a) => a.i === i) || { i, from: "", to: "", reason: "" } },
     runs: { get: () => (ARCHIVED[c.n] || []).filter((r) => r.archive === i) },
   })).get(`${c.n}.${i}`);
+  /* An archive's assisted runs, under its Legacy tab's Assisted (see legacyHtml): its archive twin's assisted twin, with
+     the archive's assisted runs. It counts for no rating, as the Legacy rating is over regular runs, and the Assisted
+     rating over the boards a course has now (see legacyRatings). */
+  const ARCHIVE_ATWINS = new Map();
+  const archiveAssisted = (c, i) => ARCHIVE_ATWINS.get(`${c.n}.${i}`) || ARCHIVE_ATWINS.set(`${c.n}.${i}`, Object.create(archiveTwin(c, i), {
+    assisted: { value: true }, rk: { value: `${c.n}.${i}a` },
+    runs: { get: () => (AARCHIVED[c.n] || []).filter((r) => r.archive === i) },
+  })).get(`${c.n}.${i}`);
   // A board's key in the ratings: its course's number, or an archive's "<n>.<i>"
   const rk = (c) => c.rk || c.n;
   // A course's legacy boards, oldest first, as their twins: the one from before 2026-04-29, then each archive with runs
+  // (regular or assisted)
   const legacyBoards = (c) => [...(HISTORY[c.n] && HISTORY[c.n].legacy.length ? [legacyOf(c)] : []),
-    ...archivesOf(c).map((a) => archiveTwin(c, a.i)).filter((x) => x.runs.length)];
-  // The courses' legacy boards, as their twins
-  const legacyCourses = () => COURSES.flatMap(legacyBoards);
+    ...archivesOf(c).map((a) => archiveTwin(c, a.i)).filter((x) => x.runs.length || archiveAssisted(c, x.archive.i).runs.length)];
+  // The courses' legacy boards with regular runs, as their twins, for the Legacy rating
+  const legacyCourses = () => COURSES.flatMap(legacyBoards).filter((x) => x.runs.length);
   // The legacy board a course's Legacy tab shows: the one picked (its view's archive: an archive's number, or 0 for the
   // one from before 2026-04-29), or else the one from before 2026-04-29, or its newest archive. undefined with none.
   const legacyShown = (c) => {
     const list = legacyBoards(c), want = viewOf(c).archive;
     return list.find((x) => (x.archive ? x.archive.i : 0) === want) || list.find((x) => !x.archive) || list[list.length - 1];
   };
+  // What the Legacy tab shows: that board, or its archive's assisted runs (see archiveAssisted) while Assisted is picked
+  // under it (its view's legacyMode), or when it only has those
+  const legacyOnScreen = (c) => {
+    const lc = legacyShown(c);
+    const a = lc && lc.archive && archiveAssisted(c, lc.archive.i);
+    const mode = viewOf(c).legacyMode;
+    return a && a.runs.length && (mode === "assisted" || (!mode && !lc.runs.length)) ? a : lc;
+  };
   // An archive's days: "2026-05-01 to 2026-12-06"
   const archiveRange = (a) => t("lb.archive.range", { from: a.from, to: a.to });
-  // A legacy board's address after /legacy: an archive's number
-  const legacyPath = (x) => `/legacy${x && x.archive ? `/${x.archive.i}` : ""}`;
+  // A legacy board's address after /legacy: an archive's number, and /assisted for its assisted runs
+  const legacyPath = (x) => `/legacy${x && x.archive ? `/${x.archive.i}${x.assisted ? "/assisted" : ""}` : ""}`;
   // A pink "Assisted" tag, after a course or on a run that's on an assisted board
   const assistedTag = () => `<span class="tag tag-assisted">${esc(t("lb.tab.assisted"))}</span>`;
   // And an orange "Unassisted" one, over a remake's regular board, so it isn't mistaken for the assisted one beside it
@@ -3706,9 +3725,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     // A course without a legacy board shows its Top 10, but keeps the tab a /legacy link asked for until the
     // history arrives
     const legacy = h && legacyBoards(c).length ? ["legacy"] : [];
-    // A deleted course's own boards are empty, its runs on a legacy board (see "Deleting a course"): that goes first, in
-    // the place of its Top 10
-    const ids = c.retired ? [...legacy, ...(hasAssistMode(c) ? ["assisted"] : [])] : ["top", ...(hasAssistMode(c) ? ["assisted"] : []), ...legacy];
+    // A deleted course's own boards are empty, all its runs on a legacy board (see "Deleting a course"): that's its
+    // only one, in the place of its Top 10 and Assisted
+    const ids = c.retired ? legacy : ["top", ...(hasAssistMode(c) ? ["assisted"] : []), ...legacy];
     if (!ids.length) ids.push("top");
     const on = ids.includes(v.tab) ? v.tab : ids[0];
     const panel = on === "legacy" ? legacyHtml(c) : on === "assisted" ? assistedHtml(c, v)
@@ -4022,26 +4041,33 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // A legacy board (see legacyShown): its top 10, and everyone else behind "Show all", once each with their fastest
   // run (the old leaderboard sometimes listed a player twice), with each player's Legacy rating beside it. The one from
   // before 2026-04-29 has no dates or videos; an archive's runs have theirs, with the days it covers and why the course
-  // changed over them. With more than one, buttons over it pick which.
+  // changed over them. With more than one, buttons over it pick which. An archive with assisted runs has Unassisted
+  // and Assisted under those (see legacyOnScreen).
+  const legacyRatings = (lc) => (lc.assisted ? new Map() : boardRatings(lc));
   function legacyHtml(c) {
     const list = legacyBoards(c);
-    const lc = legacyShown(c);
+    const shown = legacyShown(c);
+    const lc = legacyOnScreen(c);
     const a = lc.archive;
+    const assisted = !!a && archiveAssisted(c, a.i).runs.length > 0;
     const best = bestEach(lc.runs);
-    const ratingOf = boardRatings(lc);
+    const ratingOf = legacyRatings(lc);
     const order = boardOrder(!a, ratingOf);
     const sorted = order ? best.slice().sort(order) : best;
     const top = sorted.slice(0, 10);
     const rest = sorted.slice(10);
     const podium = (r) => (order ? best.slice(0, 3).indexOf(r) : undefined);
-    const pick = (x) => `<button class="lb-tab lb-archive" type="button" data-course="${c.n}" data-archive="${x.archive ? x.archive.i : 0}" aria-pressed="${x === lc}">` +
+    const pick = (x) => `<button class="lb-tab lb-archive" type="button" data-course="${c.n}" data-archive="${x.archive ? x.archive.i : 0}" aria-pressed="${x === shown}">` +
       `${esc(x.archive ? archiveRange(x.archive) : t("pic.beforeMay"))}</button>`;
+    const mode = (k) => `<button class="lb-tab lb-legacy-mode" type="button" data-course="${c.n}" data-legacy-mode="${k}" aria-pressed="${(k === "assisted") === !!lc.assisted}">` +
+      `${esc(t(k === "assisted" ? "lb.tab.assisted" : "lb.tab.unassisted"))}</button>`;
     return (list.length > 1 ? `<div class="lb-archives" role="group" aria-label="${esc(t("lb.archive.pick"))}">${list.map(pick).join("")}</div>` : "") +
-      `<div class="board-meta board-legacy"><span>${legacyTag()}<span>${esc(a ? t("lb.archive.title", { from: a.from, to: a.to }) : t("lb.legacy.title"))}</span></span></div>` +
-      (a && a.retired ? `<p class="lb-archive-why">${esc(t("lb.retired.note", { date: a.to }))}</p>` : "") +
-      (a && a.reason ? `<p class="lb-archive-why">${esc(t(a.retired ? "lb.retired.why" : "lb.archive.why", { reason: a.reason }))}</p>` : "") + sortHtml(c, !a) +
+      (assisted ? `<div class="lb-archives lb-legacy-modes" role="group" aria-label="${esc(t("pl.modes"))}">${mode("top")}${mode("assisted")}</div>` : "") +
+      `<div class="board-meta board-legacy"><span>${legacyTag()}${lc.assisted ? assistedTag() : ""}<span>${esc(a ? t("lb.archive.title", { from: a.from, to: a.to }) : t("lb.legacy.title"))}</span></span></div>` +
+      (a && a.retired && !lc.assisted ? `<p class="lb-archive-why">${esc(t("lb.retired.note", { date: a.to }))}</p>` : "") +
+      (a && a.reason ? `<p class="lb-archive-why">${esc(t(a.retired ? "lb.retired.why" : "lb.archive.why", { reason: a.reason }))}</p>` : "") + sortHtml(lc, !a) +
       rowsHtml(c, top, rest, (r, i) => runRow(r, i, null, !a, ratingOf, podium(r), !!a && isMarked(c, r) && (boardMark.plain ? "plain" : true))) +
-      `<p class="lb-foot">${a ? "" : `<span>${esc(t("lb.legacy.note"))}</span>`}${best.some((r) => ratingOf.has(playerKey(r))) ? `<span>${esc(t("lb.courseRatingNote"))}</span><span>${esc(t("lb.legacy.ratingNote"))}</span>` : ""}</p>`;
+      `<p class="lb-foot">${a ? "" : `<span>${esc(t("lb.legacy.note"))}</span>`}${lc.assisted ? `<span>${esc(t("lb.archive.assistedNote"))}</span>` : ""}${best.some((r) => ratingOf.has(playerKey(r))) ? `<span>${esc(t("lb.courseRatingNote"))}</span><span>${esc(t("lb.legacy.ratingNote"))}</span>` : ""}</p>`;
   }
   // Whether a course's board on screen has no dates: the legacy board from before 2026-04-29 (see sortHtml)
   const undated = (c) => shownTab(c) === "legacy" && !!legacyShown(c) && !legacyShown(c).archive;
@@ -4106,6 +4132,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (!row.contains(a)) return null;
     if (a.classList.contains("rec")) return ".rec";
     if (a.classList.contains("lb-archive")) return '.lb-archive[aria-pressed="true"]';
+    if (a.classList.contains("lb-legacy-mode")) return '.lb-legacy-mode[aria-pressed="true"]';
     if (a.classList.contains("lb-tab")) return `.lb-tab[data-tab="${a.dataset.tab}"]`;
     if (a.classList.contains("lb-step")) return a.classList.contains("prev") ? ".lb-step.prev" : ".lb-step.next";
     if (a.classList.contains("lb-tick")) return '.lb-tick[aria-current="true"]';
@@ -4277,7 +4304,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       boardRev = on === sort.dataset.sort ? !rev : false;
       boardSort = sort.dataset.sort;
       refreshBoard(c, `.lb-sort [data-sort="${boardSort}"]`);
-      announce.textContent = t((viewOf(c).tab === "assisted" ? BOARD_GROUND_SORTED : BOARD_SORTED)[boardSort][boardRev ? 1 : 0]);
+      announce.textContent = t((viewOf(c).tab === "assisted" || (shownTab(c) === "legacy" && !!legacyOnScreen(c) && legacyOnScreen(c).assisted) ? BOARD_GROUND_SORTED : BOARD_SORTED)[boardSort][boardRev ? 1 : 0]);
       return;
     }
     const more = e.target.closest(".lb-more");
@@ -4295,6 +4322,16 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       if (!c) return;
       viewOf(c).archive = Number(pick.dataset.archive);
       refreshBoard(c, '.lb-archive[aria-pressed="true"]');
+      if (openCourse === c.n) showLink(boardAddress());
+      return;
+    }
+    // Unassisted or Assisted, under an archive with assisted runs (see legacyOnScreen)
+    const mode = e.target.closest(".lb-legacy-mode");
+    if (mode) {
+      const c = course(Number(mode.dataset.course));
+      if (!c) return;
+      viewOf(c).legacyMode = mode.dataset.legacyMode;
+      refreshBoard(c, '.lb-legacy-mode[aria-pressed="true"]');
       if (openCourse === c.n) showLink(boardAddress());
       return;
     }
@@ -4552,9 +4589,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // The tab a board opens on: a course's Top 10, or the Player ratings' Global rating
   const firstTab = (c) => (c === RATINGS ? "global" : "top");
   const viewOf = (c) => views[c.n] || (views[c.n] = { tab: firstTab(c), at: -1 }); // at: board index, -1 = newest
-  // The tab a course's board shows: its view's, but a deleted course's legacy board in the place of its Top 10 (see
-  // boardHtml), for its link and its picture
-  const shownTab = (c) => { const v = viewOf(c); return c.retired && v.tab === "top" && legacyBoards(c).length ? "legacy" : v.tab; };
+  // The tab a course's board shows: its view's, but a deleted course's legacy board, its only one (see boardHtml), for
+  // its link and its picture
+  const shownTab = (c) => { const v = viewOf(c); return c.retired && v.tab !== "legacy" && legacyBoards(c).length ? "legacy" : v.tab; };
   const samePlayer = (a, b) => (a.discord && b.discord ? a.discord === b.discord : a.name.toUpperCase() === b.name.toUpperCase());
   function freshRuns(runs, before) {
     const left = before.slice();
@@ -4924,7 +4961,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   function applyRuns(data) {
     if (!data || typeof data !== "object") return;
     RUNS_DATA = data;
-    [MORE, REMOVED, AMORE, AREMOVED, ARCHIVED].forEach((m) => Object.keys(m).forEach((k) => delete m[k]));
+    [MORE, REMOVED, AMORE, AREMOVED, ARCHIVED, AARCHIVED].forEach((m) => Object.keys(m).forEach((k) => delete m[k]));
     // The assisted runs go on the assisted boards (see "Assisted boards")
     const byCourse = (obj, into, assistedInto, clean) => Object.keys(obj && typeof obj === "object" ? obj : {}).forEach((k) => {
       const c = course(Number(k));
@@ -4933,8 +4970,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       assistedInto[c.n] = obj[k].filter(isAssistedRun).map(clean).filter(Boolean);
     });
     byCourse(data.runs, MORE, AMORE, (r) => cleanRun(r));
-    // The archives' runs, each with the archive it's on (see archiveTwin). Their assisted ones are on no board.
-    byCourse(data.archived, ARCHIVED, {}, (r) => { const x = cleanRun(r); return x && Number.isInteger(r.archive) ? Object.assign(x, { archive: r.archive }) : null; });
+    // The archives' runs, each with the archive it's on (see archiveTwin), and their assisted ones (see archiveAssisted)
+    byCourse(data.archived, ARCHIVED, AARCHIVED, (r) => { const x = cleanRun(r); return x && Number.isInteger(r.archive) ? Object.assign(x, { archive: r.archive }) : null; });
     // A removed run only needs its player and time
     byCourse(data.removed, REMOVED, AREMOVED, (r) => (r && typeof r.name === "string" && r.name.trim() && typeof r.time === "string"
       ? { name: r.name.trim(), discord: typeof r.discord === "string" && /^\d{17,20}$/.test(r.discord) ? r.discord : "", time: r.time } : null));
@@ -4951,11 +4988,14 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const v = viewOf(c);
     if (v.tab !== "legacy") return;
     const shown = legacyShown(c);
+    const noArchive = !!shown && v.archive !== undefined && (shown.archive ? shown.archive.i : 0) !== v.archive;
+    const noAssisted = !!shown && v.legacyMode === "assisted" && !legacyOnScreen(c).assisted;
+    if (shown && !noArchive && !noAssisted) return;
     if (!shown) v.tab = "top";
-    else if (v.archive === undefined || (shown.archive ? shown.archive.i : 0) === v.archive) return;
-    v.archive = undefined;
+    if (!shown || noArchive) v.archive = undefined;
+    if (noAssisted) v.legacyMode = undefined;
     refreshCourse(c);
-    if (openCourse === c.n && /\/legacy(\/\d+)?\/?$/i.test(location.pathname)) showLink(boardAddress());
+    if (openCourse === c.n && /\/legacy(\/\d+(\/assisted)?)?\/?$/i.test(location.pathname)) showLink(boardAddress());
   }));
 
   /* ---------- Players' own links ----------
@@ -5849,11 +5889,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const c = x && course(x.n) && (isAssistedRun(x.run) ? assistedOf(course(x.n)) : course(x.n));
     const run = c && cleanRun(x.run);
     if (!run || x.status === "pending" || x.status === "declined") return null;
-    // An archived run (see archiveTwin) is on its archive's legacy board, unless it's an assisted one
+    // An archived run (see archiveTwin) is on its archive's legacy board, or its assisted runs' (see archiveAssisted)
     if (x.status === "archived") {
-      const a = !c.assisted && Number.isInteger(x.run.archive) ? archiveTwin(course(x.n), x.run.archive) : null;
+      const a = Number.isInteger(x.run.archive) ? (c.assisted ? archiveAssisted : archiveTwin)(course(x.n), x.run.archive) : null;
       const at = a ? bestEach(a.runs).findIndex((r) => sameEntry(r, run)) : -1;
-      return at >= 0 ? { run, at: -1, all: at >= 10, tab: "legacy", archive: x.run.archive } : null;
+      return at >= 0 ? { run, at: -1, all: at >= 10, tab: "legacy", archive: x.run.archive, legacyMode: c.assisted ? "assisted" : "top" } : null;
     }
     const on = (b) => b.some((r) => sameEntry(r, run));
     const list = boardsOf(c);
@@ -5884,6 +5924,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     // Which legacy board: the spot's, or the link's (see legacyShown)
     if (spot && spot.archive !== undefined) viewOf(c).archive = spot.archive;
     else if (archive !== undefined) viewOf(c).archive = archive;
+    // And its regular runs or its assisted ones (see legacyOnScreen)
+    if (spot && spot.legacyMode) viewOf(c).legacyMode = spot.legacyMode;
+    else if (archive !== undefined) viewOf(c).legacyMode = undefined;
     if (c === RATINGS) {
       const tab = viewOf(c).tab;
       boardMark = spot ? { n: c.n, key: spot.key, tab } : null;
@@ -6118,10 +6161,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   function picBoard(c) {
     const v = viewOf(c);
     const byMiss = boardSort === "miss";
-    const lc = shownTab(c) === "legacy" && legacyShown(c);
+    const lc = shownTab(c) === "legacy" && legacyOnScreen(c);
     if (lc) {
       const best = bestEach(lc.runs);
-      return { legacy: true, lc, archive: lc.archive || null, byMiss, runs: (byMiss ? best.slice().sort(byMistakes) : best).slice(0, 10), podium: (r) => best.slice(0, 3).indexOf(r), fresh: new Set(), board: 0, boards: 0, date: "" };
+      return { legacy: true, assisted: !!lc.assisted, lc, archive: lc.archive || null, byMiss, runs: (byMiss ? best.slice().sort(byMistakes) : best).slice(0, 10), podium: (r) => best.slice(0, 3).indexOf(r), fresh: new Set(), board: 0, boards: 0, date: "" };
     }
     // The assisted board while its tab is open (see "Assisted boards"), the same way
     const b = v.tab === "assisted" ? assistedOf(c) : c;
@@ -6151,7 +6194,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const W = PIC.w, rowsTop = PIC.top + PIC.head + 22, footY = rowsTop + 5 * rowH + 4 * PIC.gap + 18, H = Math.round(footY + 17 + 26);
     // Each player's course rating, then their rating over every course and what their run adds to it, over the date
     // like the bot's pictures
-    const ratingOf = boardRatings(d.legacy ? d.lc : d.assisted ? assistedOf(c) : c, d.legacy ? null : d.then);
+    const ratingOf = d.legacy ? legacyRatings(d.lc) : boardRatings(d.assisted ? assistedOf(c) : c, d.then);
     const { cv, ctx } = picCanvas(W, H, logo);
     // The title, with the site's orange and blue edges, and the two lines under it
     const textTop = PIC.top + (PIC.head - 99.6) / 2;
@@ -6396,7 +6439,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   }
   function openPicture(c) {
     const d = picBoard(c);
-    const filename = `${c.n}-${slugOf(c.name)}${d.legacy ? `-legacy${d.archive ? `-${d.archive.i}` : ""}` : `${d.assisted ? "-assisted" : ""}${d.board ? `-board-${d.board}` : ""}`}${d.byMiss ? (d.assisted ? "-by-ground-time" : "-by-mistakes") : ""}.png`;
+    const filename = `${c.n}-${slugOf(c.name)}${d.legacy ? `-legacy${d.archive ? `-${d.archive.i}` : ""}${d.assisted ? "-assisted" : ""}` : `${d.assisted ? "-assisted" : ""}${d.board ? `-board-${d.board}` : ""}`}${d.byMiss ? (d.assisted ? "-by-ground-time" : "-by-mistakes") : ""}.png`;
     const alt = `${c.name} · ${t(d.legacy ? "pic.legacyTop" : d.assisted ? "pic.assistedTop" : hasAssistMode(c) ? "pic.unassistedTop" : "lb.tab.top")}: ` + d.runs.map((r, i) => `${i + 1}. ${r.name} ${r.time}, ${missLabel(r)}`).join("; ");
     pictureWindow(esc(t("pic.title", { n: c.n, course: "\u0000" })).replace("\u0000", flagName(c)), (code) => drawPicture(c, d, code), filename, alt);
   }
@@ -11500,7 +11543,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // /courses/9, /courses/9/get-code, and /courses/9/leaderboard (/legacy, /legacy/2 for its second archive, /assisted,
   // or /3 for its third board after it).
   // Groups: 1 the course's number, 2 get-code, 3 leaderboard, 4 the board's tab or number.
-  const COURSE_LINK = /^\/courses\/(\d+)(?:-[\w-]*)?(?:\/(get-code)|\/(leaderboard)(?:\/(legacy(?:\/\d+)?|assisted|\d+))?)?\/?$/i;
+  const COURSE_LINK = /^\/courses\/(\d+)(?:-[\w-]*)?(?:\/(get-code)|\/(leaderboard)(?:\/(legacy(?:\/\d+(?:\/assisted)?)?|assisted|\d+))?)?\/?$/i;
   // /ratings (Global), /ratings/unassisted, /ratings/assisted, /ratings/legacy, and the older /ratings/global
   const RATINGS_LINK = /^\/ratings(?:\/(unassisted|assisted|global|legacy))?\/?$/i;
   const routeOf = (path) => {
@@ -11533,7 +11576,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   const startTab = ((ratingsAt && ratingsAt[1]) || (courseAt && courseAt[4]) || "").toLowerCase();
   if (startBoard && /^legacy\b/.test(startTab)) {
     viewOf(startBoard).tab = "legacy";
-    viewOf(startBoard).archive = /^legacy\/\d+$/.test(startTab) ? Number(startTab.split("/")[1]) : undefined;
+    viewOf(startBoard).archive = /^legacy\/\d+/.test(startTab) ? Number(startTab.split("/")[1]) : undefined;
+    if (/^legacy\/\d+\/assisted$/.test(startTab)) viewOf(startBoard).legacyMode = "assisted";
   }
   if (startBoard && startTab === "assisted") viewOf(startBoard).tab = tabFor(startBoard, "assisted");
   // The Player ratings open on Global (see firstTab), so the older /ratings/global still opens it, and
@@ -11651,8 +11695,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const v = viewOf(c);
     // A deleted course's board opens on its legacy board, in the place of its Top 10 (see shownTab)
     const tab = shownTab(c);
-    // A legacy board's link names the archive it shows (see legacyShown), or the one asked for until it's loaded
-    const legacy = tab === "legacy" ? legacyShown(c) || (v.archive ? { archive: { i: v.archive } } : null) : null;
+    // A legacy board's link names the archive it shows (see legacyOnScreen), or the one asked for until it's loaded
+    const legacy = tab === "legacy" ? legacyOnScreen(c) || (v.archive ? { archive: { i: v.archive }, assisted: v.legacyMode === "assisted" } : null) : null;
     return boardUrl(c.n, tab === "legacy" ? legacyPath(legacy) : tab === "assisted" ? "/assisted" : v.at >= 0 ? `/${v.at + 1}` : "");
   }
   // A section's address. Over the course list it's the open board's while its row is on screen (see boardAddress()),

@@ -271,6 +271,7 @@
   "lb.retired.note": "Deleted from the game on {date}. Its runs count for the Legacy rating.",
   "lb.retired.why": "Why it was deleted: {reason}",
   "lb.archive.pick": "Which legacy board",
+  "lb.archive.assistedNote": "Assisted runs on a legacy board count for no rating",
   "lb.history": "Board history",
   "lb.boardOf": "Board {n} of {total}",
   "lb.prev": "Previous board",

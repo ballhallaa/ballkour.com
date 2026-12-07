@@ -271,6 +271,7 @@
   "lb.retired.note": "{date}에 게임에서 삭제되었습니다. 기록은 이전 기록 레이팅에 포함됩니다.",
   "lb.retired.why": "삭제한 이유: {reason}",
   "lb.archive.pick": "어느 이전 기록 순위표",
+  "lb.archive.assistedNote": "이전 기록 순위표의 어시스트 기록은 어떤 레이팅에도 반영되지 않습니다",
   "lb.history": "순위표 기록",
   "lb.boardOf": "{total}개 중 {n}번째",
   "lb.prev": "이전 순위표",

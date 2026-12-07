@@ -271,6 +271,7 @@
   "lb.retired.note": "Usunięta z gry {date}. Jej przejścia liczą się do dawnego rankingu.",
   "lb.retired.why": "Dlaczego została usunięta: {reason}",
   "lb.archive.pick": "Która dawna tablica",
+  "lb.archive.assistedNote": "Wspomagane przejścia na dawnej tablicy nie liczą się do żadnego rankingu",
   "lb.history": "Historia tabeli",
   "lb.boardOf": "Tabela {n} z {total}",
   "lb.prev": "Poprzednia tabela",

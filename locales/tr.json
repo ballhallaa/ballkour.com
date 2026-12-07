@@ -271,6 +271,7 @@
   "lb.retired.note": "{date} tarihinde oyundan silindi. Koşuları eski puana sayılır.",
   "lb.retired.why": "Neden silindi: {reason}",
   "lb.archive.pick": "Hangi eski tablo",
+  "lb.archive.assistedNote": "Eski bir tablodaki yardımlı koşular hiçbir puana sayılmaz",
   "lb.history": "Tablo geçmişi",
   "lb.boardOf": "Tablo {n}/{total}",
   "lb.prev": "Önceki tablo",
