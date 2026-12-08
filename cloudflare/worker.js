@@ -3503,10 +3503,14 @@ async function profileOff(request, env) {
    codes are kept, and past days keep just their counts (for a little over a year).
    They're kept in a Durable Object: PageViews below, a small SQLite database the Worker owns (PAGE_VIEWS in
    wrangler.toml), which a deploy sets up on its own. Without it, nothing is counted.
-     GET /api/visits   → { since, days: [{ day, views, people, sections: { home: views, … } }, …] }: since is the
-                       first day shown (see FIRST_VIEW_DAY), and days every day kept and at least the last 30, oldest
-                       first (0 and no sections for a day nobody came, or from before since). The copy served is at
-                       most a minute old. */
+     GET /api/visits   → { since, days: [{ day, views, people, sections: { home: views, … } }, …], hoursSince,
+                       hours: [{ hour, views, people, sections }, …] }: since is the first day shown (see
+                       FIRST_VIEW_DAY), and days every day kept and at least the last 30, oldest first (0 and no
+                       sections for a day nobody came, or from before since). hours are the last 24 hours the same way
+                       ("YYYY-MM-DDTHH", UTC, this one last), for Stats' Last 24 hours, and hoursSince the first hour
+                       ever kept ("" for none), so the page knows when they cover all 24: they're kept for two days.
+                       An hour's people are the ones who came for the first time that day in it, so someone who came
+                       on both sides of midnight counts twice. The copy served is at most a minute old. */
 // The first day shown. Views were first counted on 2026-11-09, and each section's people (counted until November
 // 2026) only from partway through it, so that day was hidden. It's still kept (until it's over a year old, like the
 // rest), just never shown.
@@ -3533,6 +3537,10 @@ export class PageViews extends DurableObject {
     sql.exec("CREATE TABLE IF NOT EXISTS course_days (n INTEGER NOT NULL, day TEXT NOT NULL, views INTEGER NOT NULL, PRIMARY KEY (n, day))");
     sql.exec("CREATE TABLE IF NOT EXISTS course_total (n INTEGER PRIMARY KEY, views INTEGER NOT NULL, since TEXT NOT NULL)");
     sql.exec("CREATE TABLE IF NOT EXISTS course_seen (who TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (who, n))");
+    // The same by the hour, for the last 24 hours, kept for two days, and the first hour ever kept
+    sql.exec("CREATE TABLE IF NOT EXISTS hours (hour TEXT PRIMARY KEY, views INTEGER NOT NULL, people INTEGER NOT NULL)");
+    sql.exec("CREATE TABLE IF NOT EXISTS hour_sections (hour TEXT NOT NULL, section TEXT NOT NULL, views INTEGER NOT NULL, PRIMARY KEY (hour, section))");
+    sql.exec("CREATE TABLE IF NOT EXISTS hours_since (hour TEXT PRIMARY KEY)");
   }
   // A visitor's code for today (see "Page views"), from their IP address and browser, which aren't kept. A new day
   // starts with a new key: yesterday's key and codes go, so nobody can be matched across days, and so do counts over a
@@ -3550,8 +3558,11 @@ export class PageViews extends DurableObject {
       const old = new Date(Date.now() - 400 * 864e5).toISOString().slice(0, 10);
       sql.exec("DELETE FROM days WHERE day < ?", old);
       sql.exec("DELETE FROM sections WHERE day < ?", old);
+      const hourOld = new Date(Date.now() - 2 * 864e5).toISOString().slice(0, 13);
       sql.exec("DELETE FROM course_days WHERE day < ?", old);
-      sql.exec("DELETE FROM course_hours WHERE hour < ?", new Date(Date.now() - 2 * 864e5).toISOString().slice(0, 13));
+      sql.exec("DELETE FROM course_hours WHERE hour < ?", hourOld);
+      sql.exec("DELETE FROM hours WHERE hour < ?", hourOld);
+      sql.exec("DELETE FROM hour_sections WHERE hour < ?", hourOld);
     }
     return b64url(new Uint8Array(await crypto.subtle.digest("SHA-256", utf8.encode(`${key}|${visitor}`))));
   }
@@ -3563,6 +3574,10 @@ export class PageViews extends DurableObject {
     const fresh = sql.exec("INSERT OR IGNORE INTO seen (who) VALUES (?)", who).rowsWritten > 0 ? 1 : 0;
     sql.exec("INSERT INTO days (day, views, people) VALUES (?, 1, ?) ON CONFLICT (day) DO UPDATE SET views = views + 1, people = people + ?", day, fresh, fresh);
     sql.exec("INSERT INTO sections (day, section, views) VALUES (?, ?, 1) ON CONFLICT (day, section) DO UPDATE SET views = views + 1", day, section);
+    const hour = new Date().toISOString().slice(0, 13);
+    sql.exec("INSERT INTO hours (hour, views, people) VALUES (?, 1, ?) ON CONFLICT (hour) DO UPDATE SET views = views + 1, people = people + ?", hour, fresh, fresh);
+    sql.exec("INSERT INTO hour_sections (hour, section, views) VALUES (?, ?, 1) ON CONFLICT (hour, section) DO UPDATE SET views = views + 1", hour, section);
+    if (!sql.exec("SELECT hour FROM hours_since LIMIT 1").toArray().length) sql.exec("INSERT INTO hours_since (hour) VALUES (?)", hour);
   }
   // Every day kept, and at least the last 30, oldest first (a day nobody came is 0), each with its sections' views (see
   // /api/visits)
@@ -3586,7 +3601,22 @@ export class PageViews extends DurableObject {
       const d = got.get(day) || {};
       days.push({ day, views: d.views || 0, people: d.people || 0, sections: sections.get(day) || {} });
     }
-    return { since: oldest || last, days };
+    // The last 24 hours, this one last
+    const firstHour = new Date(Date.now() - 23 * 36e5).toISOString().slice(0, 13);
+    const gotHours = new Map(sql.exec("SELECT hour, views, people FROM hours WHERE hour >= ?", firstHour).toArray().map((r) => [r.hour, r]));
+    const hourSections = new Map();
+    sql.exec("SELECT hour, section, views FROM hour_sections WHERE hour >= ?", firstHour).toArray().forEach((r) => {
+      if (!hourSections.has(r.hour)) hourSections.set(r.hour, {});
+      hourSections.get(r.hour)[r.section] = r.views;
+    });
+    const hours = [];
+    for (let i = 23; i >= 0; i--) {
+      const hour = new Date(Date.now() - i * 36e5).toISOString().slice(0, 13);
+      const h = gotHours.get(hour) || {};
+      hours.push({ hour, views: h.views || 0, people: h.people || 0, sections: hourSections.get(hour) || {} });
+    }
+    const hoursSince = (sql.exec("SELECT hour FROM hours_since LIMIT 1").toArray()[0] || {}).hour || "";
+    return { since: oldest || last, days, hoursSince, hours };
   }
   // A view of course n by a visitor: once each day per visitor and course. → whether it counted
   async addCourse(n, visitor) {
