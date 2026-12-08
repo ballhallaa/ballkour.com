@@ -551,6 +551,17 @@ main:focus { outline: none; }
 /* Changing a course of theirs (see scStartEdit): what's being changed, over the form, with Cancel */
 .sc-editing { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 10px 12px; border: 1px solid rgba(79, 163, 255, .4); border-radius: 10px; background: rgba(79, 163, 255, .08); font: 600 14px/1.35 var(--body); color: var(--ink); }
 .sc-form #sc-reason { min-height: 60px; font: 500 15px/1.4 var(--body); }
+/* Delete: a button by Edit on the sender's list, and under the form while a course is changed, which opens what it
+   does, a reason, and Delete for good after a 3-second wait (see "Deleting a course") */
+.sc-del-act { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.sc-del-go, .sc-del-yes { color: var(--coral); border-color: rgba(255, 106, 79, .45); }
+.sc-del-yes:disabled { opacity: .55; cursor: not-allowed; }
+.sc-del { display: grid; gap: 8px; margin-top: 10px; padding: 12px; border: 1px dashed rgba(255, 106, 79, .45); border-radius: 10px; }
+.sc-del-q { margin: 0; font: 600 14px/1.35 var(--body); color: var(--ink); }
+.sc-del textarea { width: 100%; min-height: 54px; font: 500 14px/1.4 var(--body); }
+.sc-del .field-label { color: var(--coral); }
+.sc-del-err { margin: 0; font: 500 13px/1.4 var(--body); color: var(--coral); }
+.sc-del-form { margin-top: 6px; padding-top: 16px; border-top: 1px dashed rgba(255, 106, 79, .35); }
 /* Edit, under a community course's name and on the sender's own list: only for whoever sent it and admins (see
    scEditStyle, which shows theirs) */
 .course-edit { display: none; align-items: center; gap: 4px; padding: 0; border: 0; background: none; color: var(--ink-2); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
@@ -1007,6 +1018,7 @@ button.run-name:focus-visible { text-decoration: underline; text-decoration-thic
 .pl-course-btn[aria-expanded="true"] .chev { transform: rotate(180deg); }
 .tag-broken { height: 16px; padding: 0 4px; font-size: 9px; vertical-align: 2px; color: var(--coral); border: 1px dashed rgba(255, 106, 79, .5); }
 .tag-legacy { height: 17px; padding: 0 5px; font-size: 9.5px; color: var(--ink-2); border: 1px solid var(--line-hi); }
+.tag-retired { height: 16px; padding: 0 4px; font-size: 9px; vertical-align: 2px; color: var(--ink-2); border: 1px dashed var(--line-hi); }
 /* A run played in Assist Mode, and the assisted boards and ratings (see "Assisted boards") */
 .tag-assisted { height: 17px; padding: 0 5px; font-size: 9.5px; color: var(--assist); background: rgba(255, 128, 192, .1); border: 1px solid rgba(255, 128, 192, .45); }
 /* A remake's regular board, which has an assisted one beside it, in the game's orange */
@@ -1236,6 +1248,8 @@ button.run-name:focus-visible { text-decoration: underline; text-decoration-thic
 .get-code:active { transform: scale(.97); }
 /* A broken course's chip in place of Get code: the same shape, in coral and dashed, and nothing to click or copy */
 .get-code.broken { border-style: dashed; border-color: rgba(255, 106, 79, .5); background: none; color: var(--coral); cursor: default; transform: none; }
+/* A deleted community course's place for Get code: Retired, in grey, as it's out of the game (see "Deleting a course") */
+.get-code.retired { border-style: dashed; border-color: var(--line-hi); background: none; color: var(--ink-2); cursor: default; transform: none; }
 .pf.cc { width: min(640px, calc(100vw - 32px)); max-height: calc(100dvh - 48px); margin-top: max(24px, 4vh); }
 .cc .pf-head .flag { font: 20px/1 var(--emoji); }
 .cc-title { flex: 1; min-width: 0; margin: 0; font: italic 800 22px/1.1 var(--display); text-transform: uppercase; }
@@ -2198,6 +2212,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
             <button class="btn btn-sm btn-primary sub-send" type="submit" id="sc-send"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg><span id="sc-send-new" data-i18n="sc.send">Publish course</span><span id="sc-send-edit" hidden data-i18n="sc.save">Save changes</span></button>
           </div>
           <p class="sub-status field-wide" id="sc-status" role="status"></p>
+          <div class="field field-wide sc-del-form" id="sc-del-form" hidden></div>
         </form>
         <div class="sc-mine" id="sc-mine" hidden></div>
         </div>
@@ -2608,6 +2623,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "code.selected": "Selected",
   "code.copy": "Copy {code} ({course}, {kind})",
   "code.brokenTitle": "Route broken by Overwatch’s August 2026 map updates",
+  "code.retired": "Retired",
+  "code.retiredTitle": "Deleted from the game, so there’s no code for it. Its boards stay, and its runs count for the Legacy rating.",
   "copy.done": "Copied {code}",
   "copy.manual": "{code} is selected. Copy it with your keyboard.",
   "lb.noTimes": "No times yet",
@@ -2631,6 +2648,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "lb.archive.title": "Leaderboard from {from} to {to}",
   "lb.archive.range": "{from} to {to}",
   "lb.archive.why": "Why the course changed: {reason}",
+  "lb.retired.note": "Deleted from the game on {date}. Its runs count for the Legacy rating.",
+  "lb.retired.why": "Why it was deleted: {reason}",
   "lb.archive.pick": "Which legacy board",
   "lb.history": "Board history",
   "lb.boardOf": "Board {n} of {total}",
@@ -2698,7 +2717,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "rt.assisted.tiers": "Top % is where you place among all <a>{count} rated players</a>. On our Discord, you also get a role. Everyone below Top 90% (Assisted) is Rated (Assisted), and anyone without a rating yet is Unrated (Assisted). The 10 best players get Top-10 Rating (Assisted) too.",
   "rt.legacy.title": "Ratings from the legacy leaderboards",
   "rt.legacy.empty": "No legacy ratings yet.",
-  "rt.legacy.how": "Every course’s legacy board is worth up to 1,000 points: its record gets all of them, and the further behind it a run is, the fewer it gets. Your Legacy rating is your average over every legacy board, with 0 for any you’re not on. Legacy boards don’t change anymore: the ones from before 2026-04-29 have times only to the second, and the others keep a course’s runs from before its layout changed.",
+  "rt.legacy.how": "Every course’s legacy board is worth up to 1,000 points: its record gets all of them, and the further behind it a run is, the fewer it gets. Your Legacy rating is your average over every legacy board, with 0 for any you’re not on. Legacy boards don’t change anymore: the ones from before 2026-04-29 have times only to the second, and the others keep a course’s runs from before its layout changed or it was deleted.",
   "rt.legacy.tiers": "Top % is where you place among all <a>{count} players on the legacy boards</a>. On our Discord, you also get a role once your legacy runs are linked to you. Everyone below Top 90% (Legacy) is Rated (Legacy). The 10 best players get Legacy Top-10 Rating too.",
   "rt.legacy.counted": "Legacy boards that count: {courses}.",
   "rt.global.title": "Unassisted and assisted ratings, assisted at half",
@@ -2920,6 +2939,17 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "sc.err.mine": "Only whoever sent this course, or an admin, can change it.",
   "sc.err.gone": "That course isn’t on the list anymore.",
   "sc.err.reason": "Say why the layout or map changed, in up to 300 characters.",
+  "sc.del": "Delete",
+  "sc.delLabel": "Delete {name}",
+  "sc.delAsk": "Delete course {n} {map} ({name})?",
+  "sc.delHint": "It comes out of the game, so it has no Get code anymore, and its Discord role and Onboarding answer go. It stays on the courses list as retired, with its boards: its runs move to a legacy board and count for the Legacy rating. Its course number is never given to another course.",
+  "sc.delReason": "Why (optional, posted on our Discord)",
+  "sc.delReasonNeeded": "Why (needed: its maker gets a DM with it)",
+  "sc.delWait": "Delete for good ({s})",
+  "sc.delYes": "Delete for good",
+  "sc.delDone": "{name} is deleted. Course {n} stays on the list as retired, with its runs on its legacy board.",
+  "sc.retiredTag": "Course {n}, retired",
+  "sc.err.delReason": "Say why it’s being deleted, in up to 300 characters. Its maker gets a DM with it.",
   "sc.err.login": "You’re signed out. Sign in with Discord again, then send it.",
   "sc.err.off": "Couldn’t send it just now. Try again in a minute, or open a ticket on our Discord.",
   "cc.err.adding": "This course was just published and is still being added. Try again in a minute or two.",
@@ -3296,6 +3326,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     video: typeof s.video === "string" && /^https:\/\//.test(s.video) ? s.video : "",
     // Its line in community/courses.json and who sent it, for Edit (see scStartEdit)
     id: typeof s.id === "string" ? s.id : "",
+    // Deleted from the game, but on the list with its boards (see "Deleting a course" in cloudflare/worker.js)
+    retired: s.status === "deleted" || !!(x && x.retired),
+    retiredAt: s.status === "deleted" ? String(s.downAt || "").slice(0, 10) : "",
     owner: typeof s.discord === "string" ? s.discord : "",
     runs: [],
   });
@@ -3305,7 +3338,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     try { const j = JSON.parse((d.files && d.files[COMMUNITY_FILE]) || "null"); sent = j && Array.isArray(j.courses) ? j.courses : []; } catch (e) { sent = []; }
     return d.courses.filter((x) => x && x.community && Number.isInteger(x.n) && typeof x.file === "string" && !course(x.n))
       .sort((a, b) => a.n - b.n)
-      .map((x) => communityCourse(x, sent.find((c) => c && c.status === "approved" && c.n === x.n) || {}, d));
+      .map((x) => communityCourse(x, sent.find((c) => c && (c.status === "approved" || c.status === "deleted") && c.n === x.n) || {}, d));
   }
   // Onto the list once the page is running (and the assisted boards'): false when they were all there already
   function addCommunity(list) {
@@ -3360,7 +3393,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   const hasAssistMode = (c) => !!c.remaker;
   // Which courses count for the ratings: every one but a broken one. A remake whose latest code is broken (latestBroken)
   // still counts, as its Beta code works: its latest code is only left out (see latestCode).
-  const isRated = (c) => !c.broken;
+  // A deleted community course isn't (its runs are on a legacy board, see "Deleting a course")
+  const isRated = (c) => !c.broken && !c.retired;
+  // A course nobody can run: broken, or deleted from the game (retired)
+  const unrunnable = (c) => !!c.broken || !!c.retired;
   // A remake's latest code, where it has one that works (none has one for now: the remakes have only a Beta code, or none)
   const latestCode = (c) => (c.latest && !c.latestBroken ? c.latest : "");
   const classics = COURSES.filter((c) => !c.remaker);
@@ -3399,7 +3435,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   const archivesOf = (c) => (HISTORY[c.n] && HISTORY[c.n].archives) || [];
   const ARCHIVE_TWINS = new Map();
   const archiveTwin = (c, i) => ARCHIVE_TWINS.get(`${c.n}.${i}`) || ARCHIVE_TWINS.set(`${c.n}.${i}`, Object.create(c, {
-    legacy: { value: true }, broken: { value: false }, latestBroken: { value: false }, rk: { value: `${c.n}.${i}` },
+    legacy: { value: true }, broken: { value: false }, latestBroken: { value: false }, retired: { value: false }, rk: { value: `${c.n}.${i}` },
     archive: { get: () => archivesOf(c).find((a) => a.i === i) || { i, from: "", to: "", reason: "" } },
     runs: { get: () => (ARCHIVED[c.n] || []).filter((r) => r.archive === i) },
   })).get(`${c.n}.${i}`);
@@ -3426,6 +3462,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   const unassistedTag = () => `<span class="tag tag-unassisted">${esc(t("lb.tab.unassisted"))}</span>`;
   // And a grey "Legacy" one, over a legacy board (from before 2026-04-29) and the Legacy rating
   const legacyTag = () => `<span class="tag tag-legacy">${esc(t("lb.tab.legacy"))}</span>`;
+  // And a dashed grey "Retired" one, after a deleted community course's name (see "Deleting a course")
+  const retiredTag = () => `<span class="tag tag-retired">${esc(t("code.retired"))}</span>`;
 
   /* ---------- Translations ---------- */
   const LANGS = [
@@ -3648,7 +3686,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   }
   const isMarked = (c, r) => !!boardMark && boardMark.n === c.n && sameEntry(boardMark.run, r);
   function recordButton(c) {
-    const r = standingsOf(c).top[0];
+    // A deleted course's record is on the legacy board its runs went to, as its own boards are empty now
+    const gone = c.retired && !standingsOf(c).top.length && legacyBoards(c).slice(-1)[0];
+    const r = gone ? bestEach(gone.runs)[0] : standingsOf(c).top[0];
     const label = esc(t("lb.toggle", { course: `${c.n} ${c.name}` }));
     const open = openCourse === c.n;
     const body = r
@@ -3665,8 +3705,12 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const v = viewOf(c);
     // A course without a legacy board shows its Top 10, but keeps the tab a /legacy link asked for until the
     // history arrives
-    const ids = ["top", ...(hasAssistMode(c) ? ["assisted"] : []), ...(h && legacyBoards(c).length ? ["legacy"] : [])];
-    const on = ids.includes(v.tab) ? v.tab : "top";
+    const legacy = h && legacyBoards(c).length ? ["legacy"] : [];
+    // A deleted course's own boards are empty, its runs on a legacy board (see "Deleting a course"): that goes first, in
+    // the place of its Top 10
+    const ids = c.retired ? [...legacy, ...(hasAssistMode(c) ? ["assisted"] : [])] : ["top", ...(hasAssistMode(c) ? ["assisted"] : []), ...legacy];
+    if (!ids.length) ids.push("top");
+    const on = ids.includes(v.tab) ? v.tab : ids[0];
     const panel = on === "legacy" ? legacyHtml(c) : on === "assisted" ? assistedHtml(c, v)
       : hasAssistMode(c) ? unassistedHtml(c, v) : topHtml(c, v);
     // A remake's regular board is its Unassisted tab, beside Assisted, like the Player ratings'
@@ -3677,7 +3721,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // board, see setSubCourse's click listener). Not under a legacy board, which takes no more runs, or a broken course,
   // which nobody can run right now. ↑ and ↓ rest beside it (see .board-jump).
   function submitHereHtml(c, tab) {
-    if (tab === "legacy" || c.broken) return "";
+    if (tab === "legacy" || unrunnable(c)) return "";
     return `<div class="board-act"><a class="btn btn-sm" href="/submit" data-route="submit" data-sub-course="${c.n}"${tab === "assisted" ? " data-sub-assisted" : ""}>` +
       `${icon("upload")}<span>${esc(t("nav.submit"))}</span></a></div>`;
   }
@@ -3994,12 +4038,13 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       `${esc(x.archive ? archiveRange(x.archive) : t("pic.beforeMay"))}</button>`;
     return (list.length > 1 ? `<div class="lb-archives" role="group" aria-label="${esc(t("lb.archive.pick"))}">${list.map(pick).join("")}</div>` : "") +
       `<div class="board-meta board-legacy"><span>${legacyTag()}<span>${esc(a ? t("lb.archive.title", { from: a.from, to: a.to }) : t("lb.legacy.title"))}</span></span></div>` +
-      (a && a.reason ? `<p class="lb-archive-why">${esc(t("lb.archive.why", { reason: a.reason }))}</p>` : "") + sortHtml(c, !a) +
+      (a && a.retired ? `<p class="lb-archive-why">${esc(t("lb.retired.note", { date: a.to }))}</p>` : "") +
+      (a && a.reason ? `<p class="lb-archive-why">${esc(t(a.retired ? "lb.retired.why" : "lb.archive.why", { reason: a.reason }))}</p>` : "") + sortHtml(c, !a) +
       rowsHtml(c, top, rest, (r, i) => runRow(r, i, null, !a, ratingOf, podium(r), !!a && isMarked(c, r) && (boardMark.plain ? "plain" : true))) +
       `<p class="lb-foot">${a ? "" : `<span>${esc(t("lb.legacy.note"))}</span>`}${best.some((r) => ratingOf.has(playerKey(r))) ? `<span>${esc(t("lb.courseRatingNote"))}</span><span>${esc(t("lb.legacy.ratingNote"))}</span>` : ""}</p>`;
   }
   // Whether a course's board on screen has no dates: the legacy board from before 2026-04-29 (see sortHtml)
-  const undated = (c) => viewOf(c).tab === "legacy" && !!legacyShown(c) && !legacyShown(c).archive;
+  const undated = (c) => shownTab(c) === "legacy" && !!legacyShown(c) && !legacyShown(c).archive;
   // "‹ ▮▮▮▮ ›": one tick per board, the selected one in mint, the ones that set a new #1 in gold
   function historyHtml(c, list, at) {
     const total = list.length;
@@ -4036,9 +4081,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // A course with its files in the game repo gets Get code (see "Get code"), compiled with the host's settings, in place
   // of share codes. A broken one says Broken beside it, for those who want to try it anyway.
   function courseRow(c) {
-    const two = compilable(c) ? !!c.broken : c.remaker ? !!latestCode(c) : !!c.beta;
+    const two = c.retired ? false : compilable(c) ? !!c.broken : c.remaker ? !!latestCode(c) : !!c.beta;
     const broken = `<span class="get-code broken" title="${esc(t("code.brokenTitle"))}">${icon("x")}<span>${esc(t("code.broken"))}</span></span>`;
-    const codes = compilable(c)
+    const codes = c.retired
+      ? `<span class="get-code retired" title="${esc(t("code.retiredTitle"))}">${icon("flag")}<span>${esc(t("code.retired"))}</span></span>`
+      : compilable(c)
       ? (c.broken ? broken : "") +
         `<button class="get-code" type="button" data-get-code="${c.n}" aria-label="${esc(t("cc.getLabel", { course: `${c.n} ${c.name}` }))}">${icon("sliders")}<span>${esc(t("cc.get"))}</span></button>`
       : c.broken
@@ -4505,6 +4552,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // The tab a board opens on: a course's Top 10, or the Player ratings' Global rating
   const firstTab = (c) => (c === RATINGS ? "global" : "top");
   const viewOf = (c) => views[c.n] || (views[c.n] = { tab: firstTab(c), at: -1 }); // at: board index, -1 = newest
+  // The tab a course's board shows: its view's, but a deleted course's legacy board in the place of its Top 10 (see
+  // boardHtml), for its link and its picture
+  const shownTab = (c) => { const v = viewOf(c); return c.retired && v.tab === "top" && legacyBoards(c).length ? "legacy" : v.tab; };
   const samePlayer = (a, b) => (a.discord && b.discord ? a.discord === b.discord : a.name.toUpperCase() === b.name.toUpperCase());
   function freshRuns(runs, before) {
     const left = before.slice();
@@ -4551,7 +4601,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // A course's archives in history.json (see "Archiving a course's runs" in cloudflare/worker.js), oldest first
   const archivesFrom = (e) => (Array.isArray(e.archives) ? e.archives : [])
     .filter((a) => a && Number.isInteger(a.i) && a.i > 0 && DAY.test(a.from) && DAY.test(a.to))
-    .map((a) => ({ i: a.i, from: a.from, to: a.to, reason: typeof a.reason === "string" ? a.reason : "" }))
+    .map((a) => ({ i: a.i, from: a.from, to: a.to, reason: typeof a.reason === "string" ? a.reason : "", retired: !!a.retired }))
     .sort((a, b) => a.i - b.i);
 
   /* ---------- Every run, and the ratings ----------
@@ -5003,7 +5053,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const pts = record && !legacy ? coursePoints(record, r) : null;
     const date = r.date ? formatDate(r.date) : "";
     return `<li class="pl-run${isBest ? " best" : ""}${isGround(r) ? " g" : ""}">` +
-      (c ? `<span class="pl-run-course"><span class="pl-run-num">${c.n}</span> ${flagName(c)}${tagged ? ` ${assistedTag()}` : ""}${c.broken ? ` <span class="tag tag-broken">${esc(t("code.broken"))}</span>` : ""}</span>` : "") +
+      (c ? `<span class="pl-run-course"><span class="pl-run-num">${c.n}</span> ${flagName(c)}${tagged ? ` ${assistedTag()}` : ""}${c.broken ? ` <span class="tag tag-broken">${esc(t("code.broken"))}</span>` : ""}${c.retired ? ` ${retiredTag()}` : ""}</span>` : "") +
       timeLink(r, time, c && c.n) + missHtml(r) +
       `<span class="pl-run-tags">${isBest ? `<span class="tag tag-latest">${esc(t("pl.best"))}</span>` : ""}${legacy ? `<span class="tag tag-legacy">${esc(t("pl.legacy"))}</span>` : ""}</span>` +
       `<span class="pl-run-meta">` +
@@ -5046,7 +5096,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       const theirs = runsOf(key, c, best);
       const pts = record && best ? pointsWithout(all, at, theirs.runs) : null;
       return { c, at, best, total: all.length, record, gain: pts ? Math.round(pts[1]) - Math.round(pts[0]) : null, ...theirs };
-    }).filter((x) => (which ? x.runs.length > 0 : !x.c.broken || x.runs.length || x.legacy.length));
+    }).filter((x) => (which ? x.runs.length > 0 : !unrunnable(x.c) || x.runs.length || x.legacy.length));
   }
   // The Global rating's rows (see ratingsSum), in a player's panel and its picture: every course's regular row (rows),
   // each with its assisted board's under it once they've run that one (arows), tagged so the two stand apart, and any
@@ -5061,7 +5111,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const r = ratings();
     const p = r.players.find((x) => x.key === key) || null;
     // Their runs since 2026-04-29 (their legacy runs are the Legacy view's), on every course, and broken ones they've run
-    const rows = plRows(key).map((x) => ({ ...x, legacy: [] })).filter((x) => !x.c.broken || x.runs.length);
+    const rows = plRows(key).map((x) => ({ ...x, legacy: [] })).filter((x) => !unrunnable(x.c) || x.runs.length);
     // Their assisted rating, and their runs on the assisted boards (see "Assisted boards")
     const ar = ratings(null, true);
     const ap = ar.players.find((x) => x.key === key) || null;
@@ -5159,7 +5209,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     return `<li class="pl-course${best ? "" : " none"}">` +
       `<button class="pl-course-btn" type="button" data-pl-course="${k}" aria-expanded="${open}" aria-controls="pl-runs-${k}">` +
         `<span class="num">${c.n}</span><span class="flag" aria-hidden="true">${c.flag}</span>` +
-        `<span class="pl-course-name">${esc(c.name)}${tagged ? ` ${assistedTag()}` : ""}${c.broken ? ` <span class="tag tag-broken">${esc(t("code.broken"))}</span>` : ""}` +
+        `<span class="pl-course-name">${esc(c.name)}${tagged ? ` ${assistedTag()}` : ""}${c.broken ? ` <span class="tag tag-broken">${esc(t("code.broken"))}</span>` : ""}${c.retired ? ` ${retiredTag()}` : ""}` +
           `${c.archive ? ` <span class="tag tag-legacy">${esc(archiveRange(c.archive))}</span>` : ""}</span>` +
         summary + icon("chev", "icon chev") +
       `</button>` +
@@ -6068,7 +6118,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   function picBoard(c) {
     const v = viewOf(c);
     const byMiss = boardSort === "miss";
-    const lc = v.tab === "legacy" && legacyShown(c);
+    const lc = shownTab(c) === "legacy" && legacyShown(c);
     if (lc) {
       const best = bestEach(lc.runs);
       return { legacy: true, lc, archive: lc.archive || null, byMiss, runs: (byMiss ? best.slice().sort(byMistakes) : best).slice(0, 10), podium: (r) => best.slice(0, 3).indexOf(r), fresh: new Set(), board: 0, boards: 0, date: "" };
@@ -6199,7 +6249,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       const nameRoom = timeRight - tw - 5 - 17 - 10 - nameLeft;
       // A spot nobody has taken yet, as in the lobby. Nobody can take one on a legacy board, an older board, or a broken
       // course's
-      const open = !d.legacy && !c.broken && !d.then;
+      const open = !d.legacy && !unrunnable(c) && !d.then;
       const name = r ? caps(r.name) : open ? up(t("pic.open")) : "---";
       const nameFont = (px) => picFont(ctx, `700 ${px}px Barlow, sans-serif`, px * 0.03);
       // A name that won't fit beside its tags even at its smallest has the whole line, and its tags go under it, after
@@ -6265,7 +6315,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     }
     // The foot: the course number, the board's link in the middle (the same as the address: an older board's has its
     // number), and a note, or what the dates are
-    const note = d.legacy && !d.archive ? [up(t("pic.noVideos")), "#76867f"] : d.legacy ? null : d.runs.length ? null : c.broken ? [up(t("code.broken")), "#ff6a4f"] : [up(t("pic.beFirst")), "#00e697"];
+    const note = d.legacy && !d.archive ? [up(t("pic.noVideos")), "#76867f"] : d.legacy ? null : d.runs.length ? null : c.broken ? [up(t("code.broken")), "#ff6a4f"] : c.retired ? [up(t("code.retired")), "#76867f"] : [up(t("pic.beFirst")), "#00e697"];
     picFoot(ctx, W, footY + 8.5, picSplit("course.number", "n", c.n), note ? [note] : picDates(),
       `ballkour.com${boardUrl(c.n, d.legacy ? legacyPath(d.lc) : d.assisted ? "/assisted" : d.then ? `/${d.board}` : "")}`);
     return cv;
@@ -7624,7 +7674,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   function renderSubmit() {
     // Every course, the broken ones struck through with a Broken chip: they show, but can't be picked, since
     // nobody can run them right now
-    subCoursePicker.fill(COURSES.map((c) => `<li class="opt${c.broken ? " broken" : ""}" role="option" id="sub-course-opt-${c.n}" data-value="${c.n}" aria-selected="false"` +
+    subCoursePicker.fill(COURSES.filter((c) => !c.retired).map((c) => `<li class="opt${c.broken ? " broken" : ""}" role="option" id="sub-course-opt-${c.n}" data-value="${c.n}" aria-selected="false"` +
       `${c.broken ? ` aria-disabled="true" title="${esc(t("code.brokenTitle"))}"` : ""}>` +
       `<span class="opt-num">${c.n}</span><span class="opt-flag" aria-hidden="true">${c.flag}</span><span class="opt-label">${esc(c.name)}</span>` +
       `${c.broken ? `<span class="tag tag-broken">${esc(t("code.broken"))}</span>` : ""}${CHECK}</li>`).join(""));
@@ -9880,7 +9930,129 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scf("send-new").hidden = editing;
     scf("send-edit").hidden = !editing;
     renderScReason();
+    renderScDelForm();
   }
+  /* ---------- Delete ----------
+     Whoever sent a published course can delete it, and so can admins, anyone's (see "Deleting a course" in
+     cloudflare/worker.js): Delete, by Edit on the sender's list (where: "mine") and under the form while a course is
+     changed ("form"), opens a box in its place that says what it does, with a reason (needed when it isn't theirs,
+     as its maker gets a DM), and Delete for good, which waits 3 seconds before it can be pressed. The course stays on
+     the list, retired, with its runs on a legacy board. */
+  const SC_DEL_WAIT = 3000;
+  let scDel = { id: "", where: "", ready: 0, reason: "", err: "" };
+  let scDelTimer = 0;
+  const scDelCourse = () => [...scSent, ...scList].find((x) => x && x.id === scDel.id && x.status === "approved") || null;
+  const scDelGoHtml = (c, where) => `<button class="btn btn-sm sc-del-go" type="button" data-sc-del="${esc(c.id)}" data-sc-del-where="${where}" ` +
+    `aria-label="${esc(t("sc.delLabel", { name: c.name }))}">${icon("x")}<span>${esc(t("sc.del"))}</span></button>`;
+  function scDelBoxHtml(c, where) {
+    const theirs = me && c.discord === me.id;
+    const left = Math.max(0, Math.ceil((scDel.ready - Date.now()) / 1000));
+    return `<div class="sc-del" data-sc-del-box="${esc(c.id)}">` +
+      `<p class="sc-del-q">${esc(t("sc.delAsk", { n: c.n, map: (MAP_FLAGS[c.map] || ["", c.map]).join(" ").trim(), name: c.name }))}</p>` +
+      `<span class="field-hint">${esc(t("sc.delHint"))}</span>` +
+      `<label class="field-label" for="sc-del-reason-${where}">${esc(t(theirs ? "sc.delReason" : "sc.delReasonNeeded"))}</label>` +
+      `<textarea id="sc-del-reason-${where}" rows="2" maxlength="300" data-sc-del-reason>${esc(scDel.reason)}</textarea>` +
+      (scDel.err ? `<p class="sc-del-err" role="alert">${esc(scDel.err)}</p>` : "") +
+      `<div class="sc-del-act"><button class="btn btn-sm sc-del-yes" type="button" data-sc-del-yes${left ? " disabled" : ""}>${icon("x")}` +
+        `<span>${esc(left ? t("sc.delWait", { s: left }) : t("sc.delYes"))}</span></button>` +
+      `<button class="btn btn-sm" type="button" data-sc-del-no>${esc(t("rev.cancel"))}</button></div></div>`;
+  }
+  // Under the form, while a course they can delete is being changed
+  function renderScDelForm() {
+    const box = scf("del-form");
+    const can = !!scEdit && !!me && (me.admin || scEdit.discord === me.id);
+    box.hidden = !can;
+    if (!can) { box.innerHTML = ""; return; }
+    const open = scDel.id === scEdit.id && scDel.where === "form";
+    const had = box.querySelector("[data-sc-del-reason]");
+    const focused = had && document.activeElement === had;
+    box.innerHTML = open ? scDelBoxHtml(scEdit, "form") : scDelGoHtml(scEdit, "form");
+    if (focused) box.querySelector("[data-sc-del-reason]").focus();
+  }
+  function renderScDel() {
+    if (scDel.where === "form") renderScDelForm();
+    else renderScMine();
+  }
+  // Delete for good's words and whether it can be pressed yet, every quarter second until it can
+  function tickScDel() {
+    clearInterval(scDelTimer);
+    scDelTimer = setInterval(() => {
+      const left = Math.max(0, Math.ceil((scDel.ready - Date.now()) / 1000));
+      document.querySelectorAll("[data-sc-del-yes]").forEach((b) => {
+        b.disabled = left > 0;
+        b.querySelector("span").textContent = left ? t("sc.delWait", { s: left }) : t("sc.delYes");
+      });
+      if (!left || !scDel.id) clearInterval(scDelTimer);
+    }, 250);
+  }
+  function closeScDel(focusGo) {
+    const { id, where } = scDel;
+    scDel = { id: "", where: "", ready: 0, reason: "", err: "" };
+    clearInterval(scDelTimer);
+    if (where === "form") renderScDelForm(); else renderScMine();
+    if (focusGo) { const b = document.querySelector(`[data-sc-del="${id}"][data-sc-del-where="${where}"]`); if (b) b.focus(); }
+  }
+  document.addEventListener("click", async (e) => {
+    const go = e.target.closest("[data-sc-del]");
+    if (go) {
+      const was = scDel.where;
+      scDel = { id: go.dataset.scDel, where: go.dataset.scDelWhere, ready: Date.now() + SC_DEL_WAIT, reason: "", err: "" };
+      // Only one box at a time
+      if (was && was !== scDel.where) { if (was === "form") renderScDelForm(); else renderScMine(); }
+      renderScDel();
+      tickScDel();
+      const area = document.querySelector(`[data-sc-del-box="${scDel.id}"] [data-sc-del-reason]`);
+      if (area) area.focus();
+      return;
+    }
+    if (e.target.closest("[data-sc-del-no]")) { closeScDel(true); return; }
+    const yes = e.target.closest("[data-sc-del-yes]");
+    if (!yes || yes.disabled || scBusy) return;
+    const c = scDelCourse();
+    if (!c || !me) return closeScDel(false);
+    const reason = scLine(scDel.reason);
+    if (c.discord !== me.id && !reason) {
+      scDel.err = t("sc.err.delReason");
+      renderScDel();
+      const area = document.querySelector(`[data-sc-del-box="${c.id}"] [data-sc-del-reason]`);
+      if (area) { area.setAttribute("aria-invalid", "true"); area.focus(); }
+      return;
+    }
+    scBusy = true;
+    yes.disabled = true;
+    let res = null, out = {};
+    try {
+      res = await fetch("/api/courses/delete", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: c.id, reason }) });
+      out = await res.json().catch(() => ({}));
+    } catch (err) { out = {}; }
+    scBusy = false;
+    if (res && res.ok && out.ok && out.course) {
+      const done = out.course;
+      scList = scList.filter((x) => x.id !== done.id).concat(done);
+      scSent = scSent.map((x) => (x.id === done.id ? done : x));
+      // Still on the list, retired, with its runs on a legacy board: the boards from the Worker's copy, which has it
+      const on = course(done.n);
+      if (on) Object.assign(on, { retired: true, retiredAt: String(done.downAt || "").slice(0, 10), runs: [] });
+      const editing = scEdit && scEdit.id === done.id;
+      closeScDel(false);
+      if (editing) scClear();
+      renderScMine();
+      renderCourses();
+      renderSubmit();
+      reloadRuns(done.n);
+      return scShow("ok", esc(t("sc.delDone", { name: done.name, n: done.n })));
+    }
+    if (out.error === "login") signedIn(null);
+    scDel.err = t({ mine: "sc.err.mine", reason: "sc.err.delReason", gone: "sc.err.gone", login: "sc.err.login", rate: "sc.err.rate" }[out.error] || "sc.err.off");
+    renderScDel();
+    tickScDel();
+  });
+  document.addEventListener("input", (e) => {
+    const area = e.target.closest("[data-sc-del-reason]");
+    if (!area) return;
+    scDel.reason = area.value;
+    area.removeAttribute("aria-invalid");
+  });
   // The form back to empty, for a new course
   function scClear() {
     scf("log").value = "";
@@ -10029,12 +10201,17 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       const [flag, map] = MAP_FLAGS[c.map] || ["", c.map];
       const status = c.status === "approved" && Number.isInteger(c.n) ? `<a class="tag tag-run up" href="/courses/${c.n}">${esc(t("sc.isCourse", { n: c.n }))}</a>`
         : c.status === "declined" ? `<span class="tag tag-run declined">${esc(t("run.declined"))}</span>`
+        // Deleted, but still on the list, retired (see "Deleting a course")
+        : c.status === "deleted" && Number.isInteger(c.n) ? `<a class="tag tag-run" href="/courses/${c.n}">${esc(t("sc.retiredTag", { n: c.n }))}</a>`
         : `<span class="tag tag-run pending">${esc(t("run.pending"))}</span>`;
-      const edit = c.status === "approved" && Number.isInteger(c.n)
-        ? `<button class="btn btn-sm" type="button" data-sc-edit="${esc(c.id)}" aria-label="${esc(t("sc.editLabel", { name: c.name }))}">${icon("pencil")}<span>${esc(t("sc.edit"))}</span></button>` : "";
+      const live = c.status === "approved" && Number.isInteger(c.n);
+      const edit = live
+        ? `<button class="btn btn-sm" type="button" data-sc-edit="${esc(c.id)}" aria-label="${esc(t("sc.editLabel", { name: c.name }))}">${icon("pencil")}<span>${esc(t("sc.edit"))}</span></button>` +
+          (scDel.id === c.id && scDel.where === "mine" ? "" : scDelGoHtml(c, "mine")) : "";
       return `<li><div class="rev-run"><span class="rev-course">${flag} ${esc(map)}</span><b class="rev-name">${esc(c.name)}</b>` +
         `<span class="rev-line">${status}${edit}</span>` +
-        (c.status === "declined" && c.reason ? `<p class="sc-desc">${esc(t("sc.why", { reason: c.reason }))}</p>` : "") +
+        ((c.status === "declined" || c.status === "deleted") && c.reason ? `<p class="sc-desc">${esc(t("sc.why", { reason: c.reason }))}</p>` : "") +
+        (live && scDel.id === c.id && scDel.where === "mine" ? scDelBoxHtml(c, "mine") : "") +
         `<span class="rev-meta">${sentBy(String(c.sentAt || "").slice(0, 10), "")}</span></div></li>`;
     };
     box.innerHTML = `<p class="rev-title">${icon("notes")}<span>${esc(t("sc.mine"))}</span><span class="rev-count">${mine.length}</span></p><ul class="rev-list">${mine.map(row).join("")}</ul>`;
@@ -10085,7 +10262,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // Safari doesn't focus buttons that are clicked.
   function pickOpenCourse() {
     const c = typeof openCourse === "number" ? course(openCourse) : null;
-    if (!subCourse && c && !c.broken) setSubCourse(c.n);
+    if (!subCourse && c && !unrunnable(c)) setSubCourse(c.n);
   }
   subForm.addEventListener("focusin", pickOpenCourse);
   subField("course").addEventListener("pointerdown", pickOpenCourse);
@@ -10665,7 +10842,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       ...(assisted ? { ground: groundFrom(subField("ground").value) } : { mistakes: /^\d{1,4}$/.test(miss) ? Number(miss) : null }),
       video: cleanVideo(subField("video").value),
     };
-    const bad = !COURSES.some((c) => c.n === run.course && !c.broken) ? "course"
+    const bad = !COURSES.some((c) => c.n === run.course && !unrunnable(c)) ? "course"
       : !nameOk(run.name) ? "name"
       : !run.time ? "time"
       : assisted && run.ground === null ? "ground"
@@ -11472,9 +11649,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (!openCourse) return "";
     const c = course(openCourse);
     const v = viewOf(c);
+    // A deleted course's board opens on its legacy board, in the place of its Top 10 (see shownTab)
+    const tab = shownTab(c);
     // A legacy board's link names the archive it shows (see legacyShown), or the one asked for until it's loaded
-    const legacy = v.tab === "legacy" ? legacyShown(c) || (v.archive ? { archive: { i: v.archive } } : null) : null;
-    return boardUrl(c.n, v.tab === "legacy" ? legacyPath(legacy) : v.tab === "assisted" ? "/assisted" : v.at >= 0 ? `/${v.at + 1}` : "");
+    const legacy = tab === "legacy" ? legacyShown(c) || (v.archive ? { archive: { i: v.archive } } : null) : null;
+    return boardUrl(c.n, tab === "legacy" ? legacyPath(legacy) : tab === "assisted" ? "/assisted" : v.at >= 0 ? `/${v.at + 1}` : "");
   }
   // A section's address. Over the course list it's the open board's while its row is on screen (see boardAddress()),
   // and in the FAQ the open answer's (/faq/pausing). Stats' links to the day picked: /stats/2026-11-05, …/week, …

@@ -1848,6 +1848,8 @@ async function submit(request, env, ctx) {
   // works. The form doesn't offer them, the same way.
   const info = courses.find((c) => c.n === n);
   if (info && info.broken && !info.remake) return answer(400, { error: "course" });
+  // Nor a deleted one, which isn't in the game any more (see "Deleting a course")
+  if (info && info.retired) return answer(400, { error: "course" });
   // Only the remakes have Assist Mode (it's part of their Workshop script), so an assisted run on any other course can't
   // be real. The form grays the checkbox out for them.
   if (assisted && !(info && info.remake)) return answer(400, { error: "assisted" });
@@ -1931,7 +1933,7 @@ async function review(request, env, ctx) {
     before = structuredClone(data); // for what it does to the boards, in its post and the DM (afterCheck)
     run = { ...waiting.splice(at, 1)[0], checkedBy: user.id, checkedAt: stamp() };
     // Sent before its course's runs were archived: it was run on that layout, so it goes on that legacy board
-    const archive = approve ? archiveOf(history, n, run.sentAt) : 0;
+    const archive = approve ? archiveOf(history, n, run.sentAt, isAssisted(run)) : 0;
     if (archive) run.archive = archive;
     listIn(approve ? (archive ? data.archived : data.runs) : data.declined, n).push(run);
     return { message: `chore(leaderboard): ${approve ? "add" : "turn down"} ${run.name}'s ${run.time} on course ${n}, checked by ${user.name}` };
@@ -2128,8 +2130,12 @@ async function reviewClaim(request, env, ctx) {
                                 up to 300 characters), the same as /api/courses/submit's, rate, off or bad. log is a
                                 new export, or "" to keep the layout. With archive, the answer has archived:
                                 { i, from, to, runs }.
+     POST /api/courses/delete     { id, reason } → { ok, course, archived: { i, from, to, runs } } or { error }: login,
+                                gone (no such published course), mine (not theirs, and they're not an admin), reason
+                                (needed when it isn't theirs, up to 300 characters), rate, off or bad (see "Deleting
+                                a course")
      GET  /api/courses/export?id=<id>   { log }: a published course's export for anyone, and one from before that a
-                                moderator turned down for its sender and reviewers
+                                moderator turned down for its sender and reviewers (none for a deleted one)
    Whoever sent a course can change anything about it, and so can admins (ADMIN_ROLES in wrangler.toml), anyone's:
    its name, maker, map, difficulty, description and video, and its layout, with a new export. A new layout or map
    needs a reason, which its post says. It keeps its number and folder (the name it was sent with), so its links and
@@ -2142,7 +2148,8 @@ async function reviewClaim(request, env, ctx) {
    giveMapMaker). It's never taken away, and the test copy never gives it.
    COURSES_CHANNEL (wrangler.toml) is where Ballkyrie posts each course as it's published, with its number, map, maker
    and who sent it, and a button to it. Without it, nothing is posted. community/courses.json:
-     { "lastId": 3, "courses": [{ "id", "status": "approved" (and, from before December 2026, "pending" or "declined"),
+     { "lastId": 3, "courses": [{ "id", "status": "approved" or "deleted"
+       (see "Deleting a course") (and, from before December 2026, "pending" or "declined"),
        "name", "author", "map" (OverPy's settings key), "difficulty" ("", one of DIFFICULTIES, or a Progressive
        course's floor and ceiling, "easy-hard"), "description", "video", "discord" (the sender's), "sentAt", "cps",
        "hints", "elements", "export" (its file's hash), "shape" (its numbers' hash, for sending it twice), "n" and
@@ -2224,12 +2231,15 @@ function loadCommunity(raw) {
 const dumpCommunity = (data) => `{\n  "lastId": ${data.lastId},\n  "courses": [${data.courses.length ? "\n" + data.courses.map((c) => "    " + JSON.stringify(c)).join(",\n") + "\n  " : ""}]\n}\n`;
 const communityOf = (files) => { try { return loadCommunity(files && files[COMMUNITY_FILE] != null ? files[COMMUNITY_FILE] : null); } catch (e) { return loadCommunity(null); } };
 const isApproved = (c) => !!c && c.status === "approved" && Number.isInteger(c.n) && SLUG_OK.test(c.slug || "") && !!MAP_FLAGS[c.map];
+// A deleted one, which stays on the list as retired (see "Deleting a course")
+const isRetired = (c) => !!c && c.status === "deleted" && Number.isInteger(c.n) && SLUG_OK.test(c.slug || "") && !!MAP_FLAGS[c.map];
 
 // The game data with every published community course in its course list, names and flags, and an empty board for one
 // whose files aren't added yet, so it's on the courses list, takes runs and counts for the ratings as soon as it's
-// published, before community-course.yml has added its files. A course of courses.json's with its number is kept.
+// published, before community-course.yml has added its files. A course of courses.json's with its number is kept. A
+// deleted one stays too, with retired: true (see "Deleting a course").
 function withCommunity(d) {
-  const approved = communityOf(d.files).courses.filter(isApproved);
+  const approved = communityOf(d.files).courses.filter((c) => isApproved(c) || isRetired(c));
   if (!approved.length) return d;
   d.courses = Array.isArray(d.courses) ? d.courses : [];
   d.names = d.names || {};
@@ -2237,7 +2247,8 @@ function withCommunity(d) {
   for (const c of approved) {
     const file = `leaderboards/${c.slug}.opy`;
     const had = d.courses.find((x) => x.n === c.n);
-    if (!had) d.courses.push({ n: c.n, file, broken: false, remake: true, community: true });
+    if (!had) d.courses.push({ n: c.n, file, broken: false, remake: true, community: true, ...(isRetired(c) ? { retired: true } : {}) });
+    else if (had.community && isRetired(c)) had.retired = true;
     // Its name and flag as they are now, as they can be changed (see editCourse)
     if (!had || had.community) {
       d.names[c.n] = c.name;
@@ -2339,7 +2350,8 @@ async function submitCourse(request, env, ctx) {
   // Whether it can go in (a course already, or one from before that was still waiting for a moderator, or too many
   // today), asked again as it's saved
   const refused = (data) => {
-    const same = data.courses.find((c) => c && c.shape === ex.shape && c.status !== "declined");
+    // A deleted one's layout can be sent again, as a new course
+    const same = data.courses.find((c) => c && c.shape === ex.shape && c.status !== "declined" && c.status !== "deleted");
     if (same) return { error: "same", status: 409, same };
     const today = data.courses.filter((c) => c && c.discord === user.id && String(c.sentAt || "").slice(0, 10) === sentAt.slice(0, 10)).length;
     return today >= MAX_A_DAY ? { error: "rate", status: 429 } : null;
@@ -2408,7 +2420,8 @@ async function courseExport(request, env) {
     list = loadCommunity((await readData(env, headers, COMMUNITY_FILE)).raw);
   } catch (e) { console.error(`course export: ${e.message}`); return answer(502, { error: "off" }); }
   const c = list.courses.find((x) => x && x.id === id);
-  if (!c || !/^[0-9a-f]{32}$/.test(c.export || "")) return answer(404, { error: "gone" });
+  // A deleted one's export is gone from the data branch (see "Deleting a course")
+  if (!c || !/^[0-9a-f]{32}$/.test(c.export || "") || c.status === "deleted") return answer(404, { error: "gone" });
   if (!isApproved(c)) {
     const user = await readSession(request, env);
     if (!user || (user.id !== c.discord && !(await isReviewer(env, user, 60)))) return answer(403, { error: "bad" });
@@ -2479,7 +2492,7 @@ async function editCourse(request, env, ctx) {
   if (!changed.length) return answer(400, { error: "nothing" });
   if ((changed.includes("layout") || changed.includes("map")) && !reason) return answer(400, { error: "reason" });
   if (ex && changed.includes("layout")) {
-    const same = list.find((c) => c && c.id !== id && c.shape === ex.shape && c.status !== "declined");
+    const same = list.find((c) => c && c.id !== id && c.shape === ex.shape && c.status !== "declined" && c.status !== "deleted");
     if (same) return answer(409, { error: "same", status: same.status, n: same.n });
     // The export first, so the list never names one that isn't there
     const put = await fetch(`https://api.github.com/repos/${REPO}/contents/${COMMUNITY_EXPORTS}/${ex.hash}.txt`, {
@@ -2514,9 +2527,90 @@ async function editCourse(request, env, ctx) {
   });
   if (saved.error) return answer(saved.status, { error: saved.error });
   await showCommunity(env, saved.text, null).catch((e) => console.error(`course edit: couldn't update the cached copy: ${(e && e.message) || e}`));
-  if (done.some((k) => FILE_FIELDS.includes(k))) ctx.waitUntil(startCourseWorkflow(env, course, true));
+  if (done.some((k) => FILE_FIELDS.includes(k))) ctx.waitUntil(startCourseWorkflow(env, course, "update"));
   ctx.waitUntil(postEdit(env, before, course, done, user, admin, reason, url.origin, archived).catch((e) => console.error(`course ${id}: couldn't post its change: ${(e && e.message) || e}`)));
   return answer(200, { ok: true, course, changed: done, ...(archived ? { archived } : {}) });
+}
+
+/* ---------- Deleting a course ----------
+   Whoever sent a published course can delete it, and so can admins, anyone's (with a reason then, which its maker
+   gets in a DM; their own reason is up to them). It comes out of the game but stays on the site, retired:
+     - its regular runs are archived as a legacy board of their own, like a change of layout's (archiveRuns, marked
+       "retired"), so they count in the Legacy rating, with the days from its last archive (or the day it was
+       published) to the day it was deleted. Its assisted runs and assisted board stay where they are, counting for
+       no rating, and a run of either kind waiting for a check can still be checked.
+     - its line in community/courses.json gets "deleted" as its status, with the reason (if any), who did it and when
+       (downBy, downAt). withCommunity keeps it on the list with retired: true, so the page shows Retired where Get
+       code was, its boards stay, and nobody can send runs for it. Its number is never given to another course, but
+       its layout can be sent again, as a new course.
+     - community-course.yml runs with delete: it takes its files off the data branch (its folder in src/courses/, its
+       in-game top 10, and its export), and its role and Onboarding answer off Discord. Its two forums stay.
+   Ballkyrie posts it in COURSES_CHANNEL, and an admin's deletion of someone else's course goes to them in a DM. */
+async function deleteCourse(request, env, ctx) {
+  if (request.method !== "POST") return answer(405, { error: "bad" });
+  const url = new URL(request.url);
+  if (request.headers.get("Origin") !== url.origin) return answer(403, { error: "bad" });
+  if (!loginOn(env)) return answer(503, { error: "off" });
+  const user = await readSession(request, env);
+  if (!user) return answer(401, { error: "login" });
+  if (env.SUBMIT_LIMIT && !(await env.SUBMIT_LIMIT.limit({ key: `course:${user.id}` })).success) return answer(429, { error: "rate" });
+  let body;
+  try { body = JSON.parse(await request.text()); } catch (e) { body = null; }
+  if (!body || typeof body !== "object") return answer(400, { error: "bad" });
+  const id = String(body.id || ""), reason = oneLine(body.reason, 301);
+  if (!/^\d{1,9}$/.test(id)) return answer(400, { error: "bad" });
+  if (reason.length > 300) return answer(400, { error: "reason" });
+  let headers, list;
+  try {
+    headers = await runsApi(env);
+    list = loadCommunity((await readData(env, headers, COMMUNITY_FILE)).raw);
+  } catch (e) { console.error(`course delete: ${e.message}`); return answer(502, { error: "off" }); }
+  const before = list.courses.find((c) => c && c.id === id);
+  if (!isApproved(before)) return answer(404, { error: "gone" });
+  const mine = before.discord === user.id;
+  // Discord is asked right then, so taking the role away takes this away too
+  if (!mine && !(await isAdmin(env, user))) return answer(403, { error: "mine" });
+  if (!mine && !reason) return answer(400, { error: "reason" });
+  let archived;
+  try { archived = await archiveRuns(env, headers, before, reason, user, true); } catch (e) { console.error(`course ${id}: couldn't archive its runs: ${(e && e.message) || e}`); return answer(502, { error: "off" }); }
+  let course = null;
+  const saved = await editData(env, COMMUNITY_FILE, loadCommunity, dumpCommunity, (data) => {
+    const at = data.courses.findIndex((c) => c && c.id === id);
+    if (!isApproved(data.courses[at])) return { error: "gone", status: 404 };
+    course = data.courses[at] = { ...data.courses[at], status: "deleted", ...(reason ? { reason } : {}), downBy: user.id, downAt: stamp(), archived: archived.i };
+    return { message: `chore(courses): delete course ${course.n} ${course.name}, from ballkour.com by ${user.name}` };
+  });
+  if (saved.error) return answer(saved.status, { error: saved.error });
+  await showCommunity(env, saved.text, null).catch((e) => console.error(`course delete: couldn't update the cached copy: ${(e && e.message) || e}`));
+  ctx.waitUntil(startCourseWorkflow(env, course, "delete"));
+  ctx.waitUntil(afterDelete(env, course, user, archived, url.origin).catch((e) => console.error(`course ${id}: couldn't post that it's deleted: ${(e && e.message) || e}`)));
+  return answer(200, { ok: true, course, archived });
+}
+// Its post in COURSES_CHANNEL, in red, with the reason quoted at the top (if there is one), and the DM to whoever sent
+// it, when it wasn't them
+function deletePost(c, user, admin, archived, site, mine) {
+  const board = `${site}/courses/${c.n}/leaderboard/legacy/${archived.i}`;
+  return {
+    allowed_mentions: { parse: [] },
+    embeds: [{
+      title: mine ? `Your course ${c.n}, ${titleSafe(c.name)}, was deleted` : `Course ${c.n} deleted: ${titleSafe(c.name)}`,
+      color: RED,
+      ...(c.reason ? { description: `**Why**\n>>> ${mdSafe(c.reason)}` } : {}),
+      fields: [
+        { name: "Deleted by", value: `<@${user.id}>${admin ? " (admin)" : ""}`, inline: true },
+        ...(mine || user.id === c.discord ? [] : [{ name: "Sent by", value: `<@${c.discord}>`, inline: true }]),
+        { name: "Map", value: `${MAP_FLAGS[c.map][0]} ${MAP_FLAGS[c.map][1]}`, inline: true },
+        { name: "Its runs", value: archived.runs ? `[${archived.runs} on its legacy board](${board}), in the Legacy rating` : "None yet", inline: false },
+      ],
+      footer: { text: "It stays on ballkour.com as retired, with its boards. Its role and Onboarding answer are gone; its forums stay." },
+      timestamp: new Date().toISOString(),
+    }],
+  };
+}
+async function afterDelete(env, c, user, archived, site) {
+  const admin = user.id !== c.discord;
+  if (env.COURSES_CHANNEL && env.DISCORD_BOT_TOKEN) await postIn(env, env.COURSES_CHANNEL, deletePost(c, user, admin, archived, site, false), `course ${c.id}`);
+  if (admin) await tellPlayer(env, c.discord, deletePost(c, user, admin, archived, site, true), `course ${c.id}`);
 }
 
 /* ---------- Archiving a course's runs ----------
@@ -2537,15 +2631,17 @@ async function editCourse(request, env, ctx) {
      leaderboards/<slug>.opy   its in-game top 10 starts empty again (boardStub)
    The runs keep their ids, so their pages still work, and say they're on a legacy board. */
 // The archive a run sent at sentAt was run on: the first of course n's archives (in history.json's data) made after
-// it, or 0 when it's from the course as it is now
-function archiveOf(history, n, sentAt) {
+// it, or 0 when it's from the course as it is now. An assisted run skips the one a deletion made, as a deleted
+// course's assisted runs stay on its assisted board (see "Deleting a course").
+function archiveOf(history, n, sentAt, assisted = false) {
   const list = history && history[n] && Array.isArray(history[n].archives) ? history[n].archives : [];
-  const a = list.find((x) => x && typeof x.at === "string" && String(sentAt || "") < x.at);
+  const a = list.find((x) => x && typeof x.at === "string" && String(sentAt || "") < x.at && !(assisted && x.retired));
   return a && Number.isInteger(a.i) ? a.i : 0;
 }
 // Archives course c's runs (its line in community/courses.json, as it is before the change) → { i, from, to }, or
-// throws
-async function archiveRuns(env, headers, c, reason, user) {
+// throws. retired: for a deletion (see "Deleting a course"), only its regular runs and boards, marked retired, as its
+// assisted ones stay where they are.
+async function archiveRuns(env, headers, c, reason, user, retired = false) {
   const [owner, repo] = REPO.split("/");
   const board = `leaderboards/${c.slug}.opy`;
   for (let attempt = 0; attempt < 3; attempt++) {
@@ -2555,10 +2651,13 @@ async function archiveRuns(env, headers, c, reason, user) {
     const archives = Array.isArray(e.archives) ? e.archives : (e.archives = []);
     const i = archives.length + 1, at = stamp(), to = at.slice(0, 10);
     const from = archives.length ? archives[archives.length - 1].to : String(c.sentAt || at).slice(0, 10);
-    archives.push({ i, from, to, at, name: c.name, ...(reason ? { reason } : {}), boards: Array.isArray(e.boards) ? e.boards : [], [ASSISTED]: Array.isArray(e[ASSISTED]) ? e[ASSISTED] : [] });
+    archives.push({ i, from, to, at, name: c.name, ...(reason ? { reason } : {}), ...(retired ? { retired: true } : {}),
+      boards: Array.isArray(e.boards) ? e.boards : [], [ASSISTED]: !retired && Array.isArray(e[ASSISTED]) ? e[ASSISTED] : [] });
     e.boards = [];
-    e[ASSISTED] = [];
-    const moved = listIn(runs.runs, c.n).splice(0).map((r) => ({ ...r, archive: i }));
+    if (!retired) e[ASSISTED] = [];
+    const list = listIn(runs.runs, c.n), keep = retired ? list.filter(isAssisted) : [];
+    const moved = list.filter((r) => !keep.includes(r)).map((r) => ({ ...r, archive: i }));
+    list.splice(0, list.length, ...keep);
     listIn(runs.archived, c.n).push(...moved);
     const next = { [RUNS_FILE]: dumpRuns(runs), [HISTORY_FILE]: dumpHistory(history), [board]: boardStub(c.slug) };
     try {
@@ -2566,7 +2665,7 @@ async function archiveRuns(env, headers, c, reason, user) {
         input: {
           branch: { repositoryNameWithOwner: `${owner}/${repo}`, branchName: dataBranch(env) },
           expectedHeadOid: head,
-          message: { headline: `chore(courses): archive course ${c.n} ${c.name}'s ${moved.length} runs as its legacy board ${i} (${from} to ${to}), by ${user.name}` },
+          message: { headline: `chore(courses): archive course ${c.n} ${c.name}'s ${moved.length} runs as its legacy board ${i} (${from} to ${to})${retired ? ", as it's deleted" : ""}, by ${user.name}` },
           fileChanges: { additions: Object.entries(next).map(([path, out]) => ({ path, contents: base64(utf8.encode(out)) })) },
         },
       });
@@ -2591,14 +2690,15 @@ async function archiveRuns(env, headers, c, reason, user) {
 
 // community-course.yml in the game repo adds a course's files (see above). The test copy, whose data is on its own
 // branch, never starts it: the workflow reads and writes live-data.
-async function startCourseWorkflow(env, course, update = false) {
+// how: "update" after a change, "delete" after a deletion (see "Deleting a course"), or none to add it
+async function startCourseWorkflow(env, course, how = "") {
   if (dataBranch(env) !== "live-data") { console.log(`course ${course.id}: published on ${dataBranch(env)}, so its files aren't added`); return; }
   let headers;
   try { headers = await runsApi(env); } catch (e) { console.error(`course ${course.id}: couldn't start ${COURSE_WORKFLOW}: ${e.message}`); return; }
   const r = await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/${COURSE_WORKFLOW}/dispatches`, {
     method: "POST",
     headers: { ...headers, "Content-Type": "application/json" },
-    body: JSON.stringify({ ref: "main", inputs: { id: course.id, ...(update ? { update: "true" } : {}) } }),
+    body: JSON.stringify({ ref: "main", inputs: { id: course.id, ...(how ? { [how]: "true" } : {}) } }),
     signal: AbortSignal.timeout(8000),
   }).catch((e) => ({ status: String((e && e.message) || e), text: async () => "" }));
   if (r.status !== 204) console.error(`course ${course.id}: couldn't start ${COURSE_WORKFLOW}, GitHub said ${r.status} ${(await r.text()).slice(0, 200)}`);
@@ -4199,6 +4299,7 @@ async function handle(request, env, ctx) {
       if (path === "/api/name") return await rename(request, env, ctx);
       if (path === "/api/courses/submit") return await submitCourse(request, env, ctx);
       if (path === "/api/courses/edit") return await editCourse(request, env, ctx);
+      if (path === "/api/courses/delete") return await deleteCourse(request, env, ctx);
       if (path === "/api/courses/export" && request.method === "GET") return await courseExport(request, env);
       if (path === "/api/run" && request.method === "GET") return await runInfo(request, env);
       if (path === "/api/comments" && request.method === "GET") return await comments(request, env, ctx);
