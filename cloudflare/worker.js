@@ -710,9 +710,9 @@ async function whoAmI(request, env, ctx) {
     console.error(`me ${user.id}: couldn't see their roles: ${(e && e.message) || e}`);
     return null;
   }) : null;
-  const reviewer = isReviewerIn(env, member);
+  const reviewer = isReviewerIn(env, member), admin = isAdminIn(env, member);
   const role = profile ? await hasProfileRoleIn(env, ctx, member) : false;
-  return answer(200, { on: loginOn(env), user: user && { id: user.id, name: user.name, avatar: user.avatar, reviewer, profile, role } });
+  return answer(200, { on: loginOn(env), user: user && { id: user.id, name: user.name, avatar: user.avatar, reviewer, admin, profile, role } });
 }
 // A member of our server as Discord has them ({ roles }), or null when they aren't on it, for the reviewer check and
 // the Discord Profile App role. Every page load asks (/api/me), so an answer is kept here for a minute, and reused
@@ -747,6 +747,17 @@ async function memberOf(env, id, maxAge) {
 const idList = (s) => String(s || "").split(/[\s,]+/).filter(Boolean);
 // Whether a member (from memberOf) has a reviewer role
 const isReviewerIn = (env, member) => !!member && idList(env.REVIEWER_ROLES).some((r) => member.roles.includes(r));
+// Or an admin role (ADMIN_ROLES in wrangler.toml), which can change anyone's community course (see "Community courses")
+const isAdminIn = (env, member) => !!member && idList(env.ADMIN_ROLES).some((r) => member.roles.includes(r));
+async function isAdmin(env, user, maxAge = 0) {
+  if (!user || !idList(env.ADMIN_ROLES).length || !env.DISCORD_BOT_TOKEN) return false;
+  try {
+    return isAdminIn(env, await memberOf(env, user.id, maxAge));
+  } catch (e) {
+    console.error(`admin ${user.id}: couldn't tell if they have an admin role: ${(e && e.message) || e}`);
+    return false;
+  }
+}
 // Discord not answering counts as no, so nobody gets in by a hiccup. maxAge (see memberOf): a minute for the list of
 // runs waiting, and none (Discord is asked right then) before a run or claim is checked.
 async function isReviewer(env, user, maxAge = 0) {
@@ -1543,7 +1554,7 @@ function checkedFooter(run, { approve, by }) {
 // Gibraltar"), or "Course 1" without its name. safe escapes the name for where it goes (mdSafe, or titleSafe).
 const courseText = (n, name, flag, safe) => (name ? `${n} ${flag ? `${flag} ` : ""}${safe(name)}` : `Course ${n}`);
 // The colours: green for a run on the board, yellow while it waits for a check, red once it's turned down
-const GREEN = 0x00e697, YELLOW = 0xffd54f, RED = 0xff6a4f;
+const GREEN = 0x00e697, YELLOW = 0xffd54f, RED = 0xff6a4f, BLUE = 0x4fa3ff;
 // An empty line at the end of a field (see runPost)
 const GAP = "\n\u200b";
 // Under a run that isn't its player's best, like the site's "This isn't a new personal best, so your rating and rank
@@ -2095,8 +2106,21 @@ async function reviewClaim(request, env, ctx) {
                                 description, video, big (over Workshop's element limit), same (already a course, with
                                 its n), wait (one every COURSE_WAIT seconds, with seconds), rate (MAX_A_DAY of theirs
                                 today already), off or bad
+     POST /api/courses/edit     { id, name, author, map, difficulty, description, video, log, elements, reason }
+                                → { ok, course } or { error }: login, gone (no such course), mine (not theirs, and
+                                they're not an admin), nothing (nothing changed), reason (a new layout or map needs one,
+                                up to 300 characters), the same as /api/courses/submit's, rate, off or bad. log is a
+                                new export, or "" to keep the layout.
      GET  /api/courses/export?id=<id>   { log }: a published course's export for anyone, and one from before that a
                                 moderator turned down for its sender and reviewers
+   Whoever sent a course can change anything about it, and so can admins (ADMIN_ROLES in wrangler.toml), anyone's:
+   its name, maker, map, difficulty, description and video, and its layout, with a new export. A new layout or map
+   needs a reason, which its post says. It keeps its number and folder (the name it was sent with), so its links and
+   files stay where they are. A change to the name, maker, map or layout starts community-course.yml again, with
+   update, which writes its files again and renames its role, forums and Onboarding answer; its board stays as it is.
+   The description, difficulty and video are only in community/courses.json, so they change on the site straight
+   away. Each change is kept on the course's line ("edits", the last 50), and Ballkyrie posts it in COURSES_CHANNEL
+   with what changed, from what to what, and the reason.
    Sending a course also gives its sender the Map Maker role on our Discord (MAP_MAKER_ROLE in wrangler.toml, see
    giveMapMaker). It's never taken away, and the test copy never gives it.
    COURSES_CHANNEL (wrangler.toml) is where Ballkyrie posts each course as it's published, with its number, map, maker
@@ -2106,7 +2130,8 @@ async function reviewClaim(request, env, ctx) {
        course's floor and ceiling, "easy-hard"), "description", "video", "discord" (the sender's), "sentAt", "cps",
        "hints", "elements", "export" (its file's hash), "shape" (its numbers' hash, for sending it twice), "n" and
        "slug" (its number and folder, <n>-<name>), "flag" (its map's, for the leaderboard bot), and on the ones a
-       moderator checked, "checkedBy", "checkedAt", and on a turned-down one, "reason" }] } */
+       moderator checked, "checkedBy", "checkedAt", and on a turned-down one, "reason", and once it's changed,
+       "edits": [{ "at", "by" (their Discord ID), "changed" (EDIT_FIELDS), "reason" }] }] } */
 const COMMUNITY_EXPORTS = "community/exports";
 const COURSE_WORKFLOW = "community-course.yml";
 // The first community course's number: the one after the last of Ballkour's own (15)
@@ -2194,8 +2219,10 @@ function withCommunity(d) {
   d.flags = d.flags || {};
   for (const c of approved) {
     const file = `leaderboards/${c.slug}.opy`;
-    if (!d.courses.some((x) => x.n === c.n)) {
-      d.courses.push({ n: c.n, file, broken: false, remake: true, community: true });
+    const had = d.courses.find((x) => x.n === c.n);
+    if (!had) d.courses.push({ n: c.n, file, broken: false, remake: true, community: true });
+    // Its name and flag as they are now, as they can be changed (see editCourse)
+    if (!had || had.community) {
       d.names[c.n] = c.name;
       d.flags[c.n] = MAP_FLAGS[c.map][0];
     }
@@ -2377,16 +2404,109 @@ async function courseExport(request, env) {
   return answer(200, { log: await r.text() });
 }
 
+// What a change can be to (see editCourse), in the order its post says them. layout is a new export.
+const EDIT_FIELDS = ["name", "author", "map", "layout", "difficulty", "description", "video"];
+// The ones in the course's files, which community-course.yml writes again
+const FILE_FIELDS = ["name", "author", "map", "layout"];
+async function editCourse(request, env, ctx) {
+  if (request.method !== "POST") return answer(405, { error: "bad" });
+  const url = new URL(request.url);
+  if (request.headers.get("Origin") !== url.origin) return answer(403, { error: "bad" });
+  if (!loginOn(env)) return answer(503, { error: "off" });
+  const user = await readSession(request, env);
+  if (!user) return answer(401, { error: "login" });
+  if (env.SUBMIT_LIMIT && !(await env.SUBMIT_LIMIT.limit({ key: `course:${user.id}` })).success) return answer(429, { error: "rate" });
+  let body;
+  try {
+    const raw = await request.text();
+    body = raw.length <= MAX_EXPORT + 8192 ? JSON.parse(raw) : null;
+  } catch (e) { body = null; }
+  if (!body || typeof body !== "object") return answer(400, { error: "bad" });
+  const id = String(body.id || "");
+  if (!/^\d{1,9}$/.test(id)) return answer(400, { error: "bad" });
+  const name = oneLine(body.name, 41), author = oneLine(body.author, 41) || "Anonymous", map = String(body.map || "");
+  const difficulty = String(body.difficulty || ""), description = oneLine(body.description, 201);
+  const rawVideo = String(body.video ?? "").trim(), video = rawVideo ? cleanVideo(rawVideo) : "";
+  const elements = Number(body.elements), reason = oneLine(body.reason, 301);
+  const log = typeof body.log === "string" ? body.log : "";
+  if (log.length > MAX_EXPORT) return answer(400, { error: "log" });
+  if (!COURSE_TEXT_OK.test(name)) return answer(400, { error: "name" });
+  if (!COURSE_TEXT_OK.test(author)) return answer(400, { error: "author" });
+  if (!Object.hasOwn(MAP_FLAGS, map)) return answer(400, { error: "map" });
+  if (!difficultyOk(difficulty)) return answer(400, { error: "difficulty" });
+  if (description.length > 200) return answer(400, { error: "description" });
+  if (rawVideo && !video) return answer(400, { error: "video" });
+  if (reason.length > 300) return answer(400, { error: "reason" });
+  if (log.trim() && Number.isInteger(elements) && elements > ELEMENT_LIMIT) return answer(400, { error: "big" });
+  const ex = log.trim() ? await cleanExport(log, { name, author, map }) : null;
+  if (log.trim() && !ex) return answer(400, { error: "log" });
+
+  let headers, list;
+  try {
+    headers = await runsApi(env);
+    list = loadCommunity((await readData(env, headers, COMMUNITY_FILE)).raw).courses;
+  } catch (e) { console.error(`course edit: ${e.message}`); return answer(502, { error: "off" }); }
+  const before = list.find((c) => c && c.id === id);
+  if (!isApproved(before)) return answer(404, { error: "gone" });
+  // Theirs, or they're an admin (Discord is asked right then, so taking the role away takes this away too)
+  const admin = before.discord !== user.id && (await isAdmin(env, user));
+  if (before.discord !== user.id && !admin) return answer(403, { error: "mine" });
+  // What it changes, against the course as it is now (asked again as it's saved)
+  const wanted = { name, author, map, difficulty, description, video };
+  const changesOf = (c) => {
+    const changed = EDIT_FIELDS.filter((k) => k !== "layout" && String(c[k] || "") !== wanted[k]);
+    if (ex && ex.hash !== c.export) changed.push("layout");
+    return EDIT_FIELDS.filter((k) => changed.includes(k));
+  };
+  const changed = changesOf(before);
+  if (!changed.length) return answer(400, { error: "nothing" });
+  if ((changed.includes("layout") || changed.includes("map")) && !reason) return answer(400, { error: "reason" });
+  if (ex && changed.includes("layout")) {
+    const same = list.find((c) => c && c.id !== id && c.shape === ex.shape && c.status !== "declined");
+    if (same) return answer(409, { error: "same", status: same.status, n: same.n });
+    // The export first, so the list never names one that isn't there
+    const put = await fetch(`https://api.github.com/repos/${REPO}/contents/${COMMUNITY_EXPORTS}/${ex.hash}.txt`, {
+      method: "PUT",
+      headers: { ...headers, "Content-Type": "application/json" },
+      body: JSON.stringify({ message: `chore(courses): add the new export of course ${before.n}, sent from ballkour.com`, content: base64(utf8.encode(ex.text)), branch: dataBranch(env) }),
+      signal: AbortSignal.timeout(10000),
+    }).catch((e) => ({ ok: false, status: String((e && e.message) || e), text: async () => "" }));
+    if (!put.ok && put.status !== 422) { console.error(`course ${id}: couldn't save its new export, GitHub said ${put.status} ${(await put.text()).slice(0, 200)}`); return answer(502, { error: "off" }); }
+  }
+
+  let course = null, done = [];
+  const saved = await editData(env, COMMUNITY_FILE, loadCommunity, dumpCommunity, (data) => {
+    const at = data.courses.findIndex((c) => c && c.id === id);
+    const c = data.courses[at];
+    if (!isApproved(c)) return { error: "gone", status: 404 };
+    done = changesOf(c);
+    if (!done.length) return { error: "nothing", status: 400 };
+    const edit = { at: stamp(), by: user.id, changed: done, ...((done.includes("layout") || done.includes("map")) ? { reason } : {}) };
+    course = data.courses[at] = {
+      ...c, name, author, map, difficulty, flag: MAP_FLAGS[map][0],
+      ...(ex && done.includes("layout") ? { cps: ex.cps, hints: ex.hints, export: ex.hash, shape: ex.shape, ...(Number.isInteger(elements) && elements > 0 ? { elements } : {}) } : {}),
+      edits: [...(Array.isArray(c.edits) ? c.edits : []), edit].slice(-50),
+    };
+    for (const [k, v] of [["description", description], ["video", video]]) { if (v) course[k] = v; else delete course[k]; }
+    return { message: `chore(courses): change the ${done.join(", ")} of course ${course.n} ${course.name}, from ballkour.com by ${user.name}` };
+  });
+  if (saved.error) return answer(saved.status, { error: saved.error });
+  await showCommunity(env, saved.text, null).catch((e) => console.error(`course edit: couldn't update the cached copy: ${(e && e.message) || e}`));
+  if (done.some((k) => FILE_FIELDS.includes(k))) ctx.waitUntil(startCourseWorkflow(env, course, true));
+  ctx.waitUntil(postEdit(env, before, course, done, user, admin, reason, url.origin).catch((e) => console.error(`course ${id}: couldn't post its change: ${(e && e.message) || e}`)));
+  return answer(200, { ok: true, course, changed: done });
+}
+
 // community-course.yml in the game repo adds a course's files (see above). The test copy, whose data is on its own
 // branch, never starts it: the workflow reads and writes live-data.
-async function startCourseWorkflow(env, course) {
+async function startCourseWorkflow(env, course, update = false) {
   if (dataBranch(env) !== "live-data") { console.log(`course ${course.id}: published on ${dataBranch(env)}, so its files aren't added`); return; }
   let headers;
   try { headers = await runsApi(env); } catch (e) { console.error(`course ${course.id}: couldn't start ${COURSE_WORKFLOW}: ${e.message}`); return; }
   const r = await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/${COURSE_WORKFLOW}/dispatches`, {
     method: "POST",
     headers: { ...headers, "Content-Type": "application/json" },
-    body: JSON.stringify({ ref: "main", inputs: { id: course.id } }),
+    body: JSON.stringify({ ref: "main", inputs: { id: course.id, ...(update ? { update: "true" } : {}) } }),
     signal: AbortSignal.timeout(8000),
   }).catch((e) => ({ status: String((e && e.message) || e), text: async () => "" }));
   if (r.status !== 204) console.error(`course ${course.id}: couldn't start ${COURSE_WORKFLOW}, GitHub said ${r.status} ${(await r.text()).slice(0, 200)}`);
@@ -2425,6 +2545,33 @@ function coursePost(c, site) {
     }],
     components: [{ type: 1, components: [{ type: 2, style: 5, label: "Open it", url: link }] }],
   };
+}
+// A change to a course, in COURSES_CHANNEL: what changed, from what to what, and for a new layout or map, why, in a
+// quote of its own at the top. An admin's change to someone else's course says so.
+const EDIT_LABELS = { name: "Name", author: "Made by", map: "Map", layout: "Layout", difficulty: "Difficulty", description: "Description", video: "Video" };
+function editPost(was, c, changed, user, admin, reason, site) {
+  const link = `${site}/courses/${c.n}`;
+  const show = (x, k) => (k === "map" ? `${MAP_FLAGS[x.map][0]} ${MAP_FLAGS[x.map][1]}`
+    : k === "difficulty" ? difficultyName(x.difficulty)
+    : k === "video" ? (x.video ? `[Watch](${x.video})` : "None")
+    : k === "layout" ? `${x.cps} checkpoints, ${x.hints} hints${x.elements ? `, ${x.elements.toLocaleString("en")} elements` : ""}`
+    : mdSafe(String(x[k] || "")) || "None");
+  const fields = changed.map((k) => ({ name: EDIT_LABELS[k], value: `${show(was, k)} → **${show(c, k)}**`.slice(0, 1024), inline: k !== "description" && k !== "layout" }));
+  return {
+    allowed_mentions: { parse: [] },
+    embeds: [{
+      title: `Course ${c.n} changed: ${titleSafe(c.name)}`,
+      url: link,
+      color: BLUE,
+      ...(reason && (changed.includes("layout") || changed.includes("map")) ? { description: `**Why the ${changed.includes("layout") ? "layout" : "map"} changed**\n>>> ${mdSafe(reason)}` } : {}),
+      fields: [...fields, { name: "Changed by", value: `<@${user.id}>${admin ? " (admin)" : ""}`, inline: true }, { name: "Sent by", value: `<@${c.discord}>`, inline: true }],
+      timestamp: new Date().toISOString(),
+    }],
+    components: [{ type: 1, components: [{ type: 2, style: 5, label: "Open it", url: link }] }],
+  };
+}
+async function postEdit(env, was, c, changed, user, admin, reason, site) {
+  if (env.COURSES_CHANNEL && env.DISCORD_BOT_TOKEN) await postIn(env, env.COURSES_CHANNEL, editPost(was, c, changed, user, admin, reason, site), `course ${c.id}`);
 }
 // The Map Maker role on our Discord, for whoever sent a course: MAP_MAKER_ROLE (wrangler.toml), which the test copy
 // leaves out, so it never gives it. Ballkyrie needs Manage Roles, with its own role above Map Maker in Server Settings →
@@ -3938,6 +4085,7 @@ async function handle(request, env, ctx) {
       if (path === "/api/link") return await setLink(request, env, ctx);
       if (path === "/api/name") return await rename(request, env, ctx);
       if (path === "/api/courses/submit") return await submitCourse(request, env, ctx);
+      if (path === "/api/courses/edit") return await editCourse(request, env, ctx);
       if (path === "/api/courses/export" && request.method === "GET") return await courseExport(request, env);
       if (path === "/api/run" && request.method === "GET") return await runInfo(request, env);
       if (path === "/api/comments" && request.method === "GET") return await comments(request, env, ctx);

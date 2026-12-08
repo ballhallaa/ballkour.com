@@ -548,6 +548,14 @@ main:focus { outline: none; }
 .sc-diff-menu .opt { gap: 4px; padding: 9px 8px; }
 .sc-diff-menu .tag-diff.prog { gap: 4px; letter-spacing: .04em; }
 .sc-mine { padding: 0 18px 16px; }
+/* Changing a course of theirs (see scStartEdit): what's being changed, over the form, with Cancel */
+.sc-editing { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 10px 12px; border: 1px solid rgba(79, 163, 255, .4); border-radius: 10px; background: rgba(79, 163, 255, .08); font: 600 14px/1.35 var(--body); color: var(--ink); }
+.sc-form #sc-reason { min-height: 60px; font: 500 15px/1.4 var(--body); }
+/* Edit, under a community course's name and on the sender's own list: only for whoever sent it and admins (see
+   scEditStyle, which shows theirs) */
+.course-edit { display: none; align-items: center; gap: 4px; padding: 0; border: 0; background: none; color: var(--ink-2); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.course-edit .icon { width: 12px; height: 12px; }
+.course-edit:focus-visible { outline: 2px solid var(--volt); outline-offset: 2px; border-radius: 3px; }
 .sc-desc { margin: 0; font: 400 14px/1.45 var(--body); color: var(--ink-2); overflow-wrap: anywhere; }
 /* A community course's row: who made it, how hard it is, its video, and its description, under its name */
 .course-meta { margin: 3px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font: 400 12.5px/1.35 var(--body); color: var(--ink-3); }
@@ -2111,6 +2119,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
           <span class="field-hint" data-i18n="sc.signinWhy">No new account needed. It puts the course under your Discord, so moderators can reach you about it.</span>
         </div>
         <form class="sub-form sc-form" id="sc-form" novalidate hidden data-i18n-aria="sc.label" aria-label="Submit a course">
+          <div class="sc-editing field-wide" id="sc-editing" hidden>
+            <span id="sc-editing-text"></span>
+            <button class="btn btn-sm" type="button" id="sc-edit-cancel"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg><span data-i18n="rev.cancel">Cancel</span></button>
+          </div>
           <div class="sub-me field-wide">
             <img class="run-pfp" id="sc-pfp" src="data:," alt="" width="22" height="22">
             <span id="sc-me-name"></span>
@@ -2118,6 +2130,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
           <div class="field field-wide">
             <label class="field-label" for="sc-log" data-i18n="sc.export">Export</label>
             <textarea id="sc-log" rows="3" spellcheck="false" autocomplete="off" aria-describedby="sc-log-hint" placeholder="[00:00:35] editor export start …"></textarea>
+            <span class="field-hint" id="sc-log-keep" hidden data-i18n="sc.exportKeep">Leave it empty to keep the course’s layout as it is.</span>
             <span class="field-hint" id="sc-log-hint" data-i18n-html="sc.exportHint">In the editor, pick <b>Export Course</b>, then paste the <b>Workshop Inspector</b> log here, or pick or drop its file (Log-….txt in Documents/Overwatch/Workshop).</span>
             <div class="sc-file-row">
               <label class="btn btn-sm sc-file"><input type="file" id="sc-file" accept=".txt,text/plain"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg><span data-i18n="sc.file">Pick the log file</span></label>
@@ -2163,11 +2176,16 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
             <input id="sc-video" type="url" inputmode="url" placeholder="https://youtu.be/…" maxlength="300" autocomplete="off" spellcheck="false" aria-describedby="sc-video-hint">
             <span class="field-hint" id="sc-video-hint" data-i18n="sc.videoHint">Optional: shows it can be beaten, and lets players see it first</span>
           </div>
-          <div class="field field-wide">
+          <div class="field field-wide" id="sc-reason-field" hidden>
+            <span class="sc-desc-head"><label class="field-label" for="sc-reason" data-i18n="sc.reason">Why the layout changed</label><span class="sc-count" id="sc-reason-count" aria-hidden="true">0/300</span></span>
+            <textarea id="sc-reason" rows="2" maxlength="300" aria-describedby="sc-reason-hint"></textarea>
+            <span class="field-hint" id="sc-reason-hint" data-i18n="sc.reasonHint">Needed for a new layout or map. It’s posted on our Discord with the change.</span>
+          </div>
+          <div class="field field-wide" id="sc-ok-field">
             <label class="sub-check" for="sc-ok"><input id="sc-ok" type="checkbox" required><span data-i18n="sc.ok">I made this course, or its maker said I can send it</span></label>
           </div>
           <div class="sub-foot field-wide">
-            <button class="btn btn-sm btn-primary sub-send" type="submit" id="sc-send"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg><span data-i18n="sc.send">Publish course</span></button>
+            <button class="btn btn-sm btn-primary sub-send" type="submit" id="sc-send"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg><span id="sc-send-new" data-i18n="sc.send">Publish course</span><span id="sc-send-edit" hidden data-i18n="sc.save">Save changes</span></button>
           </div>
           <p class="sub-status field-wide" id="sc-status" role="status"></p>
         </form>
@@ -2849,6 +2867,15 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "sc.sending": "Sending…",
   "sc.sent": "Published! {name} is course {n}. It’s on the list now, and Get code has it in a few minutes.",
   "sc.mine": "Your courses",
+  "sc.edit": "Edit",
+  "sc.editLabel": "Edit {name}",
+  "sc.editing": "Changing course {n}: {name}",
+  "sc.exportKeep": "Leave it empty to keep the course’s layout as it is.",
+  "sc.reason": "Why the layout changed",
+  "sc.reasonHint": "Needed for a new layout or map. It’s posted on our Discord with the change.",
+  "sc.save": "Save changes",
+  "sc.saved": "Saved! {name} shows the changes now.",
+  "sc.savedFiles": "Saved! {name} shows the changes now, and Get code has them in a few minutes.",
   "sc.isCourse": "Course {n}",
   "sc.why": "Why: {reason}",
   "sc.cps.one": "{count} checkpoint",
@@ -2872,6 +2899,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "sc.err.same": "That course was already sent, and it’s waiting for a check.",
   "sc.err.sameApproved": "That course is on the list already, as course {n}.",
   "sc.err.rate": "That’s a lot of courses for one day. Try again tomorrow.",
+  "sc.err.nothing": "Nothing’s changed yet.",
+  "sc.err.mine": "Only whoever sent this course, or an admin, can change it.",
+  "sc.err.gone": "That course isn’t on the list anymore.",
+  "sc.err.reason": "Say why the layout or map changed, in up to 300 characters.",
   "sc.err.login": "You’re signed out. Sign in with Discord again, then send it.",
   "sc.err.off": "Couldn’t send it just now. Try again in a minute, or open a ticket on our Discord.",
   "cc.err.adding": "This course was just published and is still being added. Try again in a minute or two.",
@@ -3245,6 +3276,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     difficulty: typeof s.difficulty === "string" && difficultyOk(s.difficulty) ? s.difficulty : "",
     description: typeof s.description === "string" ? s.description : "",
     video: typeof s.video === "string" && /^https:\/\//.test(s.video) ? s.video : "",
+    // Its line in community/courses.json and who sent it, for Edit (see scStartEdit)
+    id: typeof s.id === "string" ? s.id : "",
+    owner: typeof s.discord === "string" ? s.discord : "",
     runs: [],
   });
   function communityCourses(d) {
@@ -3284,7 +3318,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   const communityMeta = (c) => {
     if (!c.community) return "";
     const bits = [c.by && `<span>${esc(t("course.byAuthor", { author: c.by }))}</span>`, c.difficulty && diffTag(c.difficulty),
-      c.video && `<a href="${esc(c.video)}" target="_blank" rel="noopener">${esc(t("course.watch"))}</a>`].filter(Boolean);
+      c.video && `<a href="${esc(c.video)}" target="_blank" rel="noopener">${esc(t("course.watch"))}</a>`,
+      /^\d{1,9}$/.test(c.id) && `<button class="course-edit" type="button" data-sc-edit="${c.id}" data-owner="${esc(c.owner)}" aria-label="${esc(t("sc.editLabel", { name: c.name }))}">${icon("pencil")}<span>${esc(t("sc.edit"))}</span></button>`].filter(Boolean);
     return (bits.length ? `<p class="course-meta">${bits.join("")}</p>` : "") + (c.description ? `<p class="course-desc">${esc(c.description)}</p>` : "");
   };
   // A course whose files are in the game repo (an OverPy leaderboard file names them), which Get code compiles: every
@@ -9584,6 +9619,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   let scMap = ""; // the map's settings key (MAP_FLAGS)
   let scDiff = "";
   let scBusy = false;
+  let scEdit = null; // the course being changed (its line in community/courses.json), or null for a new one
   let scImport = null;
   const loadImport = () => scImport || (scImport = new Promise((ok, no) => {
     const s = document.createElement("script");
@@ -9637,7 +9673,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   const mapName = (k) => (MAP_FLAGS[k] ? MAP_FLAGS[k][1] : k);
   const scMapPicker = makeMenu(scf("map-wrap"), scf("map"), scf("map-menu"), () => (matchMedia("(max-width: 600px)").matches ? 1 : 2), (k) => { setScMap(k); });
   const scDiffPicker = makeMenu(scf("diff-wrap"), scf("diff"), scf("diff-menu"), () => (matchMedia("(max-width: 600px)").matches ? 1 : 2), (k) => { scDiff = k; renderScPicks(); });
-  function setScMap(k) { scMap = MAP_FLAGS[k] ? k : ""; scf("map").removeAttribute("aria-invalid"); renderScPicks(); }
+  function setScMap(k) { scMap = MAP_FLAGS[k] ? k : ""; scf("map").removeAttribute("aria-invalid"); renderScPicks(); renderScReason(); }
   function renderScPicks() {
     const keys = Object.keys(MAP_FLAGS).sort((a, b) => mapName(a).localeCompare(mapName(b)));
     scMapPicker.fill(keys.map((k) => `<li class="opt" role="option" id="sc-map-opt-${k}" data-value="${k}" aria-selected="false">` +
@@ -9691,6 +9727,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     }
   }
   function renderScFound() {
+    renderScReason();
     const p = scf("found");
     p.hidden = !scEx;
     if (!scEx) return;
@@ -9716,8 +9753,86 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scf("log").value = "";
     try { scUseLog(scDecode(await f.arrayBuffer())); } catch (err) { scEx = { error: "sc.err.read" }; renderScFound(); }
   });
-  const scCount = () => { scf("desc-count").textContent = `${scf("desc").value.length}/200`; };
+  const scCount = () => {
+    scf("desc-count").textContent = `${scf("desc").value.length}/200`;
+    scf("reason-count").textContent = `${scf("reason").value.length}/300`;
+  };
   scf("desc").addEventListener("input", scCount);
+  scf("reason").addEventListener("input", scCount);
+
+  /* Changing a course that's published (see "Community courses" in cloudflare/worker.js): whoever sent it, and admins,
+     anyone's. Edit, on their own list under the form or under the course's name, fills the form in with it. The
+     export can be left empty to keep its layout; a new one, or another map, needs a reason, which its post on our
+     Discord shows. It keeps its number. */
+  // Edit shows for whoever sent the course, and on every one of them for admins (as button.course-edit, so it outweighs
+  // the .course-edit rule that hides it)
+  const scEditStyle = document.createElement("style");
+  document.head.append(scEditStyle);
+  const renderScEditStyle = () => {
+    scEditStyle.textContent = !me ? "" : me.admin ? "button.course-edit { display: inline-flex; }" : `.course-edit[data-owner="${me.id}"] { display: inline-flex; }`;
+  };
+  // A new layout or map needs a reason
+  const scNeedsReason = () => !!scEdit && (!!scLog || scMap !== scEdit.map);
+  function renderScReason() {
+    scf("reason-field").hidden = !scNeedsReason();
+  }
+  function renderScEditing() {
+    const editing = !!scEdit;
+    scf("editing").hidden = !editing;
+    if (editing) scf("editing-text").textContent = t("sc.editing", { n: scEdit.n, name: scEdit.name });
+    scf("log-keep").hidden = !editing;
+    scf("ok-field").hidden = editing;
+    scf("send-new").hidden = editing;
+    scf("send-edit").hidden = !editing;
+    renderScReason();
+  }
+  // The form back to empty, for a new course
+  function scClear() {
+    scf("log").value = "";
+    scf("file").value = "";
+    ["name", "author", "desc", "video", "reason"].forEach((k) => { scf(k).value = ""; scf(k).removeAttribute("aria-invalid"); });
+    scf("ok").checked = false;
+    scLog = null;
+    scEx = null;
+    scMap = "";
+    scDiff = "";
+    scEdit = null;
+    renderScFound();
+    renderScPicks();
+    scCount();
+    renderScEditing();
+  }
+  function scStartEdit(id) {
+    const c = [...scSent, ...scList].find((x) => x && x.id === id && x.status === "approved");
+    if (!c || !me || (c.discord !== me.id && !me.admin)) return;
+    scClear();
+    scEdit = c;
+    scf("name").value = c.name || "";
+    scf("author").value = c.author === "Anonymous" ? "" : c.author || "";
+    scf("desc").value = c.description || "";
+    scf("video").value = c.video || "";
+    scMap = MAP_FLAGS[c.map] ? c.map : "";
+    scDiff = c.difficulty || "";
+    scStatus.className = "sub-status field-wide";
+    scStatus.textContent = "";
+    renderScPicks();
+    scCount();
+    renderScEditing();
+    openSubmitCourse();
+    scForm.scrollIntoView({ block: "start", behavior: reduced ? "auto" : "smooth" });
+    scf("name").focus({ preventScroll: true });
+  }
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-sc-edit]");
+    if (b) scStartEdit(b.dataset.scEdit);
+  });
+  scf("edit-cancel").addEventListener("click", () => {
+    const id = scEdit && scEdit.id;
+    scClear();
+    scStatus.textContent = "";
+    const back = id && $(`#sc-mine [data-sc-edit="${id}"]`);
+    if (back) back.focus();
+  });
   scForm.addEventListener("input", (e) => { if (e.target.removeAttribute) e.target.removeAttribute("aria-invalid"); });
 
   function scShow(kind, html, field) {
@@ -9729,50 +9844,61 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     el.focus();
   }
   // What the Worker's errors mean (see /api/courses/submit)
-  const SC_ERRORS = { log: "sc.err.log", name: "sc.err.name", author: "sc.err.author", map: "sc.err.map", description: "sc.err.desc", video: "sc.err.video", big: "sc.err.big", rate: "sc.err.rate", login: "sc.err.login" };
-  const SC_FIELDS = { log: "log", name: "name", author: "author", map: "map", description: "desc", video: "video" };
+  const SC_ERRORS = { log: "sc.err.log", name: "sc.err.name", author: "sc.err.author", map: "sc.err.map", description: "sc.err.desc", video: "sc.err.video", big: "sc.err.big", rate: "sc.err.rate", login: "sc.err.login",
+    nothing: "sc.err.nothing", mine: "sc.err.mine", gone: "sc.err.gone", reason: "sc.err.reason" };
+  const SC_FIELDS = { log: "log", name: "name", author: "author", map: "map", description: "desc", video: "video", reason: "reason" };
   scForm.addEventListener("submit", async (e) => {
     e.preventDefault();
     if (scBusy || !me) return;
     const name = scLine(scf("name").value), author = scLine(scf("author").value), desc = scLine(scf("desc").value);
     const rawVideo = scf("video").value.trim(), video = rawVideo ? cleanVideo(rawVideo) : "";
-    const bad = !scLog ? "log" : !COURSE_TEXT_OK.test(name) ? "name" : author && !COURSE_TEXT_OK.test(author) ? "author"
-      : !scMap ? "map" : desc.length > 200 ? "desc" : rawVideo && !video ? "video" : !scf("ok").checked ? "ok" : "";
+    const editing = scEdit, reason = scLine(scf("reason").value);
+    const bad = !scLog && !editing ? "log" : !COURSE_TEXT_OK.test(name) ? "name" : author && !COURSE_TEXT_OK.test(author) ? "author"
+      : !scMap ? "map" : desc.length > 200 ? "desc" : rawVideo && !video ? "video" : !editing && !scf("ok").checked ? "ok"
+      : editing && scNeedsReason() && !reason ? "reason" : "";
     if (bad) return scShow("err", esc(t(`sc.err.${bad}`)), bad);
     scBusy = true;
     scf("send").disabled = true;
     const done = () => { scBusy = false; scf("send").disabled = false; };
-    scShow("wait", esc(t("sc.checking")));
-    let build;
-    try { build = await compileExport(scLog, author || "Anonymous"); } catch (m) {
-      done();
-      return scShow("err", esc(t(m && m.error === "overpy" ? "sc.err.overpy" : "sc.err.engine")) + (m && m.detail ? `<pre class="cc-detail">${esc(m.detail)}</pre>` : ""));
+    // A new export is compiled first (a change that keeps the layout has none)
+    let build = null;
+    if (scLog) {
+      scShow("wait", esc(t("sc.checking")));
+      try { build = await compileExport(scLog, author || "Anonymous"); } catch (m) {
+        done();
+        return scShow("err", esc(t(m && m.error === "overpy" ? "sc.err.overpy" : "sc.err.engine")) + (m && m.detail ? `<pre class="cc-detail">${esc(m.detail)}</pre>` : ""));
+      }
+      if (build.elements > SC_LIMIT) { done(); return scShow("err", esc(t("sc.err.big", { count: build.elements.toLocaleString(htmlLang()), max: SC_LIMIT.toLocaleString(htmlLang()) }))); }
     }
-    if (build.elements > SC_LIMIT) { done(); return scShow("err", esc(t("sc.err.big", { count: build.elements.toLocaleString(htmlLang()), max: SC_LIMIT.toLocaleString(htmlLang()) }))); }
     scShow("wait", esc(t("sc.sending")));
     let res = null, out = {};
+    const fields = { log: scLog || "", name, author, map: scMap, difficulty: scDiff, description: desc, video, ...(build ? { elements: build.elements } : {}) };
     try {
-      res = await fetch("/api/courses/submit", {
+      res = await fetch(editing ? "/api/courses/edit" : "/api/courses/submit", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ log: scLog, name, author, map: scMap, difficulty: scDiff, description: desc, video, elements: build.elements }),
+        body: JSON.stringify(editing ? { id: editing.id, ...fields, reason } : fields),
       });
       out = await res.json().catch(() => ({}));
     } catch (err) { out = {}; }
     done();
+    if (editing && res && res.ok && out.ok && out.course) {
+      const c = out.course;
+      scList = scList.filter((x) => x.id !== c.id).concat(c);
+      scSent = scSent.map((x) => (x.id === c.id ? c : x));
+      // The course on the list, as it is now
+      const on = course(c.n);
+      if (on) Object.assign(on, communityCourse({ n: c.n, file: on.file }, c, null), { runs: on.runs });
+      scClear();
+      renderScMine();
+      renderCourses();
+      renderSubmit();
+      const files = (out.changed || []).some((k) => ["name", "author", "map", "layout"].includes(k));
+      return scShow("ok", esc(t(files ? "sc.savedFiles" : "sc.saved", { name: c.name })));
+    }
     if (res && res.ok && out.ok && out.course) {
       scSent = scSent.filter((c) => c.id !== out.course.id).concat(out.course);
-      scf("log").value = "";
-      scf("file").value = "";
-      ["name", "desc", "video"].forEach((k) => { scf(k).value = ""; });
-      scf("ok").checked = false;
-      scLog = null;
-      scEx = null;
-      scMap = "";
-      scDiff = "";
-      renderScFound();
-      renderScPicks();
-      scCount();
+      scClear();
       renderScMine();
       // It's on the list straight away
       if (addCommunity([communityCourse({ n: out.course.n, file: `leaderboards/${out.course.slug}.opy` }, out.course, null)])) { renderCourses(); renderSubmit(); }
@@ -9802,8 +9928,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       const status = c.status === "approved" && Number.isInteger(c.n) ? `<a class="tag tag-run up" href="/courses/${c.n}">${esc(t("sc.isCourse", { n: c.n }))}</a>`
         : c.status === "declined" ? `<span class="tag tag-run declined">${esc(t("run.declined"))}</span>`
         : `<span class="tag tag-run pending">${esc(t("run.pending"))}</span>`;
+      const edit = c.status === "approved" && Number.isInteger(c.n)
+        ? `<button class="btn btn-sm" type="button" data-sc-edit="${esc(c.id)}" aria-label="${esc(t("sc.editLabel", { name: c.name }))}">${icon("pencil")}<span>${esc(t("sc.edit"))}</span></button>` : "";
       return `<li><div class="rev-run"><span class="rev-course">${flag} ${esc(map)}</span><b class="rev-name">${esc(c.name)}</b>` +
-        `<span class="rev-line">${status}</span>` +
+        `<span class="rev-line">${status}${edit}</span>` +
         (c.status === "declined" && c.reason ? `<p class="sc-desc">${esc(t("sc.why", { reason: c.reason }))}</p>` : "") +
         `<span class="rev-meta">${sentBy(String(c.sentAt || "").slice(0, 10), "")}</span></div></li>`;
     };
@@ -9823,6 +9951,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       scf("pfp").src = /^https:\/\/cdn\.discordapp\.com\//.test(me.avatar) ? me.avatar : "data:,";
       scf("me-name").innerHTML = esc(t("sub.as", { name: "\u0000" })).replace("\u0000", `<b>${esc(me.name)}</b>`);
     }
+    // Signed out mid-change: back to a new course
+    if (!me && scEdit) scClear();
+    renderScEditStyle();
+    renderScEditing();
     renderScPicks();
     renderScFound();
     renderScMine();
