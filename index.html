@@ -515,8 +515,7 @@ main:focus { outline: none; }
 @media (max-width: 520px) {
   .make-own-row { flex-direction: column; align-items: flex-start; }
 }
-/* Submit your course (see "Submit your course"): its own section under Make your own, with the run form's fields, and
-   Courses to check over them for reviewers, gold like Runs to check */
+/* Submit your course (see "Submit your course"): its own section under Make your own, with the run form's fields */
 .submit-course { border-bottom: 1px solid var(--line); }
 /* Its row: Make your own's, as a button that opens the rest (.sc-body) */
 .sc-row { width: 100%; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
@@ -524,12 +523,9 @@ main:focus { outline: none; }
 .sc-row .chev { width: 15px; height: 15px; margin-left: -2px; transition: transform .2s ease; }
 .sc-row[aria-expanded="true"] .chev { transform: rotate(180deg); }
 .sc-row .make-own-url { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
-.sc-waiting { display: inline-flex; align-items: center; gap: 5px; padding: 1px 7px; border-radius: 999px; background: rgba(255, 213, 79, .14); color: var(--gold); font: 600 11.5px/1.5 var(--mono); }
-.sc-waiting .icon { width: 12px; height: 12px; }
 .sc-body { padding-top: 6px; }
 .submit-course .sub-signin { padding-top: 2px; }
 .sc-how { margin: 0; padding: 0 18px 16px; font: 400 14px/1.45 var(--body); color: var(--ink-2); }
-.sc-review { margin: 0 18px 14px; }
 .sc-form textarea { width: 100%; min-height: 76px; padding: 10px 12px; border: 1px solid var(--line-hi); border-radius: 10px; background: rgba(0, 0, 0, .3); color: var(--ink); font: 400 13px/1.4 var(--mono); resize: vertical; transition: border-color .15s; }
 .sc-form #sc-desc { min-height: 60px; font: 500 15px/1.4 var(--body); }
 .sc-form textarea::placeholder { color: var(--ink-3); opacity: 1; }
@@ -553,11 +549,6 @@ main:focus { outline: none; }
 .sc-diff-menu .tag-diff.prog { gap: 4px; letter-spacing: .04em; }
 .sc-mine { padding: 0 18px 16px; }
 .sc-desc { margin: 0; font: 400 14px/1.45 var(--body); color: var(--ink-2); overflow-wrap: anywhere; }
-.sc-card .rev-line { font: 500 14px/1.3 var(--body); color: var(--ink-2); }
-.sc-reason { flex: 1 1 220px; min-width: 0; height: 36px; padding: 0 10px; border: 1px solid var(--line-hi); border-radius: 9px; background: rgba(0, 0, 0, .3); color: var(--ink); font: 500 14px/1 var(--body); }
-.sc-reason:focus-visible { outline: 2px solid var(--volt); outline-offset: 1px; border-color: var(--volt); }
-.sc-code { margin: 4px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font: 400 13px/1.4 var(--mono); color: var(--ink-2); }
-.sc-code.err { color: var(--coral); }
 /* A community course's row: who made it, how hard it is, its video, and its description, under its name */
 .course-meta { margin: 3px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font: 400 12.5px/1.35 var(--body); color: var(--ink-3); }
 .course-meta a { color: var(--ink-2); text-underline-offset: 3px; }
@@ -2100,22 +2091,20 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
           <span class="get-code"><svg class="icon" aria-hidden="true"><use href="#i-pencil"/></svg><span data-i18n="make.open">Open the editor</span></span>
         </a>
       </div>
-      <!-- Submit your course (ballkour.com/submit-course): a course made with the editor, sent for moderators to check,
-           with Courses to check over the form for them. Approved, it's one of Ballkour's courses (see "Submit your
-           course" below, and "Community courses" in cloudflare/worker.js). -->
+      <!-- Submit your course (ballkour.com/submit-course): a course made with the editor, published as one of Ballkour's
+           courses as it's sent (see "Submit your course" below, and "Community courses" in cloudflare/worker.js). -->
       <div class="group submit-course" id="submit-course">
         <div class="by"><h3 class="by-title" data-i18n="sc.title">Submit your course</h3></div>
         <!-- One row, like Make your own's, until it's opened: Submit a course (or a link to /submit-course) opens the
-             rest. Reviewers see how many courses are waiting on it. -->
+             rest -->
         <button class="make-own-row sc-row" id="sc-open" type="button" aria-expanded="false" aria-controls="sc-body">
           <span class="make-own-info">
-            <span class="make-own-text" data-i18n="sc.intro">Made a course with the editor? Send it here. Once a moderator approves it, it becomes one of Ballkour’s courses, with its own leaderboard.</span>
-            <span class="make-own-url">ballkour.com/submit-course<span class="sc-waiting" id="sc-waiting" hidden></span></span>
+            <span class="make-own-text" data-i18n="sc.intro">Made a course with the editor? Publish it here, and it becomes one of Ballkour’s courses straight away, with its own leaderboard.</span>
+            <span class="make-own-url">ballkour.com/submit-course</span>
           </span>
           <span class="get-code"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg><span data-i18n="sc.label">Submit a course</span><svg class="icon chev" aria-hidden="true"><use href="#i-chev"/></svg></span>
         </button>
         <div class="sc-body" id="sc-body" hidden>
-        <div class="sub-review sc-review" id="sc-review" hidden></div>
         <p class="sc-how" id="sc-how" hidden data-i18n="sc.how">Open a ticket on our Discord and share your course’s export with us.</p>
         <div class="sub-signin" id="sc-signin" hidden>
           <a class="btn btn-sm btn-discord" id="sc-login" href="/api/login?to=/submit-course"><svg class="icon" aria-hidden="true"><use href="#i-discord"/></svg><span data-i18n="sub.signin">Sign in with Discord</span></a>
@@ -2178,7 +2167,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
             <label class="sub-check" for="sc-ok"><input id="sc-ok" type="checkbox" required><span data-i18n="sc.ok">I made this course, or its maker said I can send it</span></label>
           </div>
           <div class="sub-foot field-wide">
-            <button class="btn btn-sm btn-primary sub-send" type="submit" id="sc-send"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg><span data-i18n="sc.send">Send course</span></button>
+            <button class="btn btn-sm btn-primary sub-send" type="submit" id="sc-send"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg><span data-i18n="sc.send">Publish course</span></button>
           </div>
           <p class="sub-status field-wide" id="sc-status" role="status"></p>
         </form>
@@ -2858,7 +2847,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "sc.checking": "Checking that it compiles…",
   "sc.compiling": "Compiling…",
   "sc.sending": "Sending…",
-  "sc.sent": "Sent! A moderator will check {name} soon, and Ballkyrie will tell you in a DM what they decide.",
+  "sc.sent": "Published! {name} is course {n}. It’s on the list now, and Get code has it in a few minutes.",
   "sc.mine": "Your courses",
   "sc.isCourse": "Course {n}",
   "sc.why": "Why: {reason}",
@@ -2882,19 +2871,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "sc.err.wait": "You can send one course every 5 minutes. Try again in {minutes} min.",
   "sc.err.same": "That course was already sent, and it’s waiting for a check.",
   "sc.err.sameApproved": "That course is on the list already, as course {n}.",
-  "sc.err.waiting": "You have 3 courses waiting for a check already. Send this one once a moderator has checked them.",
   "sc.err.rate": "That’s a lot of courses for one day. Try again tomorrow.",
   "sc.err.login": "You’re signed out. Sign in with Discord again, then send it.",
   "sc.err.off": "Couldn’t send it just now. Try again in a minute, or open a ticket on our Discord.",
-  "scr.title": "Courses to check",
-  "scr.none": "No courses to check right now.",
-  "scr.askApprove": "Make {name} one of Ballkour’s courses, with its own leaderboard?",
-  "scr.askDecline": "Turn down {name}? Its sender sees your reason.",
-  "scr.reason": "Why (optional)",
-  "scr.approved": "Approved: {name} is course {n}. It’s on the list now, and Get code has it in a few minutes.",
-  "scr.declined": "Turned down {name}.",
-  "scr.gone": "{name} was already checked by someone else.",
-  "cc.err.adding": "This course was just approved and is still being added. Try again in a minute or two.",
+  "cc.err.adding": "This course was just published and is still being added. Try again in a minute or two.",
   "rev.none": "No runs to check right now.",
   "rev.would": "Would be #{rank}",
   "rev.wouldOf": "Would be #{rank} of {total}",
@@ -9105,15 +9085,13 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   });
   pl.addEventListener("close", () => { statList = ""; statListBack = ""; statWho = ""; statWhoBack = ""; });
   async function loadReview() {
-    if (!me || !me.reviewer) { renderReview(); renderCourseReview(); return; }
+    if (!me || !me.reviewer) { renderReview(); return; }
     try {
       const d = await fetch("/api/pending", { cache: "no-store" }).then((r) => r.json());
       reviewRuns = d.runs || [];
       reviewClaims = d.claims || [];
-      reviewCourses = d.courses || [];
-    } catch (e) { reviewRuns = []; reviewClaims = []; reviewCourses = []; }
+    } catch (e) { reviewRuns = []; reviewClaims = []; }
     renderReview();
-    renderCourseReview();
   }
   // A translation with its {date} kept on one line (a date can break at its dashes otherwise), and its {name} too
   const withDate = (key, vars) => esc(t(key, { ...vars, date: "\u0000", ...(vars.name !== undefined && { name: "\u0001" }) }))
@@ -9586,15 +9564,15 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (next) next.querySelector("[data-run-open]").focus();
   });
   /* ---------- Submit your course (ballkour.com/submit-course) ----------
-     A course made with the game's editor, sent for the moderators to check, under Make your own (see "Community
-     courses" in cloudflare/worker.js): its Export Course from a Workshop Inspector log (pasted, or its file picked or
+     A course made with the game's editor, published as one of Ballkour's courses as it's sent, under Make your own (see
+     "Community courses" in cloudflare/worker.js): its Export Course from a Workshop Inspector log (pasted, or its file picked or
      dropped on the box), the map it's on (the export's, when the site knows the name it has there, or else picked), its
      name (the export's to start with), who made it (Anonymous when that's blank), how hard it is, a short description,
      a video of a run, and that it's theirs to send. Only the export's own lines are sent, read here with the editor's
      editor/import.js (loaded the first time it's needed). Before it goes, it's compiled here with the editor's
      compiler (editor/compile-worker.js), so a course that doesn't compile or is too big to paste is caught right away.
-     Under the form, the sender's own courses say where they are: waiting, approved (with their number), or turned
-     down (with why). Reviewers get Courses to check over the form (see renderCourseReview). */
+     Under the form, the sender's own courses link to their boards (and the ones sent before December 2026, when a
+     moderator checked each one, say if they're still waiting or were turned down, with why). */
   const scForm = $("#sc-form");
   const scf = (k) => $(`#sc-${k}`);
   const scStatus = scf("status");
@@ -9751,7 +9729,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     el.focus();
   }
   // What the Worker's errors mean (see /api/courses/submit)
-  const SC_ERRORS = { log: "sc.err.log", name: "sc.err.name", author: "sc.err.author", map: "sc.err.map", description: "sc.err.desc", video: "sc.err.video", big: "sc.err.big", waiting: "sc.err.waiting", rate: "sc.err.rate", login: "sc.err.login" };
+  const SC_ERRORS = { log: "sc.err.log", name: "sc.err.name", author: "sc.err.author", map: "sc.err.map", description: "sc.err.desc", video: "sc.err.video", big: "sc.err.big", rate: "sc.err.rate", login: "sc.err.login" };
   const SC_FIELDS = { log: "log", name: "name", author: "author", map: "map", description: "desc", video: "video" };
   scForm.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -9796,7 +9774,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       renderScPicks();
       scCount();
       renderScMine();
-      return scShow("ok", esc(t("sc.sent", { name: out.course.name })));
+      // It's on the list straight away
+      if (addCommunity([communityCourse({ n: out.course.n, file: `leaderboards/${out.course.slug}.opy` }, out.course, null)])) { renderCourses(); renderSubmit(); }
+      return scShow("ok", esc(t("sc.sent", { name: out.course.name, n: out.course.n })));
     }
     if (out.error === "login") signedIn(null);
     const msg = out.error === "wait" ? t("sc.err.wait", { minutes: Math.max(1, Math.ceil((out.seconds || 60) / 60)) })
@@ -9846,127 +9826,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     renderScPicks();
     renderScFound();
     renderScMine();
-    renderCourseReview();
   }
-
-  /* Courses to check, for reviewers, over the form: each course waiting, with its map, size, who made it and who sent
-     it, its description and video, Get code (a play build of it, compiled here from its export, to try it before
-     approving it), Approve and Turn down. Both ask first, like a run's; Turn down asks for the reason its sender gets. */
-  let reviewCourses = [];
-  let scAsk = null; // { id, approve, at, reason }
-  let scNote = "";
-  const scCode = new Map(); // id → { busy } | { build } | { error, detail }
-  const tCount = (key, n) => t(`${key}.${n === 1 ? "one" : "other"}`, { count: Number(n || 0).toLocaleString(htmlLang()) });
-  function courseCard(c) {
-    const who = c.discord && PLAYERS.get(c.discord);
-    const [flag, map] = MAP_FLAGS[c.map] || ["", c.map];
-    const facts = [`${flag} ${map}`, tCount("sc.cps", c.cps), tCount("sc.hints", c.hints), c.elements ? t("sc.elements", { count: c.elements.toLocaleString(htmlLang()) }) : ""].filter(Boolean);
-    const btn = (act, ico, label, cls) => `<button class="btn btn-sm${cls ? ` ${cls}` : ""}" type="button" data-sc-review="${esc(c.id)}" data-act="${act}">${icon(ico)}<span>${esc(label)}</span></button>`;
-    const ask = scAsk && scAsk.id === c.id ? scAsk : null;
-    const q = `scr-q-${esc(c.id)}`;
-    const actions = !ask
-      ? btn("code", "code", t("cc.get")) + (/^https:\/\//.test(c.video || "") ? `<a class="btn btn-sm" href="${esc(c.video)}" target="_blank" rel="noopener">${icon("play")}<span>${esc(t("course.watch"))}</span></a>` : "") +
-        btn("approve", "check", t("rev.approve"), "btn-primary") + btn("decline", "x", t("rev.decline"))
-      : `<span class="rev-ask" role="group" aria-labelledby="${q}"><span class="rev-q" id="${q}">${esc(t(ask.approve ? "scr.askApprove" : "scr.askDecline", { name: c.name }))}</span>` +
-        (ask.approve ? "" : `<input class="sc-reason" type="text" data-sc-reason="${esc(c.id)}" maxlength="300" value="${esc(ask.reason)}" placeholder="${esc(t("scr.reason"))}" aria-label="${esc(t("scr.reason"))}">`) +
-        (ask.approve ? btn("yes", "check", t("rev.yesApprove"), "btn-primary") : btn("yes", "x", t("rev.yesDecline"), "btn-warn")) + btn("cancel", "x", t("rev.cancel")) + `</span>`;
-    const code = scCode.get(c.id);
-    const codeRow = !code ? "" : code.busy ? `<p class="sc-code">${esc(t("sc.compiling"))}</p>`
-      : code.error ? `<p class="sc-code err">${esc(t(code.error === "overpy" ? "cc.err.overpy" : "cc.err.engine"))}</p>${code.detail ? `<pre class="cc-detail">${esc(code.detail)}</pre>` : ""}`
-      : `<p class="sc-code"><span>${esc(t("cc.elements", { count: code.build.elements.toLocaleString(htmlLang()) }))}</span>${btn("copy", "copy", t("cc.copy"))}${btn("download", "down", t("cc.download"))}</p>`;
-    return `<li class="rev-run sc-card" id="scr-${esc(c.id)}"><span class="rev-course">${esc(facts.join(" · "))}</span>` +
-      `<b class="rev-name">${esc(c.name)}</b><span class="rev-line"><span>${esc(t("course.byAuthor", { author: c.author }))}</span>${c.difficulty ? diffTag(c.difficulty) : ""}</span>` +
-      (c.description ? `<p class="sc-desc">${esc(c.description)}</p>` : "") +
-      `<span class="rev-meta">${sentBy(String(c.sentAt || "").slice(0, 10), who && who.name)}</span>` +
-      `<span class="rev-actions">${actions}</span>${codeRow}</li>`;
-  }
-  function renderCourseReview() {
-    const box = $("#sc-review");
-    const reviewer = !!(me && me.reviewer);
-    // On the row, how many are waiting; the box itself only shows with something in it (or what was just done)
-    const chip = $("#sc-waiting");
-    chip.hidden = !reviewer || !reviewCourses.length;
-    if (!chip.hidden) chip.innerHTML = `${icon("eye")}<span>${esc(t("scr.title"))} ${reviewCourses.length}</span>`;
-    box.hidden = !reviewer || (!reviewCourses.length && !scNote);
-    if (box.hidden) return;
-    const focused = document.activeElement && box.contains(document.activeElement) ? document.activeElement : null;
-    const back = focused && (focused.dataset.scReason ? `[data-sc-reason="${focused.dataset.scReason}"]` : focused.dataset.scReview ? `[data-sc-review="${focused.dataset.scReview}"][data-act="${focused.dataset.act}"]` : "");
-    box.innerHTML = `<p class="rev-title">${icon("eye")}<span>${esc(t("scr.title"))}</span><span class="rev-count">${reviewCourses.length}</span></p>` +
-      (scNote ? `<p class="rev-note">${scNote}</p>` : "") +
-      (reviewCourses.length ? `<ul class="rev-list">${reviewCourses.map(courseCard).join("")}</ul>` : `<p class="rev-empty">${esc(t("scr.none"))}</p>`);
-    const again = back && $(back, box);
-    if (again) again.focus();
-  }
-  $("#sc-review").addEventListener("input", (e) => { const i = e.target.closest("[data-sc-reason]"); if (i && scAsk && scAsk.id === i.dataset.scReason) scAsk.reason = i.value; });
-  $("#sc-review").addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && scAsk) { const id = scAsk.id; scAsk = null; renderCourseReview(); const b = $(`[data-sc-review="${id}"][data-act="decline"]`); if (b) b.focus(); }
-    if (e.key === "Enter" && e.target.closest("[data-sc-reason]")) { e.preventDefault(); const y = $(`[data-sc-review="${e.target.dataset.scReason}"][data-act="yes"]`); if (y) y.click(); }
-  });
-  $("#sc-review").addEventListener("click", async (e) => {
-    const b = e.target.closest("[data-sc-review]");
-    if (!b) return;
-    const c = reviewCourses.find((x) => x.id === b.dataset.scReview);
-    if (!c) return;
-    const act = b.dataset.act;
-    const code = scCode.get(c.id);
-    if (act === "code") {
-      scCode.set(c.id, { busy: true });
-      renderCourseReview();
-      try {
-        const r = await fetch(`/api/courses/export?id=${encodeURIComponent(c.id)}`, { cache: "no-store" });
-        const d = r.ok ? await r.json() : null;
-        if (!d || typeof d.log !== "string") throw { error: "engine" };
-        scCode.set(c.id, { build: await compileExport(d.log, c.author) });
-      } catch (m) { scCode.set(c.id, { error: (m && m.error) || "engine", detail: (m && m.detail) || "" }); }
-      renderCourseReview();
-      return;
-    }
-    if (act === "copy" && code && code.build) {
-      const label = b.querySelector("span");
-      navigator.clipboard.writeText(code.build.text).then(() => {
-        label.textContent = t("code.copied");
-        announce.textContent = t("code.copied");
-        setTimeout(() => { label.textContent = t("cc.copy"); }, 1500);
-      }).catch(() => {});
-      return;
-    }
-    if (act === "download" && code && code.build) {
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(new Blob([code.build.text], { type: "text/plain" }));
-      a.download = `${String(c.name).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "course"}.txt`;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-      return;
-    }
-    if (act === "approve" || act === "decline") {
-      scAsk = { id: c.id, approve: act === "approve", at: performance.now(), reason: "" };
-      scNote = "";
-      renderCourseReview();
-      const first = $(act === "approve" ? `[data-sc-review="${c.id}"][data-act="yes"]` : `[data-sc-reason="${c.id}"]`);
-      if (first) first.focus();
-      return;
-    }
-    if (act === "cancel") { scAsk = null; renderCourseReview(); return; }
-    // Yes: not from a double-click on Approve or Turn down
-    if (act !== "yes" || !scAsk || scAsk.id !== c.id || performance.now() - scAsk.at < 500) return;
-    const { approve, reason } = scAsk;
-    scAsk = null;
-    b.closest(".rev-actions").querySelectorAll("button, input").forEach((x) => { x.disabled = true; });
-    let out = {};
-    try {
-      const res = await fetch("/api/courses/review", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: c.id, approve, reason: scLine(reason) }) });
-      out = await res.json().catch(() => ({}));
-    } catch (err) { out = {}; }
-    if (out.ok || out.error === "gone") {
-      reviewCourses = reviewCourses.filter((x) => x.id !== c.id);
-      if (out.course) scList = scList.filter((x) => x.id !== out.course.id).concat(out.course);
-      scNote = esc(t(!out.ok ? "scr.gone" : approve ? "scr.approved" : "scr.declined", { name: c.name, n: out.course && out.course.n }));
-      // It's on the list now, for whoever approved it too
-      if (out.ok && approve && addCommunity([communityCourse({ n: out.course.n, file: `leaderboards/${out.course.slug}.opy` }, out.course, null)])) { renderCourses(); renderSubmit(); }
-    } else scNote = esc(t("rev.fail"));
-    renderCourseReview();
-    renderScMine();
-  });
 
   $("#sc-login").href = loginFor("course");
   if (loginOn) {
