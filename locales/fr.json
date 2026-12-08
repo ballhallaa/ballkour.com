@@ -271,6 +271,7 @@
   "lb.retired.note": "Supprimé du jeu le {date}. Ses parties comptent pour l’ancien score.",
   "lb.retired.why": "Pourquoi il a été supprimé : {reason}",
   "lb.archive.pick": "Quel ancien classement",
+  "lb.archive.assistedNote": "Les parties assistées d’un ancien classement ne comptent pour aucun score",
   "lb.history": "Historique du classement",
   "lb.boardOf": "Classement {n} sur {total}",
   "lb.prev": "Classement précédent",

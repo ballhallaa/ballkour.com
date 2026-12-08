@@ -1933,7 +1933,7 @@ async function review(request, env, ctx) {
     before = structuredClone(data); // for what it does to the boards, in its post and the DM (afterCheck)
     run = { ...waiting.splice(at, 1)[0], checkedBy: user.id, checkedAt: stamp() };
     // Sent before its course's runs were archived: it was run on that layout, so it goes on that legacy board
-    const archive = approve ? archiveOf(history, n, run.sentAt, isAssisted(run)) : 0;
+    const archive = approve ? archiveOf(history, n, run.sentAt) : 0;
     if (archive) run.archive = archive;
     listIn(approve ? (archive ? data.archived : data.runs) : data.declined, n).push(run);
     return { message: `chore(leaderboard): ${approve ? "add" : "turn down"} ${run.name}'s ${run.time} on course ${n}, checked by ${user.name}` };
@@ -2535,10 +2535,10 @@ async function editCourse(request, env, ctx) {
 /* ---------- Deleting a course ----------
    Whoever sent a published course can delete it, and so can admins, anyone's (with a reason then, which its maker
    gets in a DM; their own reason is up to them). It comes out of the game but stays on the site, retired:
-     - its regular runs are archived as a legacy board of their own, like a change of layout's (archiveRuns, marked
-       "retired"), so they count in the Legacy rating, with the days from its last archive (or the day it was
-       published) to the day it was deleted. Its assisted runs and assisted board stay where they are, counting for
-       no rating, and a run of either kind waiting for a check can still be checked.
+     - its runs are archived as a legacy board of their own, like a change of layout's (archiveRuns, marked
+       "retired"), with the days from its last archive (or the day it was published) to the day it was deleted: its
+       regular runs count in the Legacy rating, and its assisted ones are under that board's Assisted, counting for no
+       rating. A run of either kind waiting for a check can still be checked, and goes there too.
      - its line in community/courses.json gets "deleted" as its status, with the reason (if any), who did it and when
        (downBy, downAt). withCommunity keeps it on the list with retired: true, so the page shows Retired where Get
        code was, its boards stay, and nobody can send runs for it. Its number is never given to another course, but
@@ -2631,16 +2631,14 @@ async function afterDelete(env, c, user, archived, site) {
      leaderboards/<slug>.opy   its in-game top 10 starts empty again (boardStub)
    The runs keep their ids, so their pages still work, and say they're on a legacy board. */
 // The archive a run sent at sentAt was run on: the first of course n's archives (in history.json's data) made after
-// it, or 0 when it's from the course as it is now. An assisted run skips the one a deletion made, as a deleted
-// course's assisted runs stay on its assisted board (see "Deleting a course").
-function archiveOf(history, n, sentAt, assisted = false) {
+// it, or 0 when it's from the course as it is now
+function archiveOf(history, n, sentAt) {
   const list = history && history[n] && Array.isArray(history[n].archives) ? history[n].archives : [];
-  const a = list.find((x) => x && typeof x.at === "string" && String(sentAt || "") < x.at && !(assisted && x.retired));
+  const a = list.find((x) => x && typeof x.at === "string" && String(sentAt || "") < x.at);
   return a && Number.isInteger(a.i) ? a.i : 0;
 }
 // Archives course c's runs (its line in community/courses.json, as it is before the change) → { i, from, to }, or
-// throws. retired: for a deletion (see "Deleting a course"), only its regular runs and boards, marked retired, as its
-// assisted ones stay where they are.
+// throws. retired: for a deletion (see "Deleting a course"), marked retired.
 async function archiveRuns(env, headers, c, reason, user, retired = false) {
   const [owner, repo] = REPO.split("/");
   const board = `leaderboards/${c.slug}.opy`;
@@ -2652,12 +2650,12 @@ async function archiveRuns(env, headers, c, reason, user, retired = false) {
     const i = archives.length + 1, at = stamp(), to = at.slice(0, 10);
     const from = archives.length ? archives[archives.length - 1].to : String(c.sentAt || at).slice(0, 10);
     archives.push({ i, from, to, at, name: c.name, ...(reason ? { reason } : {}), ...(retired ? { retired: true } : {}),
-      boards: Array.isArray(e.boards) ? e.boards : [], [ASSISTED]: !retired && Array.isArray(e[ASSISTED]) ? e[ASSISTED] : [] });
+      boards: Array.isArray(e.boards) ? e.boards : [], [ASSISTED]: Array.isArray(e[ASSISTED]) ? e[ASSISTED] : [] });
     e.boards = [];
-    if (!retired) e[ASSISTED] = [];
-    const list = listIn(runs.runs, c.n), keep = retired ? list.filter(isAssisted) : [];
-    const moved = list.filter((r) => !keep.includes(r)).map((r) => ({ ...r, archive: i }));
-    list.splice(0, list.length, ...keep);
+    e[ASSISTED] = [];
+    const list = listIn(runs.runs, c.n);
+    const moved = list.map((r) => ({ ...r, archive: i }));
+    list.splice(0, list.length);
     listIn(runs.archived, c.n).push(...moved);
     const next = { [RUNS_FILE]: dumpRuns(runs), [HISTORY_FILE]: dumpHistory(history), [board]: boardStub(c.slug) };
     try {
@@ -4100,10 +4098,12 @@ function previewOf(pathname, data, players) {
   }
   // A board: the top 3 on it (the newest board, an older one from its history, the legacy one, or the assisted one),
   // or the ratings' (the Global rating, the tab the board opens on, or the unassisted or assisted ratings)
-  if ((m = /^\/(?:courses\/(\d+)(?:-[\w-]*)?\/leaderboard|(ratings))(?:\/(legacy(?:\/\d+)?|assisted|unassisted|global|\d+))?\/?$/i.exec(pathname))) {
+  if ((m = /^\/(?:courses\/(\d+)(?:-[\w-]*)?\/leaderboard|(ratings))(?:\/(legacy(?:\/\d+(?:\/assisted)?)?|assisted|unassisted|global|\d+))?\/?$/i.exec(pathname))) {
     const which = m[2] ? "ratings" : m[1];
     const tab = m[3];
     const assisted = !!tab && tab.toLowerCase() === ASSISTED;
+    // An archive's assisted runs (…/legacy/2/assisted), on a board of their own beside its regular ones
+    const archiveAssisted = !!tab && /\/assisted$/i.test(tab);
     if (which === "ratings") {
       const unassisted = !!tab && tab.toLowerCase() === "unassisted";
       const global = !assisted && !unassisted;
@@ -4126,16 +4126,16 @@ function previewOf(pathname, data, players) {
     // its newest, like the page's legacyShown()
     const archives = ((history[n] && Array.isArray(history[n].archives) && history[n].archives) || []).filter((a) => a && Number.isInteger(a.i));
     const oldLegacy = !!(history[n] && Array.isArray(history[n].legacy) && history[n].legacy.length);
-    const wantArchive = tab && /^legacy\/\d+$/i.test(tab) ? Number(tab.split("/")[1]) : tab && tab.toLowerCase() === "legacy" && !oldLegacy && archives.length ? archives[archives.length - 1].i : 0;
+    const wantArchive = tab && /^legacy\/\d+/i.test(tab) ? Number(tab.split("/")[1]) : tab && tab.toLowerCase() === "legacy" && !oldLegacy && archives.length ? archives[archives.length - 1].i : 0;
     const archive = wantArchive ? archives.find((a) => a.i === wantArchive) : null;
     if (archive) {
       const sent = (() => { try { return JSON.parse(data.files[RUNS_FILE]) || {}; } catch (e) { return {}; } })();
-      const list = ((sent.archived && sent.archived[n]) || []).filter((r) => r && r.archive === archive.i && !isAssisted(r) && typeof r.name === "string" && typeof r.time === "string")
-        .sort((a, b) => toSeconds(a.time) - toSeconds(b.time) || (a.mistakes || 0) - (b.mistakes || 0));
+      const list = ((sent.archived && sent.archived[n]) || []).filter((r) => r && r.archive === archive.i && isAssisted(r) === archiveAssisted && typeof r.name === "string" && typeof r.time === "string")
+        .sort((a, b) => toSeconds(a.time) - toSeconds(b.time) || (archiveAssisted ? (a.ground || 0) - (b.ground || 0) : (a.mistakes || 0) - (b.mistakes || 0)));
       const seen = new Set();
       const best = list.filter((r) => !seen.has(playerKey(r)) && seen.add(playerKey(r)));
       const days = `${archive.from} to ${archive.to}`;
-      return { title: `${name(n)} · Legacy Top 10`, description: best.length ? `${days}: ${top3(best)}` : days };
+      return { title: `${name(n)} · Legacy${archiveAssisted ? " Assisted" : ""} Top 10`, description: best.length ? `${days}: ${top3(best)}` : days };
     }
     if (tab && /^legacy/i.test(tab)) {
       // Timed to the second ("4:30.--"), and a player could be on it twice: their fastest, like the page's legacyHtml()
@@ -4200,7 +4200,7 @@ function previewOf(pathname, data, players) {
 // /stats/2026-11-05/week, /stats/day, /stats/3-months), and each player's panel (/players/<number or name>, see "Players' own links",
 // and /players/<…>/runs for their Runs), are the home page. On ballkour.com a Cloudflare rule already serves the
 // sections that way, but the test copy on workers.dev has no such rule, so the Worker does it too.
-const DEEP_LINK = /^\/(?:(?:courses|submit|submit-course|features|faq|source-code|translations|runs|stats|my-stats)\/?|courses\/\d+(?:-[\w-]*)?(?:\/get-code|\/leaderboard(?:\/legacy(?:\/\d+)?|\/assisted|\/\d+)?)?\/?|ratings(?:\/unassisted|\/assisted|\/global|\/legacy)?\/?|faq\/[\w-]+\/?|runs\/[\w-]+\/?|stats(?:\/\d{4}-\d{2}-\d{2})?(?:\/(?:day|week|3-months|6-months|12-months))?\/?|players\/[^/]{1,300}(?:\/runs)?\/?)$/i;
+const DEEP_LINK = /^\/(?:(?:courses|submit|submit-course|features|faq|source-code|translations|runs|stats|my-stats)\/?|courses\/\d+(?:-[\w-]*)?(?:\/get-code|\/leaderboard(?:\/legacy(?:\/\d+(?:\/assisted)?)?|\/assisted|\/\d+)?)?\/?|ratings(?:\/unassisted|\/assisted|\/global|\/legacy)?\/?|faq\/[\w-]+\/?|runs\/[\w-]+\/?|stats(?:\/\d{4}-\d{2}-\d{2})?(?:\/(?:day|week|3-months|6-months|12-months))?\/?|players\/[^/]{1,300}(?:\/runs)?\/?)$/i;
 async function page(request, env, ctx) {
   // Ask for the full page every time (no 304 Not Modified), so a browser never reuses old data from its cache
   const headers = new Headers(request.headers);

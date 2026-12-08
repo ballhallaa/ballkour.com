@@ -271,6 +271,7 @@
   "lb.retired.note": "Eliminato dal gioco il {date}. Le sue run contano per il punteggio precedente.",
   "lb.retired.why": "Perché è stato eliminato: {reason}",
   "lb.archive.pick": "Quale classifica precedente",
+  "lb.archive.assistedNote": "Le run assistite di una classifica precedente non contano per nessun punteggio",
   "lb.history": "Cronologia della classifica",
   "lb.boardOf": "Classifica {n} di {total}",
   "lb.prev": "Classifica precedente",

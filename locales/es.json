@@ -271,6 +271,7 @@
   "lb.retired.note": "Se borró del juego el {date}. Sus carreras cuentan para la puntuación anterior.",
   "lb.retired.why": "Por qué se borró: {reason}",
   "lb.archive.pick": "Qué clasificación anterior",
+  "lb.archive.assistedNote": "Las carreras asistidas de una clasificación anterior no cuentan para ninguna puntuación",
   "lb.history": "Historial de la clasificación",
   "lb.boardOf": "Clasificación {n} de {total}",
   "lb.prev": "Clasificación anterior",

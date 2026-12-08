@@ -271,6 +271,7 @@
   "lb.retired.note": "Apagado do jogo em {date}. As corridas dele contam para a pontuação antiga.",
   "lb.retired.why": "Por que foi apagado: {reason}",
   "lb.archive.pick": "Qual classificação antiga",
+  "lb.archive.assistedNote": "As corridas assistidas de uma classificação antiga não contam para nenhuma pontuação",
   "lb.history": "Histórico da classificação",
   "lb.boardOf": "Classificação {n} de {total}",
   "lb.prev": "Classificação anterior",

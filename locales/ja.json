@@ -271,6 +271,7 @@
   "lb.retired.note": "{date}にゲームから削除されました。ランは旧レーティングに数えられます。",
   "lb.retired.why": "削除の理由：{reason}",
   "lb.archive.pick": "どの旧ランキングか",
+  "lb.archive.assistedNote": "旧ランキングのアシストの記録はどのレーティングにも数えられません",
   "lb.history": "ランキングの履歴",
   "lb.boardOf": "{total}件中{n}件目",
   "lb.prev": "前のランキング",
