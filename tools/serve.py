@@ -13,7 +13,7 @@ next to this one), so you can try them with changes not released to main yet. Wi
 It serves your copy of the site at the same addresses as ballkour.com (/courses/9/leaderboard, /faq/pausing, /runs/<id>,
 /stats/2026-11-05, /my-stats, /players/<number or name>, …) and gets /data/*.json (the boards, Discord names, member
 count), /api/run (a run's numbers from when it was sent), /api/comments (a run's YouTube comments), and /api/visits
-(the page views in Stats) from ballkour.com, so you see your changes with real data.
+(the page views in Stats), and /api/course-views (a course's Views) from ballkour.com, so you see your changes with real data.
 Signing in and sending runs only work on the real site, so the form shows the Discord ticket instead.
 """
 import http.server
@@ -28,7 +28,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8000
 # The addresses that are the home page, like the Worker and Cloudflare's rules serve them
 PAGES = re.compile(r"^/(?:(courses|submit|features|faq|source-code|translations|runs|my-stats|players)(/[^/]+(/runs)?)?"
-                   r"|courses/\d+(?:-[\w-]*)?(/get-code|/leaderboard(/legacy(/\d+(/assisted)?)?|/assisted|/\d+)?)?"
+                   r"|courses/\d+(?:-[\w-]*)?(/get-code|/leaderboard(/legacy(/\d+(/assisted)?)?|/assisted|/views|/\d+)?)?"
                    r"|ratings(/unassisted|/assisted|/global|/legacy|/legacy-assisted)?"
                    r"|stats(/\d{4}-\d{2}-\d{2})?(/day|/week|/3-months|/6-months|/12-months)?)/?$", re.I)
 
@@ -115,7 +115,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(body)
             return
-        if path.startswith("/data/") or path in ("/api/run", "/api/comments", "/api/visits"):
+        if path.startswith("/data/") or path in ("/api/run", "/api/comments", "/api/visits", "/api/course-views"):
             try:
                 live = path if path.startswith("/data/") else self.path  # /api/run?id=…, /api/comments?v=…
                 req = urllib.request.Request("https://ballkour.com" + live, headers={"User-Agent": "ballkour.com preview"})

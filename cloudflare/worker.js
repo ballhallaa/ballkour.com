@@ -30,6 +30,7 @@
                        The same as /my-stats and /players/<…>: their links since November 2026, which the page shows in
                        the address. The older ones keep working. See PROFILE_LINK.
    /api/visits         How many times the site was opened, and by how many people, for Stats. See "Page views".
+   /api/course-views   How many times each course was opened, for its Views tab. See "Each course's views".
 
    Each page also gets the latest copy of all three in <head> as <script type="application/json"> blocks, and its
    "• N members" pills already filled in, so nothing pops in after the page loads. If GitHub or Discord can't be
@@ -3526,23 +3527,39 @@ export class PageViews extends DurableObject {
     sql.exec("DROP TABLE IF EXISTS seen_in");
     sql.exec("CREATE TABLE IF NOT EXISTS seen (who TEXT PRIMARY KEY)"); // today's visitors' codes
     sql.exec("CREATE TABLE IF NOT EXISTS daykey (day TEXT PRIMARY KEY, key TEXT NOT NULL)"); // today's key
+    // Each course's views (see "Each course's views"): by the hour for two days, by the day for a little over a year,
+    // and in all, and which of today's visitors have opened which course
+    sql.exec("CREATE TABLE IF NOT EXISTS course_hours (n INTEGER NOT NULL, hour TEXT NOT NULL, views INTEGER NOT NULL, PRIMARY KEY (n, hour))");
+    sql.exec("CREATE TABLE IF NOT EXISTS course_days (n INTEGER NOT NULL, day TEXT NOT NULL, views INTEGER NOT NULL, PRIMARY KEY (n, day))");
+    sql.exec("CREATE TABLE IF NOT EXISTS course_total (n INTEGER PRIMARY KEY, views INTEGER NOT NULL, since TEXT NOT NULL)");
+    sql.exec("CREATE TABLE IF NOT EXISTS course_seen (who TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (who, n))");
   }
-  // A page view in a section, by a visitor (their IP address and browser, which aren't kept)
-  async add(section, visitor) {
+  // A visitor's code for today (see "Page views"), from their IP address and browser, which aren't kept. A new day
+  // starts with a new key: yesterday's key and codes go, so nobody can be matched across days, and so do counts over a
+  // year old (and course views by the hour over two days old).
+  async visitorCode(visitor) {
     const sql = this.ctx.storage.sql;
     const day = today();
     let key = (sql.exec("SELECT key FROM daykey WHERE day = ?", day).toArray()[0] || {}).key;
     if (!key) {
-      // A new day: yesterday's key and codes go, so nobody can be matched across days, and so do counts over a year old
       key = crypto.randomUUID();
       sql.exec("DELETE FROM daykey");
       sql.exec("DELETE FROM seen");
+      sql.exec("DELETE FROM course_seen");
       sql.exec("INSERT INTO daykey (day, key) VALUES (?, ?)", day, key);
       const old = new Date(Date.now() - 400 * 864e5).toISOString().slice(0, 10);
       sql.exec("DELETE FROM days WHERE day < ?", old);
       sql.exec("DELETE FROM sections WHERE day < ?", old);
+      sql.exec("DELETE FROM course_days WHERE day < ?", old);
+      sql.exec("DELETE FROM course_hours WHERE hour < ?", new Date(Date.now() - 2 * 864e5).toISOString().slice(0, 13));
     }
-    const who = b64url(new Uint8Array(await crypto.subtle.digest("SHA-256", utf8.encode(`${key}|${visitor}`))));
+    return b64url(new Uint8Array(await crypto.subtle.digest("SHA-256", utf8.encode(`${key}|${visitor}`))));
+  }
+  // A page view in a section, by a visitor
+  async add(section, visitor) {
+    const sql = this.ctx.storage.sql;
+    const day = today();
+    const who = await this.visitorCode(visitor);
     const fresh = sql.exec("INSERT OR IGNORE INTO seen (who) VALUES (?)", who).rowsWritten > 0 ? 1 : 0;
     sql.exec("INSERT INTO days (day, views, people) VALUES (?, 1, ?) ON CONFLICT (day) DO UPDATE SET views = views + 1, people = people + ?", day, fresh, fresh);
     sql.exec("INSERT INTO sections (day, section, views) VALUES (?, ?, 1) ON CONFLICT (day, section) DO UPDATE SET views = views + 1", day, section);
@@ -3571,6 +3588,29 @@ export class PageViews extends DurableObject {
     }
     return { since: oldest || last, days };
   }
+  // A view of course n by a visitor: once each day per visitor and course. → whether it counted
+  async addCourse(n, visitor) {
+    const sql = this.ctx.storage.sql;
+    const who = await this.visitorCode(visitor);
+    if (!(sql.exec("INSERT OR IGNORE INTO course_seen (who, n) VALUES (?, ?)", who, n).rowsWritten > 0)) return false;
+    const now = new Date().toISOString(), day = now.slice(0, 10), hour = now.slice(0, 13);
+    sql.exec("INSERT INTO course_hours (n, hour, views) VALUES (?, ?, 1) ON CONFLICT (n, hour) DO UPDATE SET views = views + 1", n, hour);
+    sql.exec("INSERT INTO course_days (n, day, views) VALUES (?, ?, 1) ON CONFLICT (n, day) DO UPDATE SET views = views + 1", n, day);
+    sql.exec("INSERT INTO course_total (n, views, since) VALUES (?, 1, ?) ON CONFLICT (n) DO UPDATE SET views = views + 1", n, day);
+    return true;
+  }
+  // Course n's views: in all (and since when), each of the last 24 hours, and each day kept, oldest first (see
+  // /api/course-views)
+  courseViews(n) {
+    const sql = this.ctx.storage.sql;
+    const total = sql.exec("SELECT views, since FROM course_total WHERE n = ?", n).toArray()[0] || { views: 0, since: "" };
+    const now = Date.now();
+    const got = new Map(sql.exec("SELECT hour, views FROM course_hours WHERE n = ?", n).toArray().map((r) => [r.hour, r.views]));
+    const hours = [];
+    for (let i = 23; i >= 0; i--) { const hour = new Date(now - i * 36e5).toISOString().slice(0, 13); hours.push({ hour, views: got.get(hour) || 0 }); }
+    const days = sql.exec("SELECT day, views FROM course_days WHERE n = ? ORDER BY day", n).toArray().map((r) => ({ day: r.day, views: r.views }));
+    return { n, views: total.views, since: total.since, hours, days };
+  }
 }
 const pageViewsDb = (env) => env.PAGE_VIEWS.get(env.PAGE_VIEWS.idFromName("ballkour.com"));
 // The section a page view is in, from the page's own address (the Referer of its /api/me)
@@ -3590,6 +3630,39 @@ function viewSection(request) {
 }
 async function countView(request, env) {
   await pageViewsDb(env).add(viewSection(request), `${request.headers.get("CF-Connecting-IP") || ""}|${request.headers.get("User-Agent") || ""}`);
+}
+/* ---------- Each course's views ----------
+   How many times each course was opened, for its Views tab, which anyone can see (see "A course's views" in
+   index.html): its board or its row opened, from the list or from a link. The page says so once each time it's opened
+   (POST /api/course-views), and each visitor counts once a day on each course, with the same daily code as page views,
+   so reloading the page doesn't add more. They're kept in PageViews too: by the hour for the last two days (for the
+   last 24 hours), by the UTC day for a little over a year, and in all since the first one.
+     POST /api/course-views { n }    → { ok }
+     GET  /api/course-views?n=<n>    → { n, views (in all), since (its first day, "" for none yet), hours: [{ hour
+                                     ("YYYY-MM-DDTHH", UTC), views }] (the last 24, oldest first), days: [{ day, views }]
+                                     (the days with any, oldest first) }. The copy served is at most a minute old. */
+async function courseViews(request, env, ctx) {
+  if (!env.PAGE_VIEWS) return answer(404, { error: "off" });
+  if (request.method === "POST") {
+    const url = new URL(request.url);
+    if (request.headers.get("Origin") !== url.origin) return answer(403, { error: "bad" });
+    let body;
+    try { body = JSON.parse((await request.text()).slice(0, 200)); } catch (e) { body = null; }
+    const n = body && Number(body.n);
+    // Only a course on the list, so nobody can fill the database with made-up ones
+    const { courses } = await gameInfo(env, ctx);
+    if (!Number.isInteger(n) || !courses.some((c) => c && c.n === n)) return answer(400, { error: "bad" });
+    await pageViewsDb(env).addCourse(n, `${request.headers.get("CF-Connecting-IP") || ""}|${request.headers.get("User-Agent") || ""}`);
+    return answer(200, { ok: true });
+  }
+  const n = Number(new URL(request.url).searchParams.get("n"));
+  if (!Number.isInteger(n) || n < 1 || n > 999) return answer(400, { error: "bad" });
+  const key = cacheKey(`course-views-${n}`);
+  const hit = await caches.default.match(key).catch(() => null);
+  if (hit) return answer(200, await hit.json());
+  const body = await pageViewsDb(env).courseViews(n);
+  ctx.waitUntil(caches.default.put(key, new Response(JSON.stringify(body), { headers: { "Cache-Control": "public, max-age=60" } })).catch(() => {}));
+  return answer(200, body);
 }
 // Each data center keeps one copy for a minute, so the database isn't asked every time someone opens the site
 async function pageViews(env, ctx) {
@@ -4098,7 +4171,7 @@ function previewOf(pathname, data, players) {
   }
   // A board: the top 3 on it (the newest board, an older one from its history, the legacy one, or the assisted one),
   // or the ratings' (the Global rating, the tab the board opens on, or the unassisted or assisted ratings)
-  if ((m = /^\/(?:courses\/(\d+)(?:-[\w-]*)?\/leaderboard|(ratings))(?:\/(legacy(?:\/\d+(?:\/assisted)?)?|assisted|unassisted|global|\d+))?\/?$/i.exec(pathname))) {
+  if ((m = /^\/(?:courses\/(\d+)(?:-[\w-]*)?\/leaderboard|(ratings))(?:\/(legacy(?:\/\d+(?:\/assisted)?)?|assisted|unassisted|global|views|\d+))?\/?$/i.exec(pathname))) {
     const which = m[2] ? "ratings" : m[1];
     const tab = m[3];
     const assisted = !!tab && tab.toLowerCase() === ASSISTED;
@@ -4121,6 +4194,8 @@ function previewOf(pathname, data, players) {
       const board = boardOf(n, true);
       return { title: `${name(n)} · Assisted Top 10`, description: board.length ? `Played in Assist Mode: ${top3(board)}` : "No assisted times yet" };
     }
+    // Its Views tab (see "Each course's views")
+    if (tab && tab.toLowerCase() === "views") return { title: `${name(n)} · Views`, description: "How many times this course was opened: in the last 24 hours, 7 and 30 days, 3, 6, and 12 months, and in all" };
     const boards = ((history[n] && history[n].boards) || []).filter((b) => Array.isArray(b) && b.length);
     // An archive of its runs (see "Archiving a course's runs"): /legacy/2, or /legacy on a course with only archives,
     // its newest, like the page's legacyShown()
@@ -4200,7 +4275,7 @@ function previewOf(pathname, data, players) {
 // /stats/2026-11-05/week, /stats/day, /stats/3-months), and each player's panel (/players/<number or name>, see "Players' own links",
 // and /players/<…>/runs for their Runs), are the home page. On ballkour.com a Cloudflare rule already serves the
 // sections that way, but the test copy on workers.dev has no such rule, so the Worker does it too.
-const DEEP_LINK = /^\/(?:(?:courses|submit|submit-course|features|faq|source-code|translations|runs|stats|my-stats)\/?|courses\/\d+(?:-[\w-]*)?(?:\/get-code|\/leaderboard(?:\/legacy(?:\/\d+(?:\/assisted)?)?|\/assisted|\/\d+)?)?\/?|ratings(?:\/unassisted|\/assisted|\/global|\/legacy-assisted|\/legacy)?\/?|faq\/[\w-]+\/?|runs\/[\w-]+\/?|stats(?:\/\d{4}-\d{2}-\d{2})?(?:\/(?:day|week|3-months|6-months|12-months))?\/?|players\/[^/]{1,300}(?:\/runs)?\/?)$/i;
+const DEEP_LINK = /^\/(?:(?:courses|submit|submit-course|features|faq|source-code|translations|runs|stats|my-stats)\/?|courses\/\d+(?:-[\w-]*)?(?:\/get-code|\/leaderboard(?:\/legacy(?:\/\d+(?:\/assisted)?)?|\/assisted|\/views|\/\d+)?)?\/?|ratings(?:\/unassisted|\/assisted|\/global|\/legacy-assisted|\/legacy)?\/?|faq\/[\w-]+\/?|runs\/[\w-]+\/?|stats(?:\/\d{4}-\d{2}-\d{2})?(?:\/(?:day|week|3-months|6-months|12-months))?\/?|players\/[^/]{1,300}(?:\/runs)?\/?)$/i;
 async function page(request, env, ctx) {
   // Ask for the full page every time (no 304 Not Modified), so a browser never reuses old data from its cache
   const headers = new Headers(request.headers);
@@ -4304,6 +4379,7 @@ async function handle(request, env, ctx) {
       if (path === "/api/run" && request.method === "GET") return await runInfo(request, env);
       if (path === "/api/comments" && request.method === "GET") return await comments(request, env, ctx);
       if (path === "/api/visits" && request.method === "GET") return await pageViews(env, ctx);
+      if (path === "/api/course-views" && (request.method === "GET" || request.method === "POST")) return await courseViews(request, env, ctx);
       if (path === "/api/presets") return await presets(request, env);
       return answer(404, { error: "bad" });
     } catch (e) {
