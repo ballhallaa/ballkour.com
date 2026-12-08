@@ -763,6 +763,8 @@ a.stat .play { width: 11px; height: 11px; color: var(--ink-3); transition: color
 /* Leaderboard archive: Top 10 / Legacy tabs, a scrubber through every board posted to Discord (gold ticks
    set a new #1), the congrats line for that board's new times, and the fine print under the runs */
 .lb-tabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 7px; border-bottom: 1px solid var(--line); }
+/* A course's Views goes at the far end: it's about the course, not one of its boards */
+.lb-tabs .lb-tab[data-tab="views"] { margin-left: auto; }
 /* A tab's name stays on one line (Japanese would break mid-word): tabs that don't fit go to the next row */
 .lb-tabs .lb-tab, .pl-modes .lb-tab, .runs-mode .lb-tab { white-space: nowrap; }
 .lb-tab {
@@ -1611,6 +1613,16 @@ a.tag-tier:focus-visible { outline-offset: 2px; }
 .stats-bar[aria-pressed="true"] > span { background: var(--volt); }
 .stats-bar:focus-visible { outline: 2px solid var(--volt); outline-offset: 2px; }
 .stats-axis { display: flex; justify-content: space-between; margin: 6px 38px 0; font: 500 11px/1.2 var(--mono); color: var(--ink-3); }
+/* A course's Views tab: its boxes, the one picked in mint, then its chart, the full width (see "A course's views") */
+.cv-part { padding-top: 10px; }
+.cv-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 8px; }
+.cv-tile { text-align: left; font: inherit; color: inherit; cursor: pointer; transition: border-color .15s, background-color .15s; }
+.cv-tile[aria-pressed="true"] { border-color: rgba(0, 230, 151, .45); background: rgba(0, 230, 151, .08); }
+.cv-tile:focus-visible { outline: 2px solid var(--volt); outline-offset: 2px; }
+@media (hover: hover) { .cv-tile:hover { border-color: var(--line-hi); } }
+.cv-bars { margin-top: 14px; gap: 2px; }
+.cv-bar { cursor: default; }
+.cv-axis { margin: 6px 0 0; }
 /* The list under Runs: each row a button that opens what makes up its number (see "What a number in Stats is made
    of"), its name on the left and its number on the right with an arrow, lit up under the pointer edge to edge. Each
    row is its own line, so a long one can't squeeze the others: Most runs' course ("1 🇬🇮 Watchpoint: Gibraltar · 1")
@@ -3029,6 +3041,14 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "stats.prevDay": "Day before",
   "stats.nextDay": "Day after",
   "stats.views": "Views",
+  "cv.title": "How many times this course was opened",
+  "cv.day": "Last 24 hours",
+  "cv.all": "All time",
+  "cv.loading": "Loading its views…",
+  "cv.off": "Its views can’t be loaded just now. Try again in a minute.",
+  "cv.chart": "Views, {range}",
+  "cv.bar": "{when}: {views} views",
+  "cv.note": "Counted each time someone opens this course: its board, or a link to it. Each person counts once a day, without the site keeping who they are. Days and hours are in UTC.",
   "stats.people": "People",
   "stats.viewsChart": "Page views each day",
   "stats.runsChart": "Runs sent each day",
@@ -3746,18 +3766,99 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     // only one, in the place of its Top 10 and Assisted
     const ids = c.retired ? legacy : ["top", ...(hasAssistMode(c) ? ["assisted"] : []), ...legacy];
     if (!ids.length) ids.push("top");
+    // And its Views last, on every course (see "A course's views")
+    ids.push("views");
     const on = ids.includes(v.tab) ? v.tab : ids[0];
-    const panel = on === "legacy" ? legacyHtml(c) : on === "assisted" ? assistedHtml(c, v)
+    const panel = on === "views" ? viewsHtml(c) : on === "legacy" ? legacyHtml(c) : on === "assisted" ? assistedHtml(c, v)
       : hasAssistMode(c) ? unassistedHtml(c, v) : topHtml(c, v);
     // A remake's regular board is its Unassisted tab, beside Assisted, like the Player ratings'
-    return tabsHtml(c, ids, on, t("lb.toggle", { course: `${c.n} ${c.name}` }), panel, hasAssistMode(c) ? { top: "lb.tab.unassisted" } : {}) +
+    return tabsHtml(c, ids, on, t("lb.toggle", { course: `${c.n} ${c.name}` }), panel, { views: "stats.views", ...(hasAssistMode(c) ? { top: "lb.tab.unassisted" } : {}) }) +
       submitHereHtml(c, on);
   }
+  /* ---------- A course's views ----------
+     Every course's Views tab, after its boards: how many times it was opened (its board, or its row from a link to it),
+     over the last 24 hours, 7 and 30 days, 3, 6 and 12 months, and in all, which anyone can see, with a chart of the
+     one picked: the last 24 hours by the hour, 7 and 30 days by the day, 3 to 12 months by the week, and all of it by
+     the month. The Worker counts them (see "Each course's views" in cloudflare/worker.js): the page tells it once for
+     each course opened each time the page is opened, and it counts each visitor once a day on each course, without
+     keeping who they are. Days and hours are UTC. */
+  const CV_TOLD = new Set();
+  function countCourseView(n) {
+    if (!Number.isInteger(n) || CV_TOLD.has(n) || !course(n)) return;
+    CV_TOLD.add(n);
+    fetch("/api/course-views", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ n }), keepalive: true }).catch(() => {});
+  }
+  // Each course's views from the Worker, asked again after a minute: n → { at, data (null until it's in), failed }
+  const CV = new Map();
+  const CV_RANGES = [["day", "cv.day"], ["week", "visits.week"], ["month", "visits.month"], ["3-months", "visits.months3"],
+    ["6-months", "visits.months6"], ["12-months", "visits.months12"], ["all", "cv.all"]];
+  let cvRange = "month"; // the one picked, for every course until the page is left
+  function courseViewsOf(c) {
+    const had = CV.get(c.n);
+    if (had && Date.now() - had.at < 60000) return had;
+    const entry = { at: Date.now(), data: had ? had.data : null, failed: false };
+    CV.set(c.n, entry);
+    fetch(`/api/course-views?n=${c.n}`).then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+      .then((d) => { if (d && Array.isArray(d.hours) && Array.isArray(d.days)) entry.data = d; else entry.failed = true; })
+      .catch(() => { entry.failed = true; })
+      .finally(() => { if (openCourse === c.n && viewOf(c).tab === "views") refreshBoard(c); });
+    return entry;
+  }
+  function viewsHtml(c) {
+    const { data, failed } = courseViewsOf(c);
+    const meta = `<div class="board-meta"><span>${esc(t("cv.title"))}</span></div>`;
+    if (!data) return meta + `<p class="board-empty">${esc(t(failed && !data ? "cv.off" : "cv.loading"))}</p>`;
+    const n = statNum;
+    const today = utcDay(Date.now());
+    const byDay = new Map(data.days.map((d) => [d.day, Number(d.views) || 0]));
+    const daysFrom = (from) => { const out = []; for (let d = from; d <= today; d = dayAfter(d)) out.push(d); return out; };
+    const sumOf = (list) => list.reduce((a, d) => a + (byDay.get(d) || 0), 0);
+    const total = (range) => (range === "day" ? data.hours.reduce((a, h) => a + (Number(h.views) || 0), 0)
+      : range === "all" ? Number(data.views) || 0 : sumOf(daysFrom(rangeStart(range, today))));
+    // The bars of the one picked, each { views, when (for its label), axis (under the first), end (under the last, when
+    // it isn't axis) }
+    let bars;
+    if (cvRange === "day") {
+      bars = data.hours.map((h) => ({ views: Number(h.views) || 0, when: `${h.hour.slice(0, 10)} ${h.hour.slice(11)}:00 UTC`, axis: `${h.hour.slice(11)}:00` }));
+    } else if (cvRange === "week" || cvRange === "month") {
+      bars = daysFrom(rangeStart(cvRange, today)).map((d) => ({ views: byDay.get(d) || 0, when: d, axis: d }));
+    } else if (cvRange === "all") {
+      const months = [];
+      for (let m = (DAY.test(data.since || "") ? data.since : today).slice(0, 7); m <= today.slice(0, 7); m = dayAfter(`${m}-28`, 7).slice(0, 7)) months.push(m);
+      bars = months.map((m) => ({ views: data.days.filter((d) => d.day.startsWith(m)).reduce((a, d) => a + (Number(d.views) || 0), 0), when: monthName(m), axis: m }));
+    } else {
+      // By the week, each ending on the same day of the week as today, the first one maybe shorter
+      const days = daysFrom(rangeStart(cvRange, today));
+      bars = [];
+      for (let end = days.length; end > 0; end -= 7) {
+        const week = days.slice(Math.max(0, end - 7), end);
+        bars.unshift({ views: sumOf(week), when: week.length > 1 ? t("stats.fromTo", { from: week[0], to: week[week.length - 1] }) : week[0], axis: week[0], end: week[week.length - 1] });
+      }
+    }
+    const most = Math.max(1, ...bars.map((b) => b.views));
+    const tile = ([k, key]) => `<button class="pl-stat cv-tile" type="button" data-course="${c.n}" data-cv-range="${k}" aria-pressed="${k === cvRange}">` +
+      `<span class="pl-stat-label">${esc(t(key))}</span><span class="pl-stat-value">${icon("eye")}<span>${esc(n(total(k)))}</span></span></button>`;
+    const label = t((CV_RANGES.find(([k]) => k === cvRange) || CV_RANGES[2])[1]);
+    return meta + `<div class="stats-part cv-part"><div class="cv-tiles" role="group" aria-label="${esc(t("cv.title"))}">${CV_RANGES.map(tile).join("")}</div>` +
+      `<div class="stats-bars cv-bars" role="img" aria-label="${esc(t("cv.chart", { range: label }))}">` +
+      bars.map((b) => `<span class="stats-bar cv-bar" title="${esc(t("cv.bar", { when: b.when, views: n(b.views) }))}"><span style="height:${Math.max(4, Math.round(b.views / most * 100))}%"></span></span>`).join("") + `</div>` +
+      `<div class="stats-axis cv-axis"><span>${esc(bars[0].axis)}</span><span>${esc(bars[bars.length - 1].end || bars[bars.length - 1].axis)}</span></div>` +
+      `<p class="rev-note">${esc(t("cv.note"))}${DAY.test(data.since || "") ? ` ${esc(t("stats.since", { date: data.since }))}` : ""}</p></div>`;
+  }
+  // Picking one of its boxes shows that one's chart, on every course's Views
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-cv-range]");
+    if (!b) return;
+    const c = course(Number(b.dataset.course));
+    if (!c) return;
+    cvRange = b.dataset.cvRange;
+    refreshBoard(c, `[data-cv-range="${cvRange}"]`);
+  });
   // Under a board: Submit a run, which goes to the form with its course picked (and Assist Mode ticked on the assisted
   // board, see setSubCourse's click listener). Not under a legacy board, which takes no more runs, or a broken course,
   // which nobody can run right now. ↑ and ↓ rest beside it (see .board-jump).
   function submitHereHtml(c, tab) {
-    if (tab === "legacy" || unrunnable(c)) return "";
+    if (tab === "legacy" || tab === "views" || unrunnable(c)) return "";
     return `<div class="board-act"><a class="btn btn-sm" href="/submit" data-route="submit" data-sub-course="${c.n}"${tab === "assisted" ? " data-sub-assisted" : ""}>` +
       `${icon("upload")}<span>${esc(t("nav.submit"))}</span></a></div>`;
   }
@@ -4148,6 +4249,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const a = document.activeElement;
     if (!row.contains(a)) return null;
     if (a.classList.contains("rec")) return ".rec";
+    if (a.dataset.cvRange) return `[data-cv-range="${a.dataset.cvRange}"]`;
     if (a.classList.contains("lb-archive")) return '.lb-archive[aria-pressed="true"]';
     if (a.classList.contains("lb-legacy-mode")) return '.lb-legacy-mode[aria-pressed="true"]';
     if (a.classList.contains("rt-legacy-mode")) return '.rt-legacy-mode[aria-pressed="true"]';
@@ -4414,6 +4516,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const n = row.n;
     const before = openCourse;
     openCourse = openCourse === n ? 0 : n;
+    if (openCourse === n && row !== RATINGS) countCourseView(n);
     boardMark = null;
     if (before && before !== n) refreshCourse(rowOf(before));
     refreshCourse(row);
@@ -4611,7 +4714,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   const viewOf = (c) => views[c.n] || (views[c.n] = { tab: firstTab(c), at: -1 }); // at: board index, -1 = newest
   // The tab a course's board shows: its view's, but a deleted course's legacy board, its only one (see boardHtml), for
   // its link and its picture
-  const shownTab = (c) => { const v = viewOf(c); return c.retired && v.tab !== "legacy" && legacyBoards(c).length ? "legacy" : v.tab; };
+  const shownTab = (c) => { const v = viewOf(c); return c.retired && v.tab !== "legacy" && v.tab !== "views" && legacyBoards(c).length ? "legacy" : v.tab; };
   const samePlayer = (a, b) => (a.discord && b.discord ? a.discord === b.discord : a.name.toUpperCase() === b.name.toUpperCase());
   function freshRuns(runs, before) {
     const left = before.slice();
@@ -5992,6 +6095,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (pl.open) pl.close();
     const before = openCourse;
     openCourse = c.n;
+    if (c !== RATINGS) countCourseView(c.n);
     viewOf(c).tab = tabFor(c, (spot && spot.tab) || tab || firstTab(c));
     // Which legacy board: the spot's, or the link's (see legacyShown)
     if (spot && spot.archive !== undefined) viewOf(c).archive = spot.archive;
@@ -11614,9 +11718,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   const ROUTES = { courses: "courses", leaderboards: "leaderboards", submit: "submit", "submit-course": "submit-course", runs: "runs", features: "features", faq: "faq", discord: "discord", "source-code": "source", translations: "translations", stats: "stats" };
   const pathFor = (route) => (route === "discord" ? "/#discord" : "/" + route);
   // /courses/9, /courses/9/get-code, and /courses/9/leaderboard (/legacy, /legacy/2 for its second archive, /assisted,
-  // or /3 for its third board after it).
+  // /views for its Views tab, or /3 for its third board after it).
   // Groups: 1 the course's number, 2 get-code, 3 leaderboard, 4 the board's tab or number.
-  const COURSE_LINK = /^\/courses\/(\d+)(?:-[\w-]*)?(?:\/(get-code)|\/(leaderboard)(?:\/(legacy(?:\/\d+(?:\/assisted)?)?|assisted|\d+))?)?\/?$/i;
+  const COURSE_LINK = /^\/courses\/(\d+)(?:-[\w-]*)?(?:\/(get-code)|\/(leaderboard)(?:\/(legacy(?:\/\d+(?:\/assisted)?)?|assisted|views|\d+))?)?\/?$/i;
   // /ratings (Global), /ratings/unassisted, /ratings/assisted, /ratings/legacy, and the older /ratings/global
   const RATINGS_LINK = /^\/ratings(?:\/(unassisted|assisted|global|legacy|legacy-assisted))?\/?$/i;
   const routeOf = (path) => {
@@ -11652,6 +11756,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     viewOf(startBoard).archive = /^legacy\/\d+/.test(startTab) ? Number(startTab.split("/")[1]) : undefined;
     if (/^legacy\/\d+\/assisted$/.test(startTab)) viewOf(startBoard).legacyMode = "assisted";
   }
+  if (startBoard && startBoard !== RATINGS && startTab === "views") viewOf(startBoard).tab = "views";
   if (startBoard && startTab === "assisted") viewOf(startBoard).tab = tabFor(startBoard, "assisted");
   // The Player ratings open on Global (see firstTab), so the older /ratings/global still opens it, and
   // /ratings/unassisted opens the ratings on their own
@@ -11660,6 +11765,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   const startFaq = startRoute === "faq" && startSub ? faqOfLink(startSub) : null;
   if (startBoard) openCourse = startBoard.n;
   else if (startRoute === "leaderboards") openCourse = 1;
+  // A link to a course (its row or one of its boards) is a view of it (see "A course's views")
+  if (startCourse) countCourseView(startCourse.n);
   // A link to one of a course's boards (/courses/9/leaderboard/3) opens on that board, counted from its oldest, once
   // the history is in. Until every board's files have loaded, the newest board can still change, so only then does a
   // link to the newest board (or past it, or to a course without a history) show the newest board, and its link
@@ -11771,7 +11878,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const tab = shownTab(c);
     // A legacy board's link names the archive it shows (see legacyOnScreen), or the one asked for until it's loaded
     const legacy = tab === "legacy" ? legacyOnScreen(c) || (v.archive ? { archive: { i: v.archive }, assisted: v.legacyMode === "assisted" } : null) : null;
-    return boardUrl(c.n, tab === "legacy" ? legacyPath(legacy) : tab === "assisted" ? "/assisted" : v.at >= 0 ? `/${v.at + 1}` : "");
+    return boardUrl(c.n, tab === "legacy" ? legacyPath(legacy) : tab === "assisted" ? "/assisted" : tab === "views" ? "/views" : v.at >= 0 ? `/${v.at + 1}` : "");
   }
   // A section's address. Over the course list it's the open board's while its row is on screen (see boardAddress()),
   // and in the FAQ the open answer's (/faq/pausing). Stats' links to the day picked: /stats/2026-11-05, …/week, …
