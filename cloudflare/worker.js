@@ -2537,8 +2537,8 @@ async function editCourse(request, env, ctx) {
    gets in a DM; their own reason is up to them). It comes out of the game but stays on the site, retired:
      - its runs are archived as a legacy board of their own, like a change of layout's (archiveRuns, marked
        "retired"), with the days from its last archive (or the day it was published) to the day it was deleted: its
-       regular runs count in the Legacy rating, and its assisted ones are under that board's Assisted, counting for no
-       rating. A run of either kind waiting for a check can still be checked, and goes there too.
+       regular runs count in the Legacy rating, and its assisted ones, under that board's Assisted, in the Legacy
+       Assisted rating. A run of either kind waiting for a check can still be checked, and goes there too.
      - its line in community/courses.json gets "deleted" as its status, with the reason (if any), who did it and when
        (downBy, downAt). withCommunity keeps it on the list with retired: true, so the page shows Retired where Get
        code was, its boards stay, and nobody can send runs for it. Its number is never given to another course, but
@@ -4200,7 +4200,7 @@ function previewOf(pathname, data, players) {
 // /stats/2026-11-05/week, /stats/day, /stats/3-months), and each player's panel (/players/<number or name>, see "Players' own links",
 // and /players/<…>/runs for their Runs), are the home page. On ballkour.com a Cloudflare rule already serves the
 // sections that way, but the test copy on workers.dev has no such rule, so the Worker does it too.
-const DEEP_LINK = /^\/(?:(?:courses|submit|submit-course|features|faq|source-code|translations|runs|stats|my-stats)\/?|courses\/\d+(?:-[\w-]*)?(?:\/get-code|\/leaderboard(?:\/legacy(?:\/\d+(?:\/assisted)?)?|\/assisted|\/\d+)?)?\/?|ratings(?:\/unassisted|\/assisted|\/global|\/legacy)?\/?|faq\/[\w-]+\/?|runs\/[\w-]+\/?|stats(?:\/\d{4}-\d{2}-\d{2})?(?:\/(?:day|week|3-months|6-months|12-months))?\/?|players\/[^/]{1,300}(?:\/runs)?\/?)$/i;
+const DEEP_LINK = /^\/(?:(?:courses|submit|submit-course|features|faq|source-code|translations|runs|stats|my-stats)\/?|courses\/\d+(?:-[\w-]*)?(?:\/get-code|\/leaderboard(?:\/legacy(?:\/\d+(?:\/assisted)?)?|\/assisted|\/\d+)?)?\/?|ratings(?:\/unassisted|\/assisted|\/global|\/legacy-assisted|\/legacy)?\/?|faq\/[\w-]+\/?|runs\/[\w-]+\/?|stats(?:\/\d{4}-\d{2}-\d{2})?(?:\/(?:day|week|3-months|6-months|12-months))?\/?|players\/[^/]{1,300}(?:\/runs)?\/?)$/i;
 async function page(request, env, ctx) {
   // Ask for the full page every time (no 304 Not Modified), so a browser never reuses old data from its cache
   const headers = new Headers(request.headers);
