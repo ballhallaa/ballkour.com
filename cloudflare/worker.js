@@ -3905,12 +3905,23 @@ async function repoFiles(env, paths, only = null) {
   const [owner, name] = REPO.split("/");
   const fields = paths.flatMap((path, i) => branchesOf(path).map((branch, j) =>
     `f${i}_${j}: object(expression: ${JSON.stringify(`${branch}:${path}`)}) { ... on Blob { text isTruncated } }`));
-  const r = await fetch("https://api.github.com/graphql", {
+  /* GitHub sometimes goes slow for a few minutes (2026-12-09: /data/engine.json timed out for every visitor whose
+     Cloudflare data center had no last good copy). So each try gets 15 seconds, and one that times out, can't connect
+     or gets a 5xx is tried once more. A 4xx (a bad token, say) won't get better, so it isn't. */
+  const ask = () => fetch("https://api.github.com/graphql", {
     method: "POST",
     headers: { "User-Agent": "ballkour.com", Authorization: `bearer ${token}`, "Content-Type": "application/json" },
     body: JSON.stringify({ query: `query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { ${fields.join(" ")} } }`, variables: { owner, name } }),
-    signal: AbortSignal.timeout(10000),
+    signal: AbortSignal.timeout(15000),
   });
+  let r;
+  try {
+    r = await ask();
+    if (r.status >= 500) throw new Error(`GitHub's GraphQL API: ${r.status}`);
+  } catch (e) {
+    console.error(`repoFiles: trying GitHub again: ${(e && e.message) || e}`);
+    r = await ask();
+  }
   if (!r.ok) throw new Error(`GitHub's GraphQL API: ${r.status}`);
   const data = await r.json();
   const repo = data && data.data && data.data.repository;
