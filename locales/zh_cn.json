@@ -339,7 +339,7 @@
   "rt.legacy.title": "来自旧榜的积分",
   "rt.legacy.empty": "暂无旧榜积分。",
   "rt.legacy.how": "每个关卡的旧榜最多值 1,000 分：该榜的纪录拿到全部分数，成绩离纪录越远，得分越少。你的旧榜积分是所有旧榜的平均分，没有上榜的旧榜记 0 分。旧榜不会再变化：2026-04-29 之前的旧榜时间只精确到秒，其他旧榜保存的是关卡布局改动或被删除之前的成绩。",
-  "rt.legacy.tiers": "前 % 表示你在旧榜上所有 <a>{count} 名玩家</a>中的位置。你的旧榜成绩关联到你之后，在我们的 Discord 上你也会获得一个身份组。低于 Top 90% (Legacy) 的所有人为“Rated (Legacy)”。前 10 名玩家还会获得“Legacy Top-10 Rating”。",
+  "rt.legacy.tiers": "前 % 表示你在旧榜上所有 <a>{count} 名玩家</a>中的位置。你的旧榜成绩关联到你之后，在我们的 Discord 上你也会获得一个身份组。低于 Top 90% (Legacy Unassisted) 的所有人为“Rated (Legacy Unassisted)”。前 10 名玩家还会获得“Legacy Top-10 Rating”。",
   "rt.legacy.counted": "计入的旧榜：{courses}。",
   "rt.legacyAssisted.title": "来自旧榜辅助成绩的积分",
   "rt.legacyAssisted.empty": "暂无旧榜辅助积分。",

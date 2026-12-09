@@ -339,7 +339,7 @@
   "rt.legacy.title": "Punteggi dalle classifiche precedenti",
   "rt.legacy.empty": "Ancora nessun punteggio precedente.",
   "rt.legacy.how": "La classifica precedente di ogni percorso vale fino a 1.000 punti: il suo record li prende tutti, e più una run è lontana dal record, meno ne riceve. Il tuo punteggio precedente è la tua media su tutte le classifiche precedenti, con 0 per quelle in cui non compari. Le classifiche precedenti non cambiano più: quelle prima del 2026-04-29 hanno tempi solo al secondo, e le altre tengono le run di un percorso da prima che cambiasse il suo tracciato o venisse eliminato.",
-  "rt.legacy.tiers": "Il top % indica la tua posizione tra tutti i <a>{count} giocatori delle classifiche precedenti</a>. Sul nostro Discord ricevi anche un ruolo una volta collegate a te le tue run precedenti. Chi è sotto il Top 90% (Legacy) ha il ruolo Rated (Legacy). I 10 migliori giocatori ricevono anche Legacy Top-10 Rating.",
+  "rt.legacy.tiers": "Il top % indica la tua posizione tra tutti i <a>{count} giocatori delle classifiche precedenti</a>. Sul nostro Discord ricevi anche un ruolo una volta collegate a te le tue run precedenti. Chi è sotto il Top 90% (Legacy Unassisted) ha il ruolo Rated (Legacy Unassisted). I 10 migliori giocatori ricevono anche Legacy Top-10 Rating.",
   "rt.legacy.counted": "Classifiche precedenti che contano: {courses}.",
   "rt.legacyAssisted.title": "Punteggi dalle run assistite delle classifiche precedenti",
   "rt.legacyAssisted.empty": "Ancora nessun punteggio precedente assistito.",

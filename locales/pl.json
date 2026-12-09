@@ -339,7 +339,7 @@
   "rt.legacy.title": "Rankingi z dawnych tablic wyników",
   "rt.legacy.empty": "Nie ma jeszcze dawnych rankingów.",
   "rt.legacy.how": "Dawna tablica każdej trasy jest warta do 1000 punktów: jej rekord dostaje wszystkie, a im dalej za nim jest przejście, tym mniej dostaje. Twój dawny ranking to średnia ze wszystkich dawnych tablic, z 0 za każdą, na której cię nie ma. Dawne tablice już się nie zmieniają: te sprzed 2026-04-29 mają czasy tylko z dokładnością do sekundy, a pozostałe trzymają przejścia trasy sprzed zmiany jej układu lub jej usunięcia.",
-  "rt.legacy.tiers": "Top % pokazuje twoje miejsce wśród wszystkich <a>graczy z dawnych tablic ({count})</a>. Na naszym Discordzie dostajesz też rolę, gdy twoje dawne przejścia zostaną z tobą połączone. Wszyscy poniżej Top 90% (Legacy) mają rolę Rated (Legacy). 10 najlepszych graczy dostaje też Legacy Top-10 Rating.",
+  "rt.legacy.tiers": "Top % pokazuje twoje miejsce wśród wszystkich <a>graczy z dawnych tablic ({count})</a>. Na naszym Discordzie dostajesz też rolę, gdy twoje dawne przejścia zostaną z tobą połączone. Wszyscy poniżej Top 90% (Legacy Unassisted) mają rolę Rated (Legacy Unassisted). 10 najlepszych graczy dostaje też Legacy Top-10 Rating.",
   "rt.legacy.counted": "Liczące się dawne tablice: {courses}.",
   "rt.legacyAssisted.title": "Rankingi z przejść ze wspomaganiem na dawnych tablicach wyników",
   "rt.legacyAssisted.empty": "Nie ma jeszcze dawnych rankingów ze wspomaganiem.",

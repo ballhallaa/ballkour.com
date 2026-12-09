@@ -339,7 +339,7 @@
   "rt.legacy.title": "Wertungen aus den früheren Bestenlisten",
   "rt.legacy.empty": "Noch keine früheren Wertungen.",
   "rt.legacy.how": "Die frühere Liste jeder Strecke ist bis zu 1.000 Punkte wert: Ihr Rekord bekommt alle, und je weiter ein Lauf dahinter liegt, desto weniger bekommt er. Deine frühere Wertung ist dein Durchschnitt über alle früheren Listen, mit 0 für jede, auf der du nicht stehst. Frühere Listen ändern sich nicht mehr: Die von vor dem 2026-04-29 haben Zeiten nur auf die Sekunde genau, und die anderen behalten die Läufe einer Strecke von vor der Änderung ihres Layouts oder ihrer Löschung.",
-  "rt.legacy.tiers": "Top % zeigt, wo du unter allen <a>{count} Spielern auf den früheren Listen</a> stehst. Auf unserem Discord bekommst du auch eine Rolle, sobald deine früheren Läufe mit dir verknüpft sind. Alle unter Top 90% (Legacy) haben die Rolle Rated (Legacy). Die 10 besten Spieler bekommen außerdem Legacy Top-10 Rating.",
+  "rt.legacy.tiers": "Top % zeigt, wo du unter allen <a>{count} Spielern auf den früheren Listen</a> stehst. Auf unserem Discord bekommst du auch eine Rolle, sobald deine früheren Läufe mit dir verknüpft sind. Alle unter Top 90% (Legacy Unassisted) haben die Rolle Rated (Legacy Unassisted). Die 10 besten Spieler bekommen außerdem Legacy Top-10 Rating.",
   "rt.legacy.counted": "Frühere Listen, die zählen: {courses}.",
   "rt.legacyAssisted.title": "Wertungen aus den assistierten Läufen der früheren Bestenlisten",
   "rt.legacyAssisted.empty": "Noch keine früheren assistierten Wertungen.",

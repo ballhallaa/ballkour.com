@@ -339,7 +339,7 @@
   "rt.legacy.title": "Scores des anciens classements",
   "rt.legacy.empty": "Pas encore d’ancien score.",
   "rt.legacy.how": "L’ancien classement de chaque parcours vaut jusqu’à 1 000 points : son record les obtient tous, et plus une partie en est loin, moins elle en reçoit. Votre ancien score est votre moyenne sur tous les anciens classements, avec 0 pour ceux où vous n’êtes pas. Les anciens classements ne changent plus : ceux d’avant le 2026-04-29 ont des temps mesurés à la seconde seulement, et les autres gardent les parties d’un parcours d’avant le changement de son tracé ou sa suppression.",
-  "rt.legacy.tiers": "Le top % indique votre place parmi les <a>{count} joueurs des anciens classements</a>. Sur notre Discord, vous recevez aussi un rôle une fois vos anciennes parties associées à vous. Tous ceux en dessous du Top 90% (Legacy) ont le rôle Rated (Legacy). Les 10 meilleurs joueurs ont aussi Legacy Top-10 Rating.",
+  "rt.legacy.tiers": "Le top % indique votre place parmi les <a>{count} joueurs des anciens classements</a>. Sur notre Discord, vous recevez aussi un rôle une fois vos anciennes parties associées à vous. Tous ceux en dessous du Top 90% (Legacy Unassisted) ont le rôle Rated (Legacy Unassisted). Les 10 meilleurs joueurs ont aussi Legacy Top-10 Rating.",
   "rt.legacy.counted": "Anciens classements pris en compte : {courses}.",
   "rt.legacyAssisted.title": "Scores des parties assistées des anciens classements",
   "rt.legacyAssisted.empty": "Pas encore d’ancien score assisté.",
