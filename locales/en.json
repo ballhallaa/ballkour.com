@@ -339,7 +339,7 @@
   "rt.legacy.title": "Ratings from the legacy leaderboards",
   "rt.legacy.empty": "No legacy ratings yet.",
   "rt.legacy.how": "Every course’s legacy board is worth up to 1,000 points: its record gets all of them, and the further behind it a run is, the fewer it gets. Your Legacy rating is your average over every legacy board, with 0 for any you’re not on. Legacy boards don’t change anymore: the ones from before 2026-04-29 have times only to the second, and the others keep a course’s runs from before its layout changed or it was deleted.",
-  "rt.legacy.tiers": "Top % is where you place among all <a>{count} players on the legacy boards</a>. On our Discord, you also get a role once your legacy runs are linked to you. Everyone below Top 90% (Legacy) is Rated (Legacy). The 10 best players get Legacy Top-10 Rating too.",
+  "rt.legacy.tiers": "Top % is where you place among all <a>{count} players on the legacy boards</a>. On our Discord, you also get a role once your legacy runs are linked to you. Everyone below Top 90% (Legacy Unassisted) is Rated (Legacy Unassisted). The 10 best players get Legacy Top-10 Rating too.",
   "rt.legacy.counted": "Legacy boards that count: {courses}.",
   "rt.legacyAssisted.title": "Ratings from the assisted runs on the legacy boards",
   "rt.legacyAssisted.empty": "No Legacy Assisted ratings yet.",

@@ -339,7 +339,7 @@
   "rt.legacy.title": "이전 기록 순위표의 레이팅",
   "rt.legacy.empty": "아직 이전 기록 레이팅이 없습니다.",
   "rt.legacy.how": "각 코스의 이전 기록 순위표는 최대 1,000점의 가치가 있습니다. 그 최고 기록이 모든 점수를 받고, 기록에서 멀어질수록 받는 점수가 줄어듭니다. 이전 기록 레이팅은 모든 이전 기록 순위표의 평균이며, 이름이 없는 순위표는 0점으로 계산됩니다. 이전 기록 순위표는 더 이상 바뀌지 않습니다. 2026-04-29 이전 순위표는 기록이 초 단위로만 측정되었고, 나머지는 레이아웃이 바뀌거나 삭제되기 전 코스의 기록을 담고 있습니다.",
-  "rt.legacy.tiers": "상위 %는 이전 기록 순위표에 있는 <a>플레이어 {count}명</a> 중 내 위치입니다. 이전 기록이 내 계정에 연결되면 Discord에서 역할도 받습니다. Top 90% (Legacy) 아래의 모든 사람은 ‘Rated (Legacy)’ 역할입니다. 상위 10명은 ‘Legacy Top-10 Rating’도 받습니다.",
+  "rt.legacy.tiers": "상위 %는 이전 기록 순위표에 있는 <a>플레이어 {count}명</a> 중 내 위치입니다. 이전 기록이 내 계정에 연결되면 Discord에서 역할도 받습니다. Top 90% (Legacy Unassisted) 아래의 모든 사람은 ‘Rated (Legacy Unassisted)’ 역할입니다. 상위 10명은 ‘Legacy Top-10 Rating’도 받습니다.",
   "rt.legacy.counted": "반영되는 이전 기록 순위표: {courses}.",
   "rt.legacyAssisted.title": "이전 기록 순위표의 어시스트 기록 레이팅",
   "rt.legacyAssisted.empty": "아직 이전 기록 어시스트 레이팅이 없습니다.",

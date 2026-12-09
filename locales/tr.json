@@ -339,7 +339,7 @@
   "rt.legacy.title": "Eski skor tablolarından puanlar",
   "rt.legacy.empty": "Henüz eski puan yok.",
   "rt.legacy.how": "Her parkurun eski tablosu 1.000 puana kadar değerlidir: o tablonun rekoru hepsini alır, bir koşu rekordan ne kadar gerideyse o kadar az puan alır. Eski puanın, tüm eski tablolardaki ortalamandır ve yer almadığın tablolar 0 sayılır. Eski tablolar artık değişmiyor: 2026-04-29 öncesindekilerin süreleri yalnızca saniye hassasiyetinde, diğerleri ise bir parkurun düzeni değişmeden ya da silinmeden önceki koşularını tutuyor.",
-  "rt.legacy.tiers": "İlk %, eski tablolardaki <a>{count} oyuncu</a> arasındaki yerini gösterir. Eski koşuların sana bağlandığında Discord sunucumuzda bir rol de alırsın. Top 90% (Legacy) rolünün altındaki herkes Rated (Legacy) rolünü alır. En iyi 10 oyuncu ayrıca Legacy Top-10 Rating rolünü alır.",
+  "rt.legacy.tiers": "İlk %, eski tablolardaki <a>{count} oyuncu</a> arasındaki yerini gösterir. Eski koşuların sana bağlandığında Discord sunucumuzda bir rol de alırsın. Top 90% (Legacy Unassisted) rolünün altındaki herkes Rated (Legacy Unassisted) rolünü alır. En iyi 10 oyuncu ayrıca Legacy Top-10 Rating rolünü alır.",
   "rt.legacy.counted": "Sayılan eski tablolar: {courses}.",
   "rt.legacyAssisted.title": "Eski skor tablolarındaki yardımlı koşulardan puanlar",
   "rt.legacyAssisted.empty": "Henüz eski yardımlı puan yok.",
