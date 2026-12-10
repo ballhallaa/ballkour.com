@@ -3029,7 +3029,7 @@ async function archiveRuns(env, headers, c, reason, user, retired = false) {
           branch: { repositoryNameWithOwner: `${owner}/${repo}`, branchName: dataBranch(env) },
           expectedHeadOid: head,
           message: { headline: `chore(courses): archive course ${c.n} ${c.name}'s ${moved.length} runs as its legacy board ${i} (${from} to ${to})${retired ? ", as it's taken out of the game" : ""}, by ${user.name}` },
-          fileChanges: { additions: Object.entries(next).map(([path, out]) => ({ path, contents: base64(utf8.encode(out)) })) },
+          fileChanges: { additions: await sealedFiles(env, next) },
         },
       });
     } catch (err) {
@@ -3415,6 +3415,9 @@ function renameBoard(body, id, name, tally) {
     return before + run.name + after + who;
   });
 }
+// Files to save to the data branch in one commit ({ path: text }), as createCommitOnBranch takes them, with refs for
+// the Discord IDs once DATA_REFS is on (see "Discord IDs stay here")
+const sealedFiles = (env, next) => Promise.all(Object.entries(next).map(async ([path, out]) => ({ path, contents: base64(utf8.encode(await sealIds(env, out))) })));
 // GitHub's GraphQL API, as the GitHub App (or GITHUB_TOKEN): → its data, or throws with what it said
 async function graphql(headers, query, variables) {
   const r = await fetch("https://api.github.com/graphql", {
@@ -3428,7 +3431,7 @@ async function graphql(headers, query, variables) {
   return out.data;
 }
 // The data branch's files with runs in them (runs.json, history.json and the in-game top 10s), as they are at its
-// newest commit: → { head (that commit), files: { path: text } }. Two questions, the commit and then its files, so
+// newest commit, with Discord IDs for the refs in them: → { head (that commit), files: { path: text } }. Two questions, the commit and then its files, so
 // the files are that commit's even when something's saved in between.
 async function boardFiles(env, headers) {
   const [owner, repo] = REPO.split("/");
@@ -3445,7 +3448,7 @@ async function boardFiles(env, headers) {
     const path = `leaderboards/${e.name}`;
     if (path !== RUNS_FILE && path !== HISTORY_FILE && !/\.opy$/.test(e.name)) continue;
     if (!e.object || typeof e.object.text !== "string" || e.object.isTruncated) throw new Error(`${path} is too big to read this way`);
-    files[path] = e.object.text;
+    files[path] = await openIds(env, e.object.text);
   }
   return { head: oid, files };
 }
@@ -3562,7 +3565,7 @@ async function rename(request, env, ctx) {
           branch: { repositoryNameWithOwner: `${owner}/${repo}`, branchName: dataBranch(env) },
           expectedHeadOid: head,
           message: { headline: `chore(leaderboard): ${user.name} goes by ${name} on the boards now, not ${[...tally.was].join(", ")}` },
-          fileChanges: { additions: Object.entries(next).map(([path, out]) => ({ path, contents: base64(utf8.encode(out)) })) },
+          fileChanges: { additions: await sealedFiles(env, next) },
         },
       });
     } catch (e) {
