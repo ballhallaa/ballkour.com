@@ -414,7 +414,6 @@
   "lb.submittedOn": "Envoyée le {date}",
   "lb.submittedBy": "Envoyée le {date} par {name}",
   "lb.playerOpen": "Voir toutes les parties de {player}",
-  "dc.profile": "Ouvrir le profil de {name} sur Discord",
   "pl.close": "Fermer",
   "pl.rating": "Score",
   "pl.place": "Place",

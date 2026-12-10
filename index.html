@@ -955,9 +955,7 @@ button.run-name:focus-visible { text-decoration: underline; text-decoration-thic
 .pl-dc { margin-top: 7px; display: flex; align-items: center; gap: 7px; font: 600 14px/1.2 var(--body); color: #b9befc; }
 .pl-dc .run-pfp { width: 18px; height: 18px; }
 /* A Discord name that opens their profile on Discord (dcLink()): only as wide as the name, underlined on hover */
-.dc-link { width: fit-content; max-width: 100%; text-decoration: none; }
-@media (hover: hover) { .dc-link:hover > span { text-decoration: underline; text-underline-offset: 3px; } }
-.dc-link:focus-visible { outline: 2px solid var(--volt); outline-offset: 2px; border-radius: 4px; }
+.dc-name { width: fit-content; max-width: 100%; }
 .pl-bot { display: inline-flex; align-items: center; gap: 5px; vertical-align: bottom; font-weight: 600; color: #b9befc; white-space: nowrap; }
 .pl-bot .run-pfp { width: 18px; height: 18px; }
 /* Their own panel: their Discord, and Sign out beside it */
@@ -1521,9 +1519,6 @@ a.tag-tier:focus-visible { outline-offset: 2px; }
 .rev-title-next { margin-top: 16px; }
 .rev-dc { justify-self: start; max-width: 100%; display: inline-flex; align-items: center; gap: 6px; font: 500 14.5px/1.2 var(--body); color: #b9befc; text-decoration: none; }
 .rev-dc > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rev-dc .icon { flex: none; width: 12px; height: 12px; opacity: .7; }
-@media (hover: hover) { .rev-dc:hover > span { text-decoration: underline; text-underline-offset: 3px; } }
-.rev-dc:focus-visible { outline: 2px solid var(--volt); outline-offset: 2px; border-radius: 4px; }
 /* A claim's legacy runs, one per line: the course (like Submitted runs names it), then the time */
 .rev-legacy { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .rev-legacy li { display: flex; align-items: center; gap: 10px; min-width: 0; }
@@ -2832,7 +2827,6 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "lb.submittedOn": "Submitted on {date}",
   "lb.submittedBy": "Submitted on {date} by {name}",
   "lb.playerOpen": "See every run by {player}",
-  "dc.profile": "Open {name}’s profile on Discord",
   "pl.close": "Close",
   "pl.rating": "Rating",
   "pl.place": "Place",
@@ -3945,22 +3939,27 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const on = new Set(board.map(playerKey));
     return standingsOn(c, boardDate(board), board).filter((r) => !on.has(playerKey(r)));
   }
-  // The player's Discord name and picture, from /data/players.json (the Cloudflare Worker looks them up)
+  // The player's Discord name and picture, from /data/players.json (the Cloudflare Worker looks them up), by their ref
   const PLAYERS = new Map();
-  // Their Discord name and picture as a link to their profile on Discord (discord.com/users/<id>, which opens the
-  // Discord app where it's installed), in a new tab. cls is how it looks: run-dc on the boards, pl-dc in a panel.
+  /* A player's ref: how the Worker sends a Discord ID, which never reaches the page ("#" and a token only the Worker
+     can read back, see "Discord IDs stay here" in cloudflare/worker.js). The page keys players by them. */
+  const isRef = (s) => typeof s === "string" && /^#[A-Za-z0-9_-]{27}$/.test(s);
+  // A picture from Discord: theirs (a default one, or the bot's), or a player's through the Worker's /avatar/
+  const isPic = (s) => typeof s === "string" && (/^https:\/\/cdn\.discordapp\.com\//.test(s) || /^\/avatar\/[A-Za-z0-9_-]{27}\//.test(s));
+  // Their Discord name and picture. cls is how it looks: run-dc on the boards, pl-dc in a panel. It doesn't open their
+  // Discord profile: that would need their Discord ID.
   function dcLink(id, cls, size) {
-    const p = id && /^\d{17,20}$/.test(id) && PLAYERS.get(id);
+    const p = isRef(id) && PLAYERS.get(id);
     if (!p) return "";
-    const pfp = /^https:\/\/cdn\.discordapp\.com\//.test(p.avatar) ? `<img class="run-pfp" src="${esc(p.avatar)}" alt="" width="${size}" height="${size}" loading="lazy" decoding="async">` : "";
-    return `<a class="${cls} dc-link" href="https://discord.com/users/${id}" target="_blank" rel="noopener" title="${esc(t("dc.profile", { name: p.name }))}">${pfp}<span>${esc(p.name)}</span></a>`;
+    const pfp = isPic(p.avatar) ? `<img class="run-pfp" src="${esc(p.avatar)}" alt="" width="${size}" height="${size}" loading="lazy" decoding="async">` : "";
+    return `<span class="${cls} dc-name">${pfp}<span>${esc(p.name)}</span></span>`;
   }
   // On a board's row. Where the whole row is what's clicked (Find a player's), it's just the name and picture (linked: false).
   function dcHtml(r, linked = true) {
     if (linked) return dcLink(r.discord, "run-dc", 16);
     const p = r.discord && PLAYERS.get(r.discord);
     if (!p) return "";
-    const pfp = /^https:\/\/cdn\.discordapp\.com\//.test(p.avatar) ? `<img class="run-pfp" src="${esc(p.avatar)}" alt="" width="16" height="16" loading="lazy" decoding="async">` : "";
+    const pfp = isPic(p.avatar) ? `<img class="run-pfp" src="${esc(p.avatar)}" alt="" width="16" height="16" loading="lazy" decoding="async">` : "";
     return `<span class="run-dc">${pfp}<span>${esc(p.name)}</span></span>`;
   }
   /* ---------- Ground time ----------
@@ -4651,7 +4650,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // and lbRunInfo(rank, "YYYY-MM-DD", "host/path")
   function parseBoard(text) {
     const rows = [];
-    for (const m of text.matchAll(/lb\[(\d+)\]\s*=\s*"([^"]*)"(?:[ \t]*#[ \t]*discord:[ \t]*(\d{17,20})\b)?/g)) {
+    for (const m of text.matchAll(/lb\[(\d+)\]\s*=\s*"([^"]*)"(?:[ \t]*#[ \t]*discord:[ \t]*(#[A-Za-z0-9_-]{27}))?/g)) {
       const [name, time, miss] = m[2].split(",").map((s) => s.trim());
       if (name && /^\d{1,2}:\d{2}\.\d{2}$/.test(time) && /^\d+$/.test(miss)) rows[Number(m[1])] = { name, discord: m[3] || "", time, miss: Number(miss) };
     }
@@ -4736,7 +4735,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (!(legacy ? /^(\d{1,2}:)?\d{1,2}:\d{2}(\.--)?$/ : /^(\d{1,2}:)?\d{1,2}:\d{2}\.\d{2}$/).test(r.time)) return null;
     return {
       name: r.name.trim(),
-      discord: typeof r.discord === "string" && /^\d{17,20}$/.test(r.discord) ? r.discord : "",
+      discord: isRef(r.discord) ? r.discord : "",
       time: r.time,
       miss,
       ...(isGround(r) ? { ground: r.ground } : {}),
@@ -5203,7 +5202,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     byCourse(data.archived, ARCHIVED, AARCHIVED, (r) => { const x = cleanRun(r); return x && Number.isInteger(r.archive) ? Object.assign(x, { archive: r.archive }) : null; });
     // A removed run only needs its player and time
     byCourse(data.removed, REMOVED, AREMOVED, (r) => (r && typeof r.name === "string" && r.name.trim() && typeof r.time === "string"
-      ? { name: r.name.trim(), discord: typeof r.discord === "string" && /^\d{17,20}$/.test(r.discord) ? r.discord : "", time: r.time } : null));
+      ? { name: r.name.trim(), discord: isRef(r.discord) ? r.discord : "", time: r.time } : null));
     CLAIMS = (Array.isArray(data.claims) ? data.claims : []).filter((x) => x && typeof x.name === "string" && typeof x.discord === "string");
     COURSES.forEach(refreshCourse);
     renderSentRuns();
@@ -5251,7 +5250,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     LINKS.clear();
     const players = data && data.players && typeof data.players === "object" ? data.players : {};
     for (const [id, x] of Object.entries(players)) {
-      if (/^\d{17,20}$/.test(id) && x && Number.isInteger(x.n)) LINKS.set(id, { n: x.n, link: typeof x.link === "string" ? x.link : "" });
+      if (isRef(id) && x && Number.isInteger(x.n)) LINKS.set(id, { n: x.n, link: typeof x.link === "string" ? x.link : "" });
     }
     // A panel that opened before they loaded shows its link now
     if (plKey && pl.open) { renderPlayer(); showPlayerLink(plKey); }
@@ -5646,7 +5645,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // Ballkyrie's picture, or the site's logo when the Worker doesn't have it
   const botPic = () => {
     const bot = botId && PLAYERS.get(botId);
-    return bot && /^https:\/\/cdn\.discordapp\.com\//.test(bot.avatar) ? bot.avatar : "/assets/logo.webp?v=6";
+    return bot && isPic(bot.avatar) ? bot.avatar : "/assets/logo.webp?v=6";
   };
   // The steps' little pictures of where to click, drawn the way Discord shows them. Continue with Discord and Authorize
   // stand in for their own words, so screen readers read those. Steps 4 to 6's are the server name, Linked Roles, the
@@ -5736,7 +5735,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
      stats can be shared, and /profile/<…>/runs opens it on Runs. The links from before November 2026,
      /players/<number or name>, open it the same way. The address shows it while their panel is open (their own too,
      from My profile or their name on a board), and Copy link in the panel copies it. */
-  // What comes after /profile/: the name they picked, else their number, else (no number yet) their Discord ID. A name
+  // What comes after /profile/: the name they picked, else their number, else (no number yet) their ref. A name
   // with no Discord ID is its own.
   function linkOf(key) {
     if (!key.startsWith("d:")) return key.slice(2);
@@ -5751,7 +5750,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       for (const [id, x] of LINKS) if (x.n === Number(seg)) return "d:" + id;
       return null;
     }
-    if (/^\d{17,20}$/.test(seg)) return "d:" + seg;
+    // A player with no number yet: their ref (an old link with a Discord ID in it, the Worker sends to their own)
+    if (isRef(seg)) return "d:" + seg;
     const folded = linkFold(seg);
     for (const [id, x] of LINKS) if (x.link && linkFold(x.link) === folded) return "d:" + id;
     return "n:" + seg.toUpperCase();
@@ -6448,7 +6448,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       '600 15px "JetBrains Mono"', '400 13.5px "JetBrains Mono"', `40px ${EMOJI}`,
     ], c.flag, code);
     const people = d.runs.map((r) => (r.discord && PLAYERS.get(r.discord)) || null);
-    const [logo, ...pfps] = await Promise.all([loadImg("/assets/logo.webp?v=6"), ...people.map((p) => (p && /^https:\/\/cdn\.discordapp\.com\//.test(p.avatar) ? loadImg(p.avatar, true) : null))]);
+    const [logo, ...pfps] = await Promise.all([loadImg("/assets/logo.webp?v=6"), ...people.map((p) => (p && isPic(p.avatar) ? loadImg(p.avatar, true) : null))]);
     return inLang(code, () => paintPicture(c, d, logo, people, pfps));
   }
   function paintPicture(c, d, logo, people, pfps) {
@@ -6951,7 +6951,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       'italic 800 54px "Barlow Condensed"', '700 23px Barlow', '600 17px Barlow', '700 24px "JetBrains Mono"', '700 23px "JetBrains Mono"',
       '600 15px "JetBrains Mono"', '600 12px "JetBrains Mono"', '400 13.5px "JetBrains Mono"', `22px ${EMOJI}`,
     ], d.rows.map((x) => x.c.flag).join(""), code);
-    const avatar = d.dc && /^https:\/\/cdn\.discordapp\.com\//.test(d.dc.avatar) ? d.dc.avatar : "";
+    const avatar = d.dc && isPic(d.dc.avatar) ? d.dc.avatar : "";
     const [logo, pfp] = await Promise.all([loadImg("/assets/logo.webp?v=6"), avatar ? loadImg(avatar, true) : null]);
     return inLang(code, () => paintPlayerPicture(d, logo, pfp));
   }
@@ -7151,7 +7151,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       'italic 800 54px "Barlow Condensed"', '700 25px Barlow', '600 16px Barlow', '700 23px "JetBrains Mono"',
       '600 15px "JetBrains Mono"', '400 13.5px "JetBrains Mono"',
     ], "", code);
-    const [logo, ...pfps] = await Promise.all([loadImg("/assets/logo.webp?v=6"), ...d.people.map((p) => (p && /^https:\/\/cdn\.discordapp\.com\//.test(p.avatar) ? loadImg(p.avatar, true) : null))]);
+    const [logo, ...pfps] = await Promise.all([loadImg("/assets/logo.webp?v=6"), ...d.people.map((p) => (p && isPic(p.avatar) ? loadImg(p.avatar, true) : null))]);
     return inLang(code, () => paintRatingsPicture(d, logo, pfps));
   }
   function paintRatingsPicture(d, logo, pfps) {
@@ -7278,7 +7278,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   function addPlayers(data) {
     if (!data || typeof data !== "object") return;
     Object.entries(data).forEach(([id, p]) => {
-      if (/^\d{17,20}$/.test(id) && p && typeof p.name === "string" && p.name.trim()) PLAYERS.set(id, { name: p.name.trim(), avatar: typeof p.avatar === "string" ? p.avatar : "" });
+      if (isRef(id) && p && typeof p.name === "string" && p.name.trim()) PLAYERS.set(id, { name: p.name.trim(), avatar: typeof p.avatar === "string" ? p.avatar : "" });
     });
   }
   try { addPlayers(JSON.parse($("#players").textContent)); } catch (e) { /* not in the page */ }
@@ -7878,7 +7878,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // A translation with Ballkyrie's name the way the boards show a Discord name: blue, with its picture when the Worker has it
   const withBot = (key) => {
     const p = botId && PLAYERS.get(botId);
-    const pfp = p && /^https:\/\/cdn\.discordapp\.com\//.test(p.avatar) ? `<img class="run-pfp" src="${esc(p.avatar)}" alt="" width="18" height="18">` : "";
+    const pfp = p && isPic(p.avatar) ? `<img class="run-pfp" src="${esc(p.avatar)}" alt="" width="18" height="18">` : "";
     return esc(t(key)).replace("Ballkyrie", `<span class="pl-bot">${pfp}<span>Ballkyrie</span></span>`);
   };
   let me = null; // who's signed in: { id, name, avatar, reviewer, profile, role, courses } from /api/me
@@ -7990,7 +7990,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     $("#sub-signin").hidden = !loginOn || !!me;
     subForm.hidden = !loginOn || !me;
     if (me) {
-      $("#sub-pfp").src = /^https:\/\/cdn\.discordapp\.com\//.test(me.avatar) ? me.avatar : "data:,";
+      $("#sub-pfp").src = isPic(me.avatar) ? me.avatar : "data:,";
       $("#sub-me-name").innerHTML = esc(t("sub.as", { name: "\u0000" })).replace("\u0000", `<b>${esc(me.name)}</b>`);
     }
     renderMe();
@@ -8007,7 +8007,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (mine[0]) name.value = cleanName(mine[0].name);
   }
   function signedIn(user) {
-    me = user && /^\d{17,20}$/.test(user.id) ? user : null;
+    me = user && isRef(user.id) ? user : null;
     meKnown = true;
     // Their Discord name and picture show on their runs before the hourly lookup has them
     if (me && !PLAYERS.has(me.id)) PLAYERS.set(me.id, { name: me.name, avatar: me.avatar });
@@ -10002,13 +10002,12 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       // Who it's from: their Discord name and picture (Discord's default picture until the names are looked up),
       // the way they'll show by the name once it's linked. It opens their Discord profile, to message them for proof.
       const who = PLAYERS.get(x.discord);
-      const pic = who && /^https:\/\/cdn\.discordapp\.com\//.test(who.avatar) ? who.avatar
-        : /^\d{17,20}$/.test(x.discord) ? `https://cdn.discordapp.com/embed/avatars/${Number((BigInt(x.discord) >> 22n) % 6n)}.png` : "";
+      const pic = who && isPic(who.avatar) ? who.avatar
+        : isRef(x.discord) ? "https://cdn.discordapp.com/embed/avatars/0.png" : "";
       const name = discordName(x.discord);
       return `<li class="rev-run">` +
         `<span class="rev-course">${esc(t("pl.legacy"))}</span><b class="rev-name">${esc(x.name)}</b>` +
-        `<a class="rev-dc" href="https://discord.com/users/${esc(x.discord)}" target="_blank" rel="noopener" title="${esc(t("dc.profile", { name }))}">` +
-          (pic ? `<img class="run-pfp" src="${esc(pic)}" alt="" width="16" height="16">` : "") + `<span>${esc(name)}</span>${icon("out")}</a>` +
+        `<span class="rev-dc">` + (pic ? `<img class="run-pfp" src="${esc(pic)}" alt="" width="16" height="16">` : "") + `<span>${esc(name)}</span></span>` +
         // One run per line: the course, the way Submitted runs names it, then the time
         (runs.length
           ? `<ul class="rev-legacy">${runs.map(({ c, r }) => `<li><span class="rev-course">${esc(`${c.n} `)}${flagName(c)}</span>` +
@@ -10363,7 +10362,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       try {
         const r = await fetch(`/api/members?q=${encodeURIComponent(q)}`);
         const out = r.ok ? await r.json() : null;
-        const members = out && Array.isArray(out.members) ? out.members.filter((x) => /^\d{17,20}$/.test(x.id) && makerName(x.name) === x.name) : [];
+        const members = out && Array.isArray(out.members) ? out.members.filter((x) => isRef(x.id) && makerName(x.name) === x.name) : [];
         scFound.set(q, members);
         if (ask === scAsk && fold(scWord().word.slice(1)) === q) show(members);
       } catch (e) { /* the page's own players are listed already */ }
@@ -10741,7 +10740,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     $("#sc-how").hidden = loginOn;
     scForm.hidden = !loginOn || !me;
     if (me) {
-      scf("pfp").src = /^https:\/\/cdn\.discordapp\.com\//.test(me.avatar) ? me.avatar : "data:,";
+      scf("pfp").src = isPic(me.avatar) ? me.avatar : "data:,";
       scf("me-name").innerHTML = esc(t("sub.as", { name: "\u0000" })).replace("\u0000", `<b>${esc(me.name)}</b>`);
     }
     // Signed out mid-change: back to a new course

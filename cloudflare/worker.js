@@ -4707,7 +4707,7 @@ async function page(request, env, ctx) {
   out.headers.set("Cache-Control", "no-cache");
 
   const script = (id, body) => `<script type="application/json" id="${id}">${body.replace(/</g, "\\u003c")}</script>`;
-  const blocks = [["discord-widget", widget], ["game-data", gameData], ["players", players]].filter(([, body]) => body);
+  const blocks = [["discord-widget", widget], ["game-data", gameData && (await refsOut(env, gameData))], ["players", players && (await refsOut(env, players))]].filter(([, body]) => body);
   let rw = new HTMLRewriter().on("head", { element(el) { el.append(blocks.map(([id, body]) => script(id, body)).join("") + lang, { html: true }); } });
   // Sending runs from the website is set up (see "Signing in with Discord"): the page shows the form. So are the
   // stats on Discord profiles (see "Stats on Discord profiles"): the sign-in panel tells people about them.
@@ -4740,6 +4740,151 @@ async function page(request, env, ctx) {
       .on("[data-members]", { element(el) { el.setInnerContent(`${count.toLocaleString("en")} members`); } });
   }
   return rw.transform(out);
+}
+
+/* ---------- Discord IDs stay here ----------
+   Nothing the Worker sends to a browser has anyone's Discord ID in it. Each ID in its answers and in the data it
+   bakes into the page goes out as a ref: "#" and a token only this Worker can read back (refOf: the ID, encrypted
+   with a key from SESSION_SECRET, the same token every time, 27 characters). The page keys players by those. Discord's
+   pictures, whose addresses have the ID in them, go through /avatar/<token>/<file> (avatar). What comes in goes the
+   other way: each ref in a JSON body is the ID again before anything reads it (idsIn), so the rest of the Worker only
+   ever sees Discord IDs. Old links with an ID in them (/profile/<ID>, /players/<ID>) go to the player's own link
+   (oldIdLink).
+   An ID is found where the data has one (refsOut): "discord", "checkedBy", "by", "downBy", "sender" and "id" values,
+   `# discord:` comments, the keys of the maps of players (links.json, the players list, join-roles.json), and
+   Discord's picture addresses. Then it's a ref everywhere in that answer. Other numbers as long, like the map IDs in
+   the courses' code, are left alone, and the compiled code (/data/engine.json, /data/course/<n>.json) isn't looked
+   through. The page's own links (the Discord server, ball's profile) are part of the page, not data, so they stay.
+   Rotating SESSION_SECRET changes every token: a page open from before then has refs nobody can read back, and
+   a player with no number yet gets a new link. The data on GitHub still has the IDs (for now). */
+let refKeysFor = "", refKeys = null;
+const refCache = new Map(); // ID → token and token → ID, for this copy of the Worker
+async function refKeysOf(env) {
+  const secret = String(env.SESSION_SECRET || "");
+  if (refKeys && refKeysFor === secret) return refKeys;
+  const derive = async (what) => new Uint8Array(await crypto.subtle.digest("SHA-256", utf8.encode(`ballkour.com ${what}\n${secret}`)));
+  refKeys = {
+    mac: await crypto.subtle.importKey("raw", await derive("ref mac"), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]),
+    aes: await crypto.subtle.importKey("raw", (await derive("ref aes")).slice(0, 16), { name: "AES-CTR" }, false, ["encrypt", "decrypt"]),
+  };
+  refKeysFor = secret;
+  refCache.clear();
+  return refKeys;
+}
+const idBytes = (id) => { const b = new Uint8Array(8); new DataView(b.buffer).setBigUint64(0, BigInt(id)); return b; };
+// The 12 bytes that start a token: an HMAC of the ID, which is also the counter that encrypts it, so the same ID is
+// always the same token, and a token nobody made here doesn't read back
+async function refTag(keys, bytes) {
+  return new Uint8Array(await crypto.subtle.sign("HMAC", keys.mac, bytes)).slice(0, 12);
+}
+const counter = (tag) => { const c = new Uint8Array(16); c.set(tag); return c; };
+async function refOf(env, id) {
+  const keys = await refKeysOf(env);
+  if (refCache.has(id)) return refCache.get(id);
+  const bytes = idBytes(id), tag = await refTag(keys, bytes);
+  const sealed = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-CTR", counter: counter(tag), length: 32 }, keys.aes, bytes));
+  const token = b64url(new Uint8Array([...tag, ...sealed]));
+  refCache.set(id, token);
+  refCache.set(token, id);
+  return token;
+}
+// The Discord ID a token is for, or null for one that isn't a token from here
+async function idOfRef(env, token) {
+  if (!/^[A-Za-z0-9_-]{27}$/.test(token)) return null;
+  const keys = await refKeysOf(env);
+  if (refCache.has(token)) return refCache.get(token);
+  let bytes;
+  try { bytes = unb64url(token); } catch (e) { return null; }
+  if (bytes.length !== 20) return null;
+  const tag = bytes.slice(0, 12);
+  const plain = new Uint8Array(await crypto.subtle.decrypt({ name: "AES-CTR", counter: counter(tag), length: 32 }, keys.aes, bytes.slice(12)));
+  const check = await refTag(keys, plain);
+  if (check.some((b, i) => b !== tag[i])) return null;
+  const id = new DataView(plain.buffer).getBigUint64(0).toString();
+  if (!/^\d{17,20}$/.test(id)) return null;
+  refCache.set(token, id);
+  refCache.set(id, token);
+  return id;
+}
+// Where an answer has an ID: as a value of one of these keys, in a top 10's comment, as a key of a map of players
+// (an object or a list after it), or in a picture's address. Quotes can come escaped, as the game data has the files'
+// text in its own JSON.
+const ID_AT = new RegExp([
+  String.raw`\\*"(?:discord|checkedBy|by|downBy|sender|id)\\*"\s*:\s*\\*"(\d{17,20})\\*"`,
+  String.raw`#[ \t]*discord:[ \t]*(\d{17,20})(?!\d)`,
+  String.raw`\\*"(\d{17,20})\\*"\s*:\s*[{[]`,
+  String.raw`cdn\.discordapp\.com\/(?:avatars|guilds\/\d{17,20}\/users)\/(\d{17,20})\/`,
+].join("|"), "g");
+// A picture from Discord with someone's ID in its address, and what it's served as: the ID's token and the file
+// (g- in front for a server picture)
+const DISCORD_PIC = /https:\/\/cdn\.discordapp\.com\/(?:avatars\/(\d{17,20})|guilds\/\d{17,20}\/users\/(\d{17,20})\/avatars)\/((?:a_)?[0-9a-f]{32})\.(?:png|gif|webp|jpg)(?:\?size=\d+)?/g;
+// text (an answer, or data baked into the page) with refs for the IDs in it
+async function refsOut(env, body) {
+  if (!env.SESSION_SECRET || !/\d{17}/.test(body)) return body;
+  const ids = new Set();
+  for (const m of body.matchAll(ID_AT)) ids.add(m[1] || m[2] || m[3] || m[4]);
+  if (!ids.size) return body;
+  const tokens = new Map();
+  for (const id of ids) tokens.set(id, await refOf(env, id));
+  return body
+    .replace(DISCORD_PIC, (all, user, member, file) => {
+      const token = tokens.get(user || member);
+      return token ? `/avatar/${token}/${member ? "g-" : ""}${file}.png` : all;
+    })
+    .replace(/(?<!\d)\d{17,20}(?!\d)/g, (id) => (tokens.has(id) ? "#" + tokens.get(id) : id));
+}
+// A JSON body sent in, with the ID back for each ref in it (a string that's just a ref)
+async function idsIn(env, body) {
+  const refs = [...new Set([...body.matchAll(/"#([A-Za-z0-9_-]{27})"/g)].map((m) => m[1]))];
+  if (!refs.length) return body;
+  const ids = new Map();
+  for (const ref of refs) { const id = await idOfRef(env, ref); if (id) ids.set(ref, id); }
+  return body.replace(/"#([A-Za-z0-9_-]{27})"/g, (all, ref) => (ids.has(ref) ? `"${ids.get(ref)}"` : all));
+}
+// The request as the rest of the Worker reads it: a JSON body with IDs, not refs
+async function withIds(request, env) {
+  if (request.method !== "POST" || !env.SESSION_SECRET || !new URL(request.url).pathname.startsWith("/api/")) return request;
+  const raw = await request.text();
+  return new Request(request, { body: raw ? await idsIn(env, raw) : raw });
+}
+// The answer as it goes out: JSON with refs. The compiled code has no players in it, and is big, so it's left as it is.
+async function withRefs(response, env, path) {
+  const type = response.headers.get("Content-Type") || "";
+  if (!type.includes("application/json") || /^\/data\/(?:engine|widget)\.json$|^\/data\/course\//.test(path)) return response;
+  const body = await response.text();
+  const out = new Response(await refsOut(env, body), response);
+  out.headers.delete("Content-Length");
+  return out;
+}
+// GET /avatar/<token>/<file>: the picture from Discord, kept here a day
+async function avatar(request, env, path) {
+  const m = /^\/avatar\/([A-Za-z0-9_-]{27})\/(g-)?((?:a_)?[0-9a-f]{32})\.png$/.exec(path);
+  const id = m && (await idOfRef(env, m[1]));
+  if (!id) return new Response("Not found", { status: 404 });
+  const key = cacheKey(`avatar/${m[1]}/${m[2] || ""}${m[3]}`);
+  const hit = await caches.default.match(key).catch(() => null);
+  if (hit) return hit;
+  const url = m[2] ? `https://cdn.discordapp.com/guilds/${GUILD_ID}/users/${id}/avatars/${m[3]}.png?size=64` : `https://cdn.discordapp.com/avatars/${id}/${m[3]}.png?size=64`;
+  const got = await fetch(url, { signal: AbortSignal.timeout(5000) }).catch(() => null);
+  if (!got || !got.ok) return new Response("Not found", { status: 404, headers: { "Cache-Control": "public, max-age=300" } });
+  const out = new Response(got.body, { headers: { "Content-Type": got.headers.get("Content-Type") || "image/png", "Cache-Control": "public, max-age=86400" } });
+  await caches.default.put(key, out.clone()).catch(() => {});
+  return out;
+}
+// /profile/<ID> and /players/<ID> (with /runs or not), from before: to their own link, or with no number yet, their
+// token's
+async function oldIdLink(request, env, path) {
+  const m = /^\/(?:profile|players)\/(\d{17,20})(\/runs)?\/?$/i.exec(path);
+  if (!m) return null;
+  let to = "";
+  try {
+    const copy = await latestCopy(env, "game");
+    const x = copy ? loadLinks(JSON.parse(copy).files[LINKS_FILE]).players[m[1]] : null;
+    if (x && Number.isInteger(x.n)) to = x.link || String(x.n);
+  } catch (e) { /* no copy yet: the token's link */ }
+  if (!to) to = encodeURIComponent("#" + (await refOf(env, m[1])));
+  const url = new URL(request.url);
+  return Response.redirect(`${url.origin}/profile/${to}${m[2] ? "/runs" : ""}${url.search}`, 301);
 }
 
 async function handle(request, env, ctx) {
@@ -4779,6 +4924,9 @@ async function handle(request, env, ctx) {
     }
   }
   if (request.method !== "GET") return file(request, env);
+  if (path.startsWith("/avatar/")) return avatar(request, env, path);
+  const oldId = await oldIdLink(request, env, path);
+  if (oldId) return oldId;
   const short = shortLink(path) || oldBoardLink(new URL(request.url));
   if (short) return short;
   try {
@@ -4810,7 +4958,8 @@ async function handle(request, env, ctx) {
 export default {
   async fetch(request, env, ctx) {
     try {
-      return secure(await handle(request, env, ctx), request);
+      const path = new URL(request.url).pathname;
+      return secure(await withRefs(await handle(await withIds(request, env), env, ctx), env, path), request);
     } catch (e) {
       // If anything here breaks, the plain file still goes out, just without the baked-in data
       console.error(`serving the plain file instead: ${(e && e.message) || e}`);

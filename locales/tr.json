@@ -414,7 +414,6 @@
   "lb.submittedOn": "Gönderilme tarihi: {date}",
   "lb.submittedBy": "{name} tarafından {date} tarihinde gönderildi",
   "lb.playerOpen": "{player} oyuncusunun tüm koşularını gör",
-  "dc.profile": "{name} adlı kişinin Discord profilini aç",
   "pl.close": "Kapat",
   "pl.rating": "Puan",
   "pl.place": "Sıra",

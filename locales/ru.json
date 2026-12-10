@@ -414,7 +414,6 @@
   "lb.submittedOn": "Отправлено {date}",
   "lb.submittedBy": "Отправлено {date} игроком {name}",
   "lb.playerOpen": "Все забеги игрока {player}",
-  "dc.profile": "Открыть профиль {name} в Discord",
   "pl.close": "Закрыть",
   "pl.rating": "Рейтинг",
   "pl.place": "Место",
