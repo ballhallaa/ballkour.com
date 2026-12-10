@@ -2237,9 +2237,10 @@ async function reviewClaim(request, env, ctx) {
    The description, difficulty and video are only in community/courses.json, so they change on the site straight
    away. Each change is kept on the course's line ("edits", the last 50), and Ballkyrie posts it in COURSES_CHANNEL
    with what changed, from what to what, and the reason.
-   Sending a course also gives its sender the Map Maker role on our Discord (MAP_MAKER_ROLE in wrangler.toml, see
-   giveMapMaker), and so does tagging someone as a maker (see readMakers), which pings them in COURSES_CHANNEL too. It's
-   never taken away, and the test copy never gives it.
+   Tagging someone as a maker (see readMakers) gives them the Map Maker role on our Discord (MAP_MAKER_ROLE in
+   wrangler.toml, see giveMapMaker) and pings them in COURSES_CHANNEL. Its sender gets the role only by tagging
+   themselves (from December 2026, sending a course gave it), so a maker who'd rather stay anonymous isn't marked as
+   one. It's never taken away, and the test copy never gives it.
    COURSES_CHANNEL (wrangler.toml) is where Ballkyrie posts each course as it's published, with its number, map, maker
    and who sent it, and a button to it. Without it, nothing is posted. community/courses.json:
      { "lastId": 3, "courses": [{ "id", "status": "approved" or "deleted"
@@ -2277,7 +2278,7 @@ const COURSE_TEXT_OK = /^(?=.*[\p{L}\p{N}])[\p{L}\p{M}\p{N} .,:;!?'’&()+/-]{1,
 // A course's name is the same, but 25 at most, so "16 🇯🇵 " and it fit on the list, on Discord and in the game
 const COURSE_NAME_OK = /^(?=.*[\p{L}\p{N}])[\p{L}\p{M}\p{N} .,:;!?'’&()+/-]{1,25}$/u;
 /* Tagging makers: in Made by, "@" and someone's name from our Discord (the page lists them, from /api/members) tags
-   them, so they get Map Maker too (see giveMapMaker) and a ping in COURSES_CHANNEL, whose post shows them as @names.
+   them, so they get Map Maker (see giveMapMaker) and a ping in COURSES_CHANNEL, whose post shows them as @names.
    The page sends makers: [{ id, name }] with "@name" in author for each. The author that's kept has no "@"s (the game,
    the list and the course's files show it as plain text), and the course's line keeps "makers": [{ id, name }], each
    name as it is in author, for its posts and for the page to put the "@"s back on a change. At most MAX_MAKERS. */
@@ -2353,9 +2354,11 @@ function madeBy(c) {
   }
   return out + mdSafe(text.slice(from));
 }
-// The makers to ping: tagged ones besides whoever sent it (and on a change, only the ones it tags newly)
-const toPing = (c, was = null) => (Array.isArray(c.makers) ? c.makers : []).map((m) => m.id)
-  .filter((id) => id !== c.discord && !(was && Array.isArray(was.makers) && was.makers.some((m) => m.id === id)));
+// The makers it tags, or on a change, only the ones it tags newly: they get Map Maker
+const newlyTagged = (c, was = null) => (Array.isArray(c.makers) ? c.makers : []).map((m) => m.id)
+  .filter((id) => !(was && Array.isArray(was.makers) && was.makers.some((m) => m.id === id)));
+// And the ones to ping: all of those but whoever sent it, who knows already
+const toPing = (c, was = null) => newlyTagged(c, was).filter((id) => id !== c.discord);
 const pings = (ids) => (ids.length ? { content: ids.map((id) => `<@${id}>`).join(" ") } : {});
 // Each map a course can be on (Skirmish's, the deathmatch maps, played in Team Deathmatch, and the Practice Range: OverPy's
 // mapKw keys), with its flag on the boards and its name in English, which the export's map line gets. The page and
@@ -3014,15 +3017,15 @@ function editPost(was, c, changed, user, admin, reason, site, archived) {
   };
 }
 async function postEdit(env, was, c, changed, user, admin, reason, site, archived, known) {
-  // Map Maker for whoever it tags newly
-  for (const id of toPing(c, was)) await giveMapMaker(env, c, id, known && known.get(id)).catch((e) => console.error(`course ${c.id}: couldn't give ${id} Map Maker: ${(e && e.message) || e}`));
+  // Map Maker for whoever it tags newly, its sender too
+  for (const id of newlyTagged(c, was)) await giveMapMaker(env, c, id, known && known.get(id)).catch((e) => console.error(`course ${c.id}: couldn't give ${id} Map Maker: ${(e && e.message) || e}`));
   if (env.COURSES_CHANNEL && env.DISCORD_BOT_TOKEN) await postIn(env, env.COURSES_CHANNEL, editPost(was, c, changed, user, admin, reason, site, archived), `course ${c.id}`);
 }
-// The Map Maker role on our Discord, for whoever sent a course and the makers it tags: MAP_MAKER_ROLE (wrangler.toml),
+// The Map Maker role on our Discord, for the makers a course tags (its sender too, if they tag themselves): MAP_MAKER_ROLE (wrangler.toml),
 // which the test copy leaves out, so it never gives it. Ballkyrie needs Manage Roles, with its own role above Map Maker
 // in Server Settings → Roles. It's never taken away. Discord is asked first whether they have it already, so it's only
 // given once, unless their roles are known (roles, from readMakers, which just asked).
-async function giveMapMaker(env, c, id = c.discord, roles = null) {
+async function giveMapMaker(env, c, id, roles = null) {
   const role = env.MAP_MAKER_ROLE;
   if (!/^\d{17,20}$/.test(role || "") || !env.DISCORD_BOT_TOKEN || !/^\d{17,20}$/.test(id || "")) return false;
   const member = roles ? { roles } : await memberOf(env, id, 0).catch((e) => {
@@ -3033,17 +3036,17 @@ async function giveMapMaker(env, c, id = c.discord, roles = null) {
   if (member && member.roles.includes(role)) return false;
   const r = await fetch(`${DISCORD_API}/guilds/${GUILD_ID}/members/${id}/roles/${role}`, {
     method: "PUT",
-    headers: { Authorization: `Bot ${env.DISCORD_BOT_TOKEN}`, "X-Audit-Log-Reason": encodeURIComponent(id === c.discord ? `They published ${c.name} as course ${c.n}` : `They're tagged as a maker of course ${c.n}, ${c.name}`) },
+    headers: { Authorization: `Bot ${env.DISCORD_BOT_TOKEN}`, "X-Audit-Log-Reason": encodeURIComponent(id === c.discord ? `They published ${c.name} as course ${c.n}, tagging themselves as a maker` : `They're tagged as a maker of course ${c.n}, ${c.name}`) },
     signal: AbortSignal.timeout(5000),
   }).catch((e) => ({ ok: false, status: String((e && e.message) || e), text: async () => "" }));
   if (r.ok) return true;
   console.error(`course ${c.id}: Ballkyrie couldn't give ${id} Map Maker, Discord said ${r.status} ${(await r.text()).slice(0, 200)}`);
   return false;
 }
-// Once it's published: Map Maker for whoever sent it and the makers it tags (known: their roles, from readMakers), and
-// its post in COURSES_CHANNEL
+// Once it's published: Map Maker for the makers it tags (known: their roles, from readMakers), and its post in
+// COURSES_CHANNEL
 async function afterPublish(env, c, site, known = new Map()) {
-  for (const id of new Set([c.discord, ...toPing(c)])) {
+  for (const id of newlyTagged(c)) {
     await giveMapMaker(env, c, id, known.get(id)).catch((e) => console.error(`course ${c.id}: couldn't give ${id} Map Maker: ${(e && e.message) || e}`));
   }
   if (env.COURSES_CHANNEL && env.DISCORD_BOT_TOKEN) await postIn(env, env.COURSES_CHANNEL, coursePost(c, site), `course ${c.id}`);
