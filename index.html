@@ -2207,10 +2207,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
           <div class="field">
             <span class="sc-desc-head"><label class="field-label" id="sc-author-label" for="sc-author" data-i18n="sc.author">Made by</label><span class="sc-count" id="sc-author-count" aria-hidden="true">0/100</span></span>
             <div class="sub-pick-wrap" id="sc-author-wrap">
-              <input id="sc-author" maxlength="100" autocomplete="off" spellcheck="false" placeholder="Anonymous, or type @ to tag someone" data-i18n-placeholder="sc.authorPlaceholder" aria-describedby="sc-author-hint" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sc-author-menu">
+              <input id="sc-author" maxlength="100" autocomplete="off" spellcheck="false" placeholder="Type @ to tag yourself and others" data-i18n-placeholder="sc.authorPlaceholder" aria-describedby="sc-author-hint" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sc-author-menu">
               <ul class="menu sc-author-menu" id="sc-author-menu" role="listbox" aria-labelledby="sc-author-label" hidden></ul>
             </div>
-            <span class="field-hint" id="sc-author-hint" data-i18n="sc.authorHint">Left blank, it says Anonymous. Type @ to tag someone on our Discord: they get the Map Maker role and a ping when it’s posted.</span>
+            <span class="field-hint" id="sc-author-hint" data-i18n="sc.authorHint">Left blank, it says Anonymous. Everyone you tag with @ gets the Map Maker role on our Discord and a ping when it’s posted. Tag yourself to get the role too.</span>
           </div>
           <div class="field">
             <label class="field-label" id="sc-diff-label" for="sc-diff" data-i18n="sc.diff">Difficulty</label>
@@ -10278,7 +10278,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   /* Made by's list (scTags): for the name being typed (each starts after a space or a comma), the in-game names of
      players with runs that start with it, best rated first; and after "@", people on our Discord: the players the page
      knows, then the Worker's search of the whole server (/api/members). Picking one of those puts "@" and their name in
-     and tags them: they get the Map Maker role and a ping when it's posted (see readMakers in cloudflare/worker.js).
+     and tags them: they get the Map Maker role, and a ping when it's posted (see readMakers in cloudflare/worker.js).
+     Only tagged people get the role: whoever sends it, by tagging themselves.
      ↑ and ↓ go through it, Enter or Tab picks, and Esc closes it. */
   const scTags = scf("author-menu");
   let scMakers = new Map(); // who's tagged, by name: { id, name }
