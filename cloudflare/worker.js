@@ -5,7 +5,8 @@
 
    /data/game.json     The game repo's course list and in-game FAQ (main), its in-game top 10s, runs and leaderboard
                        history (live-data branch), plus the latest releases of the game and of this website:
-                         { files: { "<path>": "<text>" | null }, releases: [...], siteReleases: [...] }.
+                         { files: { "<path>": "<text>" | null }, releases: [...], siteReleases: [...] }, and each
+                       course's checkpoints and hints (info, see courseInfo).
                        Refreshed by the cron every 5 or 10 minutes (see "Refreshing the data").
    /data/widget.json   The Discord server's member count (from its invite), plus the widget's voice channels and
                        who's in them. Refreshed by the cron every 5 minutes.
@@ -299,6 +300,8 @@ async function buildGame(env, previous, part = null) {
   let names = (previous && previous.names) || {};
   let flags = (previous && previous.flags) || {};
   let list = (previous && previous.courses) || null;
+  let info = (previous && previous.info) || {};
+  let infoSha = (previous && previous.infoSha) || "";
   if (want("courses")) {
     try {
       const courses = JSON.parse(await get("tools/leaderboard-bot/courses.json")).courses;
@@ -314,6 +317,8 @@ async function buildGame(env, previous, part = null) {
     }
   }
   // The files of the parts asked for are fetched; the others stay as they were
+  // Ballkour's own courses' checkpoints and hints, counted again where their files changed (see courseInfo)
+  if (want("courses") && list) ({ info, infoSha } = await courseInfo(env, headers, list, info, infoSha));
   const fetched = paths.filter((p) => want(DATA_FILES.includes(p) ? "data" : "courses"));
   const got = await Promise.allSettled(fetched.map(get));
   const failed = got.find((g) => g.status === "rejected");
@@ -354,7 +359,90 @@ async function buildGame(env, previous, part = null) {
   const [releases, siteReleases] = want("releases")
     ? await Promise.all([releasesOf(REPO, kept[0]), releasesOf(SITE_REPO, kept[1])])
     : kept;
-  return JSON.stringify(withCommunity({ files, names, flags, ...(list ? { courses: list } : {}), releases, siteReleases }));
+  return JSON.stringify(withCommunity({ files, names, flags, ...(list ? { courses: list } : {}), info, infoSha, releases, siteReleases }));
+}
+
+/* What the courses list says under each course: how many checkpoints it has, and how many of them have a hint (a
+   recorded route). For Ballkour's own (courses.json), that's counted from its files on main: checkpoints.opy's cps
+   (one line a checkpoint, the start too, which isn't counted) and hints.opy's routes (one line a checkpoint, its number
+   in a CP comment, vect(0, 0, 0) for one without a hint). A community course's are on its line in
+   community/courses.json, from its export (see withCommunity).
+   Each refresh of the course list (every 10 minutes) first asks GitHub for main's newest commit to src/courses/ (one
+   request). When that's the one everything was counted at (infoSha), nothing's read. When it isn't, GitHub's compare
+   says which course folders changed since, and only those are counted again (two files each), so a change shows by
+   the next refresh. At most INFO_PER_RUN a refresh, so a run of the cron stays inside the free plan's 50 requests: a
+   change to every course takes a few refreshes, and infoSha only moves on once they're all counted. A course with no
+   count yet is counted too. If GitHub doesn't answer, the counts stay as they were.
+   → { info: { <n>: { cps, hinted, sha } }, infoSha } */
+const INFO_PER_RUN = 5;
+async function courseInfo(env, headers, list, before, beforeSha) {
+  const own = list.filter((c) => c && !c.community && Number.isInteger(c.n) && typeof c.file === "string");
+  const info = Object.fromEntries(own.filter((c) => before[c.n]).map((c) => [c.n, before[c.n]]));
+  // Its folder is its leaderboard file's name: leaderboards/9-temple-of-anubis.opy → src/courses/9-temple-of-anubis
+  const folderOf = (c) => `src/courses/${c.file.replace(/^leaderboards\//, "").replace(/\.[a-z]+$/, "")}`;
+  let api;
+  try {
+    // With GITHUB_TOKEN (in headers already), or else as the GitHub App, for GitHub's higher limits
+    api = { ...headers, Accept: "application/vnd.github+json", ...(!env.GITHUB_TOKEN && appOn(env) ? { Authorization: `Bearer ${await appToken(env)}` } : {}) };
+  } catch (e) { api = { ...headers, Accept: "application/vnd.github+json" }; }
+  const ask = async (path) => {
+    const r = await fetch(`https://api.github.com/repos/${REPO}/${path}`, { headers: api, signal: AbortSignal.timeout(5000) });
+    if (!r.ok) throw new Error(`${path.split("?")[0]}: ${r.status}`);
+    return r.json();
+  };
+  let sha;
+  try {
+    const [newest] = await ask(`commits?sha=${codeBranch(env)}&path=src/courses&per_page=1`);
+    sha = newest && newest.sha;
+  } catch (e) {
+    console.error(`courses' checkpoints and hints: couldn't ask GitHub what changed, ${(e && e.message) || e}`);
+  }
+  if (!sha) return { info, infoSha: beforeSha };
+  // The folders changed since everything was counted: all of them when there's nothing to compare with
+  let changed = null;
+  if (beforeSha && beforeSha !== sha) {
+    try {
+      const diff = await ask(`compare/${beforeSha}...${sha}`);
+      // GitHub lists up to 300 files: with more, all of them are counted again
+      if (Array.isArray(diff.files) && diff.files.length < 300) changed = new Set(diff.files.map((f) => f.filename.split("/").slice(0, 3).join("/")));
+    } catch (e) {
+      console.error(`courses' checkpoints and hints: couldn't compare ${beforeSha.slice(0, 7)} with ${sha.slice(0, 7)}, ${(e && e.message) || e}`);
+    }
+  }
+  const due = own.filter((c) => !info[c.n] || (beforeSha !== sha && info[c.n].sha !== sha && (!changed || changed.has(folderOf(c).normalize("NFC")) || changed.has(folderOf(c).normalize("NFD")))));
+  const read = async (path) => {
+    const r = await fetch(`${GAME}/${sha}/${encodeURI(path)}`, { headers, signal: AbortSignal.timeout(5000) });
+    if (!r.ok) throw new Error(`${path}: ${r.status}`);
+    return r.text();
+  };
+  let failed = false;
+  await Promise.all(due.slice(0, INFO_PER_RUN).map(async (c) => {
+    try {
+      const [cps, hints] = await Promise.all([read(`${folderOf(c)}/checkpoints.opy`), read(`${folderOf(c)}/hints.opy`)]);
+      const count = cpsIn(cps);
+      if (count) info[c.n] = { cps: count, hinted: Math.min(count, hintedIn(hints)), sha };
+      else failed = true;
+    } catch (e) {
+      failed = true;
+      console.error(`course ${c.n}'s checkpoints and hints: ${(e && e.message) || e}`);
+    }
+  }));
+  // Everything's counted at this commit only once every course that changed is
+  return { info, infoSha: !failed && due.length <= INFO_PER_RUN ? sha : beforeSha };
+}
+// checkpoints.opy → how many checkpoints it has (its cps lines, less the start), or 0 if it can't tell
+function cpsIn(text) {
+  const at = text.indexOf("cps = hintPack(");
+  if (at < 0) return 0;
+  const end = text.indexOf("\n    )", at);
+  const rows = (text.slice(at, end < 0 ? undefined : end).match(/^[ \t]*vect\(/gm) || []).length;
+  return Math.max(0, rows - 1);
+}
+// hints.opy → how many checkpoints have a route
+function hintedIn(text) {
+  const all = (text.match(/\/\* CP \d+ \*\/[ \t]*$/gm) || []).length;
+  const none = (text.match(/^[ \t]*vect\(0, 0, 0\),?[ \t]*\/\* CP \d+ \*\/[ \t]*$/gm) || []).length;
+  return all - none;
 }
 const game = (env, ctx) => cached("game", 60, ctx, gameSource(env));
 
@@ -2154,7 +2242,8 @@ async function reviewClaim(request, env, ctx) {
        (see "Deleting a course", where "purged": true says it was deleted completely) (and, from before December 2026, "pending" or "declined"),
        "name", "author", "map" (OverPy's settings key), "difficulty" ("", one of DIFFICULTIES, or a Progressive
        course's floor and ceiling, "easy-hard"), "description", "video", "discord" (the sender's), "sentAt", "cps",
-       "hints", "elements", "export" (its file's hash), "shape" (its numbers' hash, for sending it twice), "n" and
+       "hints" (recordings started), "hinted" (checkpoints with a whole one, since December 2026), "elements", "export"
+       (its file's hash), "shape" (its numbers' hash, for sending it twice), "n" and
        "slug" (its number and folder, <n>-<name>), "flag" (its map's, for the leaderboard bot), and on the ones a
        moderator checked, "checkedBy", "checkedAt", and on a turned-down one, "reason", and once it's changed,
        "edits": [{ "at", "by" (their Discord ID), "changed" (EDIT_FIELDS), "reason" }] }] } */
@@ -2258,6 +2347,7 @@ function withCommunity(d) {
     d.courses = d.courses.filter((x) => !(x && x.community && x.n === c.n));
     delete d.names[c.n];
     delete d.flags[c.n];
+    if (d.info) delete d.info[c.n];
     if (SLUG_OK.test(c.slug || "")) delete d.files[`leaderboards/${c.slug}.opy`];
   }
   for (const c of approved) {
@@ -2271,6 +2361,11 @@ function withCommunity(d) {
       d.flags[c.n] = MAP_FLAGS[c.map][0];
     }
     if (typeof d.files[file] !== "string") d.files[file] = boardStub(c.slug);
+    // Its checkpoints and hints, from its export (hinted only on the ones sent since it's counted, see cleanExport)
+    if ((!had || had.community) && Number.isInteger(c.cps)) {
+      d.info = d.info || {};
+      d.info[c.n] = { cps: c.cps, ...(Number.isInteger(c.hinted) ? { hinted: Math.min(c.hinted, c.cps) } : {}) };
+    }
   }
   d.courses.sort((a, b) => a.n - b.n);
   return d;
@@ -2302,6 +2397,9 @@ async function cleanExport(log, { name, author, map }) {
   if (!block) return null;
   const out = [], numbers = [];
   let cps = 0, hints = 0, last = false;
+  // The checkpoints with a whole hint recording (hinted), as the importers keep them (editor/import.js recordings):
+  // a start with its number of points, that many points of 4 numbers each, then its end
+  const recording = {}, hinted = new Set();
   for (const [kind, rest] of block) {
     if (!/^[a-z]{1,12}$/.test(kind)) return null;
     if (kind === "course") {
@@ -2316,6 +2414,17 @@ async function cleanExport(log, { name, author, map }) {
     if (kind !== "hint" && !NUMBERS_ONLY.test(rest)) return null;
     if (kind === "cp") cps++;
     if (kind === "hint" && / start\b/.test(rest)) hints++;
+    if (kind === "hint") {
+      const [, cp, step, values] = /^(\d+) (\w+) ?(.*)$/.exec(rest);
+      const nums = values.match(/-?\d+(?:\.\d+)?(?:e[-+]?\d+)?/gi) || [], r = recording[cp];
+      if (step === "start") recording[cp] = { count: Number(nums[0]), points: 0 };
+      else if (r && step === "point" && nums.length === 4) r.points++;
+      else if (r && step === "point") delete recording[cp];
+      else if (r && step === "end") {
+        if (r.points === r.count && r.count >= 2) hinted.add(cp);
+        delete recording[cp];
+      }
+    }
     if (kind === "last") last = true;
     out.push(rest ? `${kind} ${rest}` : kind);
     numbers.push(out[out.length - 1]);
@@ -2323,7 +2432,7 @@ async function cleanExport(log, { name, author, map }) {
   if (!cps || !last) return null;
   const hex = async (s) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", utf8.encode(s)))].map((b) => b.toString(16).padStart(2, "0")).join("");
   const text = out.map((l) => `editor export ${l}`).join("\n") + "\n";
-  return { text, cps, hints, shape: (await hex(numbers.join("\n"))).slice(0, 32), hash: (await hex(text)).slice(0, 32) };
+  return { text, cps, hints, hinted: hinted.size, shape: (await hex(numbers.join("\n"))).slice(0, 32), hash: (await hex(text)).slice(0, 32) };
 }
 // Free text on one line: control characters out, spaces squeezed, at most max characters
 const oneLine = (v, max) => String(v ?? "").replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
@@ -2374,7 +2483,7 @@ async function submitCourse(request, env, ctx) {
   };
   const course = {
     id: "", status: "approved", name, author, map, difficulty, ...(description ? { description } : {}), ...(video ? { video } : {}),
-    discord: user.id, sentAt, cps: ex.cps, hints: ex.hints, ...(Number.isInteger(elements) && elements > 0 ? { elements } : {}),
+    discord: user.id, sentAt, cps: ex.cps, hints: ex.hints, hinted: ex.hinted, ...(Number.isInteger(elements) && elements > 0 ? { elements } : {}),
     export: ex.hash, shape: ex.shape,
   };
   const { courses } = await gameInfo(env, ctx);
@@ -2535,7 +2644,7 @@ async function editCourse(request, env, ctx) {
     const edit = { at: stamp(), by: user.id, changed: done, ...((done.includes("layout") || done.includes("map")) ? { reason } : {}), ...(archived ? { archived: archived.i } : {}) };
     course = data.courses[at] = {
       ...c, name, author, map, difficulty, flag: MAP_FLAGS[map][0],
-      ...(ex && done.includes("layout") ? { cps: ex.cps, hints: ex.hints, export: ex.hash, shape: ex.shape, ...(Number.isInteger(elements) && elements > 0 ? { elements } : {}) } : {}),
+      ...(ex && done.includes("layout") ? { cps: ex.cps, hints: ex.hints, hinted: ex.hinted, export: ex.hash, shape: ex.shape, ...(Number.isInteger(elements) && elements > 0 ? { elements } : {}) } : {}),
       edits: [...(Array.isArray(c.edits) ? c.edits : []), edit].slice(-50),
     };
     for (const [k, v] of [["description", description], ["video", video]]) { if (v) course[k] = v; else delete course[k]; }

@@ -633,6 +633,17 @@ main:focus { outline: none; }
 .course-name { margin: 0; font: 500 16px/1.25 var(--body); color: var(--ink); overflow-wrap: anywhere; }
 .course-meta { margin: 2px 0 0; font: 400 12px/1.4 var(--mono); letter-spacing: -.01em; color: var(--ink-2); }
 .course-meta > span { white-space: nowrap; }
+/* Its map, checkpoints, and hints, a dot between each, kept with the one before it, so a new line never starts with
+   one. Each wraps inside itself when it's wider than a phone ("Map: Lijiang Night Market Lunar New Year"), rather
+   than running off the screen. */
+.course-meta > .cm { white-space: normal; overflow-wrap: anywhere; }
+.course-meta > .cm:has(+ .cm)::after { content: "·"; margin-left: 8px; color: var(--ink-3); }
+/* The difficulty, video, and Edit, on their own line under them. With only Edit, which only its maker and admins
+   see, the line takes no room until Edit shows (the margin moves to it) */
+.course-meta.course-tags { margin-top: 5px; }
+.course-meta.course-tags:has(> .course-edit:only-child) { margin-top: 0; }
+.course-tags > .course-edit:only-child { margin-top: 5px; }
+.course-desc { margin-top: 6px; }
 .codes { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 /* Below the full column width, a row's two codes (a remake's, or a classic's and its Beta) move under the name */
 @media (max-width: 699px) {
@@ -2911,8 +2922,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "sub.held": "Your run would put you #{rank} on {course}! Top-10 times are checked before they go up, so it goes on the board if a moderator approves it.",
   "rev.title": "Runs to check",
   "course.community": "Community courses",
-  "course.byAuthor": "By {author}",
   "course.watch": "Watch a run",
+  "course.map": "Map: {map}",
+  "course.hints": "Hints: {hinted}/{total}",
+  "course.hintsTitle": "{hinted} of its {total} checkpoints have a hint",
   "diff.easy": "Easy",
   "diff.medium": "Medium",
   "diff.hard": "Hard",
@@ -3260,9 +3273,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
      no code of their own, only Get code. A classic course with a beta
      shows its Beta code beside its code, like a remake's. by is who made the course (what the list groups it under), and
      credit, where it's different, the credit the game gives it (COURSE_AUTHOR in its .opy file in the game repo), for
-     its board pictures (see "Board pictures"). */
+     its board pictures (see "Board pictures"). map is the map it's on (MAP_FLAGS's key, from courseSettings in its .opy
+     file), which the list says under its name, with its checkpoints and hints (see applyInfo). */
   const COURSES = [
-    { n: 1, legacyCode: "W1RWY", flag: "🇬🇮", name: "Watchpoint: Gibraltar", by: "Spiz", credit: "Spiz & ballhallaa", remaker: "ballhallaa", beta: "9GTJH",
+    { n: 1, legacyCode: "W1RWY", flag: "🇬🇮", map: "watchpointGibraltar", name: "Watchpoint: Gibraltar", by: "Spiz", credit: "Spiz & ballhallaa", remaker: "ballhallaa", beta: "9GTJH",
       file: "leaderboards/1-watchpoint-gibraltar.opy",
       runs: [
         { name: "BALLMYBLOVED", time: "3:54.23", miss: 5, date: "Jun 2, 2026", video: "https://youtu.be/Rkz9kWNEiHM" },
@@ -3276,31 +3290,31 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         { name: "KINGO", time: "6:26.18", miss: 37, date: "Jun 10, 2026", video: "https://youtu.be/OaXIV4kSh_k" },
         { name: "VANESSA", time: "6:59.56", miss: 58, date: "Sep 30, 2026", video: "https://medal.tv/games/overwatch/clips/nDcPQeGIujXfUqe5G" }
       ] },
-    { n: 2, legacyCode: "6B9Z09", flag: "🇺🇸", name: "Blizzard World (Winter)", by: "Spiz", credit: "Spiz & ballhallaa", remaker: "ballhallaa", beta: "8Y14F",
+    { n: 2, legacyCode: "6B9Z09", flag: "🇺🇸", map: "blizzWorldWinter", name: "Blizzard World (Winter)", by: "Spiz", credit: "Spiz & ballhallaa", remaker: "ballhallaa", beta: "8Y14F",
       file: "leaderboards/2-blizzard-world.opy",
       runs: [{ name: "BALLMYBLOVED", time: "7:14.76", miss: 16, date: "Jun 5, 2026", video: "https://youtu.be/hNSpNvWyNcI" }] },
-    { n: 3, legacyCode: "3700E", flag: "🇧🇷", name: "Paraíso", by: "Spiz", credit: "Spiz & ballhallaa", remaker: "ballhallaa", beta: "MXJ0W",
+    { n: 3, legacyCode: "3700E", flag: "🇧🇷", map: "paraiso", name: "Paraíso", by: "Spiz", credit: "Spiz & ballhallaa", remaker: "ballhallaa", beta: "MXJ0W",
       file: "leaderboards/3-paraíso.opy", runs: [] },
-    { n: 4, legacyCode: "9AVPN", flag: "🇩🇪", name: "Eichenwalde", by: "Spiz", credit: "Spiz & ballhallaa", remaker: "ballhallaa", beta: "S7QD6",
+    { n: 4, legacyCode: "9AVPN", flag: "🇩🇪", map: "eichenwalde", name: "Eichenwalde", by: "Spiz", credit: "Spiz & ballhallaa", remaker: "ballhallaa", beta: "S7QD6",
       file: "leaderboards/4-eichenwalde.opy", runs: [] },
-    { n: 5, legacyCode: "KSG9E9", flag: "🎯", name: "Practice Range", by: "Spiz", credit: "Spiz & ballhallaa", remaker: "ballhallaa", beta: "7RR2Z",
+    { n: 5, legacyCode: "KSG9E9", flag: "🎯", map: "practiceRange", name: "Practice Range", by: "Spiz", credit: "Spiz & ballhallaa", remaker: "ballhallaa", beta: "7RR2Z",
       file: "leaderboards/5-practice-range.opy", runs: [] },
-    { n: 8, flag: "🇧🇷", name: "Paraíso", by: "Senimar", ordered: true, code: "5P58Q", broken: true,
+    { n: 8, flag: "🇧🇷", map: "paraiso", name: "Paraíso", by: "Senimar", ordered: true, code: "5P58Q", broken: true,
       file: "leaderboards/8-paraíso.opy", runs: [] },
-    { n: 9, flag: "🇪🇬", name: "Temple of Anubis", by: "Senimar", remaker: "ballhallaa", ordered: true,
+    { n: 9, flag: "🇪🇬", map: "templeOfAnubis", name: "Temple of Anubis", by: "Senimar", remaker: "ballhallaa", ordered: true,
       file: "leaderboards/9-temple-of-anubis.opy", runs: [] },
-    { n: 10, flag: "🌙", name: "Horizon Lunar Colony", by: "Senimar", remaker: "ballhallaa", ordered: true,
+    { n: 10, flag: "🌙", map: "horizonLunarColony", name: "Horizon Lunar Colony", by: "Senimar", remaker: "ballhallaa", ordered: true,
       file: "leaderboards/10-horizon-lunar-colony.opy", runs: [] },
-    { n: 11, flag: "🇺🇸", name: "Blizzard World (Winter)", by: "Senimar", remaker: "ballhallaa", ordered: true,
+    { n: 11, flag: "🇺🇸", map: "blizzWorldWinter", name: "Blizzard World (Winter)", by: "Senimar", remaker: "ballhallaa", ordered: true,
       file: "leaderboards/11-blizzard-world.opy", runs: [] },
-    { n: 12, flag: "🇲🇨", name: "Circuit Royal", by: "Senimar", remaker: "ballhallaa", ordered: true,
+    { n: 12, flag: "🇲🇨", map: "circuitRoyal", name: "Circuit Royal", by: "Senimar", remaker: "ballhallaa", ordered: true,
       file: "leaderboards/12-circuit-royal.opy", runs: [] },
-    { n: 13, flag: "🇯🇵", name: "Neon Junction", by: "Senimar", remaker: "ballhallaa", ordered: true,
+    { n: 13, flag: "🇯🇵", map: "neonJunction", name: "Neon Junction", by: "Senimar", remaker: "ballhallaa", ordered: true,
       file: "leaderboards/13-neon-junction.opy",
       runs: [{ name: "FIZZY", time: "4:11.19", miss: 18, date: "Aug 4, 2026", video: "https://youtu.be/rNPnIf2-zvE" }] },
-    { n: 14, flag: "🇬🇧", name: "King’s Row (Winter)", by: "Senimar", remaker: "ballhallaa", ordered: true,
+    { n: 14, flag: "🇬🇧", map: "kingsRowWinter", name: "King’s Row (Winter)", by: "Senimar", remaker: "ballhallaa", ordered: true,
       file: "leaderboards/14-kings-row.opy", runs: [] },
-    { n: 15, flag: "🇩🇪", name: "Eichenwalde", by: "Senimar", remaker: "ballhallaa", ordered: true,
+    { n: 15, flag: "🇩🇪", map: "eichenwalde", name: "Eichenwalde", by: "Senimar", remaker: "ballhallaa", ordered: true,
       file: "leaderboards/15-eichenwalde.opy", runs: [] }
   ];
   const course = (n) => COURSES.find((c) => c.n === n);
@@ -3372,6 +3386,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     difficulty: typeof s.difficulty === "string" && difficultyOk(s.difficulty) ? s.difficulty : "",
     description: typeof s.description === "string" ? s.description : "",
     video: typeof s.video === "string" && /^https:\/\//.test(s.video) ? s.video : "",
+    map: MAP_FLAGS[s.map] ? s.map : "",
+    // Its checkpoints, and how many have a hint, from its export (see applyInfo)
+    ...(Number.isInteger(s.cps) ? { cps: s.cps } : {}),
+    ...(Number.isInteger(s.hinted) ? { hinted: Math.min(s.hinted, s.cps) } : {}),
     // Its line in community/courses.json and who sent it, for Edit (see scStartEdit)
     id: typeof s.id === "string" ? s.id : "",
     // Deleted from the game, but on the list with its boards (see "Deleting a course" in cloudflare/worker.js)
@@ -3413,14 +3431,24 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   const diffText = (k) => (!k ? t("sc.diffNone") : k.includes("-")
     ? `${t("diff.progressive")}: ${t("diff.range", { from: t(`diff.${k.split("-")[0]}`), to: t(`diff.${k.split("-")[1]}`) })}`
     : t(`diff.${k}`));
-  // Under a community course's name: who made it, how hard it is, its video, and its description
-  const communityMeta = (c) => {
-    if (!c.community) return "";
-    const bits = [c.by && `<span>${esc(t("course.byAuthor", { author: c.by }))}</span>`, c.difficulty && diffTag(c.difficulty),
+  /* Under a course's name, a line each, so a long name or map never jumbles them: the map it's on, its checkpoints and
+     how many have a hint (a dot between each); a community course's difficulty, video, and Edit; then its description.
+     Its maker isn't said again, as its group's heading says it (Courses by …). */
+  const courseMeta = (c) => {
+    const hints = Number.isInteger(c.cps) && Number.isInteger(c.hinted)
+      ? `<span class="cm" title="${esc(t("course.hintsTitle", { hinted: c.hinted.toLocaleString(htmlLang()), total: c.cps.toLocaleString(htmlLang()) }))}">` +
+        `${esc(t("course.hints", { hinted: c.hinted.toLocaleString(htmlLang()), total: c.cps.toLocaleString(htmlLang()) }))}</span>`
+      : "";
+    const facts = [MAP_FLAGS[c.map] && `<span class="cm">${esc(t("course.map", { map: MAP_FLAGS[c.map][1] }))}</span>`,
+      Number.isInteger(c.cps) && `<span class="cm">${esc(t(c.cps === 1 ? "sc.cps.one" : "sc.cps.other", { count: c.cps.toLocaleString(htmlLang()) }))}</span>`,
+      hints].filter(Boolean);
+    const bits = [c.difficulty && diffTag(c.difficulty),
       c.video && `<a href="${esc(c.video)}" target="_blank" rel="noopener">${esc(t("course.watch"))}</a>`,
       // Not on a retired one, which can't be changed any more (see "Deleting a course" in cloudflare/worker.js)
       !c.retired && /^\d{1,9}$/.test(c.id) && `<button class="course-edit" type="button" data-sc-edit="${c.id}" data-owner="${esc(c.owner)}" aria-label="${esc(t("sc.editLabel", { name: c.name }))}">${icon("pencil")}<span>${esc(t("sc.edit"))}</span></button>`].filter(Boolean);
-    return (bits.length ? `<p class="course-meta">${bits.join("")}</p>` : "") + (c.description ? `<p class="course-desc">${esc(c.description)}</p>` : "");
+    return (facts.length ? `<p class="course-meta">${facts.join("")}</p>` : "") +
+      (bits.length ? `<p class="course-meta course-tags">${bits.join("")}</p>` : "") +
+      (c.description ? `<p class="course-desc">${esc(c.description)}</p>` : "");
   };
   // A course whose files are in the game repo (an OverPy leaderboard file names them), which Get code compiles: every
   // remake, and Paraíso (8), whose runs are in a .json file but whose in-game board is OverPy
@@ -4254,7 +4282,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     return `<li class="course${two ? " two" : ""}" id="course-${c.n}">` +
       `<span class="num"><span class="sr-only">${esc(t("course.number", { n: c.n }))}</span><span aria-hidden="true">${c.n}</span></span>` +
       `<span class="flag" aria-hidden="true">${c.flag}</span>` +
-      `<div class="course-info"><p class="course-name">${esc(c.name)}</p>${communityMeta(c)}${recordButton(c)}</div>` +
+      `<div class="course-info"><p class="course-name">${esc(c.name)}</p>${courseMeta(c)}${recordButton(c)}</div>` +
       `<div class="codes">${codes}</div>` +
       `<div class="course-board" id="board-${c.n}"${openCourse === c.n ? "" : " hidden"}>${openCourse === c.n ? boardHtml(c) : ""}</div></li>`;
   }
@@ -4644,13 +4672,28 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     });
     return changed;
   }
+  /* Each course's checkpoints, and how many of them have a hint, from the game data's info (see courseInfo in
+     cloudflare/worker.js): counted from Ballkour's own courses' files, and from a community course's export. A course
+     the Worker hasn't counted yet says neither. → whether any changed */
+  function applyInfo(info) {
+    let changed = false;
+    Object.entries(info && typeof info === "object" ? info : {}).forEach(([n, x]) => {
+      const c = course(Number(n));
+      if (!c || !x) return;
+      for (const k of ["cps", "hinted"]) {
+        const v = Number.isInteger(x[k]) && x[k] >= 0 ? x[k] : undefined;
+        if (c[k] !== v) { if (v === undefined) delete c[k]; else c[k] = v; changed = true; }
+      }
+    });
+    return changed;
+  }
   const gameData = (() => {
     // In the page: before anything's drawn, so it starts out right
-    if (BAKED) { applyBroken(BAKED.courses); return Promise.resolve(BAKED); }
+    if (BAKED) { applyBroken(BAKED.courses); applyInfo(BAKED.info); return Promise.resolve(BAKED); }
     return fetch("/data/game.json").then((r) => (r.ok ? r.json() : Promise.reject(r.status))).then((d) => {
       // Fetched once the page was drawn: the courses are drawn again, and so is the form's list
       const added = addCommunity(communityCourses(d));
-      if (applyBroken(d.courses) || added) { renderCourses(); renderSubmit(); }
+      if ([applyBroken(d.courses), applyInfo(d.info), added].some(Boolean)) { renderCourses(); renderSubmit(); }
       return d;
     });
   })();
