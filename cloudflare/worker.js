@@ -801,7 +801,12 @@ async function whoAmI(request, env, ctx) {
   }) : null;
   const reviewer = isReviewerIn(env, member), admin = isAdminIn(env, member);
   const role = profile ? await hasProfileRoleIn(env, ctx, member) : false;
-  return answer(200, { on: loginOn(env), user: user && { id: user.id, name: user.name, avatar: user.avatar, reviewer, admin, profile, role } });
+  // The community courses they sent (see "Private data"), for their list on the Submit a course page
+  const courses = user ? Object.entries((await privateCourses(env).catch((e) => {
+    console.error(`me ${user.id}: couldn't read who sent which course: ${(e && e.message) || e}`);
+    return { courses: {} };
+  })).courses).filter(([, c]) => c && c.sender === user.id).map(([id]) => id) : [];
+  return answer(200, { on: loginOn(env), user: user && { id: user.id, name: user.name, avatar: user.avatar, reviewer, admin, profile, role, courses } });
 }
 // A member of our server as Discord has them ({ roles }), or null when they aren't on it, for the reviewer check and
 // the Discord Profile App role. Every page load asks (/api/me), so an answer is kept here for a minute, and reused
@@ -978,9 +983,11 @@ function dumpHistory(data) {
 async function runsApi(env) {
   return { ...githubHeaders(env), ...(appOn(env) ? { Authorization: `Bearer ${await appToken(env)}` } : {}), Accept: "application/vnd.github+json" };
 }
-// A file on the data branch as it is now, through GitHub's API: its text (null if there's none yet) and its sha
-async function readData(env, headers, path) {
-  const got = await fetch(`https://api.github.com/repos/${REPO}/contents/${path}?ref=${dataBranch(env)}`, { headers, signal: AbortSignal.timeout(5000) });
+// A file on the data branch as it is now, through GitHub's API: its text (null if there's none yet) and its sha. where:
+// another repo and branch ({ repo, branch }, see privateWhere)
+async function readData(env, headers, path, where = null) {
+  const repo = (where && where.repo) || REPO, branch = (where && where.branch) || dataBranch(env);
+  const got = await fetch(`https://api.github.com/repos/${repo}/contents/${path}?ref=${branch}`, { headers, signal: AbortSignal.timeout(5000) });
   if (!got.ok && got.status !== 404) throw new Error(`reading it: ${got.status} ${(await got.text()).slice(0, 200)}`);
   const meta = got.ok ? await got.json() : null;
   // GitHub only hands over a file's text this way up to 1 MB
@@ -1011,21 +1018,22 @@ const listIn = (group, n) => (Array.isArray(group[n]) ? group[n] : (group[n] = [
 // Changes a file on the data branch through GitHub's API: load(text) reads it, edit(data) changes that and says what
 // to commit ({ message }), or that nothing needs saving ({ skip: true }), or what went wrong ({ error, status }), and
 // dump(data) writes it out. It's read again and redone if someone else saved in between. → what edit said, and the
-// new file as { text } (null when nothing was saved)
-async function editData(env, path, load, dump, edit) {
+// new file as { text } (null when nothing was saved). where: another repo and branch, as readData's
+async function editData(env, path, load, dump, edit, where = null) {
+  const repo = (where && where.repo) || REPO, branch = (where && where.branch) || dataBranch(env);
   const file = path.split("/").pop();
   let headers, why = "";
   try { headers = await runsApi(env); } catch (e) { console.error(`${file}: ${e.message}`); return { error: "off", status: 502 }; }
   for (let attempt = 0; attempt < 3; attempt++) {
     let data, sha;
-    try { const got = await readData(env, headers, path); data = load(got.raw); sha = got.sha; } catch (e) { why = e.message; break; }
+    try { const got = await readData(env, headers, path, where); data = load(got.raw); sha = got.sha; } catch (e) { why = e.message; break; }
     const out = edit(data);
     if (out.error || out.skip) return { ...out, text: null };
     const next = dump(data);
-    const put = await fetch(`https://api.github.com/repos/${REPO}/contents/${path}`, {
+    const put = await fetch(`https://api.github.com/repos/${repo}/contents/${path}`, {
       method: "PUT",
       headers: { ...headers, "Content-Type": "application/json" },
-      body: JSON.stringify({ message: out.message, content: base64(utf8.encode(next)), branch: dataBranch(env), ...(sha ? { sha } : {}) }),
+      body: JSON.stringify({ message: out.message, content: base64(utf8.encode(next)), branch, ...(sha ? { sha } : {}) }),
       signal: AbortSignal.timeout(8000),
     });
     if (put.ok) return { ...out, text: next };
@@ -1036,6 +1044,61 @@ async function editData(env, path, load, dump, edit) {
   return { error: "off", status: 502 };
 }
 const editRuns = (env, edit) => editData(env, RUNS_FILE, loadRuns, dumpRuns, edit);
+
+/* ---------- Private data ----------
+   What mustn't be public goes in a private repo, PRIVATE_REPO, not the game repo, whose data branch anyone can read.
+   The GitHub App saves there too, so it needs to be on that repo as well (its Contents: Read and write cover it). Its
+   main branch is the real one, and the test copy uses its DATA_BRANCH there too (privateBranch). For now it has who
+   sent each community course and who changed or deleted it, so their Discord IDs aren't in community/courses.json:
+     courses.json   { "courses": { "<course id>": { "sender": "<Discord ID>",
+                      "log": [{ "at", "by" (their Discord ID), "did": "edit" or "delete" }] (the last 50) } } }
+   It's kept here for a minute (privateCourses), as /api/me says which courses are theirs on every page load. A course
+   line from before (in the test copy's data) has its sender in its own "discord", which a change moves here. */
+const PRIVATE_REPO = "ballhallaa/ballkour-private";
+const PRIVATE_COURSES = "courses.json";
+const privateBranch = (env) => env.DATA_BRANCH || "main";
+const privateWhere = (env) => ({ repo: PRIVATE_REPO, branch: privateBranch(env) });
+function loadPrivateCourses(raw) {
+  let data;
+  try { data = raw === null || raw === undefined ? {} : JSON.parse(raw); } catch (e) { throw new Error("it isn't valid JSON"); }
+  if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("it isn't a JSON object");
+  if (!data.courses || typeof data.courses !== "object" || Array.isArray(data.courses)) data.courses = {};
+  return data;
+}
+// One course per line, by number, so it stays easy to read and edit by hand
+function dumpPrivateCourses(data) {
+  const ids = Object.keys(data.courses).sort((a, b) => Number(a) - Number(b));
+  return `{\n  "courses": {` + (ids.length ? "\n" + ids.map((id) => `    ${JSON.stringify(id)}: ${JSON.stringify(data.courses[id])}`).join(",\n") + "\n  " : "") + "}\n}\n";
+}
+const putPrivateCourses = (text) => caches.default.put(cacheKey("private-courses"), new Response(text, { headers: { "Cache-Control": "public, max-age=60" } })).catch(() => {});
+// courses.json, from here when it's at most a minute old (fresh: from GitHub), or throws when it can't be read. It's
+// always there, so not finding it means the GitHub App can't reach PRIVATE_REPO.
+async function privateCourses(env, fresh = false) {
+  if (!fresh) {
+    const hit = await caches.default.match(cacheKey("private-courses")).catch(() => null);
+    if (hit) return loadPrivateCourses(await hit.text());
+  }
+  const { raw } = await readData(env, await runsApi(env), PRIVATE_COURSES, privateWhere(env));
+  if (raw === null) throw new Error(`no ${PRIVATE_COURSES} on ${PRIVATE_REPO}'s ${privateBranch(env)}: is the GitHub App on that repo?`);
+  await putPrivateCourses(raw);
+  return loadPrivateCourses(raw);
+}
+async function editPrivateCourses(env, edit) {
+  const saved = await editData(env, PRIVATE_COURSES, loadPrivateCourses, dumpPrivateCourses, edit, privateWhere(env));
+  if (saved.text) await putPrivateCourses(saved.text);
+  return saved;
+}
+// Whoever sent course c (its Discord ID), or "" when nobody knows
+const senderIn = (priv, c) => String((priv.courses[c.id] && priv.courses[c.id].sender) || c.discord || "");
+// Who did something to it, kept privately: a change ("edit") or a deletion ("delete")
+async function logPrivately(env, c, sender, user, at, did) {
+  const saved = await editPrivateCourses(env, (data) => {
+    const was = data.courses[c.id] || {};
+    data.courses[c.id] = { sender: was.sender || sender, log: [...(Array.isArray(was.log) ? was.log : []), { at, by: user.id, did }].slice(-50) };
+    return { message: `chore: ${user.id === sender ? "its sender" : user.name} ${did === "edit" ? "changed" : "deleted"} course ${c.n}` };
+  });
+  if (saved.error) console.error(`course ${c.id}: couldn't keep who ${did === "edit" ? "changed" : "deleted"} it in ${PRIVATE_REPO}`);
+}
 // The site shows a saved run straight away: the cached game data gets the new runs.json (and history.json, when that
 // changed too: see "Claiming legacy runs"), and the player's Discord name and picture go in until the next lookup has
 // them. That copy is only kept here for a few minutes, so adding someone never puts off the lookup for everyone else
@@ -2246,12 +2309,14 @@ async function reviewClaim(request, env, ctx) {
      { "lastId": 3, "courses": [{ "id", "status": "approved" or "deleted"
        (see "Deleting a course", where "purged": true says it was deleted completely) (and, from before December 2026, "pending" or "declined"),
        "name", "author", "makers" (the makers it tags, [{ id, name }], see readMakers), "map" (OverPy's settings key), "difficulty" ("", one of DIFFICULTIES, or a Progressive
-       course's floor and ceiling, "easy-hard"), "description", "video", "discord" (the sender's), "sentAt", "cps",
+       course's floor and ceiling, "easy-hard"), "description", "video", "sentAt", "cps",
        "hints" (recordings started), "hinted" (checkpoints with a whole one, since December 2026), "elements", "export"
        (its file's hash), "shape" (its numbers' hash, for sending it twice), "n" and
        "slug" (its number and folder, <n>-<name>), "flag" (its map's, for the leaderboard bot), and on the ones a
        moderator checked, "checkedBy", "checkedAt", and on a turned-down one, "reason", and once it's changed,
-       "edits": [{ "at", "by" (their Discord ID), "changed" (EDIT_FIELDS), "reason" }] }] } */
+       "edits": [{ "at", "by" ("sender" or "admin"), "changed" (EDIT_FIELDS), "reason" }] }] }, and on a deleted one,
+       "downBy" ("sender" or "admin") and "downAt". Who sent it, and who changed or deleted it, are kept privately
+       (see "Private data"), so the data branch, which anyone can read, has no Discord IDs of theirs. */
 const COMMUNITY_EXPORTS = "community/exports";
 const COURSE_WORKFLOW = "community-course.yml";
 // The first community course's number: the one after the last of Ballkour's own (15)
@@ -2361,7 +2426,8 @@ const newlyTagged = (c, was = null) => (Array.isArray(c.makers) ? c.makers : [])
 const toPing = (c, was = null) => newlyTagged(c, was).filter((id) => id !== c.discord);
 const pings = (ids) => (ids.length ? { content: ids.map((id) => `<@${id}>`).join(" ") } : {});
 // Whoever sent it, as its posts name them: their @name if they tagged themselves as a maker, or else Anonymous, so a
-// maker who left themselves out of Made by isn't named on Discord either
+// maker who left themselves out of Made by isn't named on Discord either. The posts get c with its sender as
+// "discord", from the private data (see "Private data"), which the saved line never has.
 const senderOf = (c) => (Array.isArray(c.makers) && c.makers.some((m) => m.id === c.discord) ? `<@${c.discord}>` : "Anonymous");
 // Who did something to it (changed, archived or deleted it): its sender as senderOf names them, or someone else
 const byWho = (c, user, admin) => (user.id === c.discord ? senderOf(c) : `<@${user.id}>${admin ? " (admin)" : ""}`);
@@ -2566,24 +2632,27 @@ async function submitCourse(request, env, ctx) {
   if (!ex) return answer(400, { error: "log" });
 
   const sentAt = stamp();
+  let priv = null;
   // Whether it can go in (a course already, or one from before that was still waiting for a moderator, or too many
   // today), asked again as it's saved
   const refused = (data) => {
     // A deleted one's layout can be sent again, as a new course
     const same = data.courses.find((c) => c && c.shape === ex.shape && c.status !== "declined" && c.status !== "deleted");
     if (same) return { error: "same", status: 409, same };
-    const today = data.courses.filter((c) => c && c.discord === user.id && String(c.sentAt || "").slice(0, 10) === sentAt.slice(0, 10)).length;
+    const today = data.courses.filter((c) => c && senderIn(priv, c) === user.id && String(c.sentAt || "").slice(0, 10) === sentAt.slice(0, 10)).length;
     return today >= MAX_A_DAY ? { error: "rate", status: 429 } : null;
   };
   const course = {
     id: "", status: "approved", name, author, ...(makers.length ? { makers } : {}), map, difficulty, ...(description ? { description } : {}), ...(video ? { video } : {}),
-    discord: user.id, sentAt, cps: ex.cps, hints: ex.hints, hinted: ex.hinted, ...(Number.isInteger(elements) && elements > 0 ? { elements } : {}),
+    sentAt, cps: ex.cps, hints: ex.hints, hinted: ex.hinted, ...(Number.isInteger(elements) && elements > 0 ? { elements } : {}),
     export: ex.hash, shape: ex.shape,
   };
   const { courses } = await gameInfo(env, ctx);
-  // The export first, so the list never names one that isn't there (the same export sent again is already there)
+  // The export first, so the list never names one that isn't there (the same export sent again is already there). Who
+  // sent what is read first too, for MAX_A_DAY: one that can't be saved there is never published (see "Private data").
   let headers, before;
   try {
+    priv = await privateCourses(env, true);
     headers = await runsApi(env);
     before = refused(loadCommunity((await readData(env, headers, COMMUNITY_FILE)).raw));
   } catch (e) { console.error(`course: ${e.message}`); return answer(502, { error: "off" }); }
@@ -2610,10 +2679,15 @@ async function submitCourse(request, env, ctx) {
     return { message: `feat(courses): publish ${name} by ${author} (${MAP_FLAGS[map][1]}) as course ${n}, sent from ballkour.com` };
   });
   if (saved.error) return answer(saved.status, { error: saved.error, ...(saved.same ? { status: saved.same.status, n: saved.same.n } : {}) });
+  const kept = await editPrivateCourses(env, (data) => {
+    data.courses[course.id] = { sender: user.id };
+    return { message: `chore: who sent course ${course.n}` };
+  });
+  if (kept.error) console.error(`course ${course.id}: published, but its sender (${user.id}) couldn't be kept in ${PRIVATE_REPO}, so only admins can change it: add them by hand`);
   if (env.PROFILES) ctx.waitUntil(env.PROFILES.put(waitKey, String(Date.now() + COURSE_WAIT * 1000), { expirationTtl: COURSE_WAIT }).catch(() => {}));
   await showCommunity(env, saved.text, user).catch((e) => console.error(`course: couldn't update the cached copy: ${(e && e.message) || e}`));
   ctx.waitUntil(startCourseWorkflow(env, course));
-  ctx.waitUntil(afterPublish(env, course, url.origin, known).catch((e) => console.error(`course ${course.id}: couldn't post it or give Map Maker: ${(e && e.message) || e}`)));
+  ctx.waitUntil(afterPublish(env, { ...course, discord: user.id }, url.origin, known).catch((e) => console.error(`course ${course.id}: couldn't post it or give Map Maker: ${(e && e.message) || e}`)));
   return answer(200, { ok: true, course });
 }
 
@@ -2643,7 +2717,8 @@ async function courseExport(request, env) {
   if (!c || !/^[0-9a-f]{32}$/.test(c.export || "") || c.status === "deleted") return answer(404, { error: "gone" });
   if (!isApproved(c)) {
     const user = await readSession(request, env);
-    if (!user || (user.id !== c.discord && !(await isReviewer(env, user, 60)))) return answer(403, { error: "bad" });
+    const sender = user ? senderIn(await privateCourses(env).catch(() => ({ courses: {} })), c) : "";
+    if (!user || (user.id !== sender && !(await isReviewer(env, user, 60)))) return answer(403, { error: "bad" });
   }
   const r = await fetch(`https://api.github.com/repos/${REPO}/contents/${COMMUNITY_EXPORTS}/${c.export}.txt?ref=${dataBranch(env)}`, {
     headers: { ...headers, Accept: "application/vnd.github.raw+json" },
@@ -2691,16 +2766,18 @@ async function editCourse(request, env, ctx) {
   const ex = log.trim() ? await cleanExport(log, { name, author, map }) : null;
   if (log.trim() && !ex) return answer(400, { error: "log" });
 
-  let headers, list;
+  let headers, list, priv;
   try {
     headers = await runsApi(env);
     list = loadCommunity((await readData(env, headers, COMMUNITY_FILE)).raw).courses;
+    priv = await privateCourses(env, true);
   } catch (e) { console.error(`course edit: ${e.message}`); return answer(502, { error: "off" }); }
   const before = list.find((c) => c && c.id === id);
   if (!isApproved(before)) return answer(404, { error: "gone" });
   // Theirs, or they're an admin (Discord is asked right then, so taking the role away takes this away too)
-  const admin = before.discord !== user.id && (await isAdmin(env, user));
-  if (before.discord !== user.id && !admin) return answer(403, { error: "mine" });
+  const sender = senderIn(priv, before), mine = sender === user.id;
+  const admin = !mine && (await isAdmin(env, user));
+  if (!mine && !admin) return answer(403, { error: "mine" });
   const { makers, known } = await readMakers(env, rawAuthor, body.makers, Array.isArray(before.makers) ? before.makers : []);
   // What it changes, against the course as it is now (asked again as it's saved). Tagging someone or not changes Made by.
   const wanted = { name, author, map, difficulty, description, video };
@@ -2730,9 +2807,9 @@ async function editCourse(request, env, ctx) {
   // Its runs onto a legacy board first, when that's asked for with a new layout or map (see "Archiving a course's runs")
   let archived = null;
   if (archive && (changed.includes("layout") || changed.includes("map"))) {
-    try { archived = await archiveRuns(env, headers, before, reason, user); } catch (e) { console.error(`course ${id}: couldn't archive its runs: ${(e && e.message) || e}`); return answer(502, { error: "off" }); }
+    try { archived = await archiveRuns(env, headers, before, reason, mine ? { ...user, name: "its sender" } : user); } catch (e) { console.error(`course ${id}: couldn't archive its runs: ${(e && e.message) || e}`); return answer(502, { error: "off" }); }
   }
-  let course = null, done = [], files = false;
+  let course = null, done = [], files = false, editAt = "";
   const saved = await editData(env, COMMUNITY_FILE, loadCommunity, dumpCommunity, (data) => {
     const at = data.courses.findIndex((c) => c && c.id === id);
     const c = data.courses[at];
@@ -2741,20 +2818,23 @@ async function editCourse(request, env, ctx) {
     if (!done.length) return { error: "nothing", status: 400 };
     // Only tagging someone, or not, leaves the course's files as they are
     files = done.some((k) => FILE_FIELDS.includes(k) && (k !== "author" || c.author !== author));
-    const edit = { at: stamp(), by: user.id, changed: done, ...((done.includes("layout") || done.includes("map")) ? { reason } : {}), ...(archived ? { archived: archived.i } : {}) };
+    const edit = { at: stamp(), by: mine ? "sender" : "admin", changed: done, ...((done.includes("layout") || done.includes("map")) ? { reason } : {}), ...(archived ? { archived: archived.i } : {}) };
     course = data.courses[at] = {
       ...c, name, author, makers, map, difficulty, flag: MAP_FLAGS[map][0],
       ...(ex && done.includes("layout") ? { cps: ex.cps, hints: ex.hints, hinted: ex.hinted, export: ex.hash, shape: ex.shape, ...(Number.isInteger(elements) && elements > 0 ? { elements } : {}) } : {}),
       edits: [...(Array.isArray(c.edits) ? c.edits : []), edit].slice(-50),
     };
+    editAt = edit.at;
+    delete course.discord;
     for (const [k, v] of [["description", description], ["video", video]]) { if (v) course[k] = v; else delete course[k]; }
     if (!makers.length) delete course.makers;
-    return { message: `chore(courses): change the ${done.join(", ")} of course ${course.n} ${course.name}, from ballkour.com by ${user.name}` };
+    return { message: `chore(courses): change the ${done.join(", ")} of course ${course.n} ${course.name}, from ballkour.com by ${mine ? "its sender" : user.name}` };
   });
   if (saved.error) return answer(saved.status, { error: saved.error });
+  await logPrivately(env, course, sender, user, editAt, "edit");
   await showCommunity(env, saved.text, null).catch((e) => console.error(`course edit: couldn't update the cached copy: ${(e && e.message) || e}`));
   if (files) ctx.waitUntil(startCourseWorkflow(env, course, "update"));
-  ctx.waitUntil(postEdit(env, before, course, done, user, admin, reason, url.origin, archived, known).catch((e) => console.error(`course ${id}: couldn't post its change: ${(e && e.message) || e}`)));
+  ctx.waitUntil(postEdit(env, { ...before, discord: sender }, { ...course, discord: sender }, done, user, admin, reason, url.origin, archived, known).catch((e) => console.error(`course ${id}: couldn't post its change: ${(e && e.message) || e}`)));
   return answer(200, { ok: true, course, changed: done, ...(archived ? { archived } : {}) });
 }
 
@@ -2792,34 +2872,39 @@ async function deleteCourse(request, env, ctx) {
   const id = String(body.id || ""), reason = oneLine(body.reason, 301), purge = body.purge === true;
   if (!/^\d{1,9}$/.test(id)) return answer(400, { error: "bad" });
   if (reason.length > 300) return answer(400, { error: "reason" });
-  let headers, list;
+  let headers, list, priv;
   try {
     headers = await runsApi(env);
     list = loadCommunity((await readData(env, headers, COMMUNITY_FILE)).raw);
+    priv = await privateCourses(env, true);
   } catch (e) { console.error(`course delete: ${e.message}`); return answer(502, { error: "off" }); }
   const before = list.courses.find((c) => c && c.id === id);
   if (!isApproved(before)) return answer(404, { error: "gone" });
-  const mine = before.discord === user.id;
+  const sender = senderIn(priv, before), mine = sender === user.id;
+  // Its records on the data branch name its sender as just that (see "Private data")
+  const who = mine ? { ...user, name: "its sender" } : user;
   // Discord is asked right then, so taking the role away takes this away too. Deleting one completely is for admins
   // alone, their own courses too.
   if ((purge || !mine) && !(await isAdmin(env, user))) return answer(403, { error: "mine" });
   if (!mine && !reason) return answer(400, { error: "reason" });
   let archived = null, removed = 0;
   try {
-    if (purge) removed = await purgeRuns(env, before, user);
-    else archived = await archiveRuns(env, headers, before, reason, user, true);
+    if (purge) removed = await purgeRuns(env, before, who);
+    else archived = await archiveRuns(env, headers, before, reason, who, true);
   } catch (e) { console.error(`course ${id}: couldn't ${purge ? "take off" : "archive"} its runs: ${(e && e.message) || e}`); return answer(502, { error: "off" }); }
   let course = null;
   const saved = await editData(env, COMMUNITY_FILE, loadCommunity, dumpCommunity, (data) => {
     const at = data.courses.findIndex((c) => c && c.id === id);
     if (!isApproved(data.courses[at])) return { error: "gone", status: 404 };
-    course = data.courses[at] = { ...data.courses[at], status: "deleted", ...(reason ? { reason } : {}), downBy: user.id, downAt: stamp(), ...(purge ? { purged: true } : { archived: archived.i }) };
-    return { message: `chore(courses): delete course ${course.n} ${course.name}${purge ? " completely" : ""}, from ballkour.com by ${user.name}` };
+    course = data.courses[at] = { ...data.courses[at], status: "deleted", ...(reason ? { reason } : {}), downBy: mine ? "sender" : "admin", downAt: stamp(), ...(purge ? { purged: true } : { archived: archived.i }) };
+    delete course.discord;
+    return { message: `chore(courses): delete course ${course.n} ${course.name}${purge ? " completely" : ""}, from ballkour.com by ${who.name}` };
   });
   if (saved.error) return answer(saved.status, { error: saved.error });
+  await logPrivately(env, course, sender, user, course.downAt, "delete");
   await showCommunity(env, saved.text, null).catch((e) => console.error(`course delete: couldn't update the cached copy: ${(e && e.message) || e}`));
   ctx.waitUntil(startCourseWorkflow(env, course, "delete"));
-  ctx.waitUntil(afterDelete(env, course, user, archived, removed, url.origin).catch((e) => console.error(`course ${id}: couldn't post that it's deleted: ${(e && e.message) || e}`)));
+  ctx.waitUntil(afterDelete(env, { ...course, discord: sender }, user, archived, removed, url.origin).catch((e) => console.error(`course ${id}: couldn't post that it's deleted: ${(e && e.message) || e}`)));
   return answer(200, { ok: true, course, ...(purge ? { removed } : { archived }) });
 }
 // Takes course c's runs off every board for a complete deletion (see above): its runs, the ones waiting for a check and

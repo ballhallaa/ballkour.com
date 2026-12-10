@@ -7881,7 +7881,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const pfp = p && /^https:\/\/cdn\.discordapp\.com\//.test(p.avatar) ? `<img class="run-pfp" src="${esc(p.avatar)}" alt="" width="18" height="18">` : "";
     return esc(t(key)).replace("Ballkyrie", `<span class="pl-bot">${pfp}<span>Ballkyrie</span></span>`);
   };
-  let me = null; // who's signed in: { id, name, avatar, reviewer, profile, role } from /api/me
+  let me = null; // who's signed in: { id, name, avatar, reviewer, profile, role, courses } from /api/me
   if (loginOn) {
     $("#submit .submit-alt").hidden = true;
   } else {
@@ -10443,7 +10443,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       `aria-label="${esc(t(k + "Label", { name: c.name }))}">${icon(purge ? "x" : "flag")}<span>${esc(t(k))}</span></button>`;
   }).join("");
   function scDelBoxHtml(c, where) {
-    const theirs = me && c.discord === me.id;
+    const theirs = sentByMe(c);
     const left = Math.max(0, Math.ceil((scDel.ready - Date.now()) / 1000));
     return `<div class="sc-del" data-sc-del-box="${esc(c.id)}">` +
       `<p class="sc-del-q">${esc(t(scDelKey("sc.delAsk"), { n: c.n, map: (MAP_FLAGS[c.map] || ["", c.map]).join(" ").trim(), name: c.name }))}</p>` +
@@ -10458,7 +10458,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // Under the form, while a course they can delete is being changed
   function renderScDelForm() {
     const box = scf("del-form");
-    const can = !!scEdit && !!me && (me.admin || scEdit.discord === me.id);
+    const can = !!scEdit && !!me && (me.admin || sentByMe(scEdit));
     box.hidden = !can;
     if (!can) { box.innerHTML = ""; return; }
     const open = scDel.id === scEdit.id && scDel.where === "form";
@@ -10509,7 +10509,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const c = scDelCourse(), purge = scDel.purge;
     if (!c || !me) return closeScDel(false);
     const reason = scLine(scDel.reason);
-    if (c.discord !== me.id && !reason) {
+    if (!sentByMe(c) && !reason) {
       scDel.err = t("sc.err.delReason");
       renderScDel();
       const area = document.querySelector(`[data-sc-del-box="${c.id}"] [data-sc-del-reason]`);
@@ -10577,7 +10577,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   }
   function scStartEdit(id) {
     const c = [...scSent, ...scList].find((x) => x && x.id === id && x.status === "approved");
-    if (!c || !me || (c.discord !== me.id && !me.admin)) return;
+    if (!c || !me || (!sentByMe(c) && !me.admin)) return;
     scClear();
     scEdit = c;
     scf("name").value = c.name || "";
@@ -10699,10 +10699,13 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // since it loaded
   let scList = [];
   let scSent = [];
+  // Whether the one signed in sent course c: /api/me says which they sent (the course list doesn't, see "Private data"
+  // in cloudflare/worker.js), and these are the ones sent from this page. A line from before has its sender in it.
+  const sentByMe = (c) => !!me && !!c && ((Array.isArray(me.courses) && me.courses.includes(c.id)) || scSent.some((x) => x.id === c.id) || c.discord === me.id);
   LOADS.push(gameFile(COMMUNITY_FILE).then(JSON.parse).then((d) => { scList = d && Array.isArray(d.courses) ? d.courses : []; renderScMine(); }).catch(() => {}));
   function renderScMine() {
     const box = scf("mine");
-    const mine = me ? [...scList.filter((c) => c && c.discord === me.id && !scSent.some((x) => x.id === c.id)), ...scSent]
+    const mine = me ? [...scList.filter((c) => c && sentByMe(c) && !scSent.some((x) => x.id === c.id)), ...scSent]
       .sort((a, b) => String(b.sentAt).localeCompare(String(a.sentAt))) : [];
     box.hidden = !mine.length;
     if (!mine.length) { box.innerHTML = ""; return; }
