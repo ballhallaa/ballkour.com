@@ -121,7 +121,9 @@ Someone browsing never gets near 100 in 10 seconds (a first visit is about 13, f
 
 Each page also gets the latest copy of all three as it's served, with the "• N members" counts already filled in, so nothing pops in after the page loads. If GitHub or Discord can't be reached, the last copy that worked is served for up to a week.
 
-Players' Discord IDs never reach the browser (see "Discord IDs stay here" in `cloudflare/worker.js`). On the way out, the Worker swaps each one in the data it serves for a ref: `#` and 27 letters and numbers that only the Worker can turn back into the ID, made from `SESSION_SECRET`, so the same player always gets the same ref. On the way in, the refs in what the page sends to `/api/…` are turned back into IDs. Discord pictures go through the Worker too, at `/avatar/<ref>/…`, since a picture's address has the ID in it, and players' names no longer open their Discord profile. The data on GitHub still has the IDs for now. Changing `SESSION_SECRET` signs everyone out and changes every ref, so links with a ref in them stop working (links with a number or a name keep working).
+Players' Discord IDs never reach the browser (see "Discord IDs stay here" in `cloudflare/worker.js`). On the way out, the Worker swaps each one in the data it serves for a ref: `#` and 27 letters and numbers that only the Worker can turn back into the ID, made with the `REF_SECRET` secret (or `SESSION_SECRET` until that's set), so the same player always gets the same ref. On the way in, the refs in what the page sends to `/api/…` are turned back into IDs. Discord pictures go through the Worker too, at `/avatar/<ref>/…`, since a picture's address has the ID in it, and players' names no longer open their Discord profile.
+
+The game repo's data can have refs in place of IDs too, made with the same secret by the leaderboard bot there (`tools/leaderboard-bot/refs.mjs`, which has it as the `REF_SECRET` Actions secret). The Worker reads the IDs back from whatever it reads there. With `DATA_REFS = "on"` in `wrangler.toml` (and the `DATA_REFS` Actions variable on the game repo set to `on`), the Worker and the bot save refs there instead of IDs, and the Worker sends refs to the game repo's run picture workflow, whose details anyone can see. Never change `REF_SECRET` once the data has refs: nothing could read them back. Changing `SESSION_SECRET` only signs everyone out.
 
 It also sets the site's headers. The security headers are in `SECURITY_HEADERS`, and the Content-Security-Policy is `csp()`; if you add an outside service to the page, add its address to the CSP there. Every page gets a new nonce, which the Worker puts on the page's own inline scripts, and only scripts with it run, so even if a name or anything else ever got onto the page as HTML, a script in it wouldn't. Cloudflare's own bot check, which it adds to pages, copies the nonce from the header. Files in `assets/` are cached for a week, and everything else is checked for a newer copy on every visit. The files Cloudflare serves without the Worker get theirs from `_headers` instead: keep the two in step.
 
@@ -180,6 +182,7 @@ To turn it on:
    npx wrangler secret put DISCORD_CLIENT_ID                  # the Client ID
    npx wrangler secret put DISCORD_CLIENT_SECRET              # the Client Secret
    npx wrangler secret put SESSION_SECRET                     # any long random string, e.g. from: openssl rand -base64 32
+   npx wrangler secret put REF_SECRET                         # another one, the same as the game repo's REF_SECRET Actions secret
    npx wrangler secret put GITHUB_APP_ID                      # the App ID
    npx wrangler secret put GITHUB_APP_PRIVATE_KEY < key.pem   # the .pem file (then delete it, or keep it somewhere safe)
    ```
