@@ -554,7 +554,8 @@ main:focus { outline: none; }
 /* Delete: a button by Edit on the sender's list, and under the form while a course is changed, which opens what it
    does, a reason, and Delete for good after a 3-second wait (see "Deleting a course") */
 .sc-del-act { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
-.sc-del-go, .sc-del-yes { color: var(--coral); border-color: rgba(255, 106, 79, .45); }
+/* Archive is the plain one, with Retired's flag; Delete, which leaves nothing behind, is red */
+.sc-del-go[data-sc-del-purge], .sc-del-yes { color: var(--coral); border-color: rgba(255, 106, 79, .45); }
 .sc-del-yes:disabled { opacity: .55; cursor: not-allowed; }
 .sc-del { display: grid; gap: 8px; margin-top: 10px; padding: 12px; border: 1px dashed rgba(255, 106, 79, .45); border-radius: 10px; }
 .sc-del-q { margin: 0; font: 600 14px/1.35 var(--body); color: var(--ink); }
@@ -2641,7 +2642,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "code.copy": "Copy {code} ({course}, {kind})",
   "code.brokenTitle": "Route broken by Overwatch’s August 2026 map updates",
   "code.retired": "Retired",
-  "code.retiredTitle": "Deleted from the game, so there’s no code for it. Its boards stay, and its runs count for the Legacy rating.",
+  "code.retiredTitle": "Archived, so it’s out of the game and there’s no code for it. Its boards stay, and its runs count for the Legacy rating.",
   "copy.done": "Copied {code}",
   "copy.manual": "{code} is selected. Copy it with your keyboard.",
   "lb.noTimes": "No times yet",
@@ -2667,8 +2668,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "lb.archive.title": "Leaderboard from {from} to {to}",
   "lb.archive.range": "{from} to {to}",
   "lb.archive.why": "Why the course changed: {reason}",
-  "lb.retired.note": "Deleted from the game on {date}. Its runs count for the Legacy rating.",
-  "lb.retired.why": "Why it was deleted: {reason}",
+  "lb.retired.note": "Archived on {date}, so it’s out of the game. Its runs count for the Legacy rating.",
+  "lb.retired.why": "Why it was archived: {reason}",
   "lb.archive.pick": "Which legacy board",
   "lb.history": "Board history",
   "lb.boardOf": "Board {n} of {total}",
@@ -2736,12 +2737,12 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "rt.assisted.tiers": "Top % is where you place among all <a>{count} rated players</a>. On our Discord, you also get a role. Everyone below Top 90% (Assisted) is Rated (Assisted), and anyone without a rating yet is Unrated (Assisted). The 10 best players get Top-10 Rating (Assisted) too.",
   "rt.legacy.title": "Ratings from the legacy leaderboards",
   "rt.legacy.empty": "No legacy ratings yet.",
-  "rt.legacy.how": "Every course’s legacy board is worth up to 1,000 points: its record gets all of them, and the further behind it a run is, the fewer it gets. Your Legacy rating is your average over every legacy board, with 0 for any you’re not on. Legacy boards don’t change anymore: the ones from before 2026-04-29 have times only to the second, and the others keep a course’s runs from before its layout changed or it was deleted.",
+  "rt.legacy.how": "Every course’s legacy board is worth up to 1,000 points: its record gets all of them, and the further behind it a run is, the fewer it gets. Your Legacy rating is your average over every legacy board, with 0 for any you’re not on. Legacy boards don’t change anymore: the ones from before 2026-04-29 have times only to the second, and the others keep a course’s runs from before its layout changed or it was archived.",
   "rt.legacy.tiers": "Top % is where you place among all <a>{count} players on the legacy boards</a>. On our Discord, you also get a role once your legacy runs are linked to you. Everyone below Top 90% (Legacy Unassisted) is Rated (Legacy Unassisted). The 10 best players get Legacy Top-10 Rating too.",
   "rt.legacy.counted": "Legacy boards that count: {courses}.",
   "rt.legacyAssisted.title": "Ratings from the assisted runs on the legacy boards",
   "rt.legacyAssisted.empty": "No Legacy Assisted ratings yet.",
-  "rt.legacyAssisted.how": "The assisted runs on each legacy board are worth up to 1,000 points: their record gets all of them, and the further behind it a run is, the fewer it gets. Your Legacy Assisted rating is your average over every legacy board with assisted runs, with 0 for any you’re not on. They don’t change anymore: they’re a course’s runs played in Assist Mode from before its layout changed or it was deleted.",
+  "rt.legacyAssisted.how": "The assisted runs on each legacy board are worth up to 1,000 points: their record gets all of them, and the further behind it a run is, the fewer it gets. Your Legacy Assisted rating is your average over every legacy board with assisted runs, with 0 for any you’re not on. They don’t change anymore: they’re a course’s runs played in Assist Mode from before its layout changed or it was archived.",
   "rt.legacyAssisted.tiers": "Top % is where you place among all <a>{count} players with assisted runs on the legacy boards</a>. On our Discord, you also get a role. Everyone below Top 90% (Legacy Assisted) is Rated (Legacy Assisted). The 10 best players get Legacy Top-10 Rating (Assisted) too.",
   "rt.global.title": "Unassisted and assisted ratings, assisted at half",
   "rt.global.how": "To get your global rating, add up your unassisted course ratings and half of each assisted course rating, then divide by the number of courses that work. A course you haven’t run adds 0, and an assisted record adds half as much as an unassisted one. Legacy ratings don’t count toward it, as their boards don’t change anymore.",
@@ -2965,17 +2966,25 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "sc.err.mine": "Only whoever sent this course, or an admin, can change it.",
   "sc.err.gone": "That course isn’t on the list anymore.",
   "sc.err.reason": "Say why the layout or map changed, in up to 300 characters.",
-  "sc.del": "Delete",
-  "sc.delLabel": "Delete {name}",
-  "sc.delAsk": "Delete course {n} {map} ({name})?",
+  "sc.del": "Archive",
+  "sc.delLabel": "Archive {name}",
+  "sc.delAsk": "Archive course {n} {map} ({name})?",
   "sc.delHint": "It comes out of the game, so it has no Get code anymore, and its Discord role and Onboarding answer go. It stays on the courses list as retired, with its boards: its runs move to a legacy board and count for the Legacy rating. Its course number is never given to another course.",
   "sc.delReason": "Why (optional, posted on our Discord)",
   "sc.delReasonNeeded": "Why (needed: its maker gets a DM with it)",
-  "sc.delWait": "Delete for good ({s})",
-  "sc.delYes": "Delete for good",
-  "sc.delDone": "{name} is deleted. Course {n} stays on the list as retired, with its runs on its legacy board.",
+  "sc.delWait": "Archive for good ({s})",
+  "sc.delYes": "Archive for good",
+  "sc.delDone": "{name} is archived. Course {n} stays on the list as retired, with its runs on its legacy board.",
   "sc.retiredTag": "Course {n}, retired",
-  "sc.err.delReason": "Say why it’s being deleted, in up to 300 characters. Its maker gets a DM with it.",
+  "sc.purge": "Delete",
+  "sc.purgeLabel": "Delete {name} completely",
+  "sc.purgeAsk": "Delete course {n} {map} ({name}) completely?",
+  "sc.purgeHint": "It comes out of the game and off the site: no Get code, no boards, and no place on the courses list. Its runs are taken off every board, profile, and rating, and its Discord role and Onboarding answer go. Its forums stay, and its course number is never given to another course.",
+  "sc.purgeWait": "Delete for good ({s})",
+  "sc.purgeYes": "Delete for good",
+  "sc.purgeDone": "{name} is deleted completely. Course {n} is off the list, and its runs are off every board.",
+  "sc.purgedTag": "Deleted",
+  "sc.err.delReason": "Say why, in up to 300 characters. Its maker gets a DM with it.",
   "sc.err.login": "You’re signed out. Sign in with Discord again, then send it.",
   "sc.err.off": "Couldn’t send it just now. Try again in a minute, or open a ticket on our Discord.",
   "cc.err.adding": "This course was just published and is still being added. Try again in a minute or two.",
@@ -3407,7 +3416,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (!c.community) return "";
     const bits = [c.by && `<span>${esc(t("course.byAuthor", { author: c.by }))}</span>`, c.difficulty && diffTag(c.difficulty),
       c.video && `<a href="${esc(c.video)}" target="_blank" rel="noopener">${esc(t("course.watch"))}</a>`,
-      /^\d{1,9}$/.test(c.id) && `<button class="course-edit" type="button" data-sc-edit="${c.id}" data-owner="${esc(c.owner)}" aria-label="${esc(t("sc.editLabel", { name: c.name }))}">${icon("pencil")}<span>${esc(t("sc.edit"))}</span></button>`].filter(Boolean);
+      // Not on a retired one, which can't be changed any more (see "Deleting a course" in cloudflare/worker.js)
+      !c.retired && /^\d{1,9}$/.test(c.id) && `<button class="course-edit" type="button" data-sc-edit="${c.id}" data-owner="${esc(c.owner)}" aria-label="${esc(t("sc.editLabel", { name: c.name }))}">${icon("pencil")}<span>${esc(t("sc.edit"))}</span></button>`].filter(Boolean);
     return (bits.length ? `<p class="course-meta">${bits.join("")}</p>` : "") + (c.description ? `<p class="course-desc">${esc(c.description)}</p>` : "");
   };
   // A course whose files are in the game repo (an OverPy leaderboard file names them), which Get code compiles: every
@@ -10234,29 +10244,36 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     renderScReason();
     renderScDelForm();
   }
-  /* ---------- Delete ----------
-     Whoever sent a published course can delete it, and so can admins, anyone's (see "Deleting a course" in
-     cloudflare/worker.js): Delete, by Edit on the sender's list (where: "mine") and under the form while a course is
-     changed ("form"), opens a box in its place that says what it does, with a reason (needed when it isn't theirs,
-     as its maker gets a DM), and Delete for good, which waits 3 seconds before it can be pressed. The course stays on
-     the list, retired, with its runs on a legacy board. */
+  /* ---------- Archive and Delete ----------
+     Whoever sent a published course can archive it, and so can admins, anyone's (see "Deleting a course" in
+     cloudflare/worker.js): it comes out of the game but stays on the list, retired, with its runs on a legacy board.
+     Admins can also delete one completely (purge): off the list too, with its runs taken off every board. Archive, by
+     Edit on the sender's list (where: "mine") and under the form while a course is changed ("form"), and Delete
+     beside it for admins, open a box in their place that says what it does, with a reason (needed when it isn't
+     theirs, as its maker gets a DM), and Archive for good or Delete for good, which waits 3 seconds before it can be
+     pressed. */
   const SC_DEL_WAIT = 3000;
-  let scDel = { id: "", where: "", ready: 0, reason: "", err: "" };
+  let scDel = { id: "", where: "", purge: false, ready: 0, reason: "", err: "" };
   let scDelTimer = 0;
   const scDelCourse = () => [...scSent, ...scList].find((x) => x && x.id === scDel.id && x.status === "approved") || null;
-  const scDelGoHtml = (c, where) => `<button class="btn btn-sm sc-del-go" type="button" data-sc-del="${esc(c.id)}" data-sc-del-where="${where}" ` +
-    `aria-label="${esc(t("sc.delLabel", { name: c.name }))}">${icon("x")}<span>${esc(t("sc.del"))}</span></button>`;
+  // The words that change between Archive and Delete
+  const scDelKey = (k) => (scDel.purge ? k.replace("sc.del", "sc.purge") : k);
+  const scDelGoHtml = (c, where) => [false, ...(me && me.admin ? [true] : [])].map((purge) => {
+    const k = purge ? "sc.purge" : "sc.del";
+    return `<button class="btn btn-sm sc-del-go" type="button" data-sc-del="${esc(c.id)}" data-sc-del-where="${where}"${purge ? " data-sc-del-purge" : ""} ` +
+      `aria-label="${esc(t(k + "Label", { name: c.name }))}">${icon(purge ? "x" : "flag")}<span>${esc(t(k))}</span></button>`;
+  }).join("");
   function scDelBoxHtml(c, where) {
     const theirs = me && c.discord === me.id;
     const left = Math.max(0, Math.ceil((scDel.ready - Date.now()) / 1000));
     return `<div class="sc-del" data-sc-del-box="${esc(c.id)}">` +
-      `<p class="sc-del-q">${esc(t("sc.delAsk", { n: c.n, map: (MAP_FLAGS[c.map] || ["", c.map]).join(" ").trim(), name: c.name }))}</p>` +
-      `<span class="field-hint">${esc(t("sc.delHint"))}</span>` +
+      `<p class="sc-del-q">${esc(t(scDelKey("sc.delAsk"), { n: c.n, map: (MAP_FLAGS[c.map] || ["", c.map]).join(" ").trim(), name: c.name }))}</p>` +
+      `<span class="field-hint">${esc(t(scDelKey("sc.delHint")))}</span>` +
       `<label class="field-label" for="sc-del-reason-${where}">${esc(t(theirs ? "sc.delReason" : "sc.delReasonNeeded"))}</label>` +
       `<textarea id="sc-del-reason-${where}" rows="2" maxlength="300" data-sc-del-reason>${esc(scDel.reason)}</textarea>` +
       (scDel.err ? `<p class="sc-del-err" role="alert">${esc(scDel.err)}</p>` : "") +
       `<div class="sc-del-act"><button class="btn btn-sm sc-del-yes" type="button" data-sc-del-yes${left ? " disabled" : ""}>${icon("x")}` +
-        `<span>${esc(left ? t("sc.delWait", { s: left }) : t("sc.delYes"))}</span></button>` +
+        `<span>${esc(left ? t(scDelKey("sc.delWait"), { s: left }) : t(scDelKey("sc.delYes")))}</span></button>` +
       `<button class="btn btn-sm" type="button" data-sc-del-no>${esc(t("rev.cancel"))}</button></div></div>`;
   }
   // Under the form, while a course they can delete is being changed
@@ -10282,14 +10299,14 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       const left = Math.max(0, Math.ceil((scDel.ready - Date.now()) / 1000));
       document.querySelectorAll("[data-sc-del-yes]").forEach((b) => {
         b.disabled = left > 0;
-        b.querySelector("span").textContent = left ? t("sc.delWait", { s: left }) : t("sc.delYes");
+        b.querySelector("span").textContent = left ? t(scDelKey("sc.delWait"), { s: left }) : t(scDelKey("sc.delYes"));
       });
       if (!left || !scDel.id) clearInterval(scDelTimer);
     }, 250);
   }
   function closeScDel(focusGo) {
     const { id, where } = scDel;
-    scDel = { id: "", where: "", ready: 0, reason: "", err: "" };
+    scDel = { id: "", where: "", purge: false, ready: 0, reason: "", err: "" };
     clearInterval(scDelTimer);
     if (where === "form") renderScDelForm(); else renderScMine();
     if (focusGo) { const b = document.querySelector(`[data-sc-del="${id}"][data-sc-del-where="${where}"]`); if (b) b.focus(); }
@@ -10298,7 +10315,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const go = e.target.closest("[data-sc-del]");
     if (go) {
       const was = scDel.where;
-      scDel = { id: go.dataset.scDel, where: go.dataset.scDelWhere, ready: Date.now() + SC_DEL_WAIT, reason: "", err: "" };
+      scDel = { id: go.dataset.scDel, where: go.dataset.scDelWhere, purge: "scDelPurge" in go.dataset, ready: Date.now() + SC_DEL_WAIT, reason: "", err: "" };
       // Only one box at a time
       if (was && was !== scDel.where) { if (was === "form") renderScDelForm(); else renderScMine(); }
       renderScDel();
@@ -10310,7 +10327,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (e.target.closest("[data-sc-del-no]")) { closeScDel(true); return; }
     const yes = e.target.closest("[data-sc-del-yes]");
     if (!yes || yes.disabled || scBusy) return;
-    const c = scDelCourse();
+    const c = scDelCourse(), purge = scDel.purge;
     if (!c || !me) return closeScDel(false);
     const reason = scLine(scDel.reason);
     if (c.discord !== me.id && !reason) {
@@ -10324,7 +10341,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     yes.disabled = true;
     let res = null, out = {};
     try {
-      res = await fetch("/api/courses/delete", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: c.id, reason }) });
+      res = await fetch("/api/courses/delete", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: c.id, reason, ...(purge ? { purge: true } : {}) }) });
       out = await res.json().catch(() => ({}));
     } catch (err) { out = {}; }
     scBusy = false;
@@ -10332,9 +10349,14 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       const done = out.course;
       scList = scList.filter((x) => x.id !== done.id).concat(done);
       scSent = scSent.map((x) => (x.id === done.id ? done : x));
-      // Still on the list, retired, with its runs on a legacy board: the boards from the Worker's copy, which has it
+      // Still on the list, retired, with its runs on a legacy board: the boards from the Worker's copy, which has it.
+      // Or, deleted completely, off the list.
       const on = course(done.n);
-      if (on) Object.assign(on, { retired: true, retiredAt: String(done.downAt || "").slice(0, 10), runs: [] });
+      if (on && done.purged) {
+        COURSES.splice(COURSES.indexOf(on), 1);
+        const a = ACOURSES.findIndex((x) => x.n === done.n);
+        if (a >= 0) ACOURSES.splice(a, 1);
+      } else if (on) Object.assign(on, { retired: true, retiredAt: String(done.downAt || "").slice(0, 10), runs: [] });
       const editing = scEdit && scEdit.id === done.id;
       closeScDel(false);
       if (editing) scClear();
@@ -10342,7 +10364,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       renderCourses();
       renderSubmit();
       reloadRuns(done.n);
-      return scShow("ok", esc(t("sc.delDone", { name: done.name, n: done.n })));
+      return scShow("ok", esc(t(done.purged ? "sc.purgeDone" : "sc.delDone", { name: done.name, n: done.n })));
     }
     if (out.error === "login") signedIn(null);
     scDel.err = t({ mine: "sc.err.mine", reason: "sc.err.delReason", gone: "sc.err.gone", login: "sc.err.login", rate: "sc.err.rate" }[out.error] || "sc.err.off");
@@ -10503,7 +10525,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       const [flag, map] = MAP_FLAGS[c.map] || ["", c.map];
       const status = c.status === "approved" && Number.isInteger(c.n) ? `<a class="tag tag-run up" href="/courses/${c.n}">${esc(t("sc.isCourse", { n: c.n }))}</a>`
         : c.status === "declined" ? `<span class="tag tag-run declined">${esc(t("run.declined"))}</span>`
-        // Deleted, but still on the list, retired (see "Deleting a course")
+        // Deleted completely, so on no list (see "Deleting a course")
+        : c.status === "deleted" && c.purged ? `<span class="tag tag-run declined">${esc(t("sc.purgedTag"))}</span>`
+        // Archived: out of the game, but still on the list, retired
         : c.status === "deleted" && Number.isInteger(c.n) ? `<a class="tag tag-run" href="/courses/${c.n}">${esc(t("sc.retiredTag", { n: c.n }))}</a>`
         : `<span class="tag tag-run pending">${esc(t("run.pending"))}</span>`;
       const live = c.status === "approved" && Number.isInteger(c.n);
