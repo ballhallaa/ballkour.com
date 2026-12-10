@@ -39,8 +39,8 @@ run_worker_first = ["/*", "!/assets/*", "!/locales/*"]
 # tellPlayer() in worker.js). The test copy leaves it out, so it never messages anyone.
 #
 # DATA_REFS = "on": save refs in place of players' Discord IDs on the game repo's data branch (see "Discord IDs stay
-# here" in worker.js), once the data there has been converted. Needs the REF_SECRET secret, the same as the game
-# repo's.
+# here" in worker.js). Needs the REF_SECRET secret, the same as the game repo's. On since December 10, 2026, when the
+# data there was converted (tools/leaderboard-bot/seal-ids.mjs in the game repo).
 [vars]
 REVIEWER_ROLES = "1497735437979226194" # mod
 ADMIN_ROLES = "1497735364809461790" # admin
@@ -49,6 +49,7 @@ CLAIMS_CHANNEL = "1569164212901773453" # misc
 COURSES_CHANNEL = "1579222259195711569"
 MAP_MAKER_ROLE = "1524824413369929869" # Map Maker
 NOTIFY_PLAYERS = "on"
+DATA_REFS = "on"
 
 # Runs sent from the website: at most 5 a minute from one Discord account (submit() in worker.js), claims to legacy runs
 # included (claim()). Courses sent from the website have their own 5 a minute (submitCourse()), on top of one every 5
@@ -131,3 +132,4 @@ crons = []
 REVIEWER_ROLES = "1497735437979226194" # mod
 ADMIN_ROLES = "1497735364809461790" # admin
 DATA_BRANCH = "test-data"
+DATA_REFS = "on"
