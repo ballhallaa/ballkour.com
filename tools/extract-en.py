@@ -36,10 +36,11 @@ for src in sources:
     # Text with <b>/<code>: <tag data-i18n-html="key">Text <b>bold</b></tag>
     for m in re.finditer(r'<(\w+)\b[^>]*\bdata-i18n-html="([^"]+)"[^>]*>(.*?)</\1>', text, re.S):
         add(m.group(2), m.group(3))
-    # Attributes: data-i18n-aria="key" aria-label="..." and data-i18n-alt="key" alt="..."
+    # Attributes: data-i18n-aria="key" aria-label="...", data-i18n-alt="key" alt="..." and
+    # data-i18n-placeholder="key" placeholder="..."
     for m in re.finditer(r"<[^>]*>", text):
         tag = m.group(0)
-        for kind, attr in (("aria", "aria-label"), ("alt", "alt")):
+        for kind, attr in (("aria", "aria-label"), ("alt", "alt"), ("placeholder", "placeholder")):
             k = re.search(rf'\bdata-i18n-{kind}="([^"]+)"', tag)
             v = re.search(rf'\s{attr}="([^"]*)"', tag)
             if k and v:
