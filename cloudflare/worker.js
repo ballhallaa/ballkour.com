@@ -2131,10 +2131,11 @@ async function reviewClaim(request, env, ctx) {
                                 up to 300 characters), the same as /api/courses/submit's, rate, off or bad. log is a
                                 new export, or "" to keep the layout. With archive, the answer has archived:
                                 { i, from, to, runs }.
-     POST /api/courses/delete     { id, reason } → { ok, course, archived: { i, from, to, runs } } or { error }: login,
-                                gone (no such published course), mine (not theirs, and they're not an admin), reason
-                                (needed when it isn't theirs, up to 300 characters), rate, off or bad (see "Deleting
-                                a course")
+     POST /api/courses/delete     { id, reason, purge } → { ok, course, archived: { i, from, to, runs } } (or, with
+                                purge, removed: its number of runs taken off) or { error }: login, gone (no such
+                                published course), mine (not theirs, and they're not an admin; purge: they're not an
+                                admin), reason (needed when it isn't theirs, up to 300 characters), rate, off or bad
+                                (see "Deleting a course")
      GET  /api/courses/export?id=<id>   { log }: a published course's export for anyone, and one from before that a
                                 moderator turned down for its sender and reviewers (none for a deleted one)
    Whoever sent a course can change anything about it, and so can admins (ADMIN_ROLES in wrangler.toml), anyone's:
@@ -2150,7 +2151,7 @@ async function reviewClaim(request, env, ctx) {
    COURSES_CHANNEL (wrangler.toml) is where Ballkyrie posts each course as it's published, with its number, map, maker
    and who sent it, and a button to it. Without it, nothing is posted. community/courses.json:
      { "lastId": 3, "courses": [{ "id", "status": "approved" or "deleted"
-       (see "Deleting a course") (and, from before December 2026, "pending" or "declined"),
+       (see "Deleting a course", where "purged": true says it was deleted completely) (and, from before December 2026, "pending" or "declined"),
        "name", "author", "map" (OverPy's settings key), "difficulty" ("", one of DIFFICULTIES, or a Progressive
        course's floor and ceiling, "easy-hard"), "description", "video", "discord" (the sender's), "sentAt", "cps",
        "hints", "elements", "export" (its file's hash), "shape" (its numbers' hash, for sending it twice), "n" and
@@ -2232,19 +2233,30 @@ function loadCommunity(raw) {
 const dumpCommunity = (data) => `{\n  "lastId": ${data.lastId},\n  "courses": [${data.courses.length ? "\n" + data.courses.map((c) => "    " + JSON.stringify(c)).join(",\n") + "\n  " : ""}]\n}\n`;
 const communityOf = (files) => { try { return loadCommunity(files && files[COMMUNITY_FILE] != null ? files[COMMUNITY_FILE] : null); } catch (e) { return loadCommunity(null); } };
 const isApproved = (c) => !!c && c.status === "approved" && Number.isInteger(c.n) && SLUG_OK.test(c.slug || "") && !!MAP_FLAGS[c.map];
-// A deleted one, which stays on the list as retired (see "Deleting a course")
-const isRetired = (c) => !!c && c.status === "deleted" && Number.isInteger(c.n) && SLUG_OK.test(c.slug || "") && !!MAP_FLAGS[c.map];
+// A deleted one, which stays on the list as retired (see "Deleting a course"), unless an admin deleted it completely
+const isRetired = (c) => !!c && c.status === "deleted" && !c.purged && Number.isInteger(c.n) && SLUG_OK.test(c.slug || "") && !!MAP_FLAGS[c.map];
+// One an admin deleted completely, which is on no list at all
+const isPurged = (c) => !!c && c.status === "deleted" && !!c.purged && Number.isInteger(c.n);
 
 // The game data with every published community course in its course list, names and flags, and an empty board for one
 // whose files aren't added yet, so it's on the courses list, takes runs and counts for the ratings as soon as it's
 // published, before community-course.yml has added its files. A course of courses.json's with its number is kept. A
-// deleted one stays too, with retired: true (see "Deleting a course").
+// deleted one stays too, with retired: true (see "Deleting a course"), and one deleted completely comes off, with its
+// in-game top 10, as a cached copy from before still has it.
 function withCommunity(d) {
-  const approved = communityOf(d.files).courses.filter((c) => isApproved(c) || isRetired(c));
-  if (!approved.length) return d;
+  const lines = communityOf(d.files).courses;
+  const approved = lines.filter((c) => isApproved(c) || isRetired(c));
+  const purged = lines.filter(isPurged);
+  if (!approved.length && !purged.length) return d;
   d.courses = Array.isArray(d.courses) ? d.courses : [];
   d.names = d.names || {};
   d.flags = d.flags || {};
+  for (const c of purged) {
+    d.courses = d.courses.filter((x) => !(x && x.community && x.n === c.n));
+    delete d.names[c.n];
+    delete d.flags[c.n];
+    if (SLUG_OK.test(c.slug || "")) delete d.files[`leaderboards/${c.slug}.opy`];
+  }
   for (const c of approved) {
     const file = `leaderboards/${c.slug}.opy`;
     const had = d.courses.find((x) => x.n === c.n);
@@ -2546,7 +2558,13 @@ async function editCourse(request, env, ctx) {
        its layout can be sent again, as a new course.
      - community-course.yml runs with delete: it takes its files off the data branch (its folder in src/courses/, its
        in-game top 10, and its export), and its role and Onboarding answer off Discord. Its two forums stay.
-   Ballkyrie posts it in COURSES_CHANNEL, and an admin's deletion of someone else's course goes to them in a DM. */
+   Ballkyrie posts it in COURSES_CHANNEL, and an admin's deletion of someone else's course goes to them in a DM.
+   An admin can delete one completely instead (purge), say a test or one that broke the rules. Then it's gone from the
+   site too: its line keeps "deleted", with "purged": true (so community-course.yml and the leaderboard bot treat it as
+   deleted, and its number is still never given to another course), withCommunity takes it off the list, and its runs
+   (on its boards, waiting for a check, and on legacy boards from earlier changes of layout) move to runs.json's
+   "removed", each with "purged": true, so they're on no board, profile or rating, but could be put back by hand
+   (purgeRuns). Its history.json stays as it is, with nothing reading it. */
 async function deleteCourse(request, env, ctx) {
   if (request.method !== "POST") return answer(405, { error: "bad" });
   const url = new URL(request.url);
@@ -2558,7 +2576,7 @@ async function deleteCourse(request, env, ctx) {
   let body;
   try { body = JSON.parse(await request.text()); } catch (e) { body = null; }
   if (!body || typeof body !== "object") return answer(400, { error: "bad" });
-  const id = String(body.id || ""), reason = oneLine(body.reason, 301);
+  const id = String(body.id || ""), reason = oneLine(body.reason, 301), purge = body.purge === true;
   if (!/^\d{1,9}$/.test(id)) return answer(400, { error: "bad" });
   if (reason.length > 300) return answer(400, { error: "reason" });
   let headers, list;
@@ -2569,49 +2587,71 @@ async function deleteCourse(request, env, ctx) {
   const before = list.courses.find((c) => c && c.id === id);
   if (!isApproved(before)) return answer(404, { error: "gone" });
   const mine = before.discord === user.id;
-  // Discord is asked right then, so taking the role away takes this away too
-  if (!mine && !(await isAdmin(env, user))) return answer(403, { error: "mine" });
+  // Discord is asked right then, so taking the role away takes this away too. Deleting one completely is for admins
+  // alone, their own courses too.
+  if ((purge || !mine) && !(await isAdmin(env, user))) return answer(403, { error: "mine" });
   if (!mine && !reason) return answer(400, { error: "reason" });
-  let archived;
-  try { archived = await archiveRuns(env, headers, before, reason, user, true); } catch (e) { console.error(`course ${id}: couldn't archive its runs: ${(e && e.message) || e}`); return answer(502, { error: "off" }); }
+  let archived = null, removed = 0;
+  try {
+    if (purge) removed = await purgeRuns(env, before, user);
+    else archived = await archiveRuns(env, headers, before, reason, user, true);
+  } catch (e) { console.error(`course ${id}: couldn't ${purge ? "take off" : "archive"} its runs: ${(e && e.message) || e}`); return answer(502, { error: "off" }); }
   let course = null;
   const saved = await editData(env, COMMUNITY_FILE, loadCommunity, dumpCommunity, (data) => {
     const at = data.courses.findIndex((c) => c && c.id === id);
     if (!isApproved(data.courses[at])) return { error: "gone", status: 404 };
-    course = data.courses[at] = { ...data.courses[at], status: "deleted", ...(reason ? { reason } : {}), downBy: user.id, downAt: stamp(), archived: archived.i };
-    return { message: `chore(courses): delete course ${course.n} ${course.name}, from ballkour.com by ${user.name}` };
+    course = data.courses[at] = { ...data.courses[at], status: "deleted", ...(reason ? { reason } : {}), downBy: user.id, downAt: stamp(), ...(purge ? { purged: true } : { archived: archived.i }) };
+    return { message: `chore(courses): delete course ${course.n} ${course.name}${purge ? " completely" : ""}, from ballkour.com by ${user.name}` };
   });
   if (saved.error) return answer(saved.status, { error: saved.error });
   await showCommunity(env, saved.text, null).catch((e) => console.error(`course delete: couldn't update the cached copy: ${(e && e.message) || e}`));
   ctx.waitUntil(startCourseWorkflow(env, course, "delete"));
-  ctx.waitUntil(afterDelete(env, course, user, archived, url.origin).catch((e) => console.error(`course ${id}: couldn't post that it's deleted: ${(e && e.message) || e}`)));
-  return answer(200, { ok: true, course, archived });
+  ctx.waitUntil(afterDelete(env, course, user, archived, removed, url.origin).catch((e) => console.error(`course ${id}: couldn't post that it's deleted: ${(e && e.message) || e}`)));
+  return answer(200, { ok: true, course, ...(purge ? { removed } : { archived }) });
+}
+// Takes course c's runs off every board for a complete deletion (see above): its runs, the ones waiting for a check and
+// its archived ones go to runs.json's "removed", marked "purged" → how many, or throws
+async function purgeRuns(env, c, user) {
+  let moved = 0;
+  const saved = await editRuns(env, (data) => {
+    const gone = ["runs", "pending", "archived"].flatMap((k) => { const list = listIn(data[k], c.n); return list.splice(0, list.length); });
+    moved = gone.length;
+    listIn(data.removed, c.n).push(...gone.map((r) => ({ ...r, purged: true })));
+    return { message: `chore(courses): take course ${c.n} ${c.name}'s ${moved} runs off every board, as it's deleted completely, by ${user.name}` };
+  });
+  if (saved.error) throw new Error(`runs.json: ${saved.error}`);
+  await showSaved(env, saved.text, null).catch((e) => console.error(`course ${c.id}: couldn't update the cached copy after taking its runs off: ${(e && e.message) || e}`));
+  return moved;
 }
 // Its post in COURSES_CHANNEL, in red, with the reason quoted at the top (if there is one), and the DM to whoever sent
 // it, when it wasn't them
-function deletePost(c, user, admin, archived, site, mine) {
-  const board = `${site}/courses/${c.n}/leaderboard/legacy/${archived.i}`;
+function deletePost(c, user, admin, archived, removed, site, mine) {
+  const board = archived && `${site}/courses/${c.n}/leaderboard/legacy/${archived.i}`;
+  const runs = c.purged ? (removed ? `${removed} taken off every board` : "None yet")
+    : archived.runs ? `[${archived.runs} on its legacy board](${board}), in the Legacy rating` : "None yet";
+  const done = c.purged ? "deleted completely" : "archived";
   return {
     allowed_mentions: { parse: [] },
     embeds: [{
-      title: mine ? `Your course ${c.n}, ${titleSafe(c.name)}, was deleted` : `Course ${c.n} deleted: ${titleSafe(c.name)}`,
+      title: mine ? `Your course ${c.n}, ${titleSafe(c.name)}, was ${done}` : `Course ${c.n} ${done}: ${titleSafe(c.name)}`,
       color: RED,
       ...(c.reason ? { description: `**Why**\n>>> ${mdSafe(c.reason)}` } : {}),
       fields: [
-        { name: "Deleted by", value: `<@${user.id}>${admin ? " (admin)" : ""}`, inline: true },
+        { name: c.purged ? "Deleted by" : "Archived by", value: `<@${user.id}>${admin ? " (admin)" : ""}`, inline: true },
         ...(mine || user.id === c.discord ? [] : [{ name: "Sent by", value: `<@${c.discord}>`, inline: true }]),
         { name: "Map", value: `${MAP_FLAGS[c.map][0]} ${MAP_FLAGS[c.map][1]}`, inline: true },
-        { name: "Its runs", value: archived.runs ? `[${archived.runs} on its legacy board](${board}), in the Legacy rating` : "None yet", inline: false },
+        { name: "Its runs", value: runs, inline: false },
       ],
-      footer: { text: "It stays on ballkour.com as retired, with its boards. Its role and Onboarding answer are gone; its forums stay." },
+      footer: { text: c.purged ? "It's gone from ballkour.com too, with its boards. Its role and Onboarding answer are gone; its forums stay."
+        : "It stays on ballkour.com as retired, with its boards. Its role and Onboarding answer are gone; its forums stay." },
       timestamp: new Date().toISOString(),
     }],
   };
 }
-async function afterDelete(env, c, user, archived, site) {
+async function afterDelete(env, c, user, archived, removed, site) {
   const admin = user.id !== c.discord;
-  if (env.COURSES_CHANNEL && env.DISCORD_BOT_TOKEN) await postIn(env, env.COURSES_CHANNEL, deletePost(c, user, admin, archived, site, false), `course ${c.id}`);
-  if (admin) await tellPlayer(env, c.discord, deletePost(c, user, admin, archived, site, true), `course ${c.id}`);
+  if (env.COURSES_CHANNEL && env.DISCORD_BOT_TOKEN) await postIn(env, env.COURSES_CHANNEL, deletePost(c, user, admin, archived, removed, site, false), `course ${c.id}`);
+  if (admin) await tellPlayer(env, c.discord, deletePost(c, user, admin, archived, removed, site, true), `course ${c.id}`);
 }
 
 /* ---------- Archiving a course's runs ----------
@@ -2664,7 +2704,7 @@ async function archiveRuns(env, headers, c, reason, user, retired = false) {
         input: {
           branch: { repositoryNameWithOwner: `${owner}/${repo}`, branchName: dataBranch(env) },
           expectedHeadOid: head,
-          message: { headline: `chore(courses): archive course ${c.n} ${c.name}'s ${moved.length} runs as its legacy board ${i} (${from} to ${to})${retired ? ", as it's deleted" : ""}, by ${user.name}` },
+          message: { headline: `chore(courses): archive course ${c.n} ${c.name}'s ${moved.length} runs as its legacy board ${i} (${from} to ${to})${retired ? ", as it's taken out of the game" : ""}, by ${user.name}` },
           fileChanges: { additions: Object.entries(next).map(([path, out]) => ({ path, contents: base64(utf8.encode(out)) })) },
         },
       });
