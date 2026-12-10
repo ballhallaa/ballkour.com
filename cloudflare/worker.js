@@ -2242,7 +2242,7 @@ async function reviewClaim(request, env, ctx) {
    themselves (from December 2026, sending a course gave it), so a maker who'd rather stay anonymous isn't marked as
    one. It's never taken away, and the test copy never gives it.
    COURSES_CHANNEL (wrangler.toml) is where Ballkyrie posts each course as it's published, with its number, map, maker
-   and who sent it, and a button to it. Without it, nothing is posted. community/courses.json:
+   and who sent it (Anonymous, unless they tagged themselves as a maker, see senderOf), and a button to it. Without it, nothing is posted. community/courses.json:
      { "lastId": 3, "courses": [{ "id", "status": "approved" or "deleted"
        (see "Deleting a course", where "purged": true says it was deleted completely) (and, from before December 2026, "pending" or "declined"),
        "name", "author", "makers" (the makers it tags, [{ id, name }], see readMakers), "map" (OverPy's settings key), "difficulty" ("", one of DIFFICULTIES, or a Progressive
@@ -2360,6 +2360,11 @@ const newlyTagged = (c, was = null) => (Array.isArray(c.makers) ? c.makers : [])
 // And the ones to ping: all of those but whoever sent it, who knows already
 const toPing = (c, was = null) => newlyTagged(c, was).filter((id) => id !== c.discord);
 const pings = (ids) => (ids.length ? { content: ids.map((id) => `<@${id}>`).join(" ") } : {});
+// Whoever sent it, as its posts name them: their @name if they tagged themselves as a maker, or else Anonymous, so a
+// maker who left themselves out of Made by isn't named on Discord either
+const senderOf = (c) => (Array.isArray(c.makers) && c.makers.some((m) => m.id === c.discord) ? `<@${c.discord}>` : "Anonymous");
+// Who did something to it (changed, archived or deleted it): its sender as senderOf names them, or someone else
+const byWho = (c, user, admin) => (user.id === c.discord ? senderOf(c) : `<@${user.id}>${admin ? " (admin)" : ""}`);
 // Each map a course can be on (Skirmish's, the deathmatch maps, played in Team Deathmatch, and the Practice Range: OverPy's
 // mapKw keys), with its flag on the boards and its name in English, which the export's map line gets. The page and
 // tools/community_course.py have the same list.
@@ -2845,8 +2850,8 @@ function deletePost(c, user, admin, archived, removed, site, mine) {
       color: RED,
       ...(c.reason ? { description: `**Why**\n>>> ${mdSafe(c.reason)}` } : {}),
       fields: [
-        { name: c.purged ? "Deleted by" : "Archived by", value: `<@${user.id}>${admin ? " (admin)" : ""}`, inline: true },
-        ...(mine || user.id === c.discord ? [] : [{ name: "Sent by", value: `<@${c.discord}>`, inline: true }]),
+        { name: c.purged ? "Deleted by" : "Archived by", value: byWho(c, user, admin), inline: true },
+        ...(mine || user.id === c.discord ? [] : [{ name: "Sent by", value: senderOf(c), inline: true }]),
         { name: "Map", value: `${MAP_FLAGS[c.map][0]} ${MAP_FLAGS[c.map][1]}`, inline: true },
         { name: "Its runs", value: runs, inline: false },
       ],
@@ -2965,7 +2970,7 @@ function courseFields(c) {
     { name: "Checkpoints", value: `${c.cps}${GAP}`, inline: true },
     { name: "Hints", value: `${c.hints}${GAP}`, inline: true },
     { name: "Elements", value: `${c.elements ? c.elements.toLocaleString("en") : "Unknown"}${GAP}`, inline: true },
-    { name: "Sent by", value: `<@${c.discord}>`, inline: true },
+    { name: "Sent by", value: senderOf(c), inline: true },
     { name: "Video", value: c.video ? `[Watch](${c.video})` : "None", inline: true },
   ];
 }
@@ -3010,7 +3015,7 @@ function editPost(was, c, changed, user, admin, reason, site, archived) {
       ...(reason && (changed.includes("layout") || changed.includes("map")) ? { description: `**Why the ${changed.includes("layout") ? "layout" : "map"} changed**\n>>> ${mdSafe(reason)}` } : {}),
       fields: [...fields,
         ...(archived ? [{ name: "Runs archived", value: `${archived.runs} run${archived.runs === 1 ? "" : "s"} onto [legacy board ${archived.i}](${link}/leaderboard/legacy/${archived.i}), ${archived.from} to ${archived.to}. The board starts empty.`, inline: false }] : []),
-        { name: "Changed by", value: `<@${user.id}>${admin ? " (admin)" : ""}`, inline: true }, { name: "Sent by", value: `<@${c.discord}>`, inline: true }],
+        { name: "Changed by", value: byWho(c, user, admin), inline: true }, { name: "Sent by", value: senderOf(c), inline: true }],
       timestamp: new Date().toISOString(),
     }],
     components: [{ type: 1, components: [{ type: 2, style: 5, label: "Open it", url: link }] }],
