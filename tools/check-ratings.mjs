@@ -13,6 +13,7 @@
 
    Needs Node 20 or newer, and no packages. The page's own script runs as it is, in a stand-in for the browser with
    nothing on screen, so what's checked is the page's code, not a copy of it. */
+import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -145,7 +146,19 @@ async function page() {
   if (!code.trimStart().startsWith("(() => {") || last < 0) throw new Error("index.html's script isn't one (() => { … })(); any more: update tools/check-ratings.mjs");
   // What's checked, handed out at the end of the script
   code = "globalThis.__page = " + code.slice(0, last) + "  return { ratings, standingsOf, COURSES, LOADS };\n" + code.slice(last);
-  const blocks = { "#i18n-dynamic": english, "#game-data": JSON.stringify(game) };
+  // The Worker hands the page refs, not Discord IDs (refsOut() in cloudflare/worker.js): a stand-in ref for each ID
+  // the Worker's boards found, swapped back below
+  const refs = new Map();
+  for (const rows of [...Object.values(theWorker.boards), theWorker.ratings, theWorker.global]) {
+    for (const row of rows) {
+      const id = /^d:(\d{17,20}) /.exec(row)?.[1];
+      if (id && !refs.has(id)) refs.set(id, "#" + crypto.createHash("sha256").update(id).digest("base64url").slice(0, 27));
+    }
+  }
+  const ids = new Map([...refs].map(([id, ref]) => [ref, id]));
+  const backToIds = (rows) => rows.map((row) => row.replace(/^d:(#[A-Za-z0-9_-]{27}) /, (m, ref) => `d:${ids.get(ref) || ref} `));
+  const sent = JSON.stringify(game).replace(/\d{17,20}/g, (n) => refs.get(n) || n);
+  const blocks = { "#i18n-dynamic": english, "#game-data": sent };
   const element = (sel) => (sel in blocks ? { textContent: blocks[sel], dataset: {} } : standIn());
   const document = new Proxy({}, {
     get(_, prop) {
@@ -186,15 +199,16 @@ async function page() {
   await new Promise((r) => setImmediate(r)); // the redraws queued as the boards loaded
   const rated = ratings();
   return {
-    boards: Object.fromEntries(COURSES.map((c) => [c.n, boardRows(standingsOf(c))])),
-    ratings: ratingRows(rated),
+    boards: Object.fromEntries(COURSES.map((c) => [c.n, backToIds(boardRows(standingsOf(c)))])),
+    ratings: backToIds(ratingRows(rated)),
     counted: rated.counted.map((c) => c.n),
-    global: ratingRows(ratings(null, "global")),
+    global: backToIds(ratingRows(ratings(null, "global"))),
   };
 }
 
 // ---------- Compare ----------
-const copies = { "the Worker": await worker(), "the bot": await bot(), "the page": await page() };
+const theWorker = await worker();
+const copies = { "the Worker": theWorker, "the bot": await bot(), "the page": await page() };
 fs.rmSync(tmp, { recursive: true, force: true });
 const [baseName, base] = Object.entries(copies)[0];
 const problems = [];

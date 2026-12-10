@@ -414,7 +414,6 @@
   "lb.submittedOn": "Eingereicht am {date}",
   "lb.submittedBy": "Eingereicht am {date} von {name}",
   "lb.playerOpen": "Alle Läufe von {player} ansehen",
-  "dc.profile": "Profil von {name} auf Discord öffnen",
   "pl.close": "Schließen",
   "pl.rating": "Wertung",
   "pl.place": "Platz",

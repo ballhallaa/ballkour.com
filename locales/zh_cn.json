@@ -414,7 +414,6 @@
   "lb.submittedOn": "提交于 {date}",
   "lb.submittedBy": "{name} 提交于 {date}",
   "lb.playerOpen": "查看 {player} 的所有成绩",
-  "dc.profile": "在 Discord 上打开 {name} 的个人资料",
   "pl.close": "关闭",
   "pl.rating": "积分",
   "pl.place": "名次",

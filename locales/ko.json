@@ -414,7 +414,6 @@
   "lb.submittedOn": "{date} 제출",
   "lb.submittedBy": "{date}에 {name} 님이 제출",
   "lb.playerOpen": "{player}의 모든 기록 보기",
-  "dc.profile": "Discord에서 {name}의 프로필 열기",
   "pl.close": "닫기",
   "pl.rating": "레이팅",
   "pl.place": "순위",
