@@ -629,7 +629,8 @@ main:focus { outline: none; }
 .num { font: 600 13px/1 var(--mono); color: var(--ink-3); text-align: right; font-variant-numeric: tabular-nums; }
 .flag { font: 400 20px/1 var(--emoji); text-align: center; }
 .course-info { min-width: 0; }
-.course-name { margin: 0; font: 500 16px/1.25 var(--body); color: var(--ink); }
+/* A name with no spaces (25 W's) breaks anywhere, so it never runs under Get code or off a phone's screen */
+.course-name { margin: 0; font: 500 16px/1.25 var(--body); color: var(--ink); overflow-wrap: anywhere; }
 .course-meta { margin: 2px 0 0; font: 400 12px/1.4 var(--mono); letter-spacing: -.01em; color: var(--ink-2); }
 .course-meta > span { white-space: nowrap; }
 .codes { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
@@ -2176,8 +2177,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
             </div>
           </div>
           <div class="field">
-            <label class="field-label" for="sc-name" data-i18n="sc.name">Course name</label>
-            <input id="sc-name" maxlength="40" autocomplete="off" spellcheck="false" required>
+            <span class="sc-desc-head"><label class="field-label" for="sc-name" data-i18n="sc.name">Course name</label><span class="sc-count" id="sc-name-count" aria-hidden="true">0/25</span></span>
+            <input id="sc-name" maxlength="25" autocomplete="off" spellcheck="false" required>
           </div>
           <div class="field">
             <label class="field-label" id="sc-map-label" for="sc-map" data-i18n="sc.map">Map</label>
@@ -2190,8 +2191,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
             </div>
           </div>
           <div class="field">
-            <label class="field-label" for="sc-author" data-i18n="sc.author">Made by</label>
-            <input id="sc-author" maxlength="40" autocomplete="off" spellcheck="false" placeholder="Anonymous" aria-describedby="sc-author-hint">
+            <span class="sc-desc-head"><label class="field-label" for="sc-author" data-i18n="sc.author">Made by</label><span class="sc-count" id="sc-author-count" aria-hidden="true">0/100</span></span>
+            <input id="sc-author" maxlength="100" autocomplete="off" spellcheck="false" placeholder="Anonymous" aria-describedby="sc-author-hint">
             <span class="field-hint" id="sc-author-hint" data-i18n="sc.authorHint">Left blank, it says Anonymous</span>
           </div>
           <div class="field">
@@ -2949,8 +2950,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "sc.err.log": "There’s no finished Export Course in that log. In the editor, pick Export Course and wait for “Course exported”, then copy or pick the log again.",
   "sc.err.incomplete": "That export isn’t complete. Export the course again and use the new log.",
   "sc.err.read": "Couldn’t read that file.",
-  "sc.err.name": "Give the course a name: up to 40 letters, numbers, spaces, and simple punctuation (no quotes, #, or underscores).",
-  "sc.err.author": "Names can be up to 40 letters, numbers, spaces, and simple punctuation (no quotes, #, or underscores).",
+  "sc.err.name": "Give the course a name: up to 25 letters, numbers, spaces, and simple punctuation (no quotes, #, or underscores).",
+  "sc.err.author": "Names can be up to 100 letters, numbers, spaces, and simple punctuation (no quotes, #, or underscores).",
   "sc.err.map": "Pick the map the course is on.",
   "sc.err.desc": "Keep the description to 200 characters.",
   "sc.err.video": "That video link doesn’t look right. Paste the full link, like https://youtu.be/….",
@@ -3321,8 +3322,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   };
   // Every Progressive pair, easiest start first
   const PROGRESSIVE = DIFFICULTIES.flatMap((a, i) => DIFFICULTIES.slice(i + 1).map((b) => `${a}-${b}`));
-  // A course's name and author: the same check as the Worker's COURSE_TEXT_OK
-  const COURSE_TEXT_OK = /^(?=.*[\p{L}\p{N}])[\p{L}\p{M}\p{N} .,:;!?'’&()+/-]{1,40}$/u;
+  // A course's maker: the same check as the Worker's COURSE_TEXT_OK (100 at most), and its name, COURSE_NAME_OK (25)
+  const COURSE_TEXT_OK = /^(?=.*[\p{L}\p{N}])[\p{L}\p{M}\p{N} .,:;!?'’&()+/-]{1,100}$/u;
+  const COURSE_NAME_OK = /^(?=.*[\p{L}\p{N}])[\p{L}\p{M}\p{N} .,:;!?'’&()+/-]{1,25}$/u;
   // Each map a course can be on (OverPy's settings keys), with its flag and English name: the same list as the Worker's
   // MAP_FLAGS and the game repo's tools/community_course.py
   const MAP_FLAGS = {
@@ -10174,8 +10176,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       scEx = { name: ex.name, author: ex.author, mapName: ex.map, cps: ex.cps.length - 1, hints: ex.hints.length };
     } catch (e) { scEx = { error: "sc.err.incomplete" }; renderScFound(); return; }
     // What the export says, where nothing's typed yet ("New Course" and "Unknown" are the editor's own blanks)
-    if (!scf("name").value.trim() && scEx.name && scEx.name !== "New Course") scf("name").value = scEx.name.slice(0, 40);
-    if (!scf("author").value.trim() && scEx.author && scEx.author !== "Unknown") scf("author").value = scEx.author.slice(0, 40);
+    if (!scf("name").value.trim() && scEx.name && scEx.name !== "New Course") scf("name").value = scEx.name.slice(0, 25);
+    if (!scf("author").value.trim() && scEx.author && scEx.author !== "Unknown") scf("author").value = scEx.author.slice(0, 100);
+    scCount();
     renderScFound();
     if (!scMap && scEx.mapName) {
       const k = await mapKeyAnyLang(scEx.mapName);
@@ -10209,10 +10212,15 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scf("log").value = "";
     try { scUseLog(scDecode(await f.arrayBuffer())); } catch (err) { scEx = { error: "sc.err.read" }; renderScFound(); }
   });
+  // How much of each box is used, by its label (the name, the maker, the description, and the reason)
   const scCount = () => {
+    scf("name-count").textContent = `${scf("name").value.length}/25`;
+    scf("author-count").textContent = `${scf("author").value.length}/100`;
     scf("desc-count").textContent = `${scf("desc").value.length}/200`;
     scf("reason-count").textContent = `${scf("reason").value.length}/300`;
   };
+  scf("name").addEventListener("input", scCount);
+  scf("author").addEventListener("input", scCount);
   scf("desc").addEventListener("input", scCount);
   scf("reason").addEventListener("input", scCount);
 
@@ -10445,7 +10453,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const name = scLine(scf("name").value), author = scLine(scf("author").value), desc = scLine(scf("desc").value);
     const rawVideo = scf("video").value.trim(), video = rawVideo ? cleanVideo(rawVideo) : "";
     const editing = scEdit, reason = scLine(scf("reason").value);
-    const bad = !scLog && !editing ? "log" : !COURSE_TEXT_OK.test(name) ? "name" : author && !COURSE_TEXT_OK.test(author) ? "author"
+    const bad = !scLog && !editing ? "log" : !COURSE_NAME_OK.test(name) ? "name" : author && !COURSE_TEXT_OK.test(author) ? "author"
       : !scMap ? "map" : desc.length > 200 ? "desc" : rawVideo && !video ? "video" : !editing && !scf("ok").checked ? "ok"
       : editing && scNeedsReason() && !reason ? "reason" : "";
     if (bad) return scShow("err", esc(t(`sc.err.${bad}`)), bad);

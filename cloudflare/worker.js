@@ -2108,7 +2108,7 @@ async function reviewClaim(request, env, ctx) {
    withCommunity). Its line goes in community/courses.json on the game repo's data branch, with "approved" as its
    status, the same as the courses moderators approved before (the game repo's tools read that).
    Only the export's own lines are kept (cleanExport), and only numbers from them: the name, author and map lines are
-   written again from the form's fields, which are checked first (COURSE_TEXT_OK, MAP_FLAGS). So nothing anyone sends
+   written again from the form's fields, which are checked first (COURSE_NAME_OK, COURSE_TEXT_OK, MAP_FLAGS). So nothing anyone sends
    can be OverPy or Workshop code of its own. The export is saved beside the list as community/exports/<hash>.txt.
    Sending a course starts the game repo's community-course.yml workflow with its id (startCourseWorkflow). That
    writes its files with the game's own importer (tools/community_course.py), checks they compile and paste with main's
@@ -2179,7 +2179,10 @@ function difficultyOk(d) {
 // A course's name and author: letters in any language, numbers, spaces and a little punctuation, so nothing in them
 // can be read as OverPy (quotes, backslashes, # comments, {placeholders}, macro names with _). The game repo's
 // tools/community_course.py checks them the same way.
-const COURSE_TEXT_OK = /^(?=.*[\p{L}\p{N}])[\p{L}\p{M}\p{N} .,:;!?'’&()+/-]{1,40}$/u;
+// A maker's name can be up to 100 characters (from December 2026, 40 before)
+const COURSE_TEXT_OK = /^(?=.*[\p{L}\p{N}])[\p{L}\p{M}\p{N} .,:;!?'’&()+/-]{1,100}$/u;
+// A course's name is the same, but 25 at most, so "16 🇯🇵 " and it fit on the list, on Discord and in the game
+const COURSE_NAME_OK = /^(?=.*[\p{L}\p{N}])[\p{L}\p{M}\p{N} .,:;!?'’&()+/-]{1,25}$/u;
 // Each map a course can be on (Skirmish's, the deathmatch maps, played in Team Deathmatch, and the Practice Range: OverPy's
 // mapKw keys), with its flag on the boards and its name in English, which the export's map line gets. The page and
 // tools/community_course.py have the same list.
@@ -2343,12 +2346,12 @@ async function submitCourse(request, env, ctx) {
     body = raw.length <= MAX_EXPORT + 8192 ? JSON.parse(raw) : null;
   } catch (e) { body = null; }
   if (!body || typeof body !== "object") return answer(400, { error: "bad" });
-  const name = oneLine(body.name, 41), author = oneLine(body.author, 41) || "Anonymous", map = String(body.map || "");
+  const name = oneLine(body.name, 26), author = oneLine(body.author, 101) || "Anonymous", map = String(body.map || "");
   const difficulty = String(body.difficulty || ""), description = oneLine(body.description, 201);
   const rawVideo = String(body.video ?? "").trim(), video = rawVideo ? cleanVideo(rawVideo) : "";
   const elements = Number(body.elements);
   if (typeof body.log !== "string" || !body.log.trim() || body.log.length > MAX_EXPORT) return answer(400, { error: "log" });
-  if (!COURSE_TEXT_OK.test(name)) return answer(400, { error: "name" });
+  if (!COURSE_NAME_OK.test(name)) return answer(400, { error: "name" });
   if (!COURSE_TEXT_OK.test(author)) return answer(400, { error: "author" });
   if (!Object.hasOwn(MAP_FLAGS, map)) return answer(400, { error: "map" });
   if (!difficultyOk(difficulty)) return answer(400, { error: "difficulty" });
@@ -2467,13 +2470,13 @@ async function editCourse(request, env, ctx) {
   if (!body || typeof body !== "object") return answer(400, { error: "bad" });
   const id = String(body.id || "");
   if (!/^\d{1,9}$/.test(id)) return answer(400, { error: "bad" });
-  const name = oneLine(body.name, 41), author = oneLine(body.author, 41) || "Anonymous", map = String(body.map || "");
+  const name = oneLine(body.name, 26), author = oneLine(body.author, 101) || "Anonymous", map = String(body.map || "");
   const difficulty = String(body.difficulty || ""), description = oneLine(body.description, 201);
   const rawVideo = String(body.video ?? "").trim(), video = rawVideo ? cleanVideo(rawVideo) : "";
   const elements = Number(body.elements), reason = oneLine(body.reason, 301), archive = body.archive === true;
   const log = typeof body.log === "string" ? body.log : "";
   if (log.length > MAX_EXPORT) return answer(400, { error: "log" });
-  if (!COURSE_TEXT_OK.test(name)) return answer(400, { error: "name" });
+  if (!COURSE_NAME_OK.test(name)) return answer(400, { error: "name" });
   if (!COURSE_TEXT_OK.test(author)) return answer(400, { error: "author" });
   if (!Object.hasOwn(MAP_FLAGS, map)) return answer(400, { error: "map" });
   if (!difficultyOk(difficulty)) return answer(400, { error: "difficulty" });
