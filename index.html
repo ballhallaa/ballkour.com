@@ -1485,6 +1485,9 @@ a.tag-tier:focus-visible { outline-offset: 2px; }
 .sub-pick-current.empty { color: var(--ink-3); }
 .sub-pick .chev { width: 16px; height: 16px; flex: none; color: var(--ink-3); transition: transform .2s ease; }
 .sub-pick[aria-expanded="true"] .chev { transform: rotate(180deg); }
+/* Made by's names (see scTags): one column, under the box */
+.sc-author-menu { left: 0; right: 0; top: calc(100% + 6px); max-height: 300px; overflow-y: auto; overscroll-behavior: contain; transform-origin: top center; }
+.sc-tag-pic { width: 20px; height: 20px; flex: none; border-radius: 50%; }
 .sub-course-menu { left: 0; right: 0; top: calc(100% + 6px); max-height: 340px; overflow-y: auto; overscroll-behavior: contain; transform-origin: top center; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; }
 /* A broken course: dimmed and struck through, with a Broken chip after its name like on players' pages, and the course
    list's Broken title on hover. It lights up under the pointer like the others, with a "not allowed" cursor, but it
@@ -2202,9 +2205,12 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
             </div>
           </div>
           <div class="field">
-            <span class="sc-desc-head"><label class="field-label" for="sc-author" data-i18n="sc.author">Made by</label><span class="sc-count" id="sc-author-count" aria-hidden="true">0/100</span></span>
-            <input id="sc-author" maxlength="100" autocomplete="off" spellcheck="false" placeholder="Anonymous" aria-describedby="sc-author-hint">
-            <span class="field-hint" id="sc-author-hint" data-i18n="sc.authorHint">Left blank, it says Anonymous</span>
+            <span class="sc-desc-head"><label class="field-label" id="sc-author-label" for="sc-author" data-i18n="sc.author">Made by</label><span class="sc-count" id="sc-author-count" aria-hidden="true">0/100</span></span>
+            <div class="sub-pick-wrap" id="sc-author-wrap">
+              <input id="sc-author" maxlength="100" autocomplete="off" spellcheck="false" placeholder="Anonymous, or type @ to tag someone" data-i18n-placeholder="sc.authorPlaceholder" aria-describedby="sc-author-hint" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sc-author-menu">
+              <ul class="menu sc-author-menu" id="sc-author-menu" role="listbox" aria-labelledby="sc-author-label" hidden></ul>
+            </div>
+            <span class="field-hint" id="sc-author-hint" data-i18n="sc.authorHint">Left blank, it says Anonymous. Type @ to tag someone on our Discord: they get the Map Maker role and a ping when it’s posted.</span>
           </div>
           <div class="field">
             <label class="field-label" id="sc-diff-label" for="sc-diff" data-i18n="sc.diff">Difficulty</label>
@@ -3575,6 +3581,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   $$("[data-i18n-html]").forEach((el) => { EN[el.dataset.i18nHtml] = el.innerHTML.trim(); });
   $$("[data-i18n-aria]").forEach((el) => { EN[el.dataset.i18nAria] = el.getAttribute("aria-label"); });
   $$("[data-i18n-alt]").forEach((el) => { EN[el.dataset.i18nAlt] = el.getAttribute("alt"); });
+  $$("[data-i18n-placeholder]").forEach((el) => { EN[el.dataset.i18nPlaceholder] = el.getAttribute("placeholder"); });
   const cache = { en: {} };
   // The translation the Worker put into the page (the language it worked out the way detectLang() does, see "The
   // visitor's language" in cloudflare/worker.js), so the page draws in it from the start
@@ -3614,6 +3621,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     $$("[data-i18n-html]").forEach((el) => { el.innerHTML = safeHtml(t(el.dataset.i18nHtml)); });
     $$("[data-i18n-aria]").forEach((el) => { el.setAttribute("aria-label", t(el.dataset.i18nAria)); });
     $$("[data-i18n-alt]").forEach((el) => { el.setAttribute("alt", t(el.dataset.i18nAlt)); });
+    $$("[data-i18n-placeholder]").forEach((el) => { el.setAttribute("placeholder", t(el.dataset.i18nPlaceholder)); });
     document.documentElement.lang = htmlLang();
     // A run's, a board's, or a player's link keeps the title the Worker gave it ("COLDSKIN · Ballkour")
     if (!document.querySelector("title[data-own]")) document.title = `Ballkour · ${t("hero.tagline")}`;
@@ -10267,6 +10275,125 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   scf("desc").addEventListener("input", scCount);
   scf("reason").addEventListener("input", scCount);
 
+  /* Made by's list (scTags): for the name being typed (each starts after a space or a comma), the in-game names of
+     players with runs that start with it, best rated first; and after "@", people on our Discord: the players the page
+     knows, then the Worker's search of the whole server (/api/members). Picking one of those puts "@" and their name in
+     and tags them: they get the Map Maker role and a ping when it's posted (see readMakers in cloudflare/worker.js).
+     ↑ and ↓ go through it, Enter or Tab picks, and Esc closes it. */
+  const scTags = scf("author-menu");
+  let scMakers = new Map(); // who's tagged, by name: { id, name }
+  let scNames = null; // every in-game name, made as the box is first used (everyone() is slow-ish)
+  let scTagList = []; // what the list shows: { name, id, avatar } (id and avatar for someone on Discord)
+  let scTagAt = 0;
+  let scAsk = 0; // the newest search, so an older answer that comes in later is left out
+  let scWait = 0;
+  const scFound = new Map(); // a search's answers, by what was searched
+  // A Discord name as a maker's: the same as makerName in cloudflare/worker.js (keep the two in step)
+  const makerName = (s) => {
+    const name = String(s || "").normalize("NFC").replace(/[^\p{L}\p{M}\p{N} .'’&()+-]+/gu, " ").replace(/\s+/g, " ").trim().slice(0, 32).trim();
+    return /[\p{L}\p{N}]/u.test(name) ? name : "";
+  };
+  // Where name is in text as a whole name (lead before it, "@" for a tag), or -1: like nameAt in cloudflare/worker.js
+  const nameAt = (text, name, lead = "") => {
+    const m = new RegExp(`(?<![\\p{L}\\p{M}\\p{N}])${(lead + name).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{M}\\p{N}])`, "u").exec(text);
+    return m ? m.index : -1;
+  };
+  // A course's Made by with the "@"s back in front of the makers it tags, for changing it
+  function withTags(author, makers) {
+    const at = (Array.isArray(makers) ? makers : []).map((m) => nameAt(author, m.name)).filter((i) => i >= 0).sort((a, b) => b - a);
+    return at.reduce((text, i) => text.slice(0, i) + "@" + text.slice(i), author);
+  }
+  // The tagged people still in what's typed
+  const scTagged = (typed) => [...scMakers.values()].filter((m) => nameAt(typed, m.name, "@") >= 0);
+  // The name the caret's in: from just after the space or comma before it, up to the next one
+  function scWord() {
+    const input = scf("author"), v = input.value, at = input.selectionStart ?? v.length;
+    let from = at, to = at;
+    while (from > 0 && !/[\s,]/.test(v[from - 1])) from--;
+    while (to < v.length && !/[\s,]/.test(v[to])) to++;
+    return { from, to, word: v.slice(from, at) };
+  }
+  function scTagShow(list) {
+    const input = scf("author");
+    scTagList = list.slice(0, 8);
+    scTagAt = 0;
+    scTags.innerHTML = scTagList.map((x, i) => `<li class="opt${i ? "" : " active"}" role="option" id="sc-author-opt-${i}" aria-selected="false">` +
+      (x.id ? `<img class="sc-tag-pic" src="${esc(x.avatar || "")}" alt="" width="20" height="20" loading="lazy" referrerpolicy="no-referrer">` : "") +
+      `<span class="opt-label" dir="auto">${esc((x.id ? "@" : "") + x.name)}</span></li>`).join("");
+    const open = scTagList.length > 0 && document.activeElement === input;
+    scTags.hidden = !open;
+    input.setAttribute("aria-expanded", String(open));
+    if (open) input.setAttribute("aria-activedescendant", "sc-author-opt-0"); else input.removeAttribute("aria-activedescendant");
+  }
+  function scTagActive(i) {
+    if (!scTagList.length) return;
+    scTagAt = (i + scTagList.length) % scTagList.length;
+    $$(".opt", scTags).forEach((o, j) => o.classList.toggle("active", j === scTagAt));
+    scf("author").setAttribute("aria-activedescendant", `sc-author-opt-${scTagAt}`);
+    $(`#sc-author-opt-${scTagAt}`).scrollIntoView({ block: "nearest" });
+  }
+  function scTagUpdate() {
+    clearTimeout(scWait);
+    const { word } = scWord();
+    if (!word.startsWith("@")) {
+      const q = fold(word);
+      if (!q) return scTagShow([]);
+      if (!scNames) {
+        try {
+          const { views } = everyone();
+          const seen = new Set();
+          scNames = views.global.concat(views.legacy).map((x) => x.name).filter((n) => COURSE_TEXT_OK.test(n) && !seen.has(fold(n)) && seen.add(fold(n)));
+        } catch (e) { scNames = []; }
+      }
+      return scTagShow(scNames.filter((n) => fold(n).startsWith(q) && fold(n) !== q).map((name) => ({ name })));
+    }
+    const q = fold(word.slice(1));
+    if (!q) return scTagShow([]);
+    // The players the page knows first, then whoever else the search finds
+    const known = [...PLAYERS].map(([id, p]) => ({ id, name: makerName(p.name), avatar: p.avatar })).filter((x) => x.name && fold(x.name).startsWith(q));
+    const show = (more) => {
+      const ids = new Set(known.map((x) => x.id));
+      scTagShow(known.concat(more.filter((x) => !ids.has(x.id))));
+    };
+    show(scFound.get(q) || []);
+    if (scFound.has(q) || !me) return;
+    const ask = ++scAsk;
+    scWait = setTimeout(async () => {
+      try {
+        const r = await fetch(`/api/members?q=${encodeURIComponent(q)}`);
+        const out = r.ok ? await r.json() : null;
+        const members = out && Array.isArray(out.members) ? out.members.filter((x) => /^\d{17,20}$/.test(x.id) && makerName(x.name) === x.name) : [];
+        scFound.set(q, members);
+        if (ask === scAsk && fold(scWord().word.slice(1)) === q) show(members);
+      } catch (e) { /* the page's own players are listed already */ }
+    }, 250);
+  }
+  function scTagPick(i) {
+    const x = scTagList[i];
+    if (!x) return;
+    const input = scf("author"), { from, to } = scWord();
+    const text = (x.id ? "@" : "") + x.name;
+    const value = input.value.slice(0, from) + text + input.value.slice(to);
+    if (value.length > 100) return scTagShow([]);
+    input.value = value;
+    input.setSelectionRange(from + text.length, from + text.length);
+    if (x.id) scMakers.set(x.name, { id: x.id, name: x.name });
+    scTagShow([]);
+    scCount();
+  }
+  scf("author").addEventListener("input", scTagUpdate);
+  scf("author").addEventListener("blur", () => scTagShow([]));
+  scf("author").addEventListener("keydown", (e) => {
+    if (e.isComposing || scTags.hidden) return;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); scTagActive(scTagAt + (e.key === "ArrowDown" ? 1 : -1)); }
+    else if (e.key === "Enter" || e.key === "Tab") { e.preventDefault(); scTagPick(scTagAt); }
+    else if (e.key === "Escape") { e.preventDefault(); scTagShow([]); }
+  });
+  // Pressing on it keeps the box focused, so the list stays until the click picks
+  scTags.addEventListener("pointerdown", (e) => e.preventDefault());
+  scTags.addEventListener("click", (e) => { const o = e.target.closest('[role="option"]'); if (o) scTagPick(Number(o.id.slice(14))); });
+  scTags.addEventListener("pointermove", (e) => { const o = e.target.closest('[role="option"]'); if (o && Number(o.id.slice(14)) !== scTagAt) scTagActive(Number(o.id.slice(14))); });
+
   /* Changing a course that's published (see "Community courses" in cloudflare/worker.js): whoever sent it, and admins,
      anyone's. Edit, on their own list under the form or under the course's name, fills the form in with it. The
      export can be left empty to keep its layout; a new one, or another map, needs a reason, which its post on our
@@ -10433,6 +10560,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scf("log").value = "";
     scf("file").value = "";
     ["name", "author", "desc", "video", "reason"].forEach((k) => { scf(k).value = ""; scf(k).removeAttribute("aria-invalid"); });
+    scMakers = new Map();
+    scTagShow([]);
     scf("ok").checked = false;
     scf("archive").checked = false;
     scLog = null;
@@ -10451,7 +10580,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scClear();
     scEdit = c;
     scf("name").value = c.name || "";
-    scf("author").value = c.author === "Anonymous" ? "" : c.author || "";
+    scf("author").value = c.author === "Anonymous" ? "" : withTags(c.author || "", c.makers);
+    scMakers = new Map((Array.isArray(c.makers) ? c.makers : []).map((m) => [m.name, { id: m.id, name: m.name }]));
     scf("desc").value = c.description || "";
     scf("video").value = c.video || "";
     scMap = MAP_FLAGS[c.map] ? c.map : "";
@@ -10493,7 +10623,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   scForm.addEventListener("submit", async (e) => {
     e.preventDefault();
     if (scBusy || !me) return;
-    const name = scLine(scf("name").value), author = scLine(scf("author").value), desc = scLine(scf("desc").value);
+    // Made by as typed, with its "@name" tags, and without the "@"s, as the course will have it (see readMakers in
+    // cloudflare/worker.js)
+    const typed = scLine(scf("author").value), author = scLine(typed.replace(/@/g, "")), desc = scLine(scf("desc").value);
     const rawVideo = scf("video").value.trim(), video = rawVideo ? cleanVideo(rawVideo) : "";
     const editing = scEdit, reason = scLine(scf("reason").value);
     const bad = !scLog && !editing ? "log" : !COURSE_NAME_OK.test(name) ? "name" : author && !COURSE_TEXT_OK.test(author) ? "author"
@@ -10515,7 +10647,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     }
     scShow("wait", esc(t("sc.sending")));
     let res = null, out = {};
-    const fields = { log: scLog || "", name, author, map: scMap, difficulty: scDiff, description: desc, video, ...(build ? { elements: build.elements } : {}) };
+    const fields = { log: scLog || "", name, author: typed, makers: scTagged(typed), map: scMap, difficulty: scDiff, description: desc, video, ...(build ? { elements: build.elements } : {}) };
     try {
       res = await fetch(editing ? "/api/courses/edit" : "/api/courses/submit", {
         method: "POST",
@@ -10536,7 +10668,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       renderScMine();
       renderCourses();
       renderSubmit();
-      const files = (out.changed || []).some((k) => ["name", "author", "map", "layout"].includes(k));
+      // Tagging someone, or not, changes Made by but not the course's files
+      const files = (out.changed || []).some((k) => ["name", "map", "layout"].includes(k)) || c.author !== editing.author;
       // Its runs are on a legacy board now (see archiveTwin), and its in-game board is empty: the boards from the
       // Worker's copy, which has them already
       if (out.archived && on) {

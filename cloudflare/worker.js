@@ -2206,12 +2206,12 @@ async function reviewClaim(request, env, ctx) {
    course is on the list from community/courses.json alone: its board and its runs work, and Get code says it's still
    being added (a 409 from /data/course/<n>.json). The page compiles the export with the editor's compiler before it's
    sent, so one that doesn't compile or is too big to paste never gets this far.
-     POST /api/courses/submit   { log, name, author, map, difficulty, description, video, elements } → { ok, course }
+     POST /api/courses/submit   { log, name, author, makers, map, difficulty, description, video, elements } → { ok, course }
                                 or { error }: login, log (no complete export in it), name, author, map, difficulty,
                                 description, video, big (over Workshop's element limit), same (already a course, with
                                 its n), wait (one every COURSE_WAIT seconds, with seconds), rate (MAX_A_DAY of theirs
                                 today already), off or bad
-     POST /api/courses/edit     { id, name, author, map, difficulty, description, video, log, elements, reason,
+     POST /api/courses/edit     { id, name, author, makers, map, difficulty, description, video, log, elements, reason,
                                 archive } (archive: true to archive its runs with a new layout or map, see
                                 "Archiving a course's runs")
                                 → { ok, course } or { error }: login, gone (no such course), mine (not theirs, and
@@ -2224,6 +2224,9 @@ async function reviewClaim(request, env, ctx) {
                                 published course), mine (not theirs, and they're not an admin; purge: they're not an
                                 admin), reason (needed when it isn't theirs, up to 300 characters), rate, off or bad
                                 (see "Deleting a course")
+     GET  /api/members?q=<text>   { members: [{ id, name, avatar }] }: up to 8 people on our server whose username or
+                                server nickname starts with it, for tagging makers (see readMakers), each name as
+                                makerName has it; or { error }: login, bad or off. Each answer is kept 5 minutes.
      GET  /api/courses/export?id=<id>   { log }: a published course's export for anyone, and one from before that a
                                 moderator turned down for its sender and reviewers (none for a deleted one)
    Whoever sent a course can change anything about it, and so can admins (ADMIN_ROLES in wrangler.toml), anyone's:
@@ -2235,12 +2238,13 @@ async function reviewClaim(request, env, ctx) {
    away. Each change is kept on the course's line ("edits", the last 50), and Ballkyrie posts it in COURSES_CHANNEL
    with what changed, from what to what, and the reason.
    Sending a course also gives its sender the Map Maker role on our Discord (MAP_MAKER_ROLE in wrangler.toml, see
-   giveMapMaker). It's never taken away, and the test copy never gives it.
+   giveMapMaker), and so does tagging someone as a maker (see readMakers), which pings them in COURSES_CHANNEL too. It's
+   never taken away, and the test copy never gives it.
    COURSES_CHANNEL (wrangler.toml) is where Ballkyrie posts each course as it's published, with its number, map, maker
    and who sent it, and a button to it. Without it, nothing is posted. community/courses.json:
      { "lastId": 3, "courses": [{ "id", "status": "approved" or "deleted"
        (see "Deleting a course", where "purged": true says it was deleted completely) (and, from before December 2026, "pending" or "declined"),
-       "name", "author", "map" (OverPy's settings key), "difficulty" ("", one of DIFFICULTIES, or a Progressive
+       "name", "author", "makers" (the makers it tags, [{ id, name }], see readMakers), "map" (OverPy's settings key), "difficulty" ("", one of DIFFICULTIES, or a Progressive
        course's floor and ceiling, "easy-hard"), "description", "video", "discord" (the sender's), "sentAt", "cps",
        "hints" (recordings started), "hinted" (checkpoints with a whole one, since December 2026), "elements", "export"
        (its file's hash), "shape" (its numbers' hash, for sending it twice), "n" and
@@ -2272,6 +2276,87 @@ function difficultyOk(d) {
 const COURSE_TEXT_OK = /^(?=.*[\p{L}\p{N}])[\p{L}\p{M}\p{N} .,:;!?'’&()+/-]{1,100}$/u;
 // A course's name is the same, but 25 at most, so "16 🇯🇵 " and it fit on the list, on Discord and in the game
 const COURSE_NAME_OK = /^(?=.*[\p{L}\p{N}])[\p{L}\p{M}\p{N} .,:;!?'’&()+/-]{1,25}$/u;
+/* Tagging makers: in Made by, "@" and someone's name from our Discord (the page lists them, from /api/members) tags
+   them, so they get Map Maker too (see giveMapMaker) and a ping in COURSES_CHANNEL, whose post shows them as @names.
+   The page sends makers: [{ id, name }] with "@name" in author for each. The author that's kept has no "@"s (the game,
+   the list and the course's files show it as plain text), and the course's line keeps "makers": [{ id, name }], each
+   name as it is in author, for its posts and for the page to put the "@"s back on a change. At most MAX_MAKERS. */
+const MAX_MAKERS = 8;
+// A Discord name as a maker's: only what a course's text can have (COURSE_TEXT_OK), less the , ; : ! ? and / that
+// part one name from the next, with the rest as spaces, and 32 characters at most ("" when no letter or number is
+// left). The page has the same: keep the two in step.
+function makerName(s) {
+  const name = String(s || "").normalize("NFC").replace(/[^\p{L}\p{M}\p{N} .'’&()+-]+/gu, " ").replace(/\s+/g, " ").trim().slice(0, 32).trim();
+  return /[\p{L}\p{N}]/u.test(name) ? name : "";
+}
+// Where name is in text as a whole name (with no letter or number right before or after it, and lead before it,
+// "@" for a tag), or -1
+function nameAt(text, name, lead = "") {
+  const re = new RegExp(`(?<![\\p{L}\\p{M}\\p{N}])${(lead + name).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{M}\\p{N}])`, "u");
+  const m = re.exec(text);
+  return m ? m.index : -1;
+}
+// The makers tagged in raw (the author as it was sent, with its "@name"s) who are on our server and aren't bots, with
+// their roles there (known, for giveMapMaker), and the author to keep, with no "@"s. kept: makers already on the
+// course, who aren't asked about again.
+async function readMakers(env, raw, list, kept = []) {
+  const makers = [], known = new Map();
+  for (const m of Array.isArray(list) ? list.slice(0, MAX_MAKERS * 2) : []) {
+    if (makers.length >= MAX_MAKERS) break;
+    const id = String((m && m.id) || ""), name = makerName(m && m.name);
+    if (!/^\d{17,20}$/.test(id) || !name || name !== String(m.name) || makers.some((x) => x.id === id) || nameAt(raw, name, "@") < 0) continue;
+    if (!kept.some((x) => x.id === id && x.name === name)) {
+      const member = env.DISCORD_BOT_TOKEN ? await discord(env.DISCORD_BOT_TOKEN, `/guilds/${GUILD_ID}/members/${id}`).catch(() => null) : null;
+      if (!member || (member.user && member.user.bot)) continue;
+      known.set(id, Array.isArray(member.roles) ? member.roles : []);
+    }
+    makers.push({ id, name });
+  }
+  return { makers, known, author: oneLine(raw.replace(/@/g, ""), 101) || "Anonymous" };
+}
+// /api/members: who on our server starts with q, for the page's list under Made by
+async function memberSearch(request, env) {
+  const user = await readSession(request, env);
+  if (!user) return answer(401, { error: "login" });
+  const q = oneLine(new URL(request.url).searchParams.get("q"), 33).toLowerCase();
+  if (!q || q.length > 32) return answer(400, { error: "bad" });
+  if (!env.DISCORD_BOT_TOKEN) return answer(503, { error: "off" });
+  const key = cacheKey(`members/${encodeURIComponent(q)}`);
+  const hit = await caches.default.match(key).catch(() => null);
+  const kept = hit && (await hit.json().catch(() => null));
+  if (kept) return answer(200, kept);
+  let found;
+  try { found = await discord(env.DISCORD_BOT_TOKEN, `/guilds/${GUILD_ID}/members/search?query=${encodeURIComponent(q)}&limit=8`); }
+  catch (e) { console.error(`members: couldn't search for ${q}: ${(e && e.message) || e}`); return answer(502, { error: "off" }); }
+  // 403: Ballkyrie isn't allowed to search (Server Members Intent, in the Discord Developer Portal → Bot)
+  if (found === null) console.error("members: Discord turned the search down: turn on Ballkyrie's Server Members Intent");
+  const members = (Array.isArray(found) ? found : []).filter((m) => m && m.user && !m.user.bot && /^\d{17,20}$/.test(m.user.id)).map((m) => {
+    const u = m.user;
+    const avatar = m.avatar ? `https://cdn.discordapp.com/guilds/${GUILD_ID}/users/${u.id}/avatars/${m.avatar}.png?size=64`
+      : u.avatar ? `https://cdn.discordapp.com/avatars/${u.id}/${u.avatar}.png?size=64`
+      : `https://cdn.discordapp.com/embed/avatars/${Number((BigInt(u.id) >> 22n) % 6n)}.png`;
+    return { id: u.id, name: makerName(m.nick || u.global_name || u.username) || makerName(u.username), avatar };
+  }).filter((m) => m.name);
+  const body = { members };
+  if (found !== null) await caches.default.put(key, new Response(JSON.stringify(body), { headers: { "Cache-Control": "public, max-age=300" } })).catch(() => {});
+  return answer(200, body);
+}
+// Made by in a post: the author, with each tagged maker as their @mention (which shows their name, and doesn't ping)
+function madeBy(c) {
+  const text = String(c.author || "");
+  const tags = (Array.isArray(c.makers) ? c.makers : []).map((m) => ({ ...m, at: nameAt(text, m.name) })).filter((m) => m.at >= 0).sort((a, b) => a.at - b.at);
+  let out = "", from = 0;
+  for (const m of tags) {
+    if (m.at < from) continue;
+    out += mdSafe(text.slice(from, m.at)) + `<@${m.id}>`;
+    from = m.at + m.name.length;
+  }
+  return out + mdSafe(text.slice(from));
+}
+// The makers to ping: tagged ones besides whoever sent it (and on a change, only the ones it tags newly)
+const toPing = (c, was = null) => (Array.isArray(c.makers) ? c.makers : []).map((m) => m.id)
+  .filter((id) => id !== c.discord && !(was && Array.isArray(was.makers) && was.makers.some((m) => m.id === id)));
+const pings = (ids) => (ids.length ? { content: ids.map((id) => `<@${id}>`).join(" ") } : {});
 // Each map a course can be on (Skirmish's, the deathmatch maps, played in Team Deathmatch, and the Practice Range: OverPy's
 // mapKw keys), with its flag on the boards and its name in English, which the export's map line gets. The page and
 // tools/community_course.py have the same list.
@@ -2455,10 +2540,11 @@ async function submitCourse(request, env, ctx) {
     body = raw.length <= MAX_EXPORT + 8192 ? JSON.parse(raw) : null;
   } catch (e) { body = null; }
   if (!body || typeof body !== "object") return answer(400, { error: "bad" });
-  const name = oneLine(body.name, 26), author = oneLine(body.author, 101) || "Anonymous", map = String(body.map || "");
+  const name = oneLine(body.name, 26), map = String(body.map || "");
   const difficulty = String(body.difficulty || ""), description = oneLine(body.description, 201);
   const rawVideo = String(body.video ?? "").trim(), video = rawVideo ? cleanVideo(rawVideo) : "";
   const elements = Number(body.elements);
+  const { makers, known, author } = await readMakers(env, oneLine(body.author, 101), body.makers);
   if (typeof body.log !== "string" || !body.log.trim() || body.log.length > MAX_EXPORT) return answer(400, { error: "log" });
   if (!COURSE_NAME_OK.test(name)) return answer(400, { error: "name" });
   if (!COURSE_TEXT_OK.test(author)) return answer(400, { error: "author" });
@@ -2482,7 +2568,7 @@ async function submitCourse(request, env, ctx) {
     return today >= MAX_A_DAY ? { error: "rate", status: 429 } : null;
   };
   const course = {
-    id: "", status: "approved", name, author, map, difficulty, ...(description ? { description } : {}), ...(video ? { video } : {}),
+    id: "", status: "approved", name, author, ...(makers.length ? { makers } : {}), map, difficulty, ...(description ? { description } : {}), ...(video ? { video } : {}),
     discord: user.id, sentAt, cps: ex.cps, hints: ex.hints, hinted: ex.hinted, ...(Number.isInteger(elements) && elements > 0 ? { elements } : {}),
     export: ex.hash, shape: ex.shape,
   };
@@ -2519,7 +2605,7 @@ async function submitCourse(request, env, ctx) {
   if (env.PROFILES) ctx.waitUntil(env.PROFILES.put(waitKey, String(Date.now() + COURSE_WAIT * 1000), { expirationTtl: COURSE_WAIT }).catch(() => {}));
   await showCommunity(env, saved.text, user).catch((e) => console.error(`course: couldn't update the cached copy: ${(e && e.message) || e}`));
   ctx.waitUntil(startCourseWorkflow(env, course));
-  ctx.waitUntil(afterPublish(env, course, url.origin).catch((e) => console.error(`course ${course.id}: couldn't post it or give Map Maker: ${(e && e.message) || e}`)));
+  ctx.waitUntil(afterPublish(env, course, url.origin, known).catch((e) => console.error(`course ${course.id}: couldn't post it or give Map Maker: ${(e && e.message) || e}`)));
   return answer(200, { ok: true, course });
 }
 
@@ -2579,20 +2665,21 @@ async function editCourse(request, env, ctx) {
   if (!body || typeof body !== "object") return answer(400, { error: "bad" });
   const id = String(body.id || "");
   if (!/^\d{1,9}$/.test(id)) return answer(400, { error: "bad" });
-  const name = oneLine(body.name, 26), author = oneLine(body.author, 101) || "Anonymous", map = String(body.map || "");
+  const name = oneLine(body.name, 26), rawAuthor = oneLine(body.author, 101), map = String(body.map || "");
   const difficulty = String(body.difficulty || ""), description = oneLine(body.description, 201);
   const rawVideo = String(body.video ?? "").trim(), video = rawVideo ? cleanVideo(rawVideo) : "";
   const elements = Number(body.elements), reason = oneLine(body.reason, 301), archive = body.archive === true;
   const log = typeof body.log === "string" ? body.log : "";
   if (log.length > MAX_EXPORT) return answer(400, { error: "log" });
   if (!COURSE_NAME_OK.test(name)) return answer(400, { error: "name" });
-  if (!COURSE_TEXT_OK.test(author)) return answer(400, { error: "author" });
   if (!Object.hasOwn(MAP_FLAGS, map)) return answer(400, { error: "map" });
   if (!difficultyOk(difficulty)) return answer(400, { error: "difficulty" });
   if (description.length > 200) return answer(400, { error: "description" });
   if (rawVideo && !video) return answer(400, { error: "video" });
   if (reason.length > 300) return answer(400, { error: "reason" });
   if (log.trim() && Number.isInteger(elements) && elements > ELEMENT_LIMIT) return answer(400, { error: "big" });
+  const author = oneLine(rawAuthor.replace(/@/g, ""), 101) || "Anonymous";
+  if (!COURSE_TEXT_OK.test(author)) return answer(400, { error: "author" });
   const ex = log.trim() ? await cleanExport(log, { name, author, map }) : null;
   if (log.trim() && !ex) return answer(400, { error: "log" });
 
@@ -2606,10 +2693,13 @@ async function editCourse(request, env, ctx) {
   // Theirs, or they're an admin (Discord is asked right then, so taking the role away takes this away too)
   const admin = before.discord !== user.id && (await isAdmin(env, user));
   if (before.discord !== user.id && !admin) return answer(403, { error: "mine" });
-  // What it changes, against the course as it is now (asked again as it's saved)
+  const { makers, known } = await readMakers(env, rawAuthor, body.makers, Array.isArray(before.makers) ? before.makers : []);
+  // What it changes, against the course as it is now (asked again as it's saved). Tagging someone or not changes Made by.
   const wanted = { name, author, map, difficulty, description, video };
+  const tagsOf = (list) => JSON.stringify((Array.isArray(list) ? list : []).map((m) => [m.id, m.name]));
   const changesOf = (c) => {
     const changed = EDIT_FIELDS.filter((k) => k !== "layout" && String(c[k] || "") !== wanted[k]);
+    if (!changed.includes("author") && tagsOf(c.makers) !== tagsOf(makers)) changed.push("author");
     if (ex && ex.hash !== c.export) changed.push("layout");
     return EDIT_FIELDS.filter((k) => changed.includes(k));
   };
@@ -2634,26 +2724,29 @@ async function editCourse(request, env, ctx) {
   if (archive && (changed.includes("layout") || changed.includes("map"))) {
     try { archived = await archiveRuns(env, headers, before, reason, user); } catch (e) { console.error(`course ${id}: couldn't archive its runs: ${(e && e.message) || e}`); return answer(502, { error: "off" }); }
   }
-  let course = null, done = [];
+  let course = null, done = [], files = false;
   const saved = await editData(env, COMMUNITY_FILE, loadCommunity, dumpCommunity, (data) => {
     const at = data.courses.findIndex((c) => c && c.id === id);
     const c = data.courses[at];
     if (!isApproved(c)) return { error: "gone", status: 404 };
     done = changesOf(c);
     if (!done.length) return { error: "nothing", status: 400 };
+    // Only tagging someone, or not, leaves the course's files as they are
+    files = done.some((k) => FILE_FIELDS.includes(k) && (k !== "author" || c.author !== author));
     const edit = { at: stamp(), by: user.id, changed: done, ...((done.includes("layout") || done.includes("map")) ? { reason } : {}), ...(archived ? { archived: archived.i } : {}) };
     course = data.courses[at] = {
-      ...c, name, author, map, difficulty, flag: MAP_FLAGS[map][0],
+      ...c, name, author, makers, map, difficulty, flag: MAP_FLAGS[map][0],
       ...(ex && done.includes("layout") ? { cps: ex.cps, hints: ex.hints, hinted: ex.hinted, export: ex.hash, shape: ex.shape, ...(Number.isInteger(elements) && elements > 0 ? { elements } : {}) } : {}),
       edits: [...(Array.isArray(c.edits) ? c.edits : []), edit].slice(-50),
     };
     for (const [k, v] of [["description", description], ["video", video]]) { if (v) course[k] = v; else delete course[k]; }
+    if (!makers.length) delete course.makers;
     return { message: `chore(courses): change the ${done.join(", ")} of course ${course.n} ${course.name}, from ballkour.com by ${user.name}` };
   });
   if (saved.error) return answer(saved.status, { error: saved.error });
   await showCommunity(env, saved.text, null).catch((e) => console.error(`course edit: couldn't update the cached copy: ${(e && e.message) || e}`));
-  if (done.some((k) => FILE_FIELDS.includes(k))) ctx.waitUntil(startCourseWorkflow(env, course, "update"));
-  ctx.waitUntil(postEdit(env, before, course, done, user, admin, reason, url.origin, archived).catch((e) => console.error(`course ${id}: couldn't post its change: ${(e && e.message) || e}`)));
+  if (files) ctx.waitUntil(startCourseWorkflow(env, course, "update"));
+  ctx.waitUntil(postEdit(env, before, course, done, user, admin, reason, url.origin, archived, known).catch((e) => console.error(`course ${id}: couldn't post its change: ${(e && e.message) || e}`)));
   return answer(200, { ok: true, course, changed: done, ...(archived ? { archived } : {}) });
 }
 
@@ -2864,7 +2957,7 @@ const difficultyName = (d) => {
 function courseFields(c) {
   return [
     { name: "Map", value: `${MAP_FLAGS[c.map][0]} ${MAP_FLAGS[c.map][1]}${GAP}`, inline: true },
-    { name: "Made by", value: `${mdSafe(c.author)}${GAP}`, inline: true },
+    { name: "Made by", value: `${madeBy(c)}${GAP}`, inline: true },
     { name: "Difficulty", value: `${difficultyName(c.difficulty)}${GAP}`, inline: true },
     { name: "Checkpoints", value: `${c.cps}${GAP}`, inline: true },
     { name: "Hints", value: `${c.hints}${GAP}`, inline: true },
@@ -2876,8 +2969,10 @@ function courseFields(c) {
 // Its post in COURSES_CHANNEL as it's published: green, with its number and a button to its board
 function coursePost(c, site) {
   const link = `${site}/courses/${c.n}`;
+  const ping = toPing(c);
   return {
-    allowed_mentions: { parse: [] },
+    ...pings(ping),
+    allowed_mentions: { parse: [], users: ping },
     embeds: [{
       title: `New course ${c.n}: ${titleSafe(c.name)}`,
       url: link,
@@ -2898,10 +2993,13 @@ function editPost(was, c, changed, user, admin, reason, site, archived) {
     : k === "difficulty" ? difficultyName(x.difficulty)
     : k === "video" ? (x.video ? `[Watch](${x.video})` : "None")
     : k === "layout" ? `${x.cps} checkpoints, ${x.hints} hints${x.elements ? `, ${x.elements.toLocaleString("en")} elements` : ""}`
+    : k === "author" ? madeBy(x) || "None"
     : mdSafe(String(x[k] || "")) || "None");
+  const ping = toPing(c, was);
   const fields = changed.map((k) => ({ name: EDIT_LABELS[k], value: `${show(was, k)} → **${show(c, k)}**`.slice(0, 1024), inline: k !== "description" && k !== "layout" }));
   return {
-    allowed_mentions: { parse: [] },
+    ...pings(ping),
+    allowed_mentions: { parse: [], users: ping },
     embeds: [{
       title: `Course ${c.n} changed: ${titleSafe(c.name)}`,
       url: link,
@@ -2915,33 +3013,39 @@ function editPost(was, c, changed, user, admin, reason, site, archived) {
     components: [{ type: 1, components: [{ type: 2, style: 5, label: "Open it", url: link }] }],
   };
 }
-async function postEdit(env, was, c, changed, user, admin, reason, site, archived) {
+async function postEdit(env, was, c, changed, user, admin, reason, site, archived, known) {
+  // Map Maker for whoever it tags newly
+  for (const id of toPing(c, was)) await giveMapMaker(env, c, id, known && known.get(id)).catch((e) => console.error(`course ${c.id}: couldn't give ${id} Map Maker: ${(e && e.message) || e}`));
   if (env.COURSES_CHANNEL && env.DISCORD_BOT_TOKEN) await postIn(env, env.COURSES_CHANNEL, editPost(was, c, changed, user, admin, reason, site, archived), `course ${c.id}`);
 }
-// The Map Maker role on our Discord, for whoever sent a course: MAP_MAKER_ROLE (wrangler.toml), which the test copy
-// leaves out, so it never gives it. Ballkyrie needs Manage Roles, with its own role above Map Maker in Server Settings →
-// Roles. It's never taken away. Discord is asked first whether they have it already, so it's only given once.
-async function giveMapMaker(env, c) {
+// The Map Maker role on our Discord, for whoever sent a course and the makers it tags: MAP_MAKER_ROLE (wrangler.toml),
+// which the test copy leaves out, so it never gives it. Ballkyrie needs Manage Roles, with its own role above Map Maker
+// in Server Settings → Roles. It's never taken away. Discord is asked first whether they have it already, so it's only
+// given once, unless their roles are known (roles, from readMakers, which just asked).
+async function giveMapMaker(env, c, id = c.discord, roles = null) {
   const role = env.MAP_MAKER_ROLE;
-  if (!/^\d{17,20}$/.test(role || "") || !env.DISCORD_BOT_TOKEN || !/^\d{17,20}$/.test(c.discord || "")) return false;
-  const member = await memberOf(env, c.discord, 0).catch((e) => {
-    console.error(`course ${c.id}: couldn't see ${c.discord}'s roles, so Map Maker is given anyway: ${(e && e.message) || e}`);
+  if (!/^\d{17,20}$/.test(role || "") || !env.DISCORD_BOT_TOKEN || !/^\d{17,20}$/.test(id || "")) return false;
+  const member = roles ? { roles } : await memberOf(env, id, 0).catch((e) => {
+    console.error(`course ${c.id}: couldn't see ${id}'s roles, so Map Maker is given anyway: ${(e && e.message) || e}`);
     return undefined;
   });
-  if (member === null) { console.log(`course ${c.id}: ${c.discord} isn't on the server, so they don't get Map Maker`); return false; }
+  if (member === null) { console.log(`course ${c.id}: ${id} isn't on the server, so they don't get Map Maker`); return false; }
   if (member && member.roles.includes(role)) return false;
-  const r = await fetch(`${DISCORD_API}/guilds/${GUILD_ID}/members/${c.discord}/roles/${role}`, {
+  const r = await fetch(`${DISCORD_API}/guilds/${GUILD_ID}/members/${id}/roles/${role}`, {
     method: "PUT",
-    headers: { Authorization: `Bot ${env.DISCORD_BOT_TOKEN}`, "X-Audit-Log-Reason": encodeURIComponent(`They published ${c.name} as course ${c.n}`) },
+    headers: { Authorization: `Bot ${env.DISCORD_BOT_TOKEN}`, "X-Audit-Log-Reason": encodeURIComponent(id === c.discord ? `They published ${c.name} as course ${c.n}` : `They're tagged as a maker of course ${c.n}, ${c.name}`) },
     signal: AbortSignal.timeout(5000),
   }).catch((e) => ({ ok: false, status: String((e && e.message) || e), text: async () => "" }));
   if (r.ok) return true;
-  console.error(`course ${c.id}: Ballkyrie couldn't give ${c.discord} Map Maker, Discord said ${r.status} ${(await r.text()).slice(0, 200)}`);
+  console.error(`course ${c.id}: Ballkyrie couldn't give ${id} Map Maker, Discord said ${r.status} ${(await r.text()).slice(0, 200)}`);
   return false;
 }
-// Once it's published: Map Maker for whoever sent it, and its post in COURSES_CHANNEL
-async function afterPublish(env, c, site) {
-  await giveMapMaker(env, c).catch((e) => console.error(`course ${c.id}: couldn't give Map Maker: ${(e && e.message) || e}`));
+// Once it's published: Map Maker for whoever sent it and the makers it tags (known: their roles, from readMakers), and
+// its post in COURSES_CHANNEL
+async function afterPublish(env, c, site, known = new Map()) {
+  for (const id of new Set([c.discord, ...toPing(c)])) {
+    await giveMapMaker(env, c, id, known.get(id)).catch((e) => console.error(`course ${c.id}: couldn't give ${id} Map Maker: ${(e && e.message) || e}`));
+  }
   if (env.COURSES_CHANNEL && env.DISCORD_BOT_TOKEN) await postIn(env, env.COURSES_CHANNEL, coursePost(c, site), `course ${c.id}`);
 }
 
@@ -4569,6 +4673,7 @@ async function handle(request, env, ctx) {
       if (path === "/api/courses/edit") return await editCourse(request, env, ctx);
       if (path === "/api/courses/delete") return await deleteCourse(request, env, ctx);
       if (path === "/api/courses/export" && request.method === "GET") return await courseExport(request, env);
+      if (path === "/api/members" && request.method === "GET") return await memberSearch(request, env);
       if (path === "/api/run" && request.method === "GET") return await runInfo(request, env);
       if (path === "/api/comments" && request.method === "GET") return await comments(request, env, ctx);
       if (path === "/api/visits" && request.method === "GET") return await pageViews(env, ctx);
