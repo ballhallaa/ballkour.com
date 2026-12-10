@@ -275,7 +275,7 @@ async function buildGame(env, previous, part = null) {
     if (isLive(path)) {
       for (const branch of [dataBranch(env), codeBranch(env)]) {
         const r = await fetch(`${GAME}/${branch}/${encodeURI(path)}`, { headers, signal: AbortSignal.timeout(5000) });
-        if (r.ok) return r.text();
+        if (r.ok) return openIds(env, await r.text());
         if (r.status !== 404) throw new Error(`${path} (${branch}): ${r.status}`);
       }
       return null; // a community course's, before community-course.yml has added it (see withCommunity)
@@ -288,7 +288,7 @@ async function buildGame(env, previous, part = null) {
     // community/courses.json only starts with the first course sent from the website
     if (r.status === 404 && path === COMMUNITY_FILE) return null;
     if (!r.ok) throw new Error(`${path}: ${r.status}`);
-    return r.text();
+    return openIds(env, await r.text());
   };
   // The leaderboard files are listed in the leaderboard bot's courses.json. runs.json has the runs that never made a
   // top 10 and the runs taken off the boards, for the boards' "Show all" and the player ratings.
@@ -983,8 +983,9 @@ function dumpHistory(data) {
 async function runsApi(env) {
   return { ...githubHeaders(env), ...(appOn(env) ? { Authorization: `Bearer ${await appToken(env)}` } : {}), Accept: "application/vnd.github+json" };
 }
-// A file on the data branch as it is now, through GitHub's API: its text (null if there's none yet) and its sha. where:
-// another repo and branch ({ repo, branch }, see privateWhere)
+// A file on the data branch as it is now, through GitHub's API: its text (null if there's none yet, with Discord IDs
+// for the refs in it, see "Discord IDs stay here") and its sha. where: another repo and branch ({ repo, branch }, see
+// privateWhere)
 async function readData(env, headers, path, where = null) {
   const repo = (where && where.repo) || REPO, branch = (where && where.branch) || dataBranch(env);
   const got = await fetch(`https://api.github.com/repos/${repo}/contents/${path}?ref=${branch}`, { headers, signal: AbortSignal.timeout(5000) });
@@ -992,7 +993,7 @@ async function readData(env, headers, path, where = null) {
   const meta = got.ok ? await got.json() : null;
   // GitHub only hands over a file's text this way up to 1 MB
   if (meta && !meta.content && meta.size) throw new Error("it's over 1 MB, too big for GitHub's API to hand over");
-  return { raw: meta ? text(unbase64(meta.content)) : null, sha: meta && meta.sha };
+  return { raw: meta ? await openIds(env, text(unbase64(meta.content))) : null, sha: meta && meta.sha };
 }
 // runs.json's text → its data, with every group in RUN_GROUPS always there
 function loadRuns(raw) {
@@ -1030,10 +1031,12 @@ async function editData(env, path, load, dump, edit, where = null) {
     const out = edit(data);
     if (out.error || out.skip) return { ...out, text: null };
     const next = dump(data);
+    // The game repo is public: refs in place of the Discord IDs there, once DATA_REFS is on
+    const saved = repo === REPO ? await sealIds(env, next) : next;
     const put = await fetch(`https://api.github.com/repos/${repo}/contents/${path}`, {
       method: "PUT",
       headers: { ...headers, "Content-Type": "application/json" },
-      body: JSON.stringify({ message: out.message, content: base64(utf8.encode(next)), branch, ...(sha ? { sha } : {}) }),
+      body: JSON.stringify({ message: out.message, content: base64(utf8.encode(saved)), branch, ...(sha ? { sha } : {}) }),
       signal: AbortSignal.timeout(8000),
     });
     if (put.ok) return { ...out, text: next };
@@ -1781,11 +1784,13 @@ function withPicture(message, blocks, { sentBy = "", roles: withRoles = false } 
 async function startPicture(env, { channel, id, message, blocks, sentBy, roles, what }) {
   if (!appOn(env) || !channel || !id) return;
   const e = message.embeds[0];
-  const post = JSON.stringify({
-    channel, id, ...withPicture(message, blocks, { sentBy, roles }), picture: blocks.picture(),
+  const rest = await sealAll(env, JSON.stringify({
+    ...withPicture(message, blocks, { sentBy, roles }), picture: blocks.picture(),
     // What the message has to still be like for the picture to go in (see "Run pictures")
     expect: { color: e.color ?? null, footer: (e.footer && e.footer.text) || null },
-  });
+  }));
+  // The message's channel and id stay as they are, for the run's name in Actions
+  const post = JSON.stringify({ channel, id, ...JSON.parse(rest) });
   if (post.length > 60000) { console.error(`${what}: the picture's details are too long to send to GitHub (${post.length})`); return; }
   const r = await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/${PICTURE_WORKFLOW}/dispatches`, {
     method: "POST",
@@ -4745,7 +4750,7 @@ async function page(request, env, ctx) {
 /* ---------- Discord IDs stay here ----------
    Nothing the Worker sends to a browser has anyone's Discord ID in it. Each ID in its answers and in the data it
    bakes into the page goes out as a ref: "#" and a token only this Worker can read back (refOf: the ID, encrypted
-   with a key from SESSION_SECRET, the same token every time, 27 characters). The page keys players by those. Discord's
+   with a key from REF_SECRET, the same token every time, 27 characters). The page keys players by those. Discord's
    pictures, whose addresses have the ID in them, go through /avatar/<token>/<file> (avatar). What comes in goes the
    other way: each ref in a JSON body is the ID again before anything reads it (idsIn), so the rest of the Worker only
    ever sees Discord IDs. Old links with an ID in them (/profile/<ID>, /players/<ID>) go to the player's own link
@@ -4755,12 +4760,18 @@ async function page(request, env, ctx) {
    Discord's picture addresses. Then it's a ref everywhere in that answer. Other numbers as long, like the map IDs in
    the courses' code, are left alone, and the compiled code (/data/engine.json, /data/course/<n>.json) isn't looked
    through. The page's own links (the Discord server, ball's profile) are part of the page, not data, so they stay.
-   Rotating SESSION_SECRET changes every token: a page open from before then has refs nobody can read back, and
-   a player with no number yet gets a new link. The data on GitHub still has the IDs (for now). */
+   The game repo's data can have refs too, made with the same key by the leaderboard bot there
+   (tools/leaderboard-bot/refs.mjs): what's read from it has the IDs back (openIds), and with DATA_REFS on, what's
+   saved there gets refs (sealIds), as does what the run picture is drawn from (sealAll). So REF_SECRET must never
+   change once the data has refs, and the game repo's Actions have the same secret. Until REF_SECRET is set, the key
+   comes from SESSION_SECRET. */
+// REF_SECRET, the key the game repo's data is saved with too: never change it once that has refs. SESSION_SECRET until
+// it's set.
+const refSecret = (env) => String(env.REF_SECRET || env.SESSION_SECRET || "");
 let refKeysFor = "", refKeys = null;
 const refCache = new Map(); // ID → token and token → ID, for this copy of the Worker
 async function refKeysOf(env) {
-  const secret = String(env.SESSION_SECRET || "");
+  const secret = refSecret(env);
   if (refKeys && refKeysFor === secret) return refKeys;
   const derive = async (what) => new Uint8Array(await crypto.subtle.digest("SHA-256", utf8.encode(`ballkour.com ${what}\n${secret}`)));
   refKeys = {
@@ -4795,13 +4806,13 @@ async function idOfRef(env, token) {
   if (refCache.has(token)) return refCache.get(token);
   let bytes;
   try { bytes = unb64url(token); } catch (e) { return null; }
-  if (bytes.length !== 20) return null;
+  if (bytes.length !== 20) { refCache.set(token, null); return null; }
   const tag = bytes.slice(0, 12);
   const plain = new Uint8Array(await crypto.subtle.decrypt({ name: "AES-CTR", counter: counter(tag), length: 32 }, keys.aes, bytes.slice(12)));
   const check = await refTag(keys, plain);
-  if (check.some((b, i) => b !== tag[i])) return null;
   const id = new DataView(plain.buffer).getBigUint64(0).toString();
-  if (!/^\d{17,20}$/.test(id)) return null;
+  // A token nobody made with this key is remembered too, so it isn't worked out again
+  if (check.some((b, i) => b !== tag[i]) || !/^\d{17,20}$/.test(id)) { refCache.set(token, null); return null; }
   refCache.set(token, id);
   refCache.set(id, token);
   return id;
@@ -4820,7 +4831,7 @@ const ID_AT = new RegExp([
 const DISCORD_PIC = /https:\/\/cdn\.discordapp\.com\/(?:avatars\/(\d{17,20})|guilds\/\d{17,20}\/users\/(\d{17,20})\/avatars)\/((?:a_)?[0-9a-f]{32})\.(?:png|gif|webp|jpg)(?:\?size=\d+)?/g;
 // text (an answer, or data baked into the page) with refs for the IDs in it
 async function refsOut(env, body) {
-  if (!env.SESSION_SECRET || !/\d{17}/.test(body)) return body;
+  if (!refSecret(env) || !/\d{17}/.test(body)) return body;
   const ids = new Set();
   for (const m of body.matchAll(ID_AT)) ids.add(m[1] || m[2] || m[3] || m[4]);
   if (!ids.size) return body;
@@ -4841,9 +4852,39 @@ async function idsIn(env, body) {
   for (const ref of refs) { const id = await idOfRef(env, ref); if (id) ids.set(ref, id); }
   return body.replace(/"#([A-Za-z0-9_-]{27})"/g, (all, ref) => (ids.has(ref) ? `"${ids.get(ref)}"` : all));
 }
+// The game repo's data, read: the Discord ID for each ref saved there (a "#" and a token, anywhere in the text), so
+// the rest of the Worker only ever sees IDs
+const STORED_REF = /#([A-Za-z0-9_-]{27})(?![A-Za-z0-9_-])/g;
+async function openIds(env, text) {
+  if (typeof text !== "string" || !refSecret(env) || !text.includes("#")) return text;
+  const ids = new Map();
+  for (const m of text.matchAll(STORED_REF)) {
+    if (ids.has(m[1])) continue;
+    ids.set(m[1], await idOfRef(env, m[1]));
+  }
+  return text.replace(STORED_REF, (all, token) => ids.get(token) || all);
+}
+// Saved to the game repo, with DATA_REFS on: refs in place of the IDs, where ID_AT finds them
+async function sealIds(env, text) {
+  if (env.DATA_REFS !== "on" || !refSecret(env) || !/\d{17}/.test(text)) return text;
+  const tokens = new Map();
+  for (const m of text.matchAll(ID_AT)) {
+    const id = m[1] || m[2] || m[3];
+    if (id && !tokens.has(id)) tokens.set(id, await refOf(env, id));
+  }
+  return text.replace(/(?<![\d#])\d{17,20}(?!\d)/g, (id) => (tokens.has(id) ? "#" + tokens.get(id) : id));
+}
+// What the run picture is drawn from (startPicture), as anyone can see it in the game repo's Actions: with DATA_REFS
+// on, a ref for every long number in it (an ID, the server's, a role's), which run-picture.mjs reads back
+async function sealAll(env, text) {
+  if (env.DATA_REFS !== "on" || !refSecret(env)) return text;
+  const tokens = new Map();
+  for (const m of text.matchAll(/(?<![\d#A-Za-z0-9_-])\d{17,20}(?!\d)/g)) if (!tokens.has(m[0])) tokens.set(m[0], await refOf(env, m[0]));
+  return text.replace(/(?<![\d#A-Za-z0-9_-])\d{17,20}(?!\d)/g, (id) => "#" + tokens.get(id));
+}
 // The request as the rest of the Worker reads it: a JSON body with IDs, not refs
 async function withIds(request, env) {
-  if (request.method !== "POST" || !env.SESSION_SECRET || !new URL(request.url).pathname.startsWith("/api/")) return request;
+  if (request.method !== "POST" || !refSecret(env) || !new URL(request.url).pathname.startsWith("/api/")) return request;
   const raw = await request.text();
   return new Request(request, { body: raw ? await idsIn(env, raw) : raw });
 }

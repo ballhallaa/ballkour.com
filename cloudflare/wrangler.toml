@@ -37,6 +37,10 @@ run_worker_first = ["/*", "!/assets/*", "!/locales/*"]
 #
 # NOTIFY_PLAYERS = "on": Ballkyrie tells a player in a DM when a moderator checks their top-10 run or legacy claim (see
 # tellPlayer() in worker.js). The test copy leaves it out, so it never messages anyone.
+#
+# DATA_REFS = "on": save refs in place of players' Discord IDs on the game repo's data branch (see "Discord IDs stay
+# here" in worker.js), once the data there has been converted. Needs the REF_SECRET secret, the same as the game
+# repo's.
 [vars]
 REVIEWER_ROLES = "1497735437979226194" # mod
 ADMIN_ROLES = "1497735364809461790" # admin
