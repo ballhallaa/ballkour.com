@@ -61,6 +61,17 @@ for (const c of community) {
   if (text !== null) added.add(file);
   files[file] = text ?? stub(c.slug);
 }
+// The data keeps players as refs, not Discord IDs ("Discord IDs stay here" in cloudflare/worker.js), which only
+// REF_SECRET reads back, and that isn't here. The Worker and the bot read them as IDs, so each ref is a stand-in ID
+// here, the same one everywhere it's found: whose it is doesn't matter, only that it's the same player.
+const standIns = new Map();
+for (const f of Object.keys(files)) {
+  if (typeof files[f] !== "string") continue;
+  files[f] = files[f].replace(/#([A-Za-z0-9_-]{27})(?![A-Za-z0-9_-])/g, (all, token) => {
+    if (!standIns.has(token)) standIns.set(token, String(900000000000000000n + BigInt("0x" + crypto.createHash("sha256").update(token).digest("hex").slice(0, 14))));
+    return standIns.get(token);
+  });
+}
 // The game data the way the Worker hands it to the page (buildGame() in cloudflare/worker.js)
 const game = {
   files,
@@ -93,6 +104,9 @@ async function bot() {
   const data = path.join(tmp, "data");
   fs.mkdirSync(dir, { recursive: true });
   for (const f of ["ratings.mjs", "boards.mjs"]) fs.writeFileSync(path.join(dir, f), await get(CODE, `tools/leaderboard-bot/${f}`));
+  // What boards.mjs reads refs with (there's none to read here: see standIns)
+  const refs = await tryGet(CODE, "tools/leaderboard-bot/refs.mjs");
+  if (refs !== null) fs.writeFileSync(path.join(dir, "refs.mjs"), refs);
   fs.writeFileSync(path.join(dir, "courses.json"), coursesJson);
   for (const c of list) { fs.mkdirSync(path.dirname(path.join(repo, c.file)), { recursive: true }); fs.writeFileSync(path.join(repo, c.file), files[c.file]); }
   fs.mkdirSync(path.join(data, "community"), { recursive: true });
