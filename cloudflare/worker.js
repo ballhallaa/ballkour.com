@@ -2385,6 +2385,27 @@ async function readMakers(env, raw, list, kept = []) {
   }
   return { makers, known, author: oneLine(raw.replace(/@/g, ""), 101) || "Anonymous" };
 }
+// GET /api/join-roles/<Discord ID>: the roles ball-bot gives someone the moment they join the server ({ roles: [role
+// ID, …] }, see JoinRoles in ball-bot): their own from the leaderboard bot's leaderboards/join-roles.json on the data
+// branch, or everyone's when they aren't in it. The file keys players by ref once DATA_REFS is on, so ball-bot asks
+// here, where it's read with the IDs back. It's read from GitHub at most once a minute (raw files can be a few minutes
+// behind anyway).
+const JOIN_ROLES_FILE = "leaderboards/join-roles.json";
+async function joinRoles(env, id) {
+  const key = cacheKey("join-roles");
+  let raw = await caches.default.match(key).then((r) => (r ? r.text() : null)).catch(() => null);
+  if (raw === null) {
+    const r = await fetch(`${GAME}/${dataBranch(env)}/${JOIN_ROLES_FILE}`, { headers: githubHeaders(env), signal: AbortSignal.timeout(5000) }).catch(() => null);
+    if (!r || !r.ok) return answer(502, { error: "off" });
+    raw = await r.text();
+    await caches.default.put(key, new Response(raw, { headers: { "Cache-Control": "public, max-age=60" } })).catch(() => {});
+  }
+  let file;
+  try { file = JSON.parse(await openIds(env, raw)); } catch (e) { return answer(502, { error: "off" }); }
+  const own = file && file.members && Array.isArray(file.members[id]) ? file.members[id] : null;
+  const roles = (own || (file && Array.isArray(file.everyone) ? file.everyone : [])).map(String).filter((r) => /^\d{17,20}$/.test(r));
+  return answer(200, { roles });
+}
 // /api/members: who on our server starts with q, for the page's list under Made by
 async function memberSearch(request, env) {
   const user = await readSession(request, env);
@@ -4953,6 +4974,10 @@ async function handle(request, env, ctx) {
       if (path === "/api/courses/delete") return await deleteCourse(request, env, ctx);
       if (path === "/api/courses/export" && request.method === "GET") return await courseExport(request, env);
       if (path === "/api/members" && request.method === "GET") return await memberSearch(request, env);
+      if (path.startsWith("/api/join-roles/") && request.method === "GET") {
+        const id = path.slice("/api/join-roles/".length);
+        return /^\d{17,20}$/.test(id) ? await joinRoles(env, id) : answer(404, { error: "id" });
+      }
       if (path === "/api/run" && request.method === "GET") return await runInfo(request, env);
       if (path === "/api/comments" && request.method === "GET") return await comments(request, env, ctx);
       if (path === "/api/visits" && request.method === "GET") return await pageViews(env, ctx);
