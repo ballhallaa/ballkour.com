@@ -171,7 +171,7 @@ To turn it on:
    - **Repository permissions → Contents:** Read and write.
    - **Where can this GitHub App be installed?** Only on this account.
 
-   Then, on the app's page: copy its **App ID**, **Generate a private key** (it downloads a `.pem` file), and under **Install App**, install it on just `ballhallaa/ballkour`.
+   Then, on the app's page: copy its **App ID**, **Generate a private key** (it downloads a `.pem` file), and under **Install App**, install it on just `ballhallaa/ballkour` and `ballhallaa/ballkour-private`.
 3. From the `cloudflare/` folder, save the secrets:
 
    ```
@@ -181,6 +181,8 @@ To turn it on:
    npx wrangler secret put GITHUB_APP_ID                      # the App ID
    npx wrangler secret put GITHUB_APP_PRIVATE_KEY < key.pem   # the .pem file (then delete it, or keep it somewhere safe)
    ```
+
+`ballhallaa/ballkour-private` is a private repo for what mustn't be public, as the game repo's data branch can be read by anyone: for now, who sent each community course and who changed or deleted it (`courses.json`, see "Private data" in `cloudflare/worker.js`), so the course list on `live-data` has no Discord IDs of theirs. Its `main` branch is the real one, and the test copy uses its own `test-data` branch there. Without the app on it, sending, changing, and deleting a course are turned down, so a course never goes up without its sender kept.
 
 Until those are set, the form stays hidden and the Discord ticket is the only way. (A `GITHUB_TOKEN` that can write the game repo works instead of the app, but then runs are committed as its owner.) The test copy needs its own secrets, and its `…workers.dev/api/login/callback` address added as a redirect too.
 
