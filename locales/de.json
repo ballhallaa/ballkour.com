@@ -245,6 +245,7 @@
   "code.selected": "Markiert",
   "code.copy": "{code} kopieren ({course}, {kind})",
   "code.brokenTitle": "Route seit Overwatchs Kartenupdates vom August 2026 kaputt",
+  "code.brokenWhy": "Grund: {reason}",
   "brk.mark": "Als kaputt markieren",
   "brk.markLabel": "{name} als kaputt markieren",
   "brk.fix": "Als repariert markieren",

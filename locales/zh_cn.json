@@ -245,6 +245,7 @@
   "code.selected": "已选中",
   "code.copy": "复制 {code}（{course}，{kind}）",
   "code.brokenTitle": "路线因守望先锋 2026 年 8 月的地图更新而失效",
+  "code.brokenWhy": "原因：{reason}",
   "brk.mark": "标记为失效",
   "brk.markLabel": "将 {name} 标记为失效",
   "brk.fix": "标记为已修复",

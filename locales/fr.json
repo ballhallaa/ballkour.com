@@ -245,6 +245,7 @@
   "code.selected": "Sélectionné",
   "code.copy": "Copier {code} ({course}, {kind})",
   "code.brokenTitle": "Tracé cassé par les mises à jour de cartes d’Overwatch d’août 2026",
+  "code.brokenWhy": "Raison : {reason}",
   "brk.mark": "Marquer cassé",
   "brk.markLabel": "Marquer {name} comme cassé",
   "brk.fix": "Marquer réparé",

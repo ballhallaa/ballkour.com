@@ -2684,6 +2684,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "code.selected": "Selected",
   "code.copy": "Copy {code} ({course}, {kind})",
   "code.brokenTitle": "Route broken by Overwatch’s August 2026 map updates",
+  "code.brokenWhy": "Reason: {reason}",
   "brk.mark": "Mark broken",
   "brk.markLabel": "Mark {name} broken",
   "brk.fix": "Mark fixed",
@@ -3557,6 +3558,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // Why a broken course is broken: the reason it was marked broken with (see "Marking a course broken"), or for one
   // that's broken in courses.json (8), the map updates
   const brokenWhy = (c) => (c.brokenMark ? c.brokenMark.reason : t("code.brokenTitle"));
+  // And that after "Reason:", as a Broken label shows it on hover, and a broken course's board after its label
+  const brokenHover = (c) => t("code.brokenWhy", { reason: brokenWhy(c) });
   // A remake's latest code, where it has one that works (none has one for now: the remakes have only a Beta code, or none)
   const latestCode = (c) => (c.latest && !c.latestBroken ? c.latest : "");
   const classics = COURSES.filter((c) => !c.remaker);
@@ -4016,7 +4019,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   }
   // Over a broken course's board (its assisted one too): Broken, why, and that it isn't rated for now
   const brokenNoteHtml = (c) => (c.broken
-    ? `<p class="lb-archive-why lb-broken"><span class="tag tag-broken">${esc(t("code.broken"))}</span>${esc(brokenWhy(c))}</p><p class="lb-archive-why">${esc(t("lb.broken.ratings"))}</p>`
+    ? `<p class="lb-archive-why lb-broken"><span class="tag tag-broken">${esc(t("code.broken"))}</span>${esc(brokenHover(c))}</p><p class="lb-archive-why">${esc(t("lb.broken.ratings"))}</p>`
     : "");
   // Everyone past the top 10 of a course's board from its history (list[at]): today's for the newest board, and for
   // an older one, everyone else with a run sent by its day, the way its ratings count them (see standingsOn)
@@ -4362,7 +4365,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // of share codes. A broken one says Broken beside it, for those who want to try it anyway.
   function courseRow(c) {
     const two = c.retired ? false : compilable(c) ? !!c.broken : c.remaker ? !!latestCode(c) : !!c.beta;
-    const broken = `<span class="get-code broken" title="${esc(brokenWhy(c))}">${icon("x")}<span>${esc(t("code.broken"))}</span></span>`;
+    const broken = `<span class="get-code broken" title="${esc(brokenHover(c))}">${icon("x")}<span>${esc(t("code.broken"))}</span></span>`;
     const codes = c.retired
       ? `<span class="get-code retired" title="${esc(t("code.retiredTitle"))}">${icon("flag")}<span>${esc(t("code.retired"))}</span></span>`
       : compilable(c)
@@ -5442,7 +5445,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const pts = record && !legacy ? coursePoints(record, r) : null;
     const date = r.date ? formatDate(r.date) : "";
     return `<li class="pl-run${isBest ? " best" : ""}${isGround(r) ? " g" : ""}">` +
-      (c ? `<span class="pl-run-course"><span class="pl-run-num">${c.n}</span> ${flagName(c)}${tagged ? ` ${assistedTag()}` : ""}${c.broken ? ` <span class="tag tag-broken" title="${esc(brokenWhy(c))}">${esc(t("code.broken"))}</span>` : ""}${c.retired ? ` ${retiredTag()}` : ""}</span>` : "") +
+      (c ? `<span class="pl-run-course"><span class="pl-run-num">${c.n}</span> ${flagName(c)}${tagged ? ` ${assistedTag()}` : ""}${c.broken ? ` <span class="tag tag-broken" title="${esc(brokenHover(c))}">${esc(t("code.broken"))}</span>` : ""}${c.retired ? ` ${retiredTag()}` : ""}</span>` : "") +
       timeLink(r, time, c && c.n) + missHtml(r) +
       `<span class="pl-run-tags">${isBest ? `<span class="tag tag-latest">${esc(t("pl.best"))}</span>` : ""}${legacy ? `<span class="tag tag-legacy">${esc(t("pl.legacy"))}</span>` : ""}</span>` +
       `<span class="pl-run-meta">` +
@@ -5616,7 +5619,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     return `<li class="pl-course${best ? "" : " none"}">` +
       `<button class="pl-course-btn" type="button" data-pl-course="${k}" aria-expanded="${open}" aria-controls="pl-runs-${k}">` +
         `<span class="num">${c.n}</span><span class="flag" aria-hidden="true">${c.flag}</span>` +
-        `<span class="pl-course-name">${esc(c.name)}${tagged ? ` ${assistedTag()}` : ""}${c.broken ? ` <span class="tag tag-broken" title="${esc(brokenWhy(c))}">${esc(t("code.broken"))}</span>` : ""}${c.retired ? ` ${retiredTag()}` : ""}` +
+        `<span class="pl-course-name">${esc(c.name)}${tagged ? ` ${assistedTag()}` : ""}${c.broken ? ` <span class="tag tag-broken" title="${esc(brokenHover(c))}">${esc(t("code.broken"))}</span>` : ""}${c.retired ? ` ${retiredTag()}` : ""}` +
           `${c.archive ? ` <span class="tag tag-legacy">${esc(archiveRange(c.archive))}</span>` : ""}</span>` +
         summary + icon("chev", "icon chev") +
       `</button>` +
@@ -7967,7 +7970,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const cur = $("#sub-course-current");
     cur.classList.toggle("empty", !c);
     cur.innerHTML = c ? `<span class="opt-num">${c.n}</span><span class="opt-flag" aria-hidden="true">${c.flag}</span><span class="opt-label">${esc(c.name)}</span>` +
-      (c.broken ? `<span class="tag tag-broken" title="${esc(brokenWhy(c))}">${esc(t("code.broken"))}</span>` : "") : esc(t("sub.pick"));
+      (c.broken ? `<span class="tag tag-broken" title="${esc(brokenHover(c))}">${esc(t("code.broken"))}</span>` : "") : esc(t("sub.pick"));
     if (c) subField("course").removeAttribute("aria-invalid");
     // Assist Mode is part of the remakes' Workshop script (the game repo's src/engine), so only they have it. For any
     // other course the checkbox is unticked and grayed out, and its hint says why. Before a course is picked, it's on.
@@ -8104,7 +8107,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     // Every course but the retired ones, the broken ones with a Broken chip (with why on hover): they can still be
     // picked, as a run played before one broke can still be submitted (see takesRuns)
     subCoursePicker.fill(COURSES.filter(takesRuns).map((c) => `<li class="opt" role="option" id="sub-course-opt-${c.n}" data-value="${c.n}" aria-selected="false"` +
-      `${c.broken ? ` title="${esc(brokenWhy(c))}"` : ""}>` +
+      `${c.broken ? ` title="${esc(brokenHover(c))}"` : ""}>` +
       `<span class="opt-num">${c.n}</span><span class="opt-flag" aria-hidden="true">${c.flag}</span><span class="opt-label">${esc(c.name)}</span>` +
       `${c.broken ? `<span class="tag tag-broken">${esc(t("code.broken"))}</span>` : ""}${CHECK}</li>`).join(""));
     setSubCourse(subCourse);

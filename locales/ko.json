@@ -245,6 +245,7 @@
   "code.selected": "선택됨",
   "code.copy": "{code} 복사 ({course}, {kind})",
   "code.brokenTitle": "오버워치 2026년 8월 맵 업데이트로 경로가 망가짐",
+  "code.brokenWhy": "이유: {reason}",
   "brk.mark": "작동 안 함으로 표시",
   "brk.markLabel": "{name}을(를) 작동 안 함으로 표시",
   "brk.fix": "수정됨으로 표시",
