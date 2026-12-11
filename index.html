@@ -1516,6 +1516,9 @@ a.tag-tier:focus-visible { outline-offset: 2px; }
 .sc-chip-x:focus-visible { outline: 2px solid var(--volt); outline-offset: 0; }
 /* The comma after a box sits against it, and the & is spaced like a word */
 .sc-sep { margin-left: -5px; color: var(--ink-3); font: 500 14.5px/1 var(--body); white-space: pre; }
+/* Their Discord username, after the name they go by there, like Discord shows it */
+.sc-author-menu .opt > .opt-label { flex: 0 1 auto; }
+.sc-tag-user { flex: 0 1 auto; min-width: 0; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 12px/1.3 var(--mono); color: var(--ink-3); }
 .sub-course-menu { left: 0; right: 0; top: calc(100% + 6px); max-height: 340px; overflow-y: auto; overscroll-behavior: contain; transform-origin: top center; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; }
 /* A broken course: a Broken chip after its name like on players' pages, with why on hover. It can still be picked, as
    a run played before it broke can still be submitted. */
@@ -10406,7 +10409,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   const scTags = scf("author-menu");
   let scChips = []; // the makers so far: { name }, and id and avatar for someone tagged
   let scNames = null; // every in-game name, made as the box is first used (everyone() is slow-ish)
-  let scTagList = []; // what the list shows: { name, id, avatar } (id and avatar for someone on Discord)
+  let scTagList = []; // what the list shows: { name, id, user, avatar } (id, user, and avatar for someone on Discord;
+  // user is their Discord username, shown beside the name they go by there, once the search has found them)
   let scTagAt = 0;
   let scAsk = 0; // the newest search, so an older answer that comes in later is left out
   let scWait = 0;
@@ -10473,7 +10477,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scTagAt = 0;
     scTags.innerHTML = scTagList.map((x, i) => `<li class="opt${i ? "" : " active"}" role="option" id="sc-author-opt-${i}" aria-selected="false">` +
       (x.id ? `<img class="sc-tag-pic" src="${esc(x.avatar || "")}" alt="" width="20" height="20" loading="lazy" referrerpolicy="no-referrer">` : "") +
-      `<span class="opt-label" dir="auto">${esc((x.id ? "@" : "") + x.name)}</span></li>`).join("");
+      `<span class="opt-label" dir="auto">${esc((x.id ? "@" : "") + x.name)}</span>` +
+      (x.user && fold(x.user) !== fold(x.name) ? `<span class="sc-tag-user" dir="ltr">${esc(x.user)}</span>` : "") + `</li>`).join("");
     const open = scTagList.length > 0 && document.activeElement === input;
     scTags.hidden = !open;
     input.setAttribute("aria-expanded", String(open));
@@ -10506,8 +10511,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     // The players the page knows first, then whoever else the search finds
     const known = [...PLAYERS].map(([id, p]) => ({ id, name: makerName(p.name), avatar: p.avatar })).filter((x) => x.name && fold(x.name).startsWith(q));
     const show = (more) => {
-      const ids = new Set(known.map((x) => x.id));
-      scTagShow(known.concat(more.filter((x) => !ids.has(x.id))));
+      const ids = new Set(known.map((x) => x.id)), users = new Map(more.map((x) => [x.id, x.user]));
+      scTagShow(known.map((x) => ({ ...x, user: users.get(x.id) || "" })).concat(more.filter((x) => !ids.has(x.id))));
     };
     show(scFound.get(q) || []);
     if (scFound.has(q) || !me) return;
@@ -10516,7 +10521,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       try {
         const r = await fetch(`/api/members?q=${encodeURIComponent(q)}`);
         const out = r.ok ? await r.json() : null;
-        const members = out && Array.isArray(out.members) ? out.members.filter((x) => isRef(x.id) && makerName(x.name) === x.name) : [];
+        const members = out && Array.isArray(out.members) ? out.members.filter((x) => isRef(x.id) && makerName(x.name) === x.name)
+          .map((x) => ({ id: x.id, name: x.name, avatar: x.avatar, user: typeof x.user === "string" ? x.user.slice(0, 32) : "" })) : [];
         scFound.set(q, members);
         if (ask === scAsk && fold(scWord().word.slice(1)) === q) show(members);
       } catch (e) { /* the page's own players are listed already */ }
