@@ -245,6 +245,7 @@
   "code.selected": "Seçildi",
   "code.copy": "{code} kodunu kopyala ({course}, {kind})",
   "code.brokenTitle": "Rota, Overwatch’ın Ağustos 2026 harita güncellemeleriyle bozuldu",
+  "code.brokenWhy": "Neden: {reason}",
   "brk.mark": "Bozuk olarak işaretle",
   "brk.markLabel": "{name} parkurunu bozuk olarak işaretle",
   "brk.fix": "Düzeltildi olarak işaretle",

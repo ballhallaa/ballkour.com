@@ -245,6 +245,7 @@
   "code.selected": "已選取",
   "code.copy": "複製 {code}（{course}，{kind}）",
   "code.brokenTitle": "路線因鬥陣特攻 2026 年 8 月的地圖更新而失效",
+  "code.brokenWhy": "原因：{reason}",
   "brk.mark": "標記為失效",
   "brk.markLabel": "將 {name} 標記為失效",
   "brk.fix": "標記為已修復",

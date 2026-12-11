@@ -245,6 +245,7 @@
   "code.selected": "เลือกแล้ว",
   "code.copy": "คัดลอก {code} ({course}, {kind})",
   "code.brokenTitle": "เส้นทางพังจากการอัปเดตแมปของ Overwatch เดือนสิงหาคม 2026",
+  "code.brokenWhy": "เหตุผล: {reason}",
   "brk.mark": "ทำเครื่องหมายว่าใช้ไม่ได้",
   "brk.markLabel": "ทำเครื่องหมายว่า {name} ใช้ไม่ได้",
   "brk.fix": "ทำเครื่องหมายว่าแก้แล้ว",

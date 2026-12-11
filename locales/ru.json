@@ -245,6 +245,7 @@
   "code.selected": "Выделено",
   "code.copy": "Скопировать {code} ({course}, {kind})",
   "code.brokenTitle": "Маршрут сломан августовскими обновлениями карт Overwatch 2026 года",
+  "code.brokenWhy": "Причина: {reason}",
   "brk.mark": "Отметить сломанной",
   "brk.markLabel": "Отметить {name} сломанной",
   "brk.fix": "Отметить исправленной",

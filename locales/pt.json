@@ -245,6 +245,7 @@
   "code.selected": "Selecionado",
   "code.copy": "Copiar {code} ({course}, {kind})",
   "code.brokenTitle": "Rota quebrada pelas atualizações de mapas do Overwatch de agosto de 2026",
+  "code.brokenWhy": "Motivo: {reason}",
   "brk.mark": "Marcar como quebrado",
   "brk.markLabel": "Marcar {name} como quebrado",
   "brk.fix": "Marcar como consertado",

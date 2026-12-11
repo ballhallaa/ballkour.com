@@ -245,6 +245,7 @@
   "code.selected": "選択済み",
   "code.copy": "{code}をコピー（{course}、{kind}）",
   "code.brokenTitle": "Overwatchの2026年8月のマップアップデートでルートが壊れました",
+  "code.brokenWhy": "理由：{reason}",
   "brk.mark": "動作不可にする",
   "brk.markLabel": "{name}を動作不可にする",
   "brk.fix": "修正済みにする",

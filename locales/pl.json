@@ -245,6 +245,7 @@
   "code.selected": "Zaznaczono",
   "code.copy": "Kopiuj {code} ({course}, {kind})",
   "code.brokenTitle": "Trasa zepsuta przez sierpniowe aktualizacje map Overwatch z 2026 roku",
+  "code.brokenWhy": "Powód: {reason}",
   "brk.mark": "Oznacz jako zepsutą",
   "brk.markLabel": "Oznacz {name} jako zepsutą",
   "brk.fix": "Oznacz jako naprawioną",
