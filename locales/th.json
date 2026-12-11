@@ -442,6 +442,7 @@
   "lb.submittedOn": "ส่งเมื่อ {date}",
   "lb.submittedBy": "ส่งเมื่อ {date} โดย {name}",
   "lb.playerOpen": "ดูการวิ่งทั้งหมดของ {player}",
+  "lb.profileOpen": "ดูโปรไฟล์ของ {player}",
   "pl.close": "ปิด",
   "pl.rating": "เรตติ้ง",
   "pl.place": "อันดับ",

@@ -442,6 +442,7 @@
   "lb.submittedOn": "{date} 제출",
   "lb.submittedBy": "{date}에 {name} 님이 제출",
   "lb.playerOpen": "{player}의 모든 기록 보기",
+  "lb.profileOpen": "{player}의 프로필 보기",
   "pl.close": "닫기",
   "pl.rating": "레이팅",
   "pl.place": "순위",

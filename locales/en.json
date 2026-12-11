@@ -427,6 +427,7 @@
   "lb.submittedOn": "Submitted on {date}",
   "lb.submittedBy": "Submitted on {date} by {name}",
   "lb.playerOpen": "See every run by {player}",
+  "lb.profileOpen": "See {player}’s profile",
   "pl.close": "Close",
   "pl.rating": "Rating",
   "pl.place": "Place",

@@ -442,6 +442,7 @@
   "lb.submittedOn": "Gönderilme tarihi: {date}",
   "lb.submittedBy": "{name} tarafından {date} tarihinde gönderildi",
   "lb.playerOpen": "{player} oyuncusunun tüm koşularını gör",
+  "lb.profileOpen": "{player} oyuncusunun profilini gör",
   "pl.close": "Kapat",
   "pl.rating": "Puan",
   "pl.place": "Sıra",
