@@ -10650,14 +10650,17 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // Edit (and Mark broken) shows for whoever sent the course, and on every one of them for admins (as
   // button.course-edit, so it outweighs the .course-edit rule that hides it). Theirs are the ones /api/me lists (the
   // course lines have no Discord IDs since December 2026, see "Private data" in cloudflare/worker.js), the ones they
-  // sent since the page opened, and any line from before that still has its sender (data-owner).
+  // sent since the page opened, and any line from before that still has its sender (data-owner). On Ballkour's own
+  // (1–15), it shows for the makers who can change them (/api/me's own, see "Private data" in cloudflare/worker.js).
   const scEditStyle = document.createElement("style");
   document.head.append(scEditStyle);
   const renderScEditStyle = () => {
     const ids = !me ? [] : [...(Array.isArray(me.courses) ? me.courses : []), ...scSent.map((x) => x.id)].filter((id) => /^\d{1,9}$/.test(String(id)));
     scEditStyle.textContent = !me ? "" : me.admin ? "button.course-edit { display: inline-flex; }"
-      : [`.course-edit[data-owner="${me.id}"]`, ...ids.map((id) => `.course-edit[data-course-id="${id}"]`)].join(", ") + " { display: inline-flex; }";
+      : [`.course-edit[data-owner="${me.id}"]`, ...ids.map((id) => `.course-edit[data-course-id="${id}"]`), ...scOwnMine().map((n) => `.course-edit[data-own-edit="${n}"]`)].join(", ") + " { display: inline-flex; }";
   };
+  // The ones of Ballkour's own they can change as one of its makers (by number)
+  const scOwnMine = () => (!me || !Array.isArray(me.own) ? [] : me.own.filter((n) => Number.isInteger(n)));
   // One of Ballkour's own (1–15) (see scStartOwn)
   const scOwn = () => !!scEdit && !!scEdit.own;
   // A new layout needs a reason
@@ -10924,13 +10927,13 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scForm.scrollIntoView({ block: "start", behavior: reduced ? "auto" : "smooth" });
     scf("name").focus({ preventScroll: true });
   }
-  /* Edit under one of Ballkour's own (1–15), for admins: the same form, with its layout, name, Made by, difficulty,
+  /* Edit under one of Ballkour's own (1–15), for admins and its makers (scOwnMine): the same form, with its layout, name, Made by, difficulty,
      description, and video, as its map stays as the game repo has it (see "Changing Ballkour's own courses" in
      cloudflare/worker.js). A new layout needs a reason, and can archive its runs, like a community
      course's. */
   function scStartOwn(n) {
     const c = course(n);
-    if (!c || c.community || !me || !me.admin) return;
+    if (!c || c.community || !me || (!me.admin && !scOwnMine().includes(c.n))) return;
     scClear();
     scEdit = { own: true, n: c.n, name: c.name, map: c.map || "" };
     scf("name").value = c.name || "";
