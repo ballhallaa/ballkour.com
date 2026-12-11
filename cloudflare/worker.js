@@ -2305,7 +2305,7 @@ async function reviewClaim(request, env, ctx) {
                                 admin), reason (needed when it isn't theirs, up to 300 characters), rate, off or bad
                                 (see "Deleting a course")
      POST /api/courses/broken     { n, broken, reason } → { ok, n, mark } or { error } (see "Marking a course broken")
-     GET  /api/members?q=<text>   { members: [{ id, name, avatar }] }: up to 8 people on our server whose username or
+     GET  /api/members?q=<text>   { members: [{ id, name, user, avatar }] }: up to 8 people on our server whose username or
                                 server nickname starts with it, for tagging makers (see readMakers), each name as
                                 makerName has it; or { error }: login, bad or off. Each answer is kept 5 minutes.
      GET  /api/courses/export?id=<id>   { log }: a published course's export for anyone, and one from before that a
@@ -2440,7 +2440,7 @@ async function memberSearch(request, env) {
     const avatar = m.avatar ? `https://cdn.discordapp.com/guilds/${GUILD_ID}/users/${u.id}/avatars/${m.avatar}.png?size=64`
       : u.avatar ? `https://cdn.discordapp.com/avatars/${u.id}/${u.avatar}.png?size=64`
       : `https://cdn.discordapp.com/embed/avatars/${Number((BigInt(u.id) >> 22n) % 6n)}.png`;
-    return { id: u.id, name: makerName(m.nick || u.global_name || u.username) || makerName(u.username), avatar };
+    return { id: u.id, name: makerName(m.nick || u.global_name || u.username) || makerName(u.username), user: String(u.username || ""), avatar };
   }).filter((m) => m.name);
   const body = { members };
   if (found !== null) await caches.default.put(key, new Response(JSON.stringify(body), { headers: { "Cache-Control": "public, max-age=300" } })).catch(() => {});
