@@ -553,6 +553,11 @@ async function buildPlayers(env, ctx, previous) {
   const { files } = JSON.parse(await fromKv(env, "game", async () => (await stored("game")) ?? (await game(env, ctx))));
   const ids = new Set();
   for (const text of Object.values(files)) if (text) for (const m of text.matchAll(/(?:discord|checkedBy)"?\s*:\s*"?(\d{17,20})\b/gi)) ids.add(m[1]);
+  // And the makers tagged in a course's Made by ("makers": [{ "id": "ID", "name" }]), for their picture on the course
+  // list, runs or not
+  for (const path of [COMMUNITY_FILE, OWN_FILE]) {
+    if (files[path]) for (const m of files[path].matchAll(/"id"\s*:\s*"(\d{17,20})"/g)) ids.add(m[1]);
+  }
   // Ballkyrie too (a bot's user ID is its app's ID), for its name and picture where the sign-in panel mentions it
   if (botId(env)) ids.add(botId(env));
   // Everyone keeps what the last refresh had (at: when they were looked up; none for someone a run they just sent added,

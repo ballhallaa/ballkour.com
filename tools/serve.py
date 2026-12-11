@@ -13,7 +13,7 @@ next to this one), so you can try them with changes not released to main yet. Wi
 It serves your copy of the site at the same addresses as ballkour.com (/courses/9/leaderboard, /faq/pausing, /runs/<id>,
 /stats/2026-11-05, /my-stats, /players/<number or name>, …) and gets /data/*.json (the boards, Discord names, member
 count), /api/run (a run's numbers from when it was sent), /api/comments (a run's YouTube comments), and /api/visits
-(the page views in Stats), and /api/course-views (a course's Views) from ballkour.com, so you see your changes with real data.
+(the page views in Stats), /api/course-views (a course's Views), and players' Discord pictures (/avatar/…) from ballkour.com, so you see your changes with real data.
 Signing in and sending runs only work on the real site, so the form shows the Discord ticket instead.
 """
 import http.server
@@ -115,14 +115,16 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(body)
             return
-        if path.startswith("/data/") or path in ("/api/run", "/api/comments", "/api/visits", "/api/course-views"):
+        # Players' Discord pictures (/avatar/<ref>/…) come from ballkour.com too, so the boards have them
+        if path.startswith(("/data/", "/avatar/")) or path in ("/api/run", "/api/comments", "/api/visits", "/api/course-views"):
             try:
-                live = path if path.startswith("/data/") else self.path  # /api/run?id=…, /api/comments?v=…
+                live = path if path.startswith(("/data/", "/avatar/")) else self.path  # /api/run?id=…, /api/comments?v=…
                 req = urllib.request.Request("https://ballkour.com" + live, headers={"User-Agent": "ballkour.com preview"})
                 with urllib.request.urlopen(req, timeout=10) as r:
                     body = r.read()
+                    kind = r.headers.get("Content-Type") or "application/json; charset=utf-8"
                 self.send_response(200)
-                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Content-Type", kind)
                 self.send_header("Content-Length", str(len(body)))
                 self.end_headers()
                 self.wfile.write(body)
