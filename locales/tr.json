@@ -537,7 +537,6 @@
   "sc.mapPick": "Haritasını seç",
   "sc.diffNone": "Belirtilmedi",
   "sc.found": "Dışa aktarım bulundu: {cps} kontrol noktası ve {hints} ipucu, {map} haritasında yapılmış",
-  "sc.authorOwnHint": "Boş bırakılırsa yine {credit} yazar. @ ile etiketlediğin herkes Discord’umuzda Map Maker rolünü alır ve değişiklik paylaşıldığında bahsedilir.",
   "sc.checking": "Derlenip derlenmediği kontrol ediliyor…",
   "sc.compiling": "Derleniyor…",
   "sc.sending": "Gönderiliyor…",

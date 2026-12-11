@@ -537,7 +537,6 @@
   "sc.mapPick": "Pick its map",
   "sc.diffNone": "Not given",
   "sc.found": "Export found: {cps} checkpoints and {hints} hints, made on {map}",
-  "sc.authorOwnHint": "Left blank, it goes back to {credit}. Everyone you tag with @ gets the Map Maker role on our Discord and a ping when the change is posted.",
   "sc.checking": "Checking that it compiles…",
   "sc.compiling": "Compiling…",
   "sc.sending": "Sending…",

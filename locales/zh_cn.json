@@ -537,7 +537,6 @@
   "sc.mapPick": "选择地图",
   "sc.diffNone": "未指定",
   "sc.found": "找到导出：{cps} 个检查点和 {hints} 条提示，制作于{map}",
-  "sc.authorOwnHint": "留空则恢复为 {credit}。用 @ 标记的每个人都会在我们的 Discord 上获得 Map Maker 身份组，并在更改发布时收到提及通知。",
   "sc.checking": "正在检查能否编译…",
   "sc.compiling": "正在编译…",
   "sc.sending": "正在提交…",

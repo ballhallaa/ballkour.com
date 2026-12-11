@@ -3130,7 +3130,8 @@ async function afterBroken(env, c, mark, reason, user, admin, site) {
                            "export", "cps", "hints", "hinted", "shape", "elements" (its layout, once it's changed here),
                            "edits": [{ "at", "by": "admin", "changed", "reason", "archived" }] (the last 50) }, … } }
    A name, or Made by, is only kept while it's not the one in courses.json (baseNames, and baseCredits: its credit, or
-   else its by, in the game data), so typing that one again puts it back. Everyone it tags gets Map Maker on our
+   else its by, in the game data), so typing that one again puts it back. Made by left blank says Anonymous, like a
+   community course's. Everyone it tags gets Map Maker on our
    Discord, and a ping in its post, like a community course's. withOwn gives the game data's names the new name, so the
    site and Ballkyrie's posts about runs say it, each changed course in the course list its own: { name, author,
    makers, difficulty, description, video } (what's set), for the page, and one with a new layout its checkpoints and
@@ -3233,7 +3234,7 @@ async function changeOwn(request, env, ctx) {
   const name = oneLine(body.name, 26), difficulty = String(body.difficulty || ""), description = oneLine(body.description, 201);
   const rawVideo = String(body.video ?? "").trim(), video = rawVideo ? cleanVideo(rawVideo) : "";
   const map = String(body.map || ""), log = typeof body.log === "string" ? body.log : "";
-  // Made by as typed, with its @name tags, and without the "@"s; left empty, the credit in courses.json again
+  // Made by as typed, with its @name tags, and without the "@"s; left empty, Anonymous, like a community course's
   const rawAuthor = oneLine(body.author, 101), typedAuthor = oneLine(rawAuthor.replace(/@/g, ""), 101);
   const elements = Number(body.elements), reason = oneLine(body.reason, 301), archive = body.archive === true;
   if (!COURSE_NAME_OK.test(name)) return answer(400, { error: "name" });
@@ -3264,7 +3265,7 @@ async function changeOwn(request, env, ctx) {
       baseAuthor = line ? String(line.credit || line.by || "") : "";
     } catch (e) { console.error(`course ${n}: couldn't read who made it, ${(e && e.message) || e}`); }
   }
-  const author = typedAuthor || baseAuthor;
+  const author = typedAuthor || "Anonymous";
   if (!COURSE_TEXT_OK.test(author)) return answer(400, { error: "author" });
   // Its layout as it is now, for the post: a new one's from here, or the game's own (counted from its files)
   const counted = (data.info && data.info[n]) || {};

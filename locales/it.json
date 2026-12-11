@@ -537,7 +537,6 @@
   "sc.mapPick": "Scegli la sua mappa",
   "sc.diffNone": "Non indicata",
   "sc.found": "Esportazione trovata: {cps} checkpoint e {hints} suggerimenti, creato su {map}",
-  "sc.authorOwnHint": "Se lasciato vuoto, torna a {credit}. Chi tagghi con @ riceve il ruolo Map Maker sul nostro Discord e una menzione quando la modifica viene pubblicata.",
   "sc.checking": "Controllo che compili…",
   "sc.compiling": "Compilazione…",
   "sc.sending": "Invio…",
