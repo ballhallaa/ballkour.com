@@ -10,7 +10,8 @@
    runs slower than today's #10.
 
    Every course is worth up to 1,000 points: 1000 × ln(1 + (e − 1) × record ÷ time)². A rating is the average over
-   every course that isn't broken (a remake whose latest code is broken still counts, as its Beta code works), with 0 for the ones a player hasn't run. A player's tier is the share of rated
+   every course that isn't broken (a remake whose latest code is broken still counts, as its Beta code works, but not
+   a course marked broken on the site), with 0 for the ones a player hasn't run. A player's tier is the share of rated
    players at their place or ahead of it: #4 of 40 (10%) is in the Top 10%, and so is #1 of 16 (6.25%), since the
    Top 0.1% needs 1,000 players. Everyone past
    the last tier (the bottom 10%) is just Rated. */
@@ -159,7 +160,7 @@ function fileRuns(path, text) {
     return Array.isArray(runs) ? runs.map(cleanRun).filter(Boolean).sort(byTime) : [];
   } catch (e) { return []; }
 }
-// The game data's files and course list ({ n, file, broken }) → every course with what its board is made of, for
+// The game data's files and course list ({ n, file, broken, remake, brokenMark }) → every course with what its board is made of, for
 // standings() and rate(). Throws when history.json or runs.json can't be read, so no stats go out without them.
 // assisted: the assisted boards instead (boards.mjs's loadCourses({ assisted: true })): the runs played in Assist Mode
 // ("mode": "assisted" in runs.json) alone, and the assisted boards posted (history.json's "assisted"), for the courses
@@ -175,7 +176,9 @@ export function loadCourses(files, courses, { assisted = false } = {}) {
   const posted = assisted ? "assisted" : "boards";
   return courses.filter((c) => !assisted || c.remake).map((c) => ({
     n: c.n,
-    broken: !!c.broken && !c.remake, // for rate(): a remake's broken is only its latest code
+    // For rate(): a remake's broken is only its latest code, but a course marked broken on the site (brokenMark, see
+    // "Marking a course broken" in worker.js) isn't rated, whatever it is
+    broken: (!!c.broken && !c.remake) || !!c.brokenMark,
     file: assisted ? [] : fileRuns(c.file, files[c.file]),
     more: runs[c.n] || [],
     removed: removed[c.n] || [],
