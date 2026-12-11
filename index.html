@@ -2209,7 +2209,6 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
               <ul class="menu sc-author-menu" id="sc-author-menu" role="listbox" aria-labelledby="sc-author-label" hidden></ul>
             </div>
             <span class="field-hint" id="sc-author-hint" data-i18n="sc.authorHint">Left blank, it says Anonymous. Everyone you tag with @ gets the Map Maker role on our Discord and a ping when it’s posted. Tag yourself to get the role too.</span>
-            <span class="field-hint" id="sc-author-own-hint" hidden></span>
           </div>
           <div class="field">
             <label class="field-label" id="sc-diff-label" for="sc-diff" data-i18n="sc.diff">Difficulty</label>
@@ -2954,7 +2953,6 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "sc.mapPick": "Pick its map",
   "sc.diffNone": "Not given",
   "sc.found": "Export found: {cps} checkpoints and {hints} hints, made on {map}",
-  "sc.authorOwnHint": "Left blank, it goes back to {credit}. Everyone you tag with @ gets the Map Maker role on our Discord and a ping when the change is posted.",
   "sc.checking": "Checking that it compiles…",
   "sc.compiling": "Compiling…",
   "sc.sending": "Sending…",
@@ -10519,11 +10517,6 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (editing) scf("editing-text").textContent = t("sc.editing", { n: scEdit.n, name: scEdit.name });
     scf("log-keep").hidden = !editing;
     scf("map-field").hidden = scOwn();
-    // Made by, left blank, goes back to how courses.json credits it on one of Ballkour's own, not to Anonymous
-    scf("author-hint").hidden = scOwn();
-    scf("author-own-hint").hidden = !scOwn();
-    scf("author-own-hint").textContent = scOwn() ? t("sc.authorOwnHint", { credit: (course(scEdit.n) || {}).baseCredit || "" }) : "";
-    scf("author").setAttribute("aria-describedby", scOwn() ? "sc-author-own-hint" : "sc-author-hint");
     scf("ok-field").hidden = editing;
     scf("send-new").hidden = editing;
     scf("send-edit").hidden = !editing;
@@ -10784,7 +10777,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scEdit = { own: true, n: c.n, name: c.name, map: c.map || "" };
     scf("name").value = c.name || "";
     const makers = Array.isArray(c.makers) ? c.makers : [];
-    scf("author").value = withTags(c.credit || c.by || "", makers);
+    // Made by left blank says Anonymous, like on a community course (see changeOwn in cloudflare/worker.js)
+    const credit = c.credit || c.by || "";
+    scf("author").value = credit === "Anonymous" ? "" : withTags(credit, makers);
     scMakers = new Map(makers.map((m) => [m.name, { id: m.id, name: m.name }]));
     scf("desc").value = c.description || "";
     scf("video").value = c.video || "";

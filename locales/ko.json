@@ -537,7 +537,6 @@
   "sc.mapPick": "맵 선택",
   "sc.diffNone": "지정 안 함",
   "sc.found": "내보내기 발견: 체크포인트 {cps}개, 힌트 {hints}개, {map}에서 제작",
-  "sc.authorOwnHint": "비워 두면 {credit}(으)로 돌아갑니다. @로 태그한 사람은 모두 Discord에서 Map Maker 역할을 받고, 변경이 게시될 때 멘션 알림을 받습니다.",
   "sc.checking": "컴파일되는지 확인하는 중…",
   "sc.compiling": "컴파일 중…",
   "sc.sending": "보내는 중…",

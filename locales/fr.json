@@ -537,7 +537,6 @@
   "sc.mapPick": "Choisissez sa carte",
   "sc.diffNone": "Non précisée",
   "sc.found": "Export trouvé : {cps} points de contrôle et {hints} indices, fait sur {map}",
-  "sc.authorOwnHint": "Laissé vide, il affiche de nouveau {credit}. Chaque personne que tu identifies avec @ reçoit le rôle Map Maker sur notre Discord et une mention quand la modification est publiée.",
   "sc.checking": "Vérification de la compilation…",
   "sc.compiling": "Compilation…",
   "sc.sending": "Envoi…",
