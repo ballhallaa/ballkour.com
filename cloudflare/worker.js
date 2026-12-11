@@ -2327,7 +2327,8 @@ async function reviewClaim(request, env, ctx) {
    COURSE_EDITS_CHANNEL (see editsChannel) with what changed, from what to what, and the reason. Each can be undone,
    and redone (see "Undoing a change").
    Tagging someone as a maker (see readMakers) gives them the Map Maker role on our Discord (MAP_MAKER_ROLE in
-   wrangler.toml, see giveMapMaker) and pings them in its post. Its sender gets the role only by tagging
+   wrangler.toml, see giveMapMaker). Every maker it tags is pinged in its post, as it's published and each time it
+   changes (see toPing). Its sender gets the role only by tagging
    themselves (from December 2026, sending a course gave it), so a maker who'd rather stay anonymous isn't marked as
    one. It's never taken away, and the test copy never gives it.
    COURSES_CHANNEL (wrangler.toml) is where Ballkyrie posts each course as it's published, with its number, map, maker
@@ -2370,7 +2371,7 @@ const COURSE_TEXT_OK = /^(?=.*[\p{L}\p{N}])[\p{L}\p{M}\p{N} .,:;!?'’&()+/-]{1,
 // A course's name is the same, but 25 at most, so "16 🇯🇵 " and it fit on the list, on Discord and in the game
 const COURSE_NAME_OK = /^(?=.*[\p{L}\p{N}])[\p{L}\p{M}\p{N} .,:;!?'’&()+/-]{1,25}$/u;
 /* Tagging makers: in Made by, "@" and someone's name from our Discord (the page lists them, from /api/members) tags
-   them, so they get Map Maker (see giveMapMaker) and a ping in the course's post, which shows them as @names.
+   them, so they get Map Maker (see giveMapMaker) and a ping in its posts (see toPing), which show them as @names.
    The page sends makers: [{ id, name }] with "@name" in author for each. The author that's kept has no "@"s (the game,
    the list and the course's files show it as plain text), and the course's line keeps "makers": [{ id, name }], each
    name as it is in author, for its posts and for the page to put the "@"s back on a change. At most MAX_MAKERS. */
@@ -2470,9 +2471,15 @@ function madeBy(c) {
 // The makers it tags, or on a change, only the ones it tags newly: they get Map Maker
 const newlyTagged = (c, was = null) => (Array.isArray(c.makers) ? c.makers : []).map((m) => m.id)
   .filter((id) => !(was && Array.isArray(was.makers) && was.makers.some((m) => m.id === id)));
-// And the ones to ping: all of those but whoever sent it, who knows already
-const toPing = (c, was = null) => newlyTagged(c, was).filter((id) => id !== c.discord);
-const pings = (ids) => (ids.length ? { content: ids.map((id) => `<@${id}>`).join(" ") } : {});
+// And the ones to ping in its post as it's published or changed (undone and redone too): every maker it tags, as it is
+// now, whoever sent it and whoever changed it included
+const toPing = (c) => [...new Set((Array.isArray(c.makers) ? c.makers : []).map((m) => m.id).filter((id) => /^\d{17,20}$/.test(id || "")))];
+// Its ping line, over the post, saying who they are: "Map Maker: @A", "Map Makers: @A & @B", "Map Makers: @A, @B, & @C"
+const pings = (ids) => {
+  const at = ids.map((id) => `<@${id}>`);
+  const names = at.length < 3 ? at.join(" & ") : `${at.slice(0, -1).join(", ")}, & ${at[at.length - 1]}`;
+  return at.length ? { content: `Map Maker${at.length > 1 ? "s" : ""}: ${names}` } : {};
+};
 // Whoever sent it, as its posts name them: their @name if they tagged themselves as a maker, or else Anonymous, so a
 // maker who left themselves out of Made by isn't named on Discord either. The posts get c with its sender as
 // "discord", from the private data (see "Private data"), which the saved line never has.
@@ -3147,7 +3154,7 @@ async function afterBroken(env, c, mark, reason, user, admin, site) {
    A name, or Made by, is only kept while it's not the one in courses.json (baseNames, and baseCredits: its credit, or
    else its by, in the game data), so typing that one again puts it back. Made by left blank says Anonymous, like a
    community course's. Everyone it tags gets Map Maker on our
-   Discord, and a ping in its post, like a community course's. withOwn gives the game data's names the new name, so the
+   Discord, and every maker it tags a ping in its post, like a community course's. withOwn gives the game data's names the new name, so the
    site and Ballkyrie's posts about runs say it, each changed course in the course list its own: { name, author,
    makers, difficulty, description, video } (what's set), for the page, and one with a new layout its checkpoints and
    hints in info. The leaderboard bot reads the file too, for its board pictures (boards.mjs). Discord's roles and
@@ -3390,15 +3397,15 @@ async function startOwnWorkflow(env, n) {
 }
 // Map Maker for whoever it tags newly (known: their roles, from readMakers), and its post in COURSE_EDITS_CHANNEL: what
 // changed, from what to what, and which admin changed it, with why the layout changed in a quote at the top, and a
-// ping for whoever it tags newly, like a community course's (editPost), and an undo or redo's the same way (step)
+// ping for every maker it tags (toPing), like a community course's (editPost), and an undo or redo's the same way (step)
 async function postOwn(env, was, c, changed, user, reason, site, archived, known = new Map(), step = null) {
-  const tagged = newlyTagged(c, was);
+  const tagged = newlyTagged(c, was), ping = toPing(c);
   for (const id of tagged) await giveMapMaker(env, { ...c, id: `own course ${c.n}` }, id, known.get(id)).catch((e) => console.error(`course ${c.n}: couldn't give ${id} Map Maker: ${(e && e.message) || e}`));
   if (!editsChannel(env) || !env.DISCORD_BOT_TOKEN) return;
   const link = `${site}/courses/${c.n}`;
   await postIn(env, editsChannel(env), {
-    ...pings(tagged),
-    allowed_mentions: { parse: [], users: tagged },
+    ...pings(ping),
+    allowed_mentions: { parse: [], users: ping },
     embeds: [{
       title: step ? `Change to course ${c.n} ${step.how === "redo" ? "redone" : "undone"}: ${titleSafe(c.name)}` : `Course ${c.n} changed: ${titleSafe(c.name)}`,
       url: link,
@@ -3880,7 +3887,7 @@ const editFields = (was, c, changed) => changed.map((k) => ({ name: EDIT_LABELS[
 // step: { how: "undo" or "redo", swapped } for an undo or redo (see "Undoing a change")
 function editPost(was, c, changed, user, admin, reason, site, archived, step = null) {
   const link = `${site}/courses/${c.n}`;
-  const ping = toPing(c, was);
+  const ping = toPing(c);
   const fields = editFields(was, c, changed);
   return {
     ...pings(ping),
