@@ -2298,10 +2298,10 @@ async function reviewClaim(request, env, ctx) {
                                 its n), wait (one every COURSE_WAIT seconds, with seconds), rate (MAX_A_DAY of theirs
                                 today already), off or bad
      POST /api/courses/edit     { id, name, author, makers, map, difficulty, description, video, log, elements, reason,
-                                archive } (archive: true to archive its runs with a new layout or map, see
-                                "Archiving a course's runs")
+                                archive } (archive: true to archive its runs with a new layout, see
+                                "Archiving a course's runs"). map has to be the course's own: it can't change.
                                 → { ok, course } or { error }: login, gone (no such course), mine (not theirs, and
-                                they're not an admin), nothing (nothing changed), reason (a new layout or map needs one,
+                                they're not an admin), nothing (nothing changed), reason (a new layout needs one,
                                 up to 300 characters), the same as /api/courses/submit's, rate, off or bad. log is a
                                 new export, or "" to keep the layout. With archive, the answer has archived:
                                 { i, from, to, runs }.
@@ -2318,9 +2318,9 @@ async function reviewClaim(request, env, ctx) {
      GET  /api/courses/export?id=<id>   { log }: a published course's export for anyone, and one from before that a
                                 moderator turned down for its sender and reviewers (none for a deleted one)
    Whoever sent a course can change anything about it, and so can admins (ADMIN_ROLES in wrangler.toml), anyone's:
-   its name, maker, map, difficulty, description and video, and its layout, with a new export. A new layout or map
-   needs a reason, which its post says. It keeps its number and folder (the name it was sent with), so its links and
-   files stay where they are. A change to the name, maker, map or layout starts community-course.yml again, with
+   its name, maker, difficulty, description and video, and its layout, with a new export (made on its map, which never
+   changes). A new layout needs a reason, which its post says. It keeps its number and folder (the name it was sent with), so its links and
+   files stay where they are. A change to the name, maker or layout starts community-course.yml again, with
    update, which writes its files again and renames its role, forums and Onboarding answer; its board stays as it is.
    The description, difficulty and video are only in community/courses.json, so they change on the site straight
    away. Each change is kept on the course's line ("edits", the last 50), and Ballkyrie posts it in
@@ -2822,6 +2822,8 @@ async function editCourse(request, env, ctx) {
   } catch (e) { console.error(`course edit: ${e.message}`); return answer(502, { error: "off" }); }
   const before = list.find((c) => c && c.id === id);
   if (!isApproved(before)) return answer(404, { error: "gone" });
+  // Its map stays as it was sent (the page doesn't offer it), so its checkpoints never end up in the air
+  if (map !== before.map) return answer(400, { error: "map" });
   // Theirs, or they're an admin (Discord is asked right then, so taking the role away takes this away too)
   const sender = senderIn(priv, before), mine = sender === user.id;
   const admin = !mine && (await isAdmin(env, user));
@@ -3413,7 +3415,7 @@ async function postOwn(env, was, c, changed, user, reason, site, archived, known
 }
 
 /* ---------- Archiving a course's runs ----------
-   A change to a community course's layout or map (see editCourse), or to one of Ballkour's own's layout (see
+   A change to a community course's layout (see editCourse), or to one of Ballkour's own's (see
    changeOwn), can archive its runs: they were run on a course that isn't there any more, so they come off its boards
    onto a legacy board of its own, and its boards start empty. A course can be archived more than once, each time onto
    a new legacy board, numbered from 1. Each one shows under the course's Legacy tab with the days it covers, from the
