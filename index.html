@@ -750,6 +750,16 @@ main:focus { outline: none; }
 .rec-time { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
 .rec-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rec-none { white-space: nowrap; }
+/* The #1's name beside the record button, and the makers in Made by: a linked player's opens their profile, with
+   their Discord picture before it, like on the boards (see "Players' names on the course list") */
+.rec-line { max-width: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.rec-line .rec { flex: none; }
+.rec-who { min-width: 0; margin-top: 7px; font: 500 12.5px/1.2 var(--mono); color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.who-link { min-width: 0; max-width: 100%; display: inline-flex; align-items: center; gap: 5px; padding: 0; border: 0; background: none; font: inherit; color: var(--ink); text-align: start; vertical-align: bottom; cursor: pointer; }
+.who-link > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.who-link:focus-visible, .who-link:focus-visible > span { outline: none; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+@media (hover: hover) { .who-link:hover > span { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; } }
+.course-meta .who-link .run-pfp { width: 14px; height: 14px; }
 .rec .chev { color: var(--ink-3); transition: transform .2s ease; }
 .rec[aria-expanded="true"] .chev { transform: rotate(180deg); }
 .course-board {
@@ -3584,8 +3594,15 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       : "";
     // As the game credits them: credit (on Ballkour's own, as an admin last changed it, see applyOwn), or else by (a
     // community course's author), on a line of its own, as it can be long
+    // Each linked maker a button to their profile (see "Players' names on the course list"), the "&"s and commas between
+    // them as they are
     const makers = String(c.credit || c.by || "");
-    const madeBy = makers ? `<p class="course-meta"><span class="cm">${esc(t("course.madeBy", { makers }))}</span></p>` : "";
+    const names = makers.split(/(\s*(?:,\s*&|,|&)\s*)/).map((part, i) => {
+      if (i % 2) return esc(part);
+      const ref = part.trim() && makerRef(c, part);
+      return ref ? whoLink(ref, part) : esc(part);
+    }).join("");
+    const madeBy = makers ? `<p class="course-meta"><span class="cm">${esc(t("course.madeBy", { makers: "\u0000" })).replace("\u0000", names)}</span></p>` : "";
     const facts = [MAP_FLAGS[c.map] && `<span class="cm">${esc(t("course.map", { map: MAP_FLAGS[c.map][1] }))}</span>`,
       Number.isInteger(c.cps) && `<span class="cm">${esc(t(c.cps === 1 ? "sc.cps.one" : "sc.cps.other", { count: c.cps.toLocaleString(htmlLang()) }))}</span>`,
       hints].filter(Boolean);
@@ -3963,14 +3980,58 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const gone = c.retired && !standingsOf(c).top.length && legacyBoards(c).slice(-1)[0];
     return gone ? bestEach(gone.runs)[0] : standingsOf(c).top[0];
   }
+  // Its record button, which opens its board, with its #1's name: theirs to open their profile, when they're linked
+  // (see "Players' names on the course list"), and otherwise in the button, as before
   function recordButton(c) {
     const r = bestRun(c);
     const label = esc(t("lb.toggle", { course: `${c.n} ${c.name}` }));
     const open = openCourse === c.n;
+    const ref = r && linkedRef(r);
     const body = r
-      ? `${icon("trophy", "icon i-trophy")}<span class="rec-time">${esc(r.time)}</span><span class="rec-name">${esc(r.name)}</span>`
+      ? `${icon("trophy", "icon i-trophy")}<span class="rec-time">${esc(r.time)}</span>${ref ? "" : `<span class="rec-name">${esc(r.name)}</span>`}`
       : `<span class="rec-none">${esc(t("lb.noTimes"))}</span>`;
-    return `<button class="rec" type="button" data-course="${c.n}" aria-expanded="${open}" aria-controls="board-${c.n}" aria-label="${label}">${body}${icon("chev", "icon chev")}</button>`;
+    const button = `<button class="rec" type="button" data-course="${c.n}" aria-expanded="${open}" aria-controls="board-${c.n}" aria-label="${label}">${body}${icon("chev", "icon chev")}</button>`;
+    return ref ? `<span class="rec-line">${button}<span class="rec-who">${whoLink(ref, caps(r.name), r.name)}</span></span>` : button;
+  }
+  /* ---------- Players' names on the course list ----------
+     A course's #1 beside its record button, and its makers in Made by, are buttons to their profile when they're
+     linked to Discord on the site (a player whose runs have their Discord name and picture, see PLAYERS), with that
+     picture before the name, like on the boards. A maker is theirs when Made by tags them with @ (its makers), runs
+     or not (the Worker looks up the Discord name and picture of everyone tagged), or else when they're the only
+     linked player who goes by that name in the game. Anyone else's name stays plain text. */
+  let whoIndex = null; // { keys, byName }, made again once runs or players change (see refreshCourse)
+  function linkedIndex() {
+    if (whoIndex) return whoIndex;
+    const keys = new Set(), byName = new Map();
+    const add = (run) => {
+      if (!isRef(run.discord) || !PLAYERS.get(run.discord)) return;
+      const key = playerKey(run);
+      keys.add(key);
+      const k = String(run.name).trim().toUpperCase();
+      if (!byName.has(k)) byName.set(k, new Set());
+      byName.get(k).add(run.discord);
+    };
+    COURSES.concat(ACOURSES).forEach((c) => { const { top, rest } = standingsOf(c); top.concat(rest).forEach(add); });
+    legacyCourses().forEach((c) => c.runs.forEach(add));
+    return (whoIndex = { keys, byName });
+  }
+  // A run's player's ref, when they're linked
+  const linkedRef = (run) => (isRef(run.discord) && linkedIndex().keys.has(playerKey(run)) ? run.discord : "");
+  // A maker's (name, as Made by has it): the one it tags, when there's their Discord, or the only linked player by
+  // that name
+  function makerRef(c, name) {
+    const { byName } = linkedIndex();
+    const tagged = (Array.isArray(c.makers) ? c.makers : []).find((m) => m && sameName(m.name, name));
+    if (tagged && isRef(tagged.id)) return PLAYERS.get(tagged.id) ? tagged.id : "";
+    const them = byName.get(String(name).trim().toUpperCase());
+    return them && them.size === 1 ? [...them][0] : "";
+  }
+  // Their name as a button to their profile, with their Discord picture before it. title: the name it says, for
+  // "Open {player}'s runs"
+  function whoLink(ref, name, title = name) {
+    const p = PLAYERS.get(ref);
+    const pfp = p && isPic(p.avatar) ? `<img class="run-pfp" src="${esc(p.avatar)}" alt="" width="16" height="16" loading="lazy" decoding="async">` : "";
+    return `<button class="who-link" type="button" data-player="d:${esc(ref)}" title="${esc(t("lb.playerOpen", { player: title }))}">${pfp}<span>${esc(name)}</span></button>`;
   }
   /* An open board: the Top 10 (with the scrubber through its history, when the course has one), the assisted board on
      its own tab (see "Assisted boards"), and, for courses with them, the legacy boards (from before 2026-04-29, and its
@@ -4513,6 +4574,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   }
   function refreshCourse(c) {
     if (!c) return;
+    whoIndex = null;
     drawRow(c);
     if (c === RATINGS) return;
     if (!changed) {
@@ -4847,6 +4909,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   function renderCourseRows() {
     const box = $("#course-rows");
     if (!box) return;
+    whoIndex = null;
     const list = clCourses();
     box.innerHTML = list.length ? `<ul class="course-list">${list.map(courseRow).join("")}</ul>`
       : `<p class="cl-none">${esc(t("cl.none"))} <button class="text-link" type="button" data-cl-clear>${esc(t("cl.clear"))}</button></p>`;
@@ -6183,7 +6246,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     else { const close = pl.querySelector("[data-pl-close]"); if (close) close.focus(); }
   }
   document.addEventListener("click", (e) => {
-    const b = e.target.closest("button.run-name[data-player]");
+    const b = e.target.closest("button.run-name[data-player], button.who-link[data-player]");
     if (!b) return;
     const box = b.closest(".course-board");
     const n = box && /^board-\d+$/.test(box.id) ? Number(box.id.slice(6)) : 0;
