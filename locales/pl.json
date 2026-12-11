@@ -537,6 +537,7 @@
   "sc.mapPick": "Wybierz jej mapę",
   "sc.diffNone": "Nie podano",
   "sc.found": "Znaleziono eksport: punkty kontrolne: {cps}, podpowiedzi: {hints}, mapa {map}",
+  "sc.makerRemove": "Usuń {name}",
   "sc.checking": "Sprawdzanie, czy się kompiluje…",
   "sc.compiling": "Kompilowanie…",
   "sc.sending": "Wysyłanie…",

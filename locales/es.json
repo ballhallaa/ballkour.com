@@ -537,6 +537,7 @@
   "sc.mapPick": "Elige su mapa",
   "sc.diffNone": "Sin indicar",
   "sc.found": "Exportación encontrada: {cps} puntos de control y {hints} pistas, hecho en {map}",
+  "sc.makerRemove": "Quitar a {name}",
   "sc.checking": "Comprobando que compila…",
   "sc.compiling": "Compilando…",
   "sc.sending": "Enviando…",

@@ -537,6 +537,7 @@
   "sc.mapPick": "選擇地圖",
   "sc.diffNone": "未指定",
   "sc.found": "找到匯出：{cps} 個檢查點和 {hints} 個提示，製作於{map}",
+  "sc.makerRemove": "移除 {name}",
   "sc.checking": "正在檢查能否編譯…",
   "sc.compiling": "正在編譯…",
   "sc.sending": "正在提交…",

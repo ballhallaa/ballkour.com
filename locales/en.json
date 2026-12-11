@@ -537,6 +537,7 @@
   "sc.mapPick": "Pick its map",
   "sc.diffNone": "Not given",
   "sc.found": "Export found: {cps} checkpoints and {hints} hints, made on {map}",
+  "sc.makerRemove": "Remove {name}",
   "sc.checking": "Checking that it compiles…",
   "sc.compiling": "Compiling…",
   "sc.sending": "Sending…",

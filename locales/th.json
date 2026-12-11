@@ -537,6 +537,7 @@
   "sc.mapPick": "เลือกแผนที่",
   "sc.diffNone": "ไม่ระบุ",
   "sc.found": "พบไฟล์ส่งออก: {cps} เช็กพอยต์ และ {hints} คำใบ้ สร้างบน {map}",
+  "sc.makerRemove": "นำ {name} ออก",
   "sc.checking": "กำลังตรวจว่าคอมไพล์ได้…",
   "sc.compiling": "กำลังคอมไพล์…",
   "sc.sending": "กำลังส่ง…",

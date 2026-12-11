@@ -537,6 +537,7 @@
   "sc.mapPick": "Scegli la sua mappa",
   "sc.diffNone": "Non indicata",
   "sc.found": "Esportazione trovata: {cps} checkpoint e {hints} suggerimenti, creato su {map}",
+  "sc.makerRemove": "Rimuovi {name}",
   "sc.checking": "Controllo che compili…",
   "sc.compiling": "Compilazione…",
   "sc.sending": "Invio…",

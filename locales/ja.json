@@ -537,6 +537,7 @@
   "sc.mapPick": "マップを選択",
   "sc.diffNone": "指定なし",
   "sc.found": "エクスポートが見つかりました：チェックポイント{cps}個、ヒント{hints}個（{map}で作成）",
+  "sc.makerRemove": "{name} を外す",
   "sc.checking": "コンパイルできるか確認中…",
   "sc.compiling": "コンパイル中…",
   "sc.sending": "送信中…",
