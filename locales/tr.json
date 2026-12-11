@@ -757,6 +757,7 @@
   "link.their": "Bu oyuncunun bağlantısı: {link}",
   "link.remove": "Adı kaldır",
   "link.removed": "Bu oyuncunun bağlantısı yeniden {link} oldu.",
+  "dc.profile": "{name} adlı kişinin Discord profilini aç",
   "name.yours": "<b>Tablolardaki adın:</b> {name}",
   "name.title": "Tablolardaki adın:",
   "name.rules": "Eski koşuların ve oyun içi ilk 10’lar dahil, tüm koşularında değişir.",

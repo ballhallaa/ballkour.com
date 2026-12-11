@@ -757,6 +757,7 @@
   "link.their": "Su enlace: {link}",
   "link.remove": "Quitar el nombre",
   "link.removed": "Su enlace vuelve a ser {link}.",
+  "dc.profile": "Abrir el perfil de {name} en Discord",
   "name.yours": "<b>Tu nombre en las clasificaciones:</b> {name}",
   "name.title": "Tu nombre en las clasificaciones:",
   "name.rules": "Cambia en todas tus carreras, también en tus carreras anteriores y en los top 10 del juego.",

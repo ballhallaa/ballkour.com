@@ -1007,8 +1007,14 @@ button.run-name:focus-visible { text-decoration: underline; text-decoration-thic
 .pl-name.is-name { text-transform: none; } /* a player's name, already in capitals (caps()) */
 .pl-dc { margin-top: 7px; display: flex; align-items: center; gap: 7px; font: 600 14px/1.2 var(--body); color: #b9befc; }
 .pl-dc .run-pfp { width: 18px; height: 18px; }
-/* A Discord name that opens their profile on Discord (dcLink()): only as wide as the name, underlined on hover */
+/* A Discord name: only as wide as the name. In a panel it opens their profile on Discord (dcLink()), with an arrow
+   after it, and on a board their panel here (dcHtml()). Underlined on hover. */
 .dc-name { width: fit-content; max-width: 100%; }
+.dc-link { text-decoration: none; }
+.dc-link > .icon { flex: none; width: 12px; height: 12px; margin-left: -2px; opacity: .7; }
+button.dc-open { padding: 0; border: 0; background: none; text-align: left; cursor: pointer; }
+@media (hover: hover) { .dc-link:hover > span, button.dc-open:hover > span { text-decoration: underline; text-underline-offset: 3px; } }
+.dc-link:focus-visible, button.dc-open:focus-visible { outline: 2px solid var(--volt); outline-offset: 2px; border-radius: 4px; }
 .pl-bot { display: inline-flex; align-items: center; gap: 5px; vertical-align: bottom; font-weight: 600; color: #b9befc; white-space: nowrap; }
 .pl-bot .run-pfp { width: 18px; height: 18px; }
 /* Their own panel: their Discord, and Sign out beside it */
@@ -3260,6 +3266,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "link.their": "Their link: {link}",
   "link.remove": "Remove the name",
   "link.removed": "Their link is {link} again.",
+  "dc.profile": "Open {name}’s profile on Discord",
   "name.yours": "<b>Your name on the boards:</b> {name}",
   "name.title": "Your name on the boards:",
   "name.rules": "It changes on every run of yours, your legacy runs, and the in-game top 10s too.",
@@ -4187,21 +4194,24 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   const isRef = (s) => typeof s === "string" && /^#[A-Za-z0-9_-]{27}$/.test(s);
   // A picture from Discord: theirs (a default one, or the bot's), or a player's through the Worker's /avatar/
   const isPic = (s) => typeof s === "string" && (/^https:\/\/cdn\.discordapp\.com\//.test(s) || /^\/avatar\/[A-Za-z0-9_-]{27}\//.test(s));
-  // Their Discord name and picture. cls is how it looks: run-dc on the boards, pl-dc in a panel. It doesn't open their
-  // Discord profile: that would need their Discord ID.
+  const dcPfp = (p, size) => (isPic(p.avatar) ? `<img class="run-pfp" src="${esc(p.avatar)}" alt="" width="${size}" height="${size}" loading="lazy" decoding="async">` : "");
+  /* Their Discord name and picture (pl-dc, in a panel), as a link to their profile on Discord in a new tab, with an
+     arrow after it: through the Worker's /to-discord/<ref>, which has their ID (see "Their Discord on their profile"
+     in cloudflare/worker.js). */
   function dcLink(id, cls, size) {
     const p = isRef(id) && PLAYERS.get(id);
     if (!p) return "";
-    const pfp = isPic(p.avatar) ? `<img class="run-pfp" src="${esc(p.avatar)}" alt="" width="${size}" height="${size}" loading="lazy" decoding="async">` : "";
-    return `<span class="${cls} dc-name">${pfp}<span>${esc(p.name)}</span></span>`;
+    return `<a class="${cls} dc-name dc-link" href="/to-discord/${esc(id.slice(1))}" target="_blank" rel="noopener" title="${esc(t("dc.profile", { name: p.name }))}">` +
+      `${dcPfp(p, size)}<span>${esc(p.name)}</span>${icon("out")}</a>`;
   }
-  // On a board's row. Where the whole row is what's clicked (Find a player's), it's just the name and picture (linked: false).
+  // On a board's row, their Discord name opens their panel, like their name above it does. Where the whole row is
+  // what's clicked (Find a player's), it's just the name and picture (linked: false).
   function dcHtml(r, linked = true) {
-    if (linked) return dcLink(r.discord, "run-dc", 16);
-    const p = r.discord && PLAYERS.get(r.discord);
+    const p = isRef(r.discord) && PLAYERS.get(r.discord);
     if (!p) return "";
-    const pfp = isPic(p.avatar) ? `<img class="run-pfp" src="${esc(p.avatar)}" alt="" width="16" height="16" loading="lazy" decoding="async">` : "";
-    return `<span class="run-dc">${pfp}<span>${esc(p.name)}</span></span>`;
+    if (!linked) return `<span class="run-dc">${dcPfp(p, 16)}<span>${esc(p.name)}</span></span>`;
+    return `<button class="run-dc dc-name dc-open" type="button" data-player="d:${esc(r.discord)}" title="${esc(t("lb.playerOpen", { player: caps(r.name || p.name) }))}">` +
+      `${dcPfp(p, 16)}<span>${esc(p.name)}</span></button>`;
   }
   /* ---------- Ground time ----------
      A run played in Assist Mode has no mistakes: the game times how long it's on the ground where landing would be one,
@@ -5822,7 +5832,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const stat = statTile;
     // Their actual Top % (see topShare), coloured as their tier's tag is
     const tierTag = (q, total) => (q ? `<span class="tag tag-tier${q.tier !== null && q.tier <= 5 ? " elite" : ""}">${esc(shareLabel(topShare(q.rank, total)))}</span>` : "—");
-    const dcLine = dc && named.name ? dcLink(discord, "pl-dc", 18) : "";
+    // Their Discord, to open their profile there: under their name, even when it is their name (no runs yet)
+    const dcLine = dc ? dcLink(discord, "pl-dc", 18) : "";
     const runsIn = (list) => list.reduce((sum, x) => sum + x.runs.length, 0);
     /* Which runs it shows (plMode), picked with the buttons under their name: the ones their Global rating is made of
        (Global), their runs since 2026-04-29 (Unassisted), their assisted ones, their legacy ones, or their assisted ones
@@ -6246,7 +6257,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     else { const close = pl.querySelector("[data-pl-close]"); if (close) close.focus(); }
   }
   document.addEventListener("click", (e) => {
-    const b = e.target.closest("button.run-name[data-player], button.who-link[data-player]");
+    const b = e.target.closest("button.run-name[data-player], button.who-link[data-player], button.dc-open[data-player]");
     if (!b) return;
     const box = b.closest(".course-board");
     const n = box && /^board-\d+$/.test(box.id) ? Number(box.id.slice(6)) : 0;

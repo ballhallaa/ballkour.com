@@ -757,6 +757,7 @@
   "link.their": "Link gracza: {link}",
   "link.remove": "Usuń nazwę",
   "link.removed": "Link gracza to znowu {link}.",
+  "dc.profile": "Otwórz profil użytkownika {name} na Discordzie",
   "name.yours": "<b>Twój nick na tablicach:</b> {name}",
   "name.title": "Twój nick na tablicach:",
   "name.rules": "Zmieni się we wszystkich twoich przejściach, także w dawnych przejściach i w top 10 w grze.",

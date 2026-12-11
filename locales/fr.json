@@ -757,6 +757,7 @@
   "link.their": "Son lien : {link}",
   "link.remove": "Retirer le nom",
   "link.removed": "Son lien est de nouveau {link}.",
+  "dc.profile": "Ouvrir le profil de {name} sur Discord",
   "name.yours": "<b>Votre nom dans les classements :</b> {name}",
   "name.title": "Votre nom dans les classements :",
   "name.rules": "Il change sur toutes vos parties, y compris vos anciennes parties et les top 10 en jeu.",
