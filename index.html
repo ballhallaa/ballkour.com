@@ -641,12 +641,11 @@ main:focus { outline: none; }
 /* The difficulty, video, and Edit, on their own line under them. With only Edit, which only its maker and admins
    see, the line takes no room until Edit shows (the margin moves to it) */
 .course-meta.course-tags { margin-top: 5px; }
-/* A line of nothing but Edit and Mark broken, which are hidden for everyone else: no gap of its own, so it takes no
+/* A line of nothing but Edit, which is hidden for everyone else: no gap of its own, so it takes no
    room while they're hidden */
 .course-meta.course-tags:not(:has(> :not(.course-edit))) { margin-top: 0; }
 .course-tags:not(:has(> :not(.course-edit))) > .course-edit { margin-top: 5px; }
-/* Mark broken's box (see "Marking a course broken"), like Archive's; Mark fixed's is green */
-.course-info > .brk { margin-top: 8px; }
+/* Mark broken's box under the form (see "Marking a course broken"), like Archive's; Mark fixed's is green */
 .sc-del.brk-fix { border-color: rgba(0, 230, 151, .45); }
 .lb-broken { padding-top: 12px; }
 .lb-broken .tag-broken { margin-right: 4px; }
@@ -3453,18 +3452,17 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     ? `${t("diff.progressive")}: ${t("diff.range", { from: t(`diff.${k.split("-")[0]}`), to: t(`diff.${k.split("-")[1]}`) })}`
     : t(`diff.${k}`));
   /* ---------- Marking a course broken ----------
-     Mark broken, beside Edit under a course's name: for whoever sent a community course, and for admins on every course
-     (see "Marking a course broken" in cloudflare/worker.js; scEditStyle shows it, as it's a .course-edit too). It
-     opens a box under the course with what it does and why it's broken, which it needs. A course marked broken has
-     Mark fixed there instead, whose box only asks. A course that's broken in the game repo's courses.json (8) is only
+     Mark broken, under the form while a course is changed (by Archive and Delete on a community course, see
+     renderScDelForm): for whoever sent a community course, and for admins on every course, who are the ones with Edit
+     (see "Marking a course broken" in cloudflare/worker.js). It opens a box in its place with what it does and why
+     it's broken, which it needs. A course marked broken has Mark fixed there instead, whose box only asks. A course that's broken in the game repo's courses.json (8) is only
      fixed there, so it has neither, and neither has a retired one. brk is the course whose box is open (n), what's
      typed in it, and what went wrong. */
   let brk = { n: 0, reason: "", err: "", busy: false };
   const brkCan = (c) => !c.retired && !(c.broken && !c.brokenMark);
-  const brkButton = (c) => brkCan(c) && `<button class="course-edit" type="button" data-brk="${c.n}"${/^\d{1,9}$/.test(c.id || "") ? ` data-course-id="${c.id}"` : ""} data-owner="${esc(c.owner || "")}" aria-expanded="${brk.n === c.n}" ` +
+  const brkButton = (c) => `<button class="btn btn-sm sc-del-go" type="button" data-brk="${c.n}" aria-expanded="${brk.n === c.n}" ` +
     `aria-label="${esc(t(c.brokenMark ? "brk.fixLabel" : "brk.markLabel", { name: c.name }))}">${icon(c.brokenMark ? "check" : "x")}<span>${esc(t(c.brokenMark ? "brk.fix" : "brk.mark"))}</span></button>`;
   function brkBoxHtml(c) {
-    if (brk.n !== c.n || !brkCan(c)) return "";
     const fix = !!c.brokenMark, what = { n: c.n, flag: c.flag, name: c.name };
     return `<div class="sc-del brk${fix ? " brk-fix" : ""}" data-brk-box="${c.n}">` +
       `<p class="sc-del-q">${esc(t(fix ? "brk.fixAsk" : "brk.ask", what))}</p>` +
@@ -3478,8 +3476,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   }
   /* Under a course's name, a line each, so a long name or map never jumbles them: who made it, when that isn't its
      group's heading (one of Ballkour's own an admin credited someone else on); the map it's on, its checkpoints and
-     how many have a hint (a dot between each); its difficulty, video, Edit, and Mark broken (or Mark fixed); then its
-     description, and Mark broken's box when it's open. Ballkour's own have Edit for admins, and a difficulty,
+     how many have a hint (a dot between each); its difficulty, video, and Edit; then its description. Ballkour's own have Edit for admins, and a difficulty,
      description, and video once an admin gives them one (see applyOwn). Its maker isn't said again, as its group's
      heading says it (Courses by …). */
   const courseMeta = (c) => {
@@ -3498,11 +3495,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       // Not on a retired one, which can't be changed any more (see "Deleting a course" in cloudflare/worker.js)
       !c.retired && /^\d{1,9}$/.test(c.id) && `<button class="course-edit" type="button" data-sc-edit="${c.id}" data-course-id="${c.id}" data-owner="${esc(c.owner)}" aria-label="${esc(t("sc.editLabel", { name: c.name }))}">${icon("pencil")}<span>${esc(t("sc.edit"))}</span></button>`,
       // Ballkour's own, for admins (see "Changing Ballkour's own courses" in cloudflare/worker.js)
-      !c.community && `<button class="course-edit" type="button" data-own-edit="${c.n}" aria-label="${esc(t("sc.editLabel", { name: c.name }))}">${icon("pencil")}<span>${esc(t("sc.edit"))}</span></button>`,
-      brkButton(c)].filter(Boolean);
+      !c.community && `<button class="course-edit" type="button" data-own-edit="${c.n}" aria-label="${esc(t("sc.editLabel", { name: c.name }))}">${icon("pencil")}<span>${esc(t("sc.edit"))}</span></button>`
+    ].filter(Boolean);
     return madeBy + (facts.length ? `<p class="course-meta">${facts.join("")}</p>` : "") +
       (bits.length ? `<p class="course-meta course-tags">${bits.join("")}</p>` : "") +
-      (c.description ? `<p class="course-desc">${esc(c.description)}</p>` : "") + brkBoxHtml(c);
+      (c.description ? `<p class="course-desc">${esc(c.description)}</p>` : "");
   };
   // A course whose files are in the game repo (an OverPy leaderboard file names them), which Get code compiles: every
   // remake, and Paraíso (8), whose runs are in a .json file but whose in-game board is OverPy
@@ -10565,17 +10562,23 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         `<span>${esc(left ? t(scDelKey("sc.delWait"), { s: left }) : t(scDelKey("sc.delYes")))}</span></button>` +
       `<button class="btn btn-sm" type="button" data-sc-del-no>${esc(t("rev.cancel"))}</button></div></div>`;
   }
-  // Under the form, while a course they can delete is being changed
+  /* Under the form, while a course is changed: Mark broken (or Mark fixed, see "Marking a course broken"), and on a
+     community course Archive and Delete beside it. Each opens its box in place of the row. */
   function renderScDelForm() {
     const box = scf("del-form");
-    const can = !!scEdit && !scEdit.own && !!me && (me.admin || sentByMe(scEdit));
-    box.hidden = !can;
-    if (!can) { box.innerHTML = ""; return; }
-    const open = scDel.id === scEdit.id && scDel.where === "form";
-    const had = box.querySelector("[data-sc-del-reason]");
-    const focused = had && document.activeElement === had;
-    box.innerHTML = open ? scDelBoxHtml(scEdit, "form") : scDelGoHtml(scEdit, "form");
-    if (focused) box.querySelector("[data-sc-del-reason]").focus();
+    const c = scEdit && course(scEdit.n);
+    const del = !!scEdit && !scEdit.own && !!me && (me.admin || sentByMe(scEdit));
+    const mark = !!c && !!me && brkCan(c);
+    if (!mark || brk.n !== c.n) brk = { n: 0, reason: "", err: "", busy: false };
+    box.hidden = !del && !mark;
+    if (box.hidden) { box.innerHTML = ""; return; }
+    const had = document.activeElement && box.contains(document.activeElement) && document.activeElement.matches("textarea");
+    const focused = had ? (document.activeElement.matches("[data-brk-reason]") ? "[data-brk-reason]" : "[data-sc-del-reason]") : "";
+    box.innerHTML = del && scDel.id === scEdit.id && scDel.where === "form" ? scDelBoxHtml(scEdit, "form")
+      : brk.n ? brkBoxHtml(c)
+      : `<div class="sc-del-act">${mark ? brkButton(c) : ""}${del ? scDelGoHtml(scEdit, "form") : ""}</div>`;
+    const back = focused && box.querySelector(focused);
+    if (back) back.focus();
   }
   function renderScDel() {
     if (scDel.where === "form") renderScDelForm();
@@ -10605,6 +10608,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (go) {
       const was = scDel.where;
       scDel = { id: go.dataset.scDel, where: go.dataset.scDelWhere, purge: "scDelPurge" in go.dataset, ready: Date.now() + SC_DEL_WAIT, reason: "", err: "" };
+      if (!brk.busy) brk = { n: 0, reason: "", err: "", busy: false };
       // Only one box at a time
       if (was && was !== scDel.where) { if (was === "form") renderScDelForm(); else renderScMine(); }
       renderScDel();
@@ -10666,8 +10670,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scDel.reason = area.value;
     area.removeAttribute("aria-invalid");
   });
-  /* Mark broken and Mark fixed (see "Marking a course broken" above, by courseMeta): the box opens under the course, and
-     its button sends it. Once it's saved, the course says Broken (or not) everywhere, and the ratings leave it out (or
+  /* Mark broken and Mark fixed (see "Marking a course broken" above): the box opens under the form, in place of the
+     buttons, and its button sends it. Once it's saved, the course says Broken (or not) everywhere, and the ratings leave it out (or
      count it again), straight away. */
   const brkFocus = (sel) => { const el = document.querySelector(sel); if (el) el.focus({ preventScroll: true }); };
   document.addEventListener("click", async (e) => {
@@ -10675,14 +10679,15 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (go) {
       const n = Number(go.dataset.brk);
       brk = { n: brk.n === n ? 0 : n, reason: "", err: "", busy: false };
-      renderCourses();
+      if (scDel.where === "form") { scDel = { id: "", where: "", purge: false, ready: 0, reason: "", err: "" }; clearInterval(scDelTimer); }
+      renderScDelForm();
       brkFocus(brk.n ? `[data-brk-box="${n}"] [data-brk-reason], [data-brk-box="${n}"] [data-brk-yes]` : `[data-brk="${n}"]`);
       return;
     }
     if (e.target.closest("[data-brk-no]")) {
       const n = brk.n;
       brk = { n: 0, reason: "", err: "", busy: false };
-      renderCourses();
+      renderScDelForm();
       brkFocus(`[data-brk="${n}"]`);
       return;
     }
@@ -10693,7 +10698,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const fix = !!c.brokenMark, reason = scLine(brk.reason);
     if (!fix && !reason) {
       brk.err = t("brk.err.reason");
-      renderCourses();
+      renderScDelForm();
       const area = document.querySelector(`[data-brk-box="${c.n}"] [data-brk-reason]`);
       if (area) { area.setAttribute("aria-invalid", "true"); area.focus(); }
       return;
@@ -10713,12 +10718,13 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       brk = { n: 0, reason: "", err: "", busy: false };
       renderCourses();
       renderSubmit();
+      renderScDelForm();
       brkFocus(`[data-brk="${c.n}"]`);
       return;
     }
     if (out.error === "login") signedIn(null);
     brk.err = t({ mine: "sc.err.mine", reason: "brk.err.reason", gone: "sc.err.gone", hand: "brk.err.hand", nothing: "brk.err.nothing", login: "sc.err.login", rate: "sc.err.rate" }[out.error] || "sc.err.off");
-    renderCourses();
+    renderScDelForm();
     brkFocus(`[data-brk-box="${c.n}"] [data-brk-yes]`);
   });
   document.addEventListener("input", (e) => {
