@@ -528,6 +528,9 @@ main:focus { outline: none; }
 .sc-how { margin: 0; padding: 0 18px 16px; font: 400 14px/1.45 var(--body); color: var(--ink-2); }
 .sc-form textarea { width: 100%; min-height: 76px; padding: 10px 12px; border: 1px solid var(--line-hi); border-radius: 10px; background: rgba(0, 0, 0, .3); color: var(--ink); font: 400 13px/1.4 var(--mono); resize: vertical; transition: border-color .15s; }
 .sc-form #sc-desc { min-height: 60px; font: 500 15px/1.4 var(--body); }
+/* Made by stays under the course name when there's no Map beside the name (Ballkour's own, whose map can't change),
+   like on a new course, with Difficulty beside it */
+.sc-form #sc-map-field[hidden] + #sc-author-field { grid-column: 1; }
 .sc-form textarea::placeholder { color: var(--ink-3); opacity: 1; }
 @media (hover: hover) { .sc-form textarea:hover { border-color: rgba(196, 255, 232, .42); } }
 .sc-form textarea:focus-visible { outline: 2px solid var(--volt); outline-offset: 1px; border-color: var(--volt); }
