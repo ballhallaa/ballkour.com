@@ -627,9 +627,6 @@ main:focus { outline: none; }
 .course, .qa { scroll-margin-top: 80px; }
 .by { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; padding: 16px 18px 6px; }
 .by-title { margin: 0; font: italic 700 22px/1 var(--display); letter-spacing: .02em; text-transform: uppercase; color: var(--ink-3); }
-.by-name { color: var(--ink); }
-.ramp { display: inline-flex; align-items: center; gap: 7px; font: 500 11.5px/1 var(--mono); letter-spacing: .02em; color: var(--ink-3); }
-.ramp i { width: 38px; height: 3px; border-radius: 2px; background: linear-gradient(90deg, var(--volt), var(--ember), var(--coral)); }
 .course-list { list-style: none; margin: 0; padding: 0; }
 .course { display: grid; grid-template-columns: 22px 26px minmax(0, 1fr) auto; align-items: center; gap: 8px 10px; padding: 8px 18px; }
 @media (hover: hover) { .course:hover { background: var(--glass-hi); } }
@@ -2684,10 +2681,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "hero.members": "{count} members",
   "unit.mistakes": "{count} mistakes",
   "unit.ground": "{time} on the ground",
-  "course.by": "Courses by {creator}",
   "course.number": "Course {n}",
-  "course.easiest": "easiest",
-  "course.hardest": "hardest",
   "code.latest": "Latest",
   "code.beta": "Beta",
   "code.code": "Code",
@@ -2977,7 +2971,6 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "sub.againPending": "You already sent that run on {course}, and it’s waiting for a moderator to check it.",
   "sub.held": "Your run would put you #{rank} on {course}! Top-10 times are checked before they go up, so it goes on the board if a moderator approves it.",
   "rev.title": "Runs to check",
-  "course.community": "Community courses",
   "course.watch": "Watch a run",
   "course.map": "Map: {map}",
   "course.madeBy": "Made by: {makers}",
@@ -3378,22 +3371,22 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       file: "leaderboards/4-eichenwalde.opy", runs: [] },
     { n: 5, legacyCode: "KSG9E9", flag: "🎯", map: "practiceRange", name: "Practice Range", by: "Spiz", credit: "Spiz & ballhallaa", remaker: "ballhallaa", beta: "7RR2Z",
       file: "leaderboards/5-practice-range.opy", runs: [] },
-    { n: 8, flag: "🇧🇷", map: "paraiso", name: "Paraíso", by: "Senimar", ordered: true, code: "5P58Q", broken: true,
+    { n: 8, flag: "🇧🇷", map: "paraiso", name: "Paraíso", by: "Senimar", code: "5P58Q", broken: true,
       file: "leaderboards/8-paraíso.opy", runs: [] },
-    { n: 9, flag: "🇪🇬", map: "templeOfAnubis", name: "Temple of Anubis", by: "Senimar", remaker: "ballhallaa", ordered: true,
+    { n: 9, flag: "🇪🇬", map: "templeOfAnubis", name: "Temple of Anubis", by: "Senimar", remaker: "ballhallaa",
       file: "leaderboards/9-temple-of-anubis.opy", runs: [] },
-    { n: 10, flag: "🌙", map: "horizonLunarColony", name: "Horizon Lunar Colony", by: "Senimar", remaker: "ballhallaa", ordered: true,
+    { n: 10, flag: "🌙", map: "horizonLunarColony", name: "Horizon Lunar Colony", by: "Senimar", remaker: "ballhallaa",
       file: "leaderboards/10-horizon-lunar-colony.opy", runs: [] },
-    { n: 11, flag: "🇺🇸", map: "blizzWorldWinter", name: "Blizzard World (Winter)", by: "Senimar", remaker: "ballhallaa", ordered: true,
+    { n: 11, flag: "🇺🇸", map: "blizzWorldWinter", name: "Blizzard World (Winter)", by: "Senimar", remaker: "ballhallaa",
       file: "leaderboards/11-blizzard-world.opy", runs: [] },
-    { n: 12, flag: "🇲🇨", map: "circuitRoyal", name: "Circuit Royal", by: "Senimar", remaker: "ballhallaa", ordered: true,
+    { n: 12, flag: "🇲🇨", map: "circuitRoyal", name: "Circuit Royal", by: "Senimar", remaker: "ballhallaa",
       file: "leaderboards/12-circuit-royal.opy", runs: [] },
-    { n: 13, flag: "🇯🇵", map: "neonJunction", name: "Neon Junction", by: "Senimar", remaker: "ballhallaa", ordered: true,
+    { n: 13, flag: "🇯🇵", map: "neonJunction", name: "Neon Junction", by: "Senimar", remaker: "ballhallaa",
       file: "leaderboards/13-neon-junction.opy",
       runs: [{ name: "FIZZY", time: "4:11.19", miss: 18, date: "Aug 4, 2026", video: "https://youtu.be/rNPnIf2-zvE" }] },
-    { n: 14, flag: "🇬🇧", map: "kingsRowWinter", name: "King’s Row (Winter)", by: "Senimar", remaker: "ballhallaa", ordered: true,
+    { n: 14, flag: "🇬🇧", map: "kingsRowWinter", name: "King’s Row (Winter)", by: "Senimar", remaker: "ballhallaa",
       file: "leaderboards/14-kings-row.opy", runs: [] },
-    { n: 15, flag: "🇩🇪", map: "eichenwalde", name: "Eichenwalde", by: "Senimar", remaker: "ballhallaa", ordered: true,
+    { n: 15, flag: "🇩🇪", map: "eichenwalde", name: "Eichenwalde", by: "Senimar", remaker: "ballhallaa",
       file: "leaderboards/15-eichenwalde.opy", runs: [] }
   ];
   const course = (n) => COURSES.find((c) => c.n === n);
@@ -3533,19 +3526,19 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         `${icon(fix ? "check" : "x")}<span>${esc(t(fix ? "brk.fix" : "brk.mark"))}</span></button>` +
       `<button class="btn btn-sm" type="button" data-brk-no>${esc(t("rev.cancel"))}</button></div></div>`;
   }
-  /* Under a course's name, a line each, so a long name or map never jumbles them: who made it, when that isn't its
-     group's heading (one of Ballkour's own an admin credited someone else on); the map it's on, its checkpoints and
-     how many have a hint (a dot between each); its difficulty, video, and Edit; then its description. Ballkour's own have Edit for admins, and a difficulty,
-     description, and video once an admin gives them one (see applyOwn). Its maker isn't said again, as its group's
-     heading says it (Courses by …). */
+  /* Under a course's name, a line each, so a long name or map never jumbles them: who made it ("Made by: Spiz &
+     ballhallaa", as the game credits them); the map it's on, its checkpoints and how many have a hint (a dot between
+     each); its difficulty, video, and Edit; then its description. Ballkour's own have Edit for admins, and a difficulty,
+     description, and video once an admin gives them one (see applyOwn). */
   const courseMeta = (c) => {
     const hints = Number.isInteger(c.cps) && Number.isInteger(c.hinted)
       ? `<span class="cm" title="${esc(t("course.hintsTitle", { hinted: c.hinted.toLocaleString(htmlLang()), total: c.cps.toLocaleString(htmlLang()) }))}">` +
         `${esc(t("course.hints", { hinted: c.hinted.toLocaleString(htmlLang()), total: c.cps.toLocaleString(htmlLang()) }))}</span>`
       : "";
-    // One of Ballkour's own whose Made by an admin changed, so it isn't its group's heading any more (see applyOwn): on
-    // a line of its own, as it can be long
-    const madeBy = !c.community && c.baseCredit && c.credit !== c.baseCredit ? `<p class="course-meta"><span class="cm">${esc(t("course.madeBy", { makers: c.credit }))}</span></p>` : "";
+    // As the game credits them: credit (on Ballkour's own, as an admin last changed it, see applyOwn), or else by (a
+    // community course's author), on a line of its own, as it can be long
+    const makers = String(c.credit || c.by || "");
+    const madeBy = makers ? `<p class="course-meta"><span class="cm">${esc(t("course.madeBy", { makers }))}</span></p>` : "";
     const facts = [MAP_FLAGS[c.map] && `<span class="cm">${esc(t("course.map", { map: MAP_FLAGS[c.map][1] }))}</span>`,
       Number.isInteger(c.cps) && `<span class="cm">${esc(t(c.cps === 1 ? "sc.cps.one" : "sc.cps.other", { count: c.cps.toLocaleString(htmlLang()) }))}</span>`,
       hints].filter(Boolean);
@@ -4654,34 +4647,12 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       showTab(tab.dataset.course, to.dataset.tab);
     }
   });
-  /* One list grouped by creator ("Courses by Spiz & ballhallaa"); COURSES is already in that order, so the numbers run
-     1–15. The community courses go after them, grouped by their author too: each author's in turn, from the one whose
-     course came first, so someone with two courses has both under their name, even with someone else's between them by
-     number. A community course is never in one of Ballkour's own groups, even when its author made those too, as
-     theirs are in the order to play them (easiest to hardest). */
+  /* Every course in one list, by number, whoever made it and whenever it came out: who made it is on a line under its
+     name (see courseMeta). */
   function renderCourses() {
     // First the Player ratings, over every course: under that heading, the row's name is All courses
     let html = `<div class="group rt-group"><div class="by"><h3 class="by-title">${esc(t("rt.title"))}</h3></div><ul class="course-list">${ratingsRow()}</ul></div>`;
-    let open = null;
-    const own = COURSES.filter((c) => !c.community), community = COURSES.filter((c) => c.community);
-    const authors = [...new Set(community.map((c) => c.by))];
-    const list = own.concat(authors.flatMap((by) => community.filter((c) => c.by === by)));
-    list.forEach((c) => {
-      const group = c.community ? `\u0001${c.by}` : c.by;
-      if (group !== open) {
-        if (open !== null) html += "</ul></div>";
-        // As the game credits them (credit, or else by): each name in white, with the "&" between them like the rest
-        // (one of Ballkour's own: as courses.json credits it, as an admin's change is under the course, see courseMeta)
-        const names = String(c.baseCredit || c.credit || c.by).split(" & ").map((name) => `<span class="by-name">${esc(name)}</span>`).join(" &amp; ");
-        // A community course without an author's name (there shouldn't be one) is under Community courses
-        const title = c.community && !c.by ? esc(t("course.community")) : esc(t("course.by", { creator: "\u0000" })).replace("\u0000", names);
-        const ramp = c.ordered ? `<span class="ramp">${esc(t("course.easiest"))} <i></i> ${esc(t("course.hardest"))}</span>` : "";
-        html += `<div class="group"><div class="by"><h3 class="by-title">${title}</h3>${ramp}</div><ul class="course-list">`;
-        open = group;
-      }
-      html += courseRow(c);
-    });
-    html += "</ul></div>";
+    html += `<div class="group"><ul class="course-list">${[...COURSES].sort((a, b) => a.n - b.n).map(courseRow).join("")}</ul></div>`;
     $("#leaderboards").innerHTML = html;
     fitSorts($("#leaderboards"));
     placeBoardJump();
