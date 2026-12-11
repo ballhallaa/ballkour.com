@@ -2179,7 +2179,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
             <img class="run-pfp" id="sc-pfp" src="data:," alt="" width="22" height="22">
             <span id="sc-me-name"></span>
           </div>
-          <div class="field field-wide">
+          <div class="field field-wide" id="sc-log-field">
             <label class="field-label" for="sc-log" data-i18n="sc.export">Export</label>
             <textarea id="sc-log" rows="3" spellcheck="false" autocomplete="off" aria-describedby="sc-log-hint" placeholder="[00:00:35] editor export start …"></textarea>
             <span class="field-hint" id="sc-log-keep" hidden data-i18n="sc.exportKeep">Leave it empty to keep the course’s layout as it is.</span>
@@ -2193,7 +2193,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
             <span class="sc-desc-head"><label class="field-label" for="sc-name" data-i18n="sc.name">Course name</label><span class="sc-count" id="sc-name-count" aria-hidden="true">0/25</span></span>
             <input id="sc-name" maxlength="25" autocomplete="off" spellcheck="false" required>
           </div>
-          <div class="field">
+          <div class="field" id="sc-map-field">
             <label class="field-label" id="sc-map-label" for="sc-map" data-i18n="sc.map">Map</label>
             <div class="sub-pick-wrap" id="sc-map-wrap">
               <button class="sub-pick" id="sc-map" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="sc-map-menu" aria-labelledby="sc-map-label sc-map-current">
@@ -2203,13 +2203,14 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
               <ul class="menu sub-course-menu" id="sc-map-menu" role="listbox" tabindex="-1" aria-labelledby="sc-map-label" hidden></ul>
             </div>
           </div>
-          <div class="field">
+          <div class="field" id="sc-author-field">
             <span class="sc-desc-head"><label class="field-label" id="sc-author-label" for="sc-author" data-i18n="sc.author">Made by</label><span class="sc-count" id="sc-author-count" aria-hidden="true">0/100</span></span>
             <div class="sub-pick-wrap" id="sc-author-wrap">
               <input id="sc-author" maxlength="100" autocomplete="off" spellcheck="false" placeholder="Type @ to tag yourself and others" data-i18n-placeholder="sc.authorPlaceholder" aria-describedby="sc-author-hint" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sc-author-menu">
               <ul class="menu sc-author-menu" id="sc-author-menu" role="listbox" aria-labelledby="sc-author-label" hidden></ul>
             </div>
             <span class="field-hint" id="sc-author-hint" data-i18n="sc.authorHint">Left blank, it says Anonymous. Everyone you tag with @ gets the Map Maker role on our Discord and a ping when it’s posted. Tag yourself to get the role too.</span>
+            <span class="field-hint" id="sc-author-own-hint" hidden></span>
           </div>
           <div class="field">
             <label class="field-label" id="sc-diff-label" for="sc-diff" data-i18n="sc.diff">Difficulty</label>
@@ -2941,6 +2942,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "course.community": "Community courses",
   "course.watch": "Watch a run",
   "course.map": "Map: {map}",
+  "course.madeBy": "Made by: {makers}",
   "course.hints": "Hints: {hinted}/{total}",
   "course.hintsTitle": "{hinted} of its {total} checkpoints have a hint",
   "diff.easy": "Easy",
@@ -2953,6 +2955,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "sc.mapPick": "Pick its map",
   "sc.diffNone": "Not given",
   "sc.found": "Export found: {cps} checkpoints and {hints} hints, made on {map}",
+  "sc.authorOwnHint": "Left blank, it goes back to {credit}. Everyone you tag with @ gets the Map Maker role on our Discord and a ping when the change is posted.",
   "sc.checking": "Checking that it compiles…",
   "sc.compiling": "Compiling…",
   "sc.sending": "Sending…",
@@ -2983,6 +2986,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "sc.err.name": "Give the course a name: up to 25 letters, numbers, spaces, and simple punctuation (no quotes, #, or underscores).",
   "sc.err.author": "Names can be up to 100 letters, numbers, spaces, and simple punctuation (no quotes, #, or underscores).",
   "sc.err.map": "Pick the map the course is on.",
+  "sc.err.ownMap": "That export was made on {map}, but this course is on {course}.",
   "sc.err.desc": "Keep the description to 200 characters.",
   "sc.err.video": "That video link doesn’t look right. Paste the full link, like https://youtu.be/….",
   "sc.err.ok": "Tick the box to say it’s yours to send.",
@@ -3472,15 +3476,20 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         `${icon(fix ? "check" : "x")}<span>${esc(t(fix ? "brk.fix" : "brk.mark"))}</span></button>` +
       `<button class="btn btn-sm" type="button" data-brk-no>${esc(t("rev.cancel"))}</button></div></div>`;
   }
-  /* Under a course's name, a line each, so a long name or map never jumbles them: the map it's on, its checkpoints and
-     how many have a hint (a dot between each); a community course's difficulty, video, and Edit, and Mark broken (or
-     Mark fixed); then its description, and Mark broken's box when it's open. Its maker isn't said again, as its group's
+  /* Under a course's name, a line each, so a long name or map never jumbles them: who made it, when that isn't its
+     group's heading (one of Ballkour's own an admin credited someone else on); the map it's on, its checkpoints and
+     how many have a hint (a dot between each); its difficulty, video, Edit, and Mark broken (or Mark fixed); then its
+     description, and Mark broken's box when it's open. Ballkour's own have Edit for admins, and a difficulty,
+     description, and video once an admin gives them one (see applyOwn). Its maker isn't said again, as its group's
      heading says it (Courses by …). */
   const courseMeta = (c) => {
     const hints = Number.isInteger(c.cps) && Number.isInteger(c.hinted)
       ? `<span class="cm" title="${esc(t("course.hintsTitle", { hinted: c.hinted.toLocaleString(htmlLang()), total: c.cps.toLocaleString(htmlLang()) }))}">` +
         `${esc(t("course.hints", { hinted: c.hinted.toLocaleString(htmlLang()), total: c.cps.toLocaleString(htmlLang()) }))}</span>`
       : "";
+    // One of Ballkour's own whose Made by an admin changed, so it isn't its group's heading any more (see applyOwn): on
+    // a line of its own, as it can be long
+    const madeBy = !c.community && c.baseCredit && c.credit !== c.baseCredit ? `<p class="course-meta"><span class="cm">${esc(t("course.madeBy", { makers: c.credit }))}</span></p>` : "";
     const facts = [MAP_FLAGS[c.map] && `<span class="cm">${esc(t("course.map", { map: MAP_FLAGS[c.map][1] }))}</span>`,
       Number.isInteger(c.cps) && `<span class="cm">${esc(t(c.cps === 1 ? "sc.cps.one" : "sc.cps.other", { count: c.cps.toLocaleString(htmlLang()) }))}</span>`,
       hints].filter(Boolean);
@@ -3488,8 +3497,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       c.video && `<a href="${esc(c.video)}" target="_blank" rel="noopener">${esc(t("course.watch"))}</a>`,
       // Not on a retired one, which can't be changed any more (see "Deleting a course" in cloudflare/worker.js)
       !c.retired && /^\d{1,9}$/.test(c.id) && `<button class="course-edit" type="button" data-sc-edit="${c.id}" data-course-id="${c.id}" data-owner="${esc(c.owner)}" aria-label="${esc(t("sc.editLabel", { name: c.name }))}">${icon("pencil")}<span>${esc(t("sc.edit"))}</span></button>`,
+      // Ballkour's own, for admins (see "Changing Ballkour's own courses" in cloudflare/worker.js)
+      !c.community && `<button class="course-edit" type="button" data-own-edit="${c.n}" aria-label="${esc(t("sc.editLabel", { name: c.name }))}">${icon("pencil")}<span>${esc(t("sc.edit"))}</span></button>`,
       brkButton(c)].filter(Boolean);
-    return (facts.length ? `<p class="course-meta">${facts.join("")}</p>` : "") +
+    return madeBy + (facts.length ? `<p class="course-meta">${facts.join("")}</p>` : "") +
       (bits.length ? `<p class="course-meta course-tags">${bits.join("")}</p>` : "") +
       (c.description ? `<p class="course-desc">${esc(c.description)}</p>` : "") + brkBoxHtml(c);
   };
@@ -4602,7 +4613,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       if (group !== open) {
         if (open !== null) html += "</ul></div>";
         // As the game credits them (credit, or else by): each name in white, with the "&" between them like the rest
-        const names = String(c.credit || c.by).split(" & ").map((name) => `<span class="by-name">${esc(name)}</span>`).join(" &amp; ");
+        // (one of Ballkour's own: as courses.json credits it, as an admin's change is under the course, see courseMeta)
+        const names = String(c.baseCredit || c.credit || c.by).split(" & ").map((name) => `<span class="by-name">${esc(name)}</span>`).join(" &amp; ");
         // A community course without an author's name (there shouldn't be one) is under Community courses
         const title = c.community && !c.by ? esc(t("course.community")) : esc(t("course.by", { creator: "\u0000" })).replace("\u0000", names);
         const ramp = c.ordered ? `<span class="ramp">${esc(t("course.easiest"))} <i></i> ${esc(t("course.hardest"))}</span>` : "";
@@ -4739,6 +4751,32 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     });
     return changed;
   }
+  /* What admins changed about Ballkour's own courses (1–15) on the site: each one's own in the game data's course list
+     (see "Changing Ballkour's own courses" in cloudflare/worker.js), with its name, Made by (credit, and the makers it
+     tags), difficulty, description, and video where they're set. A name or Made by that isn't set is the one above in
+     COURSES (baseName, baseCredit). → whether any changed */
+  function applyOwn(list) {
+    let changed = false;
+    (Array.isArray(list) ? list : []).forEach((x) => {
+      const c = x && !x.community && course(x.n);
+      if (!c || c.community) return;
+      if (c.baseName === undefined) c.baseName = c.name;
+      if (c.baseCredit === undefined) c.baseCredit = c.credit || c.by;
+      const own = x.own && typeof x.own === "object" ? x.own : {};
+      const author = typeof own.author === "string" && COURSE_TEXT_OK.test(own.author) ? own.author : "";
+      const makers = author && Array.isArray(own.makers) ? own.makers.filter((m) => m && typeof m.id === "string" && typeof m.name === "string") : [];
+      if (JSON.stringify(c.makers || []) !== JSON.stringify(makers)) { c.makers = makers; changed = true; }
+      const want = {
+        name: typeof own.name === "string" && COURSE_NAME_OK.test(own.name) ? own.name : c.baseName,
+        credit: author || c.baseCredit,
+        difficulty: typeof own.difficulty === "string" && difficultyOk(own.difficulty) ? own.difficulty : "",
+        description: typeof own.description === "string" ? own.description.slice(0, 200) : "",
+        video: typeof own.video === "string" && /^https:\/\//.test(own.video) ? own.video : "",
+      };
+      for (const [k, v] of Object.entries(want)) if ((c[k] || "") !== v) { c[k] = v; changed = true; }
+    });
+    return changed;
+  }
   /* Each course's checkpoints, and how many of them have a hint, from the game data's info (see courseInfo in
      cloudflare/worker.js): counted from Ballkour's own courses' files, and from a community course's export. A course
      the Worker hasn't counted yet says neither. → whether any changed */
@@ -4756,11 +4794,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   }
   const gameData = (() => {
     // In the page: before anything's drawn, so it starts out right
-    if (BAKED) { applyBroken(BAKED.courses); applyInfo(BAKED.info); return Promise.resolve(BAKED); }
+    if (BAKED) { applyBroken(BAKED.courses); applyOwn(BAKED.courses); applyInfo(BAKED.info); return Promise.resolve(BAKED); }
     return fetch("/data/game.json").then((r) => (r.ok ? r.json() : Promise.reject(r.status))).then((d) => {
       // Fetched once the page was drawn: the courses are drawn again, and so is the form's list
       const added = addCommunity(communityCourses(d));
-      if ([applyBroken(d.courses), applyInfo(d.info), added].some(Boolean)) { renderCourses(); renderSubmit(); }
+      if ([applyBroken(d.courses), applyOwn(d.courses), applyInfo(d.info), added].some(Boolean)) { renderCourses(); renderSubmit(); }
       return d;
     });
   })();
@@ -10470,8 +10508,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scEditStyle.textContent = !me ? "" : me.admin ? "button.course-edit { display: inline-flex; }"
       : [`.course-edit[data-owner="${me.id}"]`, ...ids.map((id) => `.course-edit[data-course-id="${id}"]`)].join(", ") + " { display: inline-flex; }";
   };
+  // One of Ballkour's own (1–15), whose map stays as the game repo has it, so it doesn't show (see scStartOwn)
+  const scOwn = () => !!scEdit && !!scEdit.own;
   // A new layout or map needs a reason
-  const scNeedsReason = () => !!scEdit && (!!scLog || scMap !== scEdit.map);
+  const scNeedsReason = () => !!scEdit && (!!scLog || (!scEdit.own && scMap !== scEdit.map));
   function renderScReason() {
     scf("reason-field").hidden = !scNeedsReason();
     scf("archive-field").hidden = !scNeedsReason();
@@ -10481,6 +10521,12 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scf("editing").hidden = !editing;
     if (editing) scf("editing-text").textContent = t("sc.editing", { n: scEdit.n, name: scEdit.name });
     scf("log-keep").hidden = !editing;
+    scf("map-field").hidden = scOwn();
+    // Made by, left blank, goes back to how courses.json credits it on one of Ballkour's own, not to Anonymous
+    scf("author-hint").hidden = scOwn();
+    scf("author-own-hint").hidden = !scOwn();
+    scf("author-own-hint").textContent = scOwn() ? t("sc.authorOwnHint", { credit: (course(scEdit.n) || {}).baseCredit || "" }) : "";
+    scf("author").setAttribute("aria-describedby", scOwn() ? "sc-author-own-hint" : "sc-author-hint");
     scf("ok-field").hidden = editing;
     scf("send-new").hidden = editing;
     scf("send-edit").hidden = !editing;
@@ -10522,7 +10568,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // Under the form, while a course they can delete is being changed
   function renderScDelForm() {
     const box = scf("del-form");
-    const can = !!scEdit && !!me && (me.admin || sentByMe(scEdit));
+    const can = !!scEdit && !scEdit.own && !!me && (me.admin || sentByMe(scEdit));
     box.hidden = !can;
     if (!can) { box.innerHTML = ""; return; }
     const open = scDel.id === scEdit.id && scDel.where === "form";
@@ -10721,15 +10767,43 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scForm.scrollIntoView({ block: "start", behavior: reduced ? "auto" : "smooth" });
     scf("name").focus({ preventScroll: true });
   }
+  /* Edit under one of Ballkour's own (1–15), for admins: the same form, with its layout, name, Made by, difficulty,
+     description, and video, as its map stays as the game repo has it (see "Changing Ballkour's own courses" in
+     cloudflare/worker.js). A new layout needs a reason, and can archive its runs, like a community
+     course's. */
+  function scStartOwn(n) {
+    const c = course(n);
+    if (!c || c.community || !me || !me.admin) return;
+    scClear();
+    scEdit = { own: true, n: c.n, name: c.name, map: c.map || "" };
+    scf("name").value = c.name || "";
+    const makers = Array.isArray(c.makers) ? c.makers : [];
+    scf("author").value = withTags(c.credit || c.by || "", makers);
+    scMakers = new Map(makers.map((m) => [m.name, { id: m.id, name: m.name }]));
+    scf("desc").value = c.description || "";
+    scf("video").value = c.video || "";
+    scMap = scEdit.map;
+    scDiff = c.difficulty || "";
+    scStatus.className = "sub-status field-wide";
+    scStatus.textContent = "";
+    renderScPicks();
+    scCount();
+    renderScEditing();
+    openSubmitCourse();
+    scForm.scrollIntoView({ block: "start", behavior: reduced ? "auto" : "smooth" });
+    scf("name").focus({ preventScroll: true });
+  }
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-sc-edit]");
     if (b) scStartEdit(b.dataset.scEdit);
+    const own = e.target.closest("[data-own-edit]");
+    if (own) scStartOwn(Number(own.dataset.ownEdit));
   });
   scf("edit-cancel").addEventListener("click", () => {
-    const id = scEdit && scEdit.id;
+    const id = scEdit && scEdit.id, own = scOwn() && scEdit.n;
     scClear();
     scStatus.textContent = "";
-    const back = id && $(`#sc-mine [data-sc-edit="${id}"]`);
+    const back = id ? $(`#sc-mine [data-sc-edit="${id}"]`) : own ? $(`[data-own-edit="${own}"]`) : null;
     if (back) back.focus();
   });
   scForm.addEventListener("input", (e) => { if (e.target.removeAttribute) e.target.removeAttribute("aria-invalid"); });
@@ -10754,6 +10828,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const name = scLine(scf("name").value), typed = scLine(scf("author").value), author = scLine(typed.replace(/@/g, "")), desc = scLine(scf("desc").value);
     const rawVideo = scf("video").value.trim(), video = rawVideo ? cleanVideo(rawVideo) : "";
     const editing = scEdit, reason = scLine(scf("reason").value);
+    if (editing && editing.own) return scSendOwn(editing, name, desc, rawVideo, video);
     const bad = !scLog && !editing ? "log" : !COURSE_NAME_OK.test(name) ? "name" : author && !COURSE_TEXT_OK.test(author) ? "author"
       : !scMap ? "map" : desc.length > 200 ? "desc" : rawVideo && !video ? "video" : !editing && !scf("ok").checked ? "ok"
       : editing && scNeedsReason() && !reason ? "reason" : "";
@@ -10820,6 +10895,67 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       : t(SC_ERRORS[out.error] || "sc.err.off");
     scShow("err", esc(msg), SC_FIELDS[out.error]);
   });
+
+  // A change to one of Ballkour's own (see scStartOwn): it shows on the list straight away, and a new layout is in
+  // Get code a few minutes later
+  async function scSendOwn(editing, name, desc, rawVideo, video) {
+    const reason = scLine(scf("reason").value);
+    const typed = scLine(scf("author").value), author = scLine(typed.replace(/@/g, ""));
+    const bad = !COURSE_NAME_OK.test(name) ? "name" : author && !COURSE_TEXT_OK.test(author) ? "author" : desc.length > 200 ? "desc" : rawVideo && !video ? "video"
+      : scNeedsReason() && !reason ? "reason" : "";
+    if (bad) return scShow("err", esc(t(`sc.err.${bad}`)), bad);
+    // Its map stays as the game repo has it, so an export made on another map would put its checkpoints in the air
+    const made = scLog && scEx && scEx.mapName ? await mapKeyAnyLang(scEx.mapName).catch(() => "") : "";
+    if (made && made !== editing.map) return scShow("err", esc(t("sc.err.ownMap", { map: mapName(made), course: mapName(editing.map) })), "log");
+    scBusy = true;
+    scf("send").disabled = true;
+    const done = () => { scBusy = false; scf("send").disabled = false; };
+    // A new export is compiled first, like a community course's
+    let build = null;
+    if (scLog) {
+      scShow("wait", esc(t("sc.checking")));
+      try { build = await compileExport(scLog, "Ballkour"); } catch (m) {
+        done();
+        return scShow("err", esc(t(m && m.error === "overpy" ? "sc.err.overpy" : "sc.err.engine")) + (m && m.detail ? `<pre class="cc-detail">${esc(m.detail)}</pre>` : ""));
+      }
+      if (build.elements > SC_LIMIT) { done(); return scShow("err", esc(t("sc.err.big", { count: build.elements.toLocaleString(htmlLang()), max: SC_LIMIT.toLocaleString(htmlLang()) }))); }
+    }
+    scShow("wait", esc(t("sc.sending")));
+    let res = null, out = {};
+    try {
+      res = await fetch("/api/courses/own", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ n: editing.n, name, author: typed, makers: scTagged(typed), difficulty: scDiff, description: desc, video, map: editing.map,
+          ...(scLog ? { log: scLog, reason, ...(build ? { elements: build.elements } : {}), ...(scf("archive").checked ? { archive: true } : {}) } : {}) }),
+      });
+      out = await res.json().catch(() => ({}));
+    } catch (err) { out = {}; }
+    done();
+    if (res && res.ok && out.ok) {
+      const c = course(editing.n);
+      if (c) {
+        applyOwn([{ n: c.n, own: out.own }]);
+        // A new layout's checkpoints and hints, from its export (see withOwn in cloudflare/worker.js)
+        if (out.own && Number.isInteger(out.own.cps)) applyInfo({ [c.n]: { cps: out.own.cps, hinted: out.own.hinted } });
+      }
+      scClear();
+      renderCourses();
+      renderSubmit();
+      // Its runs are on a legacy board now, and its in-game board is empty: the boards from the Worker's copy
+      if (out.archived && c) {
+        c.runs = [];
+        reloadRuns(c.n);
+      }
+      // The game shows the new layout, name and Made by once own-course.yml has written them (Get code)
+      const layout = (out.changed || []).some((k) => ["layout", "name", "author"].includes(k));
+      return scShow("ok", esc(t(out.archived ? "sc.savedArchived" : layout ? "sc.savedFiles" : "sc.saved", { name: c ? c.name : name })));
+    }
+    if (out.error === "login") signedIn(null);
+    const msg = out.error === "big" && build ? t("sc.err.big", { count: build.elements.toLocaleString(htmlLang()), max: SC_LIMIT.toLocaleString(htmlLang()) })
+      : t(SC_ERRORS[out.error] || "sc.err.off");
+    scShow("err", esc(msg), SC_FIELDS[out.error]);
+  }
 
   // The courses sent from the website (community/courses.json on the data branch), and the ones sent from this page
   // since it loaded
