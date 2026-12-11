@@ -757,6 +757,7 @@
   "link.their": "Link deste jogador: {link}",
   "link.remove": "Remover o nome",
   "link.removed": "O link deste jogador voltou a ser {link}.",
+  "dc.profile": "Abrir o perfil de {name} no Discord",
   "name.yours": "<b>Seu nome nas classificações:</b> {name}",
   "name.title": "Seu nome nas classificações:",
   "name.rules": "Ele muda em todas as suas corridas, inclusive nas antigas e nos top 10 do jogo.",

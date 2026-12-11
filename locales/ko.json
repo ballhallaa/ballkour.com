@@ -757,6 +757,7 @@
   "link.their": "이 플레이어의 링크: {link}",
   "link.remove": "이름 삭제",
   "link.removed": "이 플레이어의 링크는 다시 {link}입니다.",
+  "dc.profile": "Discord에서 {name}의 프로필 열기",
   "name.yours": "<b>순위표에 표시되는 이름:</b> {name}",
   "name.title": "순위표에 표시되는 이름:",
   "name.rules": "이전 기록과 게임 내 top 10을 포함해 내 모든 기록의 이름이 바뀝니다.",

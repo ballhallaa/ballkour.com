@@ -757,6 +757,7 @@
   "link.their": "該玩家的連結：{link}",
   "link.remove": "移除名稱",
   "link.removed": "該玩家的連結已改回 {link}。",
+  "dc.profile": "在 Discord 上開啟 {name} 的個人檔案",
   "name.yours": "<b>你在排行榜上的名稱：</b>{name}",
   "name.title": "你在排行榜上的名稱：",
   "name.rules": "你的所有成績都會改名，包括舊榜成績和遊戲內的前 10 名。",

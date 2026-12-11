@@ -4166,6 +4166,18 @@ async function setLink(request, env, ctx) {
   return answer(200, { ok: true, n: Number.isInteger(entry.n) ? entry.n : null, link: entry.link || "" });
 }
 
+/* ---------- Their Discord on their profile ----------
+   A player's Discord name and picture, under their name in their panel, open their profile on Discord, in a new tab,
+   through /to-discord/<ref>: that sends the browser on to discord.com/users/<id> (which opens the Discord app where
+   it's installed), as the page never has the ID. */
+// GET /to-discord/<ref>: on to their profile on Discord
+async function toDiscord(env, path) {
+  const m = /^\/to-discord\/([A-Za-z0-9_-]{27})\/?$/.exec(path);
+  const id = m && (await idOfRef(env, m[1]));
+  if (!id) return new Response("Not found", { status: 404 });
+  return new Response(null, { status: 302, headers: { Location: `https://discord.com/users/${id}`, "Cache-Control": "no-store" } });
+}
+
 /* ---------- Changing your name on the boards ----------
    A signed-in player can change the in-game name on every run of theirs (Your name, in their own panel), for when they
    go by a new one in Overwatch: BALLMYBLOVED's runs all say BALLHALLAA from then on. It's every run with their Discord
@@ -5807,6 +5819,7 @@ async function handle(request, env, ctx) {
   }
   if (request.method !== "GET") return file(request, env);
   if (path.startsWith("/avatar/")) return avatar(request, env, path);
+  if (path.startsWith("/to-discord/")) return toDiscord(env, path);
   const oldId = await oldIdLink(request, env, path);
   if (oldId) return oldId;
   const short = shortLink(path) || oldBoardLink(new URL(request.url));

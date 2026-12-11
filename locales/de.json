@@ -757,6 +757,7 @@
   "link.their": "Link dieses Spielers: {link}",
   "link.remove": "Namen entfernen",
   "link.removed": "Der Link ist wieder {link}.",
+  "dc.profile": "Profil von {name} auf Discord öffnen",
   "name.yours": "<b>Dein Name auf den Listen:</b> {name}",
   "name.title": "Dein Name auf den Listen:",
   "name.rules": "Er ändert sich bei jedem deiner Läufe, auch bei deinen früheren Läufen und in den Top 10 im Spiel.",

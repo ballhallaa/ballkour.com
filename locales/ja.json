@@ -757,6 +757,7 @@
   "link.their": "このプレイヤーのリンク：{link}",
   "link.remove": "名前を削除",
   "link.removed": "このプレイヤーのリンクは{link}に戻りました。",
+  "dc.profile": "Discordで{name}のプロフィールを開く",
   "name.yours": "<b>ランキングでの名前：</b>{name}",
   "name.title": "ランキングでの名前：",
   "name.rules": "旧ランキングの記録やゲーム内のトップ10も含め、あなたのすべての記録の名前が変わります。",
