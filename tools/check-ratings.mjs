@@ -4,7 +4,8 @@
      - the Worker (cloudflare/ratings.js, for the stats on Discord profiles and Ballkyrie's posts),
      - and the leaderboard bot (tools/leaderboard-bot/ratings.mjs and boards.mjs in the game repo, for the Top % roles).
    Each works out every course's board and the player ratings from the same files (the game repo's courses.json on
-   main, its live in-game top 10s, runs.json, history.json and approved community courses on live-data), and
+   main, its live in-game top 10s, runs.json, history.json, approved community courses and the courses marked broken
+   on live-data), and
    every board, place, rating, and
    Top % has to come out the same. .github/workflows/check.yml runs it on every pull request and once a day, since the
    bot's copy can change in the other repo.
@@ -51,6 +52,10 @@ for (const c of list) files[c.file] = c.file.endsWith(".opy") ? await live(c.fil
 // withCommunity() adds them
 const sent = await tryGet(DATA, "community/courses.json");
 if (sent !== null) files["community/courses.json"] = sent;
+// The courses marked broken on the site ("Marking a course broken" in cloudflare/worker.js), which none of the three rate
+const brokenJson = await tryGet(DATA, "leaderboards/broken.json");
+if (brokenJson !== null) files["leaderboards/broken.json"] = brokenJson;
+const marks = brokenJson ? JSON.parse(brokenJson).courses || {} : {};
 const community = (sent ? JSON.parse(sent).courses : [])
   .filter((c) => c && c.status === "approved" && Number.isInteger(c.n) && c.slug && !list.some((x) => x.n === c.n));
 const stub = (slug) => `#!mainFile "../src/courses/${slug}/${slug}.opy"\n\nrule "Leaderboard":\n    @Condition isEditorOn == false\n    lb = []\n    assistedLb = []\n`;
@@ -80,7 +85,9 @@ const game = {
   courses: [
     ...list.map(({ n, file, broken, remaker, community }) => ({ n, file, broken: !!broken, remake: !!remaker, ...(community ? { community: true } : {}) })),
     ...community.map((c) => ({ n: c.n, file: `leaderboards/${c.slug}.opy`, broken: false, remake: true, community: true })),
-  ].sort((a, b) => a.n - b.n),
+  ].sort((a, b) => a.n - b.n)
+    // and withBroken()'s brokenMark on each course marked broken
+    .map((c) => (marks[c.n] && typeof marks[c.n].reason === "string" ? { ...c, brokenMark: { reason: marks[c.n].reason, at: String(marks[c.n].at || "") } } : c)),
 };
 
 // Every board as [player, time, mistakes], and the ratings as [player, place, rating, Top %, courses run]
@@ -112,7 +119,7 @@ async function bot() {
   fs.mkdirSync(path.join(data, "community"), { recursive: true });
   fs.mkdirSync(path.join(data, "leaderboards"), { recursive: true });
   // The data branch's files, and the community courses' top 10s that are added (the bot makes its own empty ones)
-  for (const f of ["leaderboards/runs.json", "leaderboards/history.json", "community/courses.json", ...added]) {
+  for (const f of ["leaderboards/runs.json", "leaderboards/history.json", "community/courses.json", "leaderboards/broken.json", ...added]) {
     if (files[f] !== undefined) fs.writeFileSync(path.join(data, f), files[f]);
   }
   process.env.REPO_ROOT = repo;

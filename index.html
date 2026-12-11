@@ -641,8 +641,15 @@ main:focus { outline: none; }
 /* The difficulty, video, and Edit, on their own line under them. With only Edit, which only its maker and admins
    see, the line takes no room until Edit shows (the margin moves to it) */
 .course-meta.course-tags { margin-top: 5px; }
-.course-meta.course-tags:has(> .course-edit:only-child) { margin-top: 0; }
-.course-tags > .course-edit:only-child { margin-top: 5px; }
+/* A line of nothing but Edit and Mark broken, which are hidden for everyone else: no gap of its own, so it takes no
+   room while they're hidden */
+.course-meta.course-tags:not(:has(> :not(.course-edit))) { margin-top: 0; }
+.course-tags:not(:has(> :not(.course-edit))) > .course-edit { margin-top: 5px; }
+/* Mark broken's box (see "Marking a course broken"), like Archive's; Mark fixed's is green */
+.course-info > .brk { margin-top: 8px; }
+.sc-del.brk-fix { border-color: rgba(0, 230, 151, .45); }
+.lb-broken { padding-top: 12px; }
+.lb-broken .tag-broken { margin-right: 4px; }
 .course-desc { margin-top: 6px; }
 .codes { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 /* Below the full column width, a row's two codes (a remake's, or a classic's and its Beta) move under the name */
@@ -1487,13 +1494,9 @@ a.tag-tier:focus-visible { outline-offset: 2px; }
 .sc-author-menu { left: 0; right: 0; top: calc(100% + 6px); max-height: 300px; overflow-y: auto; overscroll-behavior: contain; transform-origin: top center; }
 .sc-tag-pic { width: 20px; height: 20px; flex: none; border-radius: 50%; }
 .sub-course-menu { left: 0; right: 0; top: calc(100% + 6px); max-height: 340px; overflow-y: auto; overscroll-behavior: contain; transform-origin: top center; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; }
-/* A broken course: dimmed and struck through, with a Broken chip after its name like on players' pages, and the course
-   list's Broken title on hover. It lights up under the pointer like the others, with a "not allowed" cursor, but it
-   can't be picked. */
-.opt.broken { cursor: not-allowed; color: var(--ink-3); }
-.opt.broken .opt-label { text-decoration-line: line-through; text-decoration-color: var(--coral); text-decoration-thickness: 2px; }
-.opt.broken .opt-flag { opacity: .45; }
-.opt.broken .tag-broken { flex: none; vertical-align: 0; }
+/* A broken course: a Broken chip after its name like on players' pages, with why on hover. It can still be picked, as
+   a run played before it broke can still be submitted. */
+.opt .tag-broken, .sub-pick-current .tag-broken { flex: none; vertical-align: 0; }
 @media (max-width: 600px) {
   .sub-course-menu { position: static; max-height: none; margin-top: 6px; grid-template-columns: minmax(0, 1fr); }
 }
@@ -2654,6 +2657,18 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "code.selected": "Selected",
   "code.copy": "Copy {code} ({course}, {kind})",
   "code.brokenTitle": "Route broken by Overwatch’s August 2026 map updates",
+  "brk.mark": "Mark broken",
+  "brk.markLabel": "Mark {name} broken",
+  "brk.fix": "Mark fixed",
+  "brk.fixLabel": "Mark {name} fixed",
+  "brk.ask": "Mark course {n} {flag} {name} broken?",
+  "brk.hint": "Its boards and runs stay, and runs can still be submitted for it, but it doesn’t count for the ratings until it’s marked fixed. It’s posted on our Discord.",
+  "brk.reason": "Why is it broken? (needed, shown on the site and posted on our Discord)",
+  "brk.fixAsk": "Mark course {n} {flag} {name} fixed?",
+  "brk.fixHint": "It counts for the ratings again. It’s posted on our Discord.",
+  "brk.err.reason": "Say why it’s broken, in up to 300 characters.",
+  "brk.err.hand": "This course is marked broken in the game’s files, so it can only be fixed there.",
+  "brk.err.nothing": "It’s already marked that way. Reload the page to see it.",
   "code.retired": "Retired",
   "code.retiredTitle": "Archived, so it’s out of the game and there’s no code for it. Its boards stay, and its runs count for the Legacy rating.",
   "copy.done": "Copied {code}",
@@ -2663,7 +2678,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "lb.videoHint": "Tap a time to watch the run",
   "lb.watch": "Watch the {time} run by {player}",
   "lb.empty": "No times on this board yet. Submit a run and take first place.",
-  "lb.emptyBroken": "No times on this board yet. This course no longer works due to Overwatch’s map updates, so no new runs can be set for now.",
+  "lb.emptyBroken": "No times on this board yet.",
+  "lb.broken.ratings": "It doesn’t count for the ratings while it’s broken, but a run played before it broke can still be submitted.",
   "lb.tab.top": "Top 10",
   "lb.tab.unassisted": "Unassisted",
   "lb.tab.assisted": "Assisted",
@@ -3431,9 +3447,34 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   const diffText = (k) => (!k ? t("sc.diffNone") : k.includes("-")
     ? `${t("diff.progressive")}: ${t("diff.range", { from: t(`diff.${k.split("-")[0]}`), to: t(`diff.${k.split("-")[1]}`) })}`
     : t(`diff.${k}`));
+  /* ---------- Marking a course broken ----------
+     Mark broken, beside Edit under a course's name: for whoever sent a community course, and for admins on every course
+     (see "Marking a course broken" in cloudflare/worker.js; scEditStyle shows it, as it's a .course-edit too). It
+     opens a box under the course with what it does and why it's broken, which it needs. A course marked broken has
+     Mark fixed there instead, whose box only asks. A course that's broken in the game repo's courses.json (8) is only
+     fixed there, so it has neither, and neither has a retired one. brk is the course whose box is open (n), what's
+     typed in it, and what went wrong. */
+  let brk = { n: 0, reason: "", err: "", busy: false };
+  const brkCan = (c) => !c.retired && !(c.broken && !c.brokenMark);
+  const brkButton = (c) => brkCan(c) && `<button class="course-edit" type="button" data-brk="${c.n}"${/^\d{1,9}$/.test(c.id || "") ? ` data-course-id="${c.id}"` : ""} data-owner="${esc(c.owner || "")}" aria-expanded="${brk.n === c.n}" ` +
+    `aria-label="${esc(t(c.brokenMark ? "brk.fixLabel" : "brk.markLabel", { name: c.name }))}">${icon(c.brokenMark ? "check" : "x")}<span>${esc(t(c.brokenMark ? "brk.fix" : "brk.mark"))}</span></button>`;
+  function brkBoxHtml(c) {
+    if (brk.n !== c.n || !brkCan(c)) return "";
+    const fix = !!c.brokenMark, what = { n: c.n, flag: c.flag, name: c.name };
+    return `<div class="sc-del brk${fix ? " brk-fix" : ""}" data-brk-box="${c.n}">` +
+      `<p class="sc-del-q">${esc(t(fix ? "brk.fixAsk" : "brk.ask", what))}</p>` +
+      `<span class="field-hint">${esc(t(fix ? "brk.fixHint" : "brk.hint"))}</span>` +
+      (fix ? "" : `<label class="field-label" for="brk-reason-${c.n}">${esc(t("brk.reason"))}</label>` +
+        `<textarea id="brk-reason-${c.n}" rows="2" maxlength="300" data-brk-reason>${esc(brk.reason)}</textarea>`) +
+      (brk.err ? `<p class="sc-del-err" role="alert">${esc(brk.err)}</p>` : "") +
+      `<div class="sc-del-act"><button class="btn btn-sm${fix ? "" : " sc-del-yes"}" type="button" data-brk-yes${brk.busy ? " disabled" : ""}>` +
+        `${icon(fix ? "check" : "x")}<span>${esc(t(fix ? "brk.fix" : "brk.mark"))}</span></button>` +
+      `<button class="btn btn-sm" type="button" data-brk-no>${esc(t("rev.cancel"))}</button></div></div>`;
+  }
   /* Under a course's name, a line each, so a long name or map never jumbles them: the map it's on, its checkpoints and
-     how many have a hint (a dot between each); a community course's difficulty, video, and Edit; then its description.
-     Its maker isn't said again, as its group's heading says it (Courses by …). */
+     how many have a hint (a dot between each); a community course's difficulty, video, and Edit, and Mark broken (or
+     Mark fixed); then its description, and Mark broken's box when it's open. Its maker isn't said again, as its group's
+     heading says it (Courses by …). */
   const courseMeta = (c) => {
     const hints = Number.isInteger(c.cps) && Number.isInteger(c.hinted)
       ? `<span class="cm" title="${esc(t("course.hintsTitle", { hinted: c.hinted.toLocaleString(htmlLang()), total: c.cps.toLocaleString(htmlLang()) }))}">` +
@@ -3445,10 +3486,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const bits = [c.difficulty && diffTag(c.difficulty),
       c.video && `<a href="${esc(c.video)}" target="_blank" rel="noopener">${esc(t("course.watch"))}</a>`,
       // Not on a retired one, which can't be changed any more (see "Deleting a course" in cloudflare/worker.js)
-      !c.retired && /^\d{1,9}$/.test(c.id) && `<button class="course-edit" type="button" data-sc-edit="${c.id}" data-owner="${esc(c.owner)}" aria-label="${esc(t("sc.editLabel", { name: c.name }))}">${icon("pencil")}<span>${esc(t("sc.edit"))}</span></button>`].filter(Boolean);
+      !c.retired && /^\d{1,9}$/.test(c.id) && `<button class="course-edit" type="button" data-sc-edit="${c.id}" data-course-id="${c.id}" data-owner="${esc(c.owner)}" aria-label="${esc(t("sc.editLabel", { name: c.name }))}">${icon("pencil")}<span>${esc(t("sc.edit"))}</span></button>`,
+      brkButton(c)].filter(Boolean);
     return (facts.length ? `<p class="course-meta">${facts.join("")}</p>` : "") +
       (bits.length ? `<p class="course-meta course-tags">${bits.join("")}</p>` : "") +
-      (c.description ? `<p class="course-desc">${esc(c.description)}</p>` : "");
+      (c.description ? `<p class="course-desc">${esc(c.description)}</p>` : "") + brkBoxHtml(c);
   };
   // A course whose files are in the game repo (an OverPy leaderboard file names them), which Get code compiles: every
   // remake, and Paraíso (8), whose runs are in a .json file but whose in-game board is OverPy
@@ -3474,6 +3516,12 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   const isRated = (c) => !c.broken && !c.retired;
   // A course nobody can run: broken, or deleted from the game (retired)
   const unrunnable = (c) => !!c.broken || !!c.retired;
+  // Whether runs can be submitted for it: any course but a retired one. A broken one still takes them, as a run played
+  // before it broke can still come in; it just isn't rated.
+  const takesRuns = (c) => !c.retired;
+  // Why a broken course is broken: the reason it was marked broken with (see "Marking a course broken"), or for one
+  // that's broken in courses.json (8), the map updates
+  const brokenWhy = (c) => (c.brokenMark ? c.brokenMark.reason : t("code.brokenTitle"));
   // A remake's latest code, where it has one that works (none has one for now: the remakes have only a Beta code, or none)
   const latestCode = (c) => (c.latest && !c.latestBroken ? c.latest : "");
   const classics = COURSES.filter((c) => !c.remaker);
@@ -3499,7 +3547,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
      works now, as its board can't change any more. */
   const LEGACY_TWINS = new Map();
   const legacyOf = (c) => LEGACY_TWINS.get(c.n) || LEGACY_TWINS.set(c.n, Object.create(c, {
-    legacy: { value: true }, broken: { value: false }, latestBroken: { value: false },
+    legacy: { value: true }, broken: { value: false }, latestBroken: { value: false }, brokenMark: { value: null },
     runs: { get: () => (HISTORY[c.n] ? HISTORY[c.n].legacy : []) },
   })).get(c.n);
   /* A community course's runs from before a change to its layout or map, archived as a legacy board of their own (see
@@ -3513,7 +3561,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   const archivesOf = (c) => (HISTORY[c.n] && HISTORY[c.n].archives) || [];
   const ARCHIVE_TWINS = new Map();
   const archiveTwin = (c, i) => ARCHIVE_TWINS.get(`${c.n}.${i}`) || ARCHIVE_TWINS.set(`${c.n}.${i}`, Object.create(c, {
-    legacy: { value: true }, broken: { value: false }, latestBroken: { value: false }, retired: { value: false }, rk: { value: `${c.n}.${i}` },
+    legacy: { value: true }, broken: { value: false }, latestBroken: { value: false }, brokenMark: { value: null }, retired: { value: false }, rk: { value: `${c.n}.${i}` },
     archive: { get: () => archivesOf(c).find((a) => a.i === i) || { i, from: "", to: "", reason: "" } },
     runs: { get: () => (ARCHIVED[c.n] || []).filter((r) => r.archive === i) },
   })).get(`${c.n}.${i}`);
@@ -3686,7 +3734,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
 
   /* A button that opens a listbox menu: mouse, touch and keyboard (arrows, Home/End, Enter, Escape). cols is how many
      columns it has, or a function that says, for a menu whose columns change with the screen's width. An option with
-     aria-disabled="true" (a broken course in the course picker) shows, and lights up under the pointer, but can't be
+     aria-disabled="true" shows, and lights up under the pointer, but can't be
      picked: the arrows go on past it, the way they were going. onOpen, when there is one, runs as it opens, once it's
      on screen (to place it where it fits). */
   function makeMenu(wrap, btn, menu, cols, onChoose, onOpen) {
@@ -3899,10 +3947,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     refreshBoard(c, `[data-cv-range="${cvRange}"]`);
   });
   // Under a board: Submit a run, which goes to the form with its course picked (and Assist Mode ticked on the assisted
-  // board, see setSubCourse's click listener). Not under a legacy board, which takes no more runs, or a broken course,
-  // which nobody can run right now. ↑ and ↓ rest beside it (see .board-jump).
+  // board, see setSubCourse's click listener). Not under a legacy board, which takes no more runs, or a retired course
+  // (a broken one still takes runs, see takesRuns). ↑ and ↓ rest beside it (see .board-jump).
   function submitHereHtml(c, tab) {
-    if (tab === "legacy" || tab === "views" || unrunnable(c)) return "";
+    if (tab === "legacy" || tab === "views" || !takesRuns(c)) return "";
     return `<div class="board-act"><a class="btn btn-sm" href="/submit" data-route="submit" data-sub-course="${c.n}"${tab === "assisted" ? " data-sub-assisted" : ""}>` +
       `${icon("upload")}<span>${esc(t("nav.submit"))}</span></a></div>`;
   }
@@ -3925,12 +3973,16 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   function topHtml(c, v) {
     const list = boardsOf(c);
     const { top, rest } = standingsOf(c);
-    if (!list) return runsHtml(c, top, null, rest);
+    if (!list) return brokenNoteHtml(c) + runsHtml(c, top, null, rest);
     const at = v.at < 0 || v.at >= list.length ? list.length - 1 : v.at;
     const fresh = freshAt(list, at);
     const newest = at === list.length - 1;
-    return (list.length > 1 ? historyHtml(c, list, at) : "") + congratsHtml(list[at], fresh) + runsHtml(c, list[at], fresh, restAt(c, list, at), !newest);
+    return brokenNoteHtml(c) + (list.length > 1 ? historyHtml(c, list, at) : "") + congratsHtml(list[at], fresh) + runsHtml(c, list[at], fresh, restAt(c, list, at), !newest);
   }
+  // Over a broken course's board (its assisted one too): Broken, why, and that it isn't rated for now
+  const brokenNoteHtml = (c) => (c.broken
+    ? `<p class="lb-archive-why lb-broken"><span class="tag tag-broken">${esc(t("code.broken"))}</span>${esc(brokenWhy(c))}</p><p class="lb-archive-why">${esc(t("lb.broken.ratings"))}</p>`
+    : "");
   // Everyone past the top 10 of a course's board from its history (list[at]): today's for the newest board, and for
   // an older one, everyone else with a run sent by its day, the way its ratings count them (see standingsOn)
   function restAt(c, list, at) {
@@ -4275,7 +4327,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // of share codes. A broken one says Broken beside it, for those who want to try it anyway.
   function courseRow(c) {
     const two = c.retired ? false : compilable(c) ? !!c.broken : c.remaker ? !!latestCode(c) : !!c.beta;
-    const broken = `<span class="get-code broken" title="${esc(t("code.brokenTitle"))}">${icon("x")}<span>${esc(t("code.broken"))}</span></span>`;
+    const broken = `<span class="get-code broken" title="${esc(brokenWhy(c))}">${icon("x")}<span>${esc(t("code.broken"))}</span></span>`;
     const codes = c.retired
       ? `<span class="get-code retired" title="${esc(t("code.retiredTitle"))}">${icon("flag")}<span>${esc(t("code.retired"))}</span></span>`
       : compilable(c)
@@ -4667,15 +4719,22 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
      (the website's own releases from its repo), through the Cloudflare Worker (cloudflare/worker.js): it puts its latest copy into the page as it's served, or
      serves it at /data/game.json. The browser never talks to GitHub itself. */
   /* Which courses are broken comes from courses.json in the game repo (the game data's courses), so marking a course
-     broken there, or fixing it, does it here too. A remake's broken is its latest code: its Beta code still works. The
-     broken and latestBroken in COURSES above are only for when the game data can't be loaded. → whether any changed */
+     broken there, or fixing it, does it here too. A remake's broken is its latest code: its Beta code still works. And
+     from the courses marked broken on the site (brokenMark, see "Marking a course broken" in cloudflare/worker.js),
+     which are broken whatever they are, remakes too. The broken and latestBroken in COURSES above are only for when the
+     game data can't be loaded. → whether any changed */
   function applyBroken(list) {
     let changed = false;
     (Array.isArray(list) ? list : []).forEach((x) => {
       const c = x && course(x.n);
       if (!c || typeof x.broken !== "boolean") return;
-      const k = c.remaker ? "latestBroken" : "broken";
-      if (!!c[k] !== x.broken) { c[k] = x.broken; changed = true; }
+      const mark = x.brokenMark && typeof x.brokenMark.reason === "string" ? { reason: x.brokenMark.reason, at: String(x.brokenMark.at || "") } : null;
+      const want = c.remaker ? { latestBroken: x.broken, broken: !!mark } : { broken: x.broken || !!mark };
+      for (const [k, v] of Object.entries(want)) if (!!c[k] !== v) { c[k] = v; changed = true; }
+      if (JSON.stringify(c.brokenMark || null) !== JSON.stringify(mark)) {
+        if (mark) c.brokenMark = mark; else delete c.brokenMark;
+        changed = true;
+      }
     });
     return changed;
   }
@@ -5321,7 +5380,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const pts = record && !legacy ? coursePoints(record, r) : null;
     const date = r.date ? formatDate(r.date) : "";
     return `<li class="pl-run${isBest ? " best" : ""}${isGround(r) ? " g" : ""}">` +
-      (c ? `<span class="pl-run-course"><span class="pl-run-num">${c.n}</span> ${flagName(c)}${tagged ? ` ${assistedTag()}` : ""}${c.broken ? ` <span class="tag tag-broken">${esc(t("code.broken"))}</span>` : ""}${c.retired ? ` ${retiredTag()}` : ""}</span>` : "") +
+      (c ? `<span class="pl-run-course"><span class="pl-run-num">${c.n}</span> ${flagName(c)}${tagged ? ` ${assistedTag()}` : ""}${c.broken ? ` <span class="tag tag-broken" title="${esc(brokenWhy(c))}">${esc(t("code.broken"))}</span>` : ""}${c.retired ? ` ${retiredTag()}` : ""}</span>` : "") +
       timeLink(r, time, c && c.n) + missHtml(r) +
       `<span class="pl-run-tags">${isBest ? `<span class="tag tag-latest">${esc(t("pl.best"))}</span>` : ""}${legacy ? `<span class="tag tag-legacy">${esc(t("pl.legacy"))}</span>` : ""}</span>` +
       `<span class="pl-run-meta">` +
@@ -5495,7 +5554,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     return `<li class="pl-course${best ? "" : " none"}">` +
       `<button class="pl-course-btn" type="button" data-pl-course="${k}" aria-expanded="${open}" aria-controls="pl-runs-${k}">` +
         `<span class="num">${c.n}</span><span class="flag" aria-hidden="true">${c.flag}</span>` +
-        `<span class="pl-course-name">${esc(c.name)}${tagged ? ` ${assistedTag()}` : ""}${c.broken ? ` <span class="tag tag-broken">${esc(t("code.broken"))}</span>` : ""}${c.retired ? ` ${retiredTag()}` : ""}` +
+        `<span class="pl-course-name">${esc(c.name)}${tagged ? ` ${assistedTag()}` : ""}${c.broken ? ` <span class="tag tag-broken" title="${esc(brokenWhy(c))}">${esc(t("code.broken"))}</span>` : ""}${c.retired ? ` ${retiredTag()}` : ""}` +
           `${c.archive ? ` <span class="tag tag-legacy">${esc(archiveRange(c.archive))}</span>` : ""}</span>` +
         summary + icon("chev", "icon chev") +
       `</button>` +
@@ -7838,14 +7897,15 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   const subCoursePicker = makeMenu($("#sub-course-wrap"), subField("course"), $("#sub-course-menu"),
     () => (matchMedia("(max-width: 600px)").matches ? 1 : 2), (v) => setSubCourse(v));
   function setSubCourse(v) {
-    const c = COURSES.find((x) => String(x.n) === String(v) && !x.broken);
+    const c = COURSES.find((x) => String(x.n) === String(v) && takesRuns(x));
     const was = subCourse;
     subCourse = c ? String(c.n) : "";
     if (subCourse !== was) dropCheck();
     subCoursePicker.select(subCourse);
     const cur = $("#sub-course-current");
     cur.classList.toggle("empty", !c);
-    cur.innerHTML = c ? `<span class="opt-num">${c.n}</span><span class="opt-flag" aria-hidden="true">${c.flag}</span><span class="opt-label">${esc(c.name)}</span>` : esc(t("sub.pick"));
+    cur.innerHTML = c ? `<span class="opt-num">${c.n}</span><span class="opt-flag" aria-hidden="true">${c.flag}</span><span class="opt-label">${esc(c.name)}</span>` +
+      (c.broken ? `<span class="tag tag-broken" title="${esc(brokenWhy(c))}">${esc(t("code.broken"))}</span>` : "") : esc(t("sub.pick"));
     if (c) subField("course").removeAttribute("aria-invalid");
     // Assist Mode is part of the remakes' Workshop script (the game repo's src/engine), so only they have it. For any
     // other course the checkbox is unticked and grayed out, and its hint says why. Before a course is picked, it's on.
@@ -7979,10 +8039,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   }
   // Signed out: the sign-in button. Signed in: who they are, and the form.
   function renderSubmit() {
-    // Every course, the broken ones struck through with a Broken chip: they show, but can't be picked, since
-    // nobody can run them right now
-    subCoursePicker.fill(COURSES.filter((c) => !c.retired).map((c) => `<li class="opt${c.broken ? " broken" : ""}" role="option" id="sub-course-opt-${c.n}" data-value="${c.n}" aria-selected="false"` +
-      `${c.broken ? ` aria-disabled="true" title="${esc(t("code.brokenTitle"))}"` : ""}>` +
+    // Every course but the retired ones, the broken ones with a Broken chip (with why on hover): they can still be
+    // picked, as a run played before one broke can still be submitted (see takesRuns)
+    subCoursePicker.fill(COURSES.filter(takesRuns).map((c) => `<li class="opt" role="option" id="sub-course-opt-${c.n}" data-value="${c.n}" aria-selected="false"` +
+      `${c.broken ? ` title="${esc(brokenWhy(c))}"` : ""}>` +
       `<span class="opt-num">${c.n}</span><span class="opt-flag" aria-hidden="true">${c.flag}</span><span class="opt-label">${esc(c.name)}</span>` +
       `${c.broken ? `<span class="tag tag-broken">${esc(t("code.broken"))}</span>` : ""}${CHECK}</li>`).join(""));
     setSubCourse(subCourse);
@@ -10398,12 +10458,16 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
      anyone's. Edit, on their own list under the form or under the course's name, fills the form in with it. The
      export can be left empty to keep its layout; a new one, or another map, needs a reason, which its post on our
      Discord shows. It keeps its number. */
-  // Edit shows for whoever sent the course, and on every one of them for admins (as button.course-edit, so it outweighs
-  // the .course-edit rule that hides it)
+  // Edit (and Mark broken) shows for whoever sent the course, and on every one of them for admins (as
+  // button.course-edit, so it outweighs the .course-edit rule that hides it). Theirs are the ones /api/me lists (the
+  // course lines have no Discord IDs since December 2026, see "Private data" in cloudflare/worker.js), the ones they
+  // sent since the page opened, and any line from before that still has its sender (data-owner).
   const scEditStyle = document.createElement("style");
   document.head.append(scEditStyle);
   const renderScEditStyle = () => {
-    scEditStyle.textContent = !me ? "" : me.admin ? "button.course-edit { display: inline-flex; }" : `.course-edit[data-owner="${me.id}"] { display: inline-flex; }`;
+    const ids = !me ? [] : [...(Array.isArray(me.courses) ? me.courses : []), ...scSent.map((x) => x.id)].filter((id) => /^\d{1,9}$/.test(String(id)));
+    scEditStyle.textContent = !me ? "" : me.admin ? "button.course-edit { display: inline-flex; }"
+      : [`.course-edit[data-owner="${me.id}"]`, ...ids.map((id) => `.course-edit[data-course-id="${id}"]`)].join(", ") + " { display: inline-flex; }";
   };
   // A new layout or map needs a reason
   const scNeedsReason = () => !!scEdit && (!!scLog || scMap !== scEdit.map);
@@ -10555,6 +10619,67 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scDel.reason = area.value;
     area.removeAttribute("aria-invalid");
   });
+  /* Mark broken and Mark fixed (see "Marking a course broken" above, by courseMeta): the box opens under the course, and
+     its button sends it. Once it's saved, the course says Broken (or not) everywhere, and the ratings leave it out (or
+     count it again), straight away. */
+  const brkFocus = (sel) => { const el = document.querySelector(sel); if (el) el.focus({ preventScroll: true }); };
+  document.addEventListener("click", async (e) => {
+    const go = e.target.closest("[data-brk]");
+    if (go) {
+      const n = Number(go.dataset.brk);
+      brk = { n: brk.n === n ? 0 : n, reason: "", err: "", busy: false };
+      renderCourses();
+      brkFocus(brk.n ? `[data-brk-box="${n}"] [data-brk-reason], [data-brk-box="${n}"] [data-brk-yes]` : `[data-brk="${n}"]`);
+      return;
+    }
+    if (e.target.closest("[data-brk-no]")) {
+      const n = brk.n;
+      brk = { n: 0, reason: "", err: "", busy: false };
+      renderCourses();
+      brkFocus(`[data-brk="${n}"]`);
+      return;
+    }
+    const yes = e.target.closest("[data-brk-yes]");
+    if (!yes || yes.disabled || brk.busy) return;
+    const c = course(brk.n);
+    if (!c || !me) return;
+    const fix = !!c.brokenMark, reason = scLine(brk.reason);
+    if (!fix && !reason) {
+      brk.err = t("brk.err.reason");
+      renderCourses();
+      const area = document.querySelector(`[data-brk-box="${c.n}"] [data-brk-reason]`);
+      if (area) { area.setAttribute("aria-invalid", "true"); area.focus(); }
+      return;
+    }
+    brk.busy = true;
+    yes.disabled = true;
+    let res = null, out = {};
+    try {
+      res = await fetch("/api/courses/broken", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ n: c.n, broken: !fix, reason: fix ? "" : reason }) });
+      out = await res.json().catch(() => ({}));
+    } catch (err) { out = {}; }
+    brk.busy = false;
+    if (res && res.ok && out.ok) {
+      // Broken now, whatever it is (a remake too), or not, as a course that's broken in courses.json can't be marked
+      if (out.mark && typeof out.mark.reason === "string") { c.brokenMark = { reason: out.mark.reason, at: String(out.mark.at || "") }; c.broken = true; }
+      else { delete c.brokenMark; c.broken = false; }
+      brk = { n: 0, reason: "", err: "", busy: false };
+      renderCourses();
+      renderSubmit();
+      brkFocus(`[data-brk="${c.n}"]`);
+      return;
+    }
+    if (out.error === "login") signedIn(null);
+    brk.err = t({ mine: "sc.err.mine", reason: "brk.err.reason", gone: "sc.err.gone", hand: "brk.err.hand", nothing: "brk.err.nothing", login: "sc.err.login", rate: "sc.err.rate" }[out.error] || "sc.err.off");
+    renderCourses();
+    brkFocus(`[data-brk-box="${c.n}"] [data-brk-yes]`);
+  });
+  document.addEventListener("input", (e) => {
+    const area = e.target.closest("[data-brk-reason]");
+    if (!area) return;
+    brk.reason = area.value;
+    area.removeAttribute("aria-invalid");
+  });
   // The form back to empty, for a new course
   function scClear() {
     scf("log").value = "";
@@ -10680,6 +10805,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     }
     if (res && res.ok && out.ok && out.course) {
       scSent = scSent.filter((c) => c.id !== out.course.id).concat(out.course);
+      renderScEditStyle();
       scClear();
       renderScMine();
       // It's on the list straight away
@@ -10775,7 +10901,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // Safari doesn't focus buttons that are clicked.
   function pickOpenCourse() {
     const c = typeof openCourse === "number" ? course(openCourse) : null;
-    if (!subCourse && c && !unrunnable(c)) setSubCourse(c.n);
+    if (!subCourse && c && takesRuns(c)) setSubCourse(c.n);
   }
   subForm.addEventListener("focusin", pickOpenCourse);
   subField("course").addEventListener("pointerdown", pickOpenCourse);
@@ -11355,7 +11481,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       ...(assisted ? { ground: groundFrom(subField("ground").value) } : { mistakes: /^\d{1,4}$/.test(miss) ? Number(miss) : null }),
       video: cleanVideo(subField("video").value),
     };
-    const bad = !COURSES.some((c) => c.n === run.course && !unrunnable(c)) ? "course"
+    const bad = !COURSES.some((c) => c.n === run.course && takesRuns(c)) ? "course"
       : !nameOk(run.name) ? "name"
       : !run.time ? "time"
       : assisted && run.ground === null ? "ground"

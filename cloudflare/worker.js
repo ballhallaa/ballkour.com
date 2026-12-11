@@ -285,8 +285,9 @@ async function buildGame(env, previous, part = null) {
       headers: viaApi ? { ...headers, ...auth, Accept: "application/vnd.github.raw+json" } : headers,
       signal: AbortSignal.timeout(5000),
     });
-    // community/courses.json only starts with the first course sent from the website
-    if (r.status === 404 && path === COMMUNITY_FILE) return null;
+    // community/courses.json only starts with the first course sent from the website, and broken.json with the first
+    // course marked broken
+    if (r.status === 404 && (path === COMMUNITY_FILE || path === BROKEN_FILE)) return null;
     if (!r.ok) throw new Error(`${path}: ${r.status}`);
     return openIds(env, await r.text());
   };
@@ -359,7 +360,7 @@ async function buildGame(env, previous, part = null) {
   const [releases, siteReleases] = want("releases")
     ? await Promise.all([releasesOf(REPO, kept[0]), releasesOf(SITE_REPO, kept[1])])
     : kept;
-  return JSON.stringify(withCommunity({ files, names, flags, ...(list ? { courses: list } : {}), info, infoSha, releases, siteReleases }));
+  return JSON.stringify(withBroken(withCommunity({ files, names, flags, ...(list ? { courses: list } : {}), info, infoSha, releases, siteReleases })));
 }
 
 /* What the courses list says under each course: how many checkpoints it has, and how many of them have a hint (a
@@ -624,9 +625,11 @@ const HISTORY_FILE = "leaderboards/history.json";
 const LINKS_FILE = "links.json";
 // The courses published from the website's Submit your course (see "Community courses")
 const COMMUNITY_FILE = "community/courses.json";
-// The files on the game repo's data branch: runs.json, every board the leaderboard bot has posted, players' links, and
-// the community courses
-const DATA_FILES = [RUNS_FILE, HISTORY_FILE, LINKS_FILE, COMMUNITY_FILE];
+// The courses marked broken (see "Marking a course broken")
+const BROKEN_FILE = "leaderboards/broken.json";
+// The files on the game repo's data branch: runs.json, every board the leaderboard bot has posted, players' links, the
+// community courses, and the courses marked broken
+const DATA_FILES = [RUNS_FILE, HISTORY_FILE, LINKS_FILE, COMMUNITY_FILE, BROKEN_FILE];
 // The game repo's branch with DATA_FILES, kept apart so the commits for every run stay off the code: live-data,
 // or DATA_BRANCH (the test copy's own test-data, so trying it out never touches the real boards). It has the rest of
 // the live data too (isLive).
@@ -1054,7 +1057,8 @@ const editRuns = (env, edit) => editData(env, RUNS_FILE, loadRuns, dumpRuns, edi
    main branch is the real one, and the test copy uses its DATA_BRANCH there too (privateBranch). For now it has who
    sent each community course and who changed or deleted it, so their Discord IDs aren't in community/courses.json:
      courses.json   { "courses": { "<course id>": { "sender": "<Discord ID>",
-                      "log": [{ "at", "by" (their Discord ID), "did": "edit" or "delete" }] (the last 50) } } }
+                      "log": [{ "at", "by" (their Discord ID), "did": "edit", "delete", "broken" or "fixed" }]
+                      (the last 50) } } }
    It's kept here for a minute (privateCourses), as /api/me says which courses are theirs on every page load. A course
    line from before (in the test copy's data) has its sender in its own "discord", which a change moves here. */
 const PRIVATE_REPO = "ballhallaa/ballkour-private";
@@ -1093,14 +1097,16 @@ async function editPrivateCourses(env, edit) {
 }
 // Whoever sent course c (its Discord ID), or "" when nobody knows
 const senderIn = (priv, c) => String((priv.courses[c.id] && priv.courses[c.id].sender) || c.discord || "");
-// Who did something to it, kept privately: a change ("edit") or a deletion ("delete")
+// Who did something to it, kept privately: a change ("edit"), a deletion ("delete"), or marking it broken ("broken")
+// or fixed ("fixed", see "Marking a course broken")
+const DID = { edit: "changed", delete: "deleted", broken: "marked broken", fixed: "marked fixed" };
 async function logPrivately(env, c, sender, user, at, did) {
   const saved = await editPrivateCourses(env, (data) => {
     const was = data.courses[c.id] || {};
     data.courses[c.id] = { sender: was.sender || sender, log: [...(Array.isArray(was.log) ? was.log : []), { at, by: user.id, did }].slice(-50) };
-    return { message: `chore: ${user.id === sender ? "its sender" : user.name} ${did === "edit" ? "changed" : "deleted"} course ${c.n}` };
+    return { message: `chore: ${user.id === sender ? "its sender" : user.name} ${DID[did]} course ${c.n}` };
   });
-  if (saved.error) console.error(`course ${c.id}: couldn't keep who ${did === "edit" ? "changed" : "deleted"} it in ${PRIVATE_REPO}`);
+  if (saved.error) console.error(`course ${c.id}: couldn't keep who ${DID[did]} it in ${PRIVATE_REPO}`);
 }
 // The site shows a saved run straight away: the cached game data gets the new runs.json (and history.json, when that
 // changed too: see "Claiming legacy runs"), and the player's Discord name and picture go in until the next lookup has
@@ -1221,8 +1227,9 @@ function runStats(game, before, run, n) {
     return { board, at, best: at >= 0 ? board[at] : null, p: rated.players.find((x) => x.key === key) || null, g, gTotal: all.players.length, gCounted: all.counted.length, total: rated.players.length, counted: rated.counted.length, medals };
   };
   const b = side(before), a = side(after);
-  // Whether its course counts for the ratings: a remake's does even when its latest code is broken (see loadCourses)
-  const rated = (({ broken, remake }) => !broken || remake)(game.courses.find((c) => c.n === n) || { broken: true });
+  // Whether its course counts for the ratings: a remake's does even when its latest code is broken (see loadCourses),
+  // but not one marked broken (see "Marking a course broken")
+  const rated = (({ broken, remake, brokenMark }) => (!broken || remake) && !brokenMark)(game.courses.find((c) => c.n === n) || { broken: true });
   const record = a.board[0];
   const pair = (get) => (a.p && get(a.p) !== undefined ? [b.p && get(b.p) !== undefined ? get(b.p) : null, get(a.p)] : null);
   const round = (v) => (v === undefined ? undefined : Math.round(v));
@@ -2001,11 +2008,10 @@ async function submit(request, env, ctx) {
   if (!files) return answer(503, { error: "off" });
   const file = courseFile(files, n);
   if (!file) return answer(400, { error: "course" });
-  // Nor can anyone run a broken course (courses.json in the game repo), unless it's a remake, whose Beta code still
-  // works. The form doesn't offer them, the same way.
+  // A broken course (courses.json in the game repo, or marked broken, see "Marking a course broken") still takes runs,
+  // as one played before it broke can still be sent. It just isn't rated.
   const info = courses.find((c) => c.n === n);
-  if (info && info.broken && !info.remake) return answer(400, { error: "course" });
-  // Nor a deleted one, which isn't in the game any more (see "Deleting a course")
+  // But not a deleted one, which isn't in the game any more (see "Deleting a course")
   if (info && info.retired) return answer(400, { error: "course" });
   // Only the remakes have Assist Mode (it's part of their Workshop script), so an assisted run on any other course can't
   // be real. The form grays the checkbox out for them.
@@ -2292,6 +2298,7 @@ async function reviewClaim(request, env, ctx) {
                                 published course), mine (not theirs, and they're not an admin; purge: they're not an
                                 admin), reason (needed when it isn't theirs, up to 300 characters), rate, off or bad
                                 (see "Deleting a course")
+     POST /api/courses/broken     { n, broken, reason } → { ok, n, mark } or { error } (see "Marking a course broken")
      GET  /api/members?q=<text>   { members: [{ id, name, avatar }] }: up to 8 people on our server whose username or
                                 server nickname starts with it, for tagging makers (see readMakers), each name as
                                 makerName has it; or { error }: login, bad or off. Each answer is kept 5 minutes.
@@ -2724,7 +2731,7 @@ async function showCommunity(env, text, user) {
   if (copy) {
     const d = JSON.parse(copy);
     d.files[COMMUNITY_FILE] = text;
-    await saveCopy(env, "game", 60, JSON.stringify(withCommunity(d)));
+    await saveCopy(env, "game", 60, JSON.stringify(withBroken(withCommunity(d))));
   }
   if (user) await showSaved(env, null, user);
 }
@@ -2976,6 +2983,135 @@ async function afterDelete(env, c, user, archived, removed, site) {
   const admin = user.id !== c.discord;
   if (env.COURSES_CHANNEL && env.DISCORD_BOT_TOKEN) await postIn(env, env.COURSES_CHANNEL, deletePost(c, user, admin, archived, removed, site, false), `course ${c.id}`);
   if (admin) await tellPlayer(env, c.discord, deletePost(c, user, admin, archived, removed, site, true), `course ${c.id}`);
+}
+
+/* ---------- Marking a course broken ----------
+   Any course can be marked broken, say when a map update breaks its route, and marked fixed again once it works:
+   a community course by whoever sent it, or an admin, and Ballkour's own (1–15) by an admin. Marking it broken needs
+   a reason. While it's broken, it shows Broken (with the reason) on the site and its board's picture on Discord, and
+   it counts for no rating, the same as a course that's broken in the game repo's courses.json (Paraíso, 8), and
+   remakes too: the leaderboard bot reads the same file (BROKEN in its boards.mjs). Its runs and boards stay, and runs
+   can still be sent for it, as one played before it broke can still come in.
+   The marks are in leaderboards/broken.json on the data branch, one course a line, by number:
+     { "courses": { "16": { "reason", "at", "by": "sender" or "admin" }, … } }
+   Who did it is kept privately for a community course (see "Private data"); Ballkyrie posts each mark and fix in
+   COURSES_CHANNEL with who did it, and an admin's mark or fix of someone else's course goes to its sender in a DM.
+   withBroken gives each marked course in the game data its brokenMark ({ reason, at }). Saving it starts the
+   leaderboard bot (it's under leaderboards/), which gives out the rating roles again. A course that's broken in
+   courses.json is only fixed there, so it can't be marked here.
+     POST /api/courses/broken   { n, broken: true or false, reason } → { ok, n, mark } (mark: { reason, at }, or null
+                                once it's fixed) or { error }: login, gone (no such course, or a deleted one), mine
+                                (not theirs, and they're not an admin; on 1–15, they're not an admin), hand (broken in
+                                courses.json), nothing (it's broken already, or isn't), reason (needed to mark it
+                                broken, up to 300 characters), rate, off or bad */
+function loadBroken(raw) {
+  let data;
+  try { data = raw === null || raw === undefined ? {} : JSON.parse(raw); } catch (e) { throw new Error("it isn't valid JSON"); }
+  if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("it isn't a JSON object");
+  if (!data.courses || typeof data.courses !== "object" || Array.isArray(data.courses)) data.courses = {};
+  return data;
+}
+function dumpBroken(data) {
+  const ns = Object.keys(data.courses).sort((a, b) => Number(a) - Number(b));
+  return `{\n  "courses": {` + (ns.length ? "\n" + ns.map((n) => `    ${JSON.stringify(n)}: ${JSON.stringify(data.courses[n])}`).join(",\n") + "\n  " : "") + "}\n}\n";
+}
+// The marks in the game data's broken.json, by number: { reason, at } (none when it can't be read)
+function brokenOf(files) {
+  let data;
+  try { data = loadBroken(files && files[BROKEN_FILE]); } catch (e) { return {}; }
+  return Object.fromEntries(Object.entries(data.courses).filter(([n, m]) => /^\d{1,9}$/.test(n) && m && typeof m.reason === "string")
+    .map(([n, m]) => [n, { reason: m.reason, at: String(m.at || "") }]));
+}
+// The game data with each marked course's brokenMark, and none on the others (one marked fixed since)
+function withBroken(d) {
+  const marks = brokenOf(d.files);
+  for (const c of Array.isArray(d.courses) ? d.courses : []) {
+    if (c && marks[c.n]) c.brokenMark = marks[c.n];
+    else if (c) delete c.brokenMark;
+  }
+  return d;
+}
+async function markBroken(request, env, ctx) {
+  if (request.method !== "POST") return answer(405, { error: "bad" });
+  const url = new URL(request.url);
+  if (request.headers.get("Origin") !== url.origin) return answer(403, { error: "bad" });
+  if (!loginOn(env)) return answer(503, { error: "off" });
+  const user = await readSession(request, env);
+  if (!user) return answer(401, { error: "login" });
+  if (env.SUBMIT_LIMIT && !(await env.SUBMIT_LIMIT.limit({ key: `course:${user.id}` })).success) return answer(429, { error: "rate" });
+  let body;
+  try { body = JSON.parse(await request.text()); } catch (e) { body = null; }
+  if (!body || typeof body !== "object" || typeof body.broken !== "boolean") return answer(400, { error: "bad" });
+  const n = Number(body.n), broken = body.broken, reason = oneLine(body.reason, 301);
+  if (!Number.isInteger(n) || n < 1 || n > 999) return answer(400, { error: "bad" });
+  if (broken && !reason) return answer(400, { error: "reason" });
+  if (reason.length > 300) return answer(400, { error: "reason" });
+  const { names, flags, courses } = await gameInfo(env, ctx);
+  const info = courses.find((c) => c && c.n === n);
+  if (!info || info.retired) return answer(404, { error: "gone" });
+  if (info.broken && !info.remake) return answer(409, { error: "hand" });
+  // A community course: its sender, or an admin. Ballkour's own: an admin. Discord is asked right then, so taking the
+  // role away takes this away too.
+  let line = null, sender = "";
+  if (info.community) {
+    try {
+      const list = loadCommunity((await readData(env, await runsApi(env), COMMUNITY_FILE)).raw).courses;
+      line = list.find((c) => c && c.n === n) || null;
+      if (line && isApproved(line)) sender = senderIn(await privateCourses(env, true), line);
+    } catch (e) { console.error(`course ${n} broken: ${e.message}`); return answer(502, { error: "off" }); }
+    if (!isApproved(line)) return answer(404, { error: "gone" });
+  }
+  const mine = !!sender && sender === user.id;
+  const admin = !mine && (await isAdmin(env, user));
+  if (!mine && !admin) return answer(403, { error: "mine" });
+  let mark = null;
+  const saved = await editData(env, BROKEN_FILE, loadBroken, dumpBroken, (data) => {
+    const had = data.courses[n];
+    if (broken === !!had) return { error: "nothing", status: 400 };
+    if (broken) mark = data.courses[n] = { reason, at: stamp(), by: mine ? "sender" : "admin" };
+    else delete data.courses[n];
+    const who = mine ? "its sender" : user.name;
+    return { message: broken ? `chore(courses): mark course ${n} broken, from ballkour.com by ${who}` : `chore(courses): mark course ${n} fixed, from ballkour.com by ${who}` };
+  });
+  if (saved.error) return answer(saved.status, { error: saved.error });
+  if (line) await logPrivately(env, line, sender, user, mark ? mark.at : stamp(), broken ? "broken" : "fixed");
+  await showBroken(env, saved.text).catch((e) => console.error(`course ${n} broken: couldn't update the cached copy: ${(e && e.message) || e}`));
+  const c = { n, name: names[n] || (line && line.name) || "", flag: flags[n] || (line && line.flag) || "", discord: sender, makers: line && line.makers };
+  ctx.waitUntil(afterBroken(env, c, mark, reason, user, admin, url.origin).catch((e) => console.error(`course ${n}: couldn't post that it's ${broken ? "broken" : "fixed"}: ${(e && e.message) || e}`)));
+  return answer(200, { ok: true, n, mark: mark && { reason: mark.reason, at: mark.at } });
+}
+// The cached game data with the new broken.json, straight away, like showCommunity
+async function showBroken(env, text) {
+  const copy = text && (await latestCopy(env, "game"));
+  if (!copy) return;
+  const d = JSON.parse(copy);
+  d.files[BROKEN_FILE] = text;
+  await saveCopy(env, "game", 60, JSON.stringify(withBroken(d)));
+}
+// Its post in COURSES_CHANNEL: in red with the reason quoted at the top when it's marked broken (mark), or in green
+// once it's fixed, with who did it. mine: the DM to its sender, when an admin did it.
+function brokenPost(c, mark, reason, user, admin, site, mine) {
+  const link = `${site}/courses/${c.n}`;
+  const name = courseText(c.n, c.name, c.flag, titleSafe);
+  const who = c.discord ? byWho(c, user, admin) : `<@${user.id}>${admin ? " (admin)" : ""}`;
+  return {
+    allowed_mentions: { parse: [] },
+    embeds: [{
+      title: mine ? `Your course ${name} was marked ${mark ? "broken" : "fixed"}` : `Course ${mark ? "marked broken" : "fixed"}: ${name}`,
+      url: link,
+      color: mark ? RED : GREEN,
+      ...(mark ? { description: `**Why**\n>>> ${mdSafe(mark.reason)}` } : reason ? { description: `>>> ${mdSafe(reason)}` } : {}),
+      fields: [{ name: mark ? "Marked broken by" : "Marked fixed by", value: who, inline: true }],
+      footer: { text: mark ? "It doesn't count for the ratings while it's broken. Its runs stay, and runs can still be sent for it."
+        : "It counts for the ratings again." },
+      timestamp: new Date().toISOString(),
+    }],
+    components: [{ type: 1, components: [{ type: 2, style: 5, label: "Open it", url: link }] }],
+  };
+}
+async function afterBroken(env, c, mark, reason, user, admin, site) {
+  if (env.COURSES_CHANNEL && env.DISCORD_BOT_TOKEN) await postIn(env, env.COURSES_CHANNEL, brokenPost(c, mark, reason, user, admin, site, false), `course ${c.n}`);
+  if (c.discord && c.discord !== user.id) await tellPlayer(env, c.discord, brokenPost(c, mark, reason, user, admin, site, true), `course ${c.n}`);
 }
 
 /* ---------- Archiving a course's runs ----------
@@ -4654,7 +4790,8 @@ function previewOf(pathname, data, players) {
     }
     return {
       title: `${name(n)} · Top 10`,
-      description: board.length ? top3(board) : c.broken && !c.remake ? "No times yet: this course doesn’t work since Overwatch’s August 2026 map updates" : "No times yet. Be the first to set one!",
+      description: board.length ? top3(board) : c.brokenMark ? `No times yet: this course is broken. ${c.brokenMark.reason}`
+        : c.broken && !c.remake ? "No times yet: this course doesn’t work since Overwatch’s August 2026 map updates" : "No times yet. Be the first to set one!",
     };
   }
   // A player (or their Runs): their place, rating, and Top %
@@ -4975,6 +5112,7 @@ async function handle(request, env, ctx) {
       if (path === "/api/courses/submit") return await submitCourse(request, env, ctx);
       if (path === "/api/courses/edit") return await editCourse(request, env, ctx);
       if (path === "/api/courses/delete") return await deleteCourse(request, env, ctx);
+      if (path === "/api/courses/broken") return await markBroken(request, env, ctx);
       if (path === "/api/courses/export" && request.method === "GET") return await courseExport(request, env);
       if (path === "/api/members" && request.method === "GET") return await memberSearch(request, env);
       if (path.startsWith("/api/join-roles/") && request.method === "GET") {
