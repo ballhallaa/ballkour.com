@@ -2323,10 +2323,11 @@ async function reviewClaim(request, env, ctx) {
    files stay where they are. A change to the name, maker, map or layout starts community-course.yml again, with
    update, which writes its files again and renames its role, forums and Onboarding answer; its board stays as it is.
    The description, difficulty and video are only in community/courses.json, so they change on the site straight
-   away. Each change is kept on the course's line ("edits", the last 50), and Ballkyrie posts it in COURSES_CHANNEL
-   with what changed, from what to what, and the reason. Each can be undone, and redone (see "Undoing a change").
+   away. Each change is kept on the course's line ("edits", the last 50), and Ballkyrie posts it in
+   COURSE_EDITS_CHANNEL (see editsChannel) with what changed, from what to what, and the reason. Each can be undone,
+   and redone (see "Undoing a change").
    Tagging someone as a maker (see readMakers) gives them the Map Maker role on our Discord (MAP_MAKER_ROLE in
-   wrangler.toml, see giveMapMaker) and pings them in COURSES_CHANNEL. Its sender gets the role only by tagging
+   wrangler.toml, see giveMapMaker) and pings them in its post. Its sender gets the role only by tagging
    themselves (from December 2026, sending a course gave it), so a maker who'd rather stay anonymous isn't marked as
    one. It's never taken away, and the test copy never gives it.
    COURSES_CHANNEL (wrangler.toml) is where Ballkyrie posts each course as it's published, with its number, map, maker
@@ -2369,7 +2370,7 @@ const COURSE_TEXT_OK = /^(?=.*[\p{L}\p{N}])[\p{L}\p{M}\p{N} .,:;!?'’&()+/-]{1,
 // A course's name is the same, but 25 at most, so "16 🇯🇵 " and it fit on the list, on Discord and in the game
 const COURSE_NAME_OK = /^(?=.*[\p{L}\p{N}])[\p{L}\p{M}\p{N} .,:;!?'’&()+/-]{1,25}$/u;
 /* Tagging makers: in Made by, "@" and someone's name from our Discord (the page lists them, from /api/members) tags
-   them, so they get Map Maker (see giveMapMaker) and a ping in COURSES_CHANNEL, whose post shows them as @names.
+   them, so they get Map Maker (see giveMapMaker) and a ping in the course's post, which shows them as @names.
    The page sends makers: [{ id, name }] with "@name" in author for each. The author that's kept has no "@"s (the game,
    the list and the course's files show it as plain text), and the course's line keeps "makers": [{ id, name }], each
    name as it is in author, for its posts and for the page to put the "@"s back on a change. At most MAX_MAKERS. */
@@ -3156,7 +3157,7 @@ async function afterBroken(env, c, mark, reason, user, admin, site) {
    own copy, on main, stays as it was, and so do the codes made with it (1–5's Beta codes).
    Its runs can be archived as it changes (see "Archiving a course's runs"), with the runs that are only in its
    in-game top 10 (from before runs were sent from the website) too.
-   Ballkyrie posts each change in COURSES_CHANNEL, like a community course's (editPost).
+   Ballkyrie posts each change in COURSE_EDITS_CHANNEL, like a community course's (editPost).
      POST /api/courses/own   { n, name, author, makers, difficulty, description, video, map, log, elements, reason,
                              archive }
                              → { ok, n, own, steps, changed, archived } (own: what's set now, as withOwn gives it;
@@ -3385,15 +3386,15 @@ async function startOwnWorkflow(env, n) {
   }).catch((e) => ({ status: String((e && e.message) || e), text: async () => "" }));
   if (r.status !== 204) console.error(`course ${n}: couldn't start ${OWN_WORKFLOW}, GitHub said ${r.status} ${(await r.text()).slice(0, 200)}`);
 }
-// Map Maker for whoever it tags newly (known: their roles, from readMakers), and its post in COURSES_CHANNEL: what
+// Map Maker for whoever it tags newly (known: their roles, from readMakers), and its post in COURSE_EDITS_CHANNEL: what
 // changed, from what to what, and which admin changed it, with why the layout changed in a quote at the top, and a
 // ping for whoever it tags newly, like a community course's (editPost), and an undo or redo's the same way (step)
 async function postOwn(env, was, c, changed, user, reason, site, archived, known = new Map(), step = null) {
   const tagged = newlyTagged(c, was);
   for (const id of tagged) await giveMapMaker(env, { ...c, id: `own course ${c.n}` }, id, known.get(id)).catch((e) => console.error(`course ${c.n}: couldn't give ${id} Map Maker: ${(e && e.message) || e}`));
-  if (!env.COURSES_CHANNEL || !env.DISCORD_BOT_TOKEN) return;
+  if (!editsChannel(env) || !env.DISCORD_BOT_TOKEN) return;
   const link = `${site}/courses/${c.n}`;
-  await postIn(env, env.COURSES_CHANNEL, {
+  await postIn(env, editsChannel(env), {
     ...pings(tagged),
     allowed_mentions: { parse: [], users: tagged },
     embeds: [{
@@ -3532,7 +3533,7 @@ async function archiveRuns(env, headers, c, reason, user, retired = false) {
    again; a new change empties "redo". As the lists only ever go back and forth a step at a time, each step's "was"
    only has to say what its fields were. Each undo and redo is a change like the others: it's in "edits" (with "undo"
    or "redo": true), it starts community-course.yml or own-course.yml again when the files change, and Ballkyrie posts
-   it in COURSES_CHANNEL.
+   it in COURSE_EDITS_CHANNEL.
    A change whose runs were archived (see "Archiving a course's runs") swaps them back as it's undone (swapArchive):
    its legacy board's runs go back on the course's boards, and the runs sent since the change go on that legacy board
    in their place. When there were none, and it's the course's last archive, the legacy board goes, so a layout put up
@@ -3859,7 +3860,10 @@ function coursePost(c, site) {
     components: [{ type: 1, components: [{ type: 2, style: 5, label: "Open it", url: link }] }],
   };
 }
-// A change to a course, in COURSES_CHANNEL: what changed, from what to what, and for a new layout or map, why, in a
+// Where changes to courses are posted (with their undos and redos): COURSE_EDITS_CHANNEL (wrangler.toml), or
+// COURSES_CHANNEL without it. New courses, broken and fixed marks, and deletions stay in COURSES_CHANNEL.
+const editsChannel = (env) => env.COURSE_EDITS_CHANNEL || env.COURSES_CHANNEL;
+// A change to a course, in COURSE_EDITS_CHANNEL: what changed, from what to what, and for a new layout or map, why, in a
 // quote of its own at the top. An admin's change to someone else's course says so.
 const EDIT_LABELS = { name: "Name", author: "Made by", map: "Map", layout: "Layout", difficulty: "Difficulty", description: "Description", video: "Video" };
 // A course's k (one of EDIT_FIELDS), as a change's post says it
@@ -3896,7 +3900,7 @@ function editPost(was, c, changed, user, admin, reason, site, archived, step = n
 async function postEdit(env, was, c, changed, user, admin, reason, site, archived, known, step = null) {
   // Map Maker for whoever it tags newly, its sender too
   for (const id of newlyTagged(c, was)) await giveMapMaker(env, c, id, known && known.get(id)).catch((e) => console.error(`course ${c.id}: couldn't give ${id} Map Maker: ${(e && e.message) || e}`));
-  if (env.COURSES_CHANNEL && env.DISCORD_BOT_TOKEN) await postIn(env, env.COURSES_CHANNEL, editPost(was, c, changed, user, admin, reason, site, archived, step), `course ${c.id}`);
+  if (editsChannel(env) && env.DISCORD_BOT_TOKEN) await postIn(env, editsChannel(env), editPost(was, c, changed, user, admin, reason, site, archived, step), `course ${c.id}`);
 }
 // The Map Maker role on our Discord, for the makers a course tags (its sender too, if they tag themselves): MAP_MAKER_ROLE (wrangler.toml),
 // which the test copy leaves out, so it never gives it. Ballkyrie needs Manage Roles, with its own role above Map Maker
