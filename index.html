@@ -2270,7 +2270,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
           <div class="field field-wide" id="sc-reason-field" hidden>
             <span class="sc-desc-head"><label class="field-label" for="sc-reason" data-i18n="sc.reason">Why the layout changed</label><span class="sc-count" id="sc-reason-count" aria-hidden="true">0/300</span></span>
             <textarea id="sc-reason" rows="2" maxlength="300" aria-describedby="sc-reason-hint"></textarea>
-            <span class="field-hint" id="sc-reason-hint" data-i18n="sc.reasonHint">Needed for a new layout or map. It’s posted on our Discord with the change.</span>
+            <span class="field-hint" id="sc-reason-hint" data-i18n="sc.reasonHint">Needed for a new layout. It’s posted on our Discord with the change.</span>
           </div>
           <div class="field field-wide" id="sc-archive-field" hidden>
             <label class="sub-check" for="sc-archive"><input id="sc-archive" type="checkbox" aria-describedby="sc-archive-hint"><span data-i18n="sc.archive">Move its runs to a legacy board</span></label>
@@ -3004,7 +3004,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "sc.editing": "Changing course {n}: {name}",
   "sc.exportKeep": "Leave it empty to keep the course’s layout as it is.",
   "sc.reason": "Why the layout changed",
-  "sc.reasonHint": "Needed for a new layout or map. It’s posted on our Discord with the change.",
+  "sc.reasonHint": "Needed for a new layout. It’s posted on our Discord with the change.",
   "sc.archive": "Move its runs to a legacy board",
   "sc.archiveHint": "Its boards start over, empty. Today’s runs stay on a legacy board of their own, with the days they were run, and still count for the Legacy rating. Best when the new layout plays differently.",
   "sc.save": "Save changes",
@@ -3058,7 +3058,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "sc.err.step": "There’s nothing to undo or redo anymore.",
   "sc.err.moved": "The course changed since this page loaded. Reload the page and try again.",
   "sc.err.lost": "Its old layout isn’t kept anymore, so it can’t come back.",
-  "sc.err.reason": "Say why the layout or map changed, in up to 300 characters.",
+  "sc.err.reason": "Say why the layout changed, in up to 300 characters.",
   "sc.del": "Archive",
   "sc.delLabel": "Archive {name}",
   "sc.delAsk": "Archive course {n} {map} ({name})?",
@@ -3620,7 +3620,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     legacy: { value: true }, broken: { value: false }, latestBroken: { value: false }, brokenMark: { value: null },
     runs: { get: () => (HISTORY[c.n] ? HISTORY[c.n].legacy : []) },
   })).get(c.n);
-  /* A community course's runs from before a change to its layout or map, archived as a legacy board of their own (see
+  /* A community course's runs from before a change to its layout, archived as a legacy board of their own (see
      "Archiving a course's runs" in cloudflare/worker.js): history.json's "archives" for the course, each { i, from, to,
      name, reason }, numbered from 1, and runs.json's "archived" runs (ARCHIVED), each with the archive it's on. An
      archive's board is its archive twin's, made like the legacy twin, with the archive's regular runs. Each counts in
@@ -10658,10 +10658,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scEditStyle.textContent = !me ? "" : me.admin ? "button.course-edit { display: inline-flex; }"
       : [`.course-edit[data-owner="${me.id}"]`, ...ids.map((id) => `.course-edit[data-course-id="${id}"]`)].join(", ") + " { display: inline-flex; }";
   };
-  // One of Ballkour's own (1–15), whose map stays as the game repo has it, so it doesn't show (see scStartOwn)
+  // One of Ballkour's own (1–15) (see scStartOwn)
   const scOwn = () => !!scEdit && !!scEdit.own;
-  // A new layout or map needs a reason
-  const scNeedsReason = () => !!scEdit && (!!scLog || (!scEdit.own && scMap !== scEdit.map));
+  // A new layout needs a reason
+  const scNeedsReason = () => !!scEdit && !!scLog;
   function renderScReason() {
     scf("reason-field").hidden = !scNeedsReason();
     scf("archive-field").hidden = !scNeedsReason();
@@ -10673,7 +10673,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scf("editing").hidden = !editing;
     if (editing) scf("editing-text").textContent = t("sc.editing", { n: scEdit.n, name: scEdit.name });
     scf("log-keep").hidden = !editing;
-    scf("map-field").hidden = scOwn();
+    // A course's map never changes, so it only shows for a new one
+    scf("map-field").hidden = editing;
     scf("ok-field").hidden = editing;
     scf("send-new").hidden = editing;
     scf("send-edit").hidden = !editing;
@@ -11152,6 +11153,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       : !scMap ? "map" : desc.length > 200 ? "desc" : rawVideo && !video ? "video" : !editing && !scf("ok").checked ? "ok"
       : editing && scNeedsReason() && !reason ? "reason" : "";
     if (bad) return scShow("err", esc(t(`sc.err.${bad}`)), bad);
+    // Its map stays as it is, so an export made on another map would put its checkpoints in the air
+    const made = editing && scLog && scEx && scEx.mapName ? await mapKeyAnyLang(scEx.mapName).catch(() => "") : "";
+    if (made && made !== editing.map) return scShow("err", esc(t("sc.err.ownMap", { map: mapName(made), course: mapName(editing.map) })), "log");
     if (editing && !scSureNow(editing, { name, author, makers: scTagged(), map: scMap, difficulty: scDiff, description: desc, video, log: scLog })) return;
     scBusy = true;
     scf("send").disabled = true;
