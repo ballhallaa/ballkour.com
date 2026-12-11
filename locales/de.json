@@ -537,6 +537,7 @@
   "sc.mapPick": "Karte wählen",
   "sc.diffNone": "Keine Angabe",
   "sc.found": "Export gefunden: {cps} Checkpoints und {hints} Hinweise, gebaut auf {map}",
+  "sc.makerRemove": "{name} entfernen",
   "sc.checking": "Prüfe, ob sie sich kompilieren lässt…",
   "sc.compiling": "Kompiliere…",
   "sc.sending": "Sende…",

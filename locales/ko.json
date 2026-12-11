@@ -537,6 +537,7 @@
   "sc.mapPick": "맵 선택",
   "sc.diffNone": "지정 안 함",
   "sc.found": "내보내기 발견: 체크포인트 {cps}개, 힌트 {hints}개, {map}에서 제작",
+  "sc.makerRemove": "{name} 제거",
   "sc.checking": "컴파일되는지 확인하는 중…",
   "sc.compiling": "컴파일 중…",
   "sc.sending": "보내는 중…",

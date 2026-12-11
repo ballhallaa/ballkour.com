@@ -537,6 +537,7 @@
   "sc.mapPick": "Haritasını seç",
   "sc.diffNone": "Belirtilmedi",
   "sc.found": "Dışa aktarım bulundu: {cps} kontrol noktası ve {hints} ipucu, {map} haritasında yapılmış",
+  "sc.makerRemove": "Kaldır: {name}",
   "sc.checking": "Derlenip derlenmediği kontrol ediliyor…",
   "sc.compiling": "Derleniyor…",
   "sc.sending": "Gönderiliyor…",
