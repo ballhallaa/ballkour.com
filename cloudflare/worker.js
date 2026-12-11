@@ -2502,11 +2502,13 @@ const newlyTagged = (c, was = null) => (Array.isArray(c.makers) ? c.makers : [])
 // And the ones to ping in its post as it's published or changed (undone and redone too): every maker it tags, as it is
 // now, whoever sent it and whoever changed it included
 const toPing = (c) => [...new Set((Array.isArray(c.makers) ? c.makers : []).map((m) => m.id).filter((id) => /^\d{17,20}$/.test(id || "")))];
-// Its ping line, over the post, saying who they are: "Map Maker: @A", "Map Makers: @A & @B", "Map Makers: @A, @B, & @C"
-const pings = (ids) => {
-  const at = ids.map((id) => `<@${id}>`);
-  const names = at.length < 3 ? at.join(" & ") : `${at.slice(0, -1).join(", ")}, & ${at[at.length - 1]}`;
-  return at.length ? { content: `Map Maker${at.length > 1 ? "s" : ""}: ${names}` } : {};
+// Its ping line, over the post, when it tags anyone (ids, from toPing): every maker in its Made by, as Made by says
+// them, the ones it tags as their @mention, which pings them ("Map Maker: @A", "Map Makers: Spiz & @B"). Makers who
+// aren't tagged (not on our Discord, say) are named too, so the line has them all.
+const pings = (c, ids) => {
+  if (!ids.length) return {};
+  const many = String(c.author || "").split(/\s*(?:,\s*&|,|&)\s*/).filter((s) => s.trim()).length > 1;
+  return { content: `Map Maker${many ? "s" : ""}: ${madeBy(c)}` };
 };
 // Whoever sent it, as its posts name them: their @name if they tagged themselves as a maker, or else Anonymous, so a
 // maker who left themselves out of Made by isn't named on Discord either. The posts get c with its sender as
@@ -3438,7 +3440,7 @@ async function postOwn(env, was, c, changed, user, admin, reason, site, archived
   if (!editsChannel(env) || !env.DISCORD_BOT_TOKEN) return;
   const link = `${site}/courses/${c.n}`;
   await postIn(env, editsChannel(env), {
-    ...pings(ping),
+    ...pings(c, ping),
     allowed_mentions: { parse: [], users: ping },
     embeds: [{
       title: step ? `Change to course ${c.n} ${step.how === "redo" ? "redone" : "undone"}: ${titleSafe(c.name)}` : `Course ${c.n} changed: ${titleSafe(c.name)}`,
@@ -3891,7 +3893,7 @@ function coursePost(c, site) {
   const link = `${site}/courses/${c.n}`;
   const ping = toPing(c);
   return {
-    ...pings(ping),
+    ...pings(c, ping),
     allowed_mentions: { parse: [], users: ping },
     embeds: [{
       title: `New course ${c.n}: ${titleSafe(c.name)}`,
@@ -3925,7 +3927,7 @@ function editPost(was, c, changed, user, admin, reason, site, archived, step = n
   const ping = toPing(c);
   const fields = editFields(was, c, changed);
   return {
-    ...pings(ping),
+    ...pings(c, ping),
     allowed_mentions: { parse: [], users: ping },
     embeds: [{
       title: step ? `Change to course ${c.n} ${step.how === "redo" ? "redone" : "undone"}: ${titleSafe(c.name)}` : `Course ${c.n} changed: ${titleSafe(c.name)}`,
