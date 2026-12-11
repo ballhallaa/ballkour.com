@@ -649,7 +649,7 @@ main:focus { outline: none; }
 .course-meta.course-tags:not(:has(> :not(.course-edit))) { margin-top: 0; }
 .course-tags:not(:has(> :not(.course-edit))) > .course-edit { margin-top: 5px; }
 /* Mark broken's box under the form (see "Marking a course broken"), like Archive's; Mark fixed's is green */
-.sc-del.brk-fix { border-color: rgba(0, 230, 151, .45); }
+.sc-del.brk-fix, .sc-del.sc-sure-box { border-color: rgba(0, 230, 151, .45); }
 .lb-broken { padding-top: 12px; }
 .lb-broken .tag-broken { margin-right: 4px; }
 .course-desc { margin-top: 6px; }
@@ -2272,6 +2272,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
           <div class="sub-foot field-wide">
             <button class="btn btn-sm btn-primary sub-send" type="submit" id="sc-send"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg><span id="sc-send-new" data-i18n="sc.send">Publish course</span><span id="sc-send-edit" hidden data-i18n="sc.save">Save changes</span></button>
           </div>
+          <div class="field field-wide" id="sc-sure" hidden></div>
           <p class="sub-status field-wide" id="sc-status" role="status"></p>
           <div class="field field-wide sc-del-form" id="sc-del-form" hidden></div>
         </form>
@@ -2996,6 +2997,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "sc.archive": "Move its runs to a legacy board",
   "sc.archiveHint": "Its boards start over, empty. Today’s runs stay on a legacy board of their own, with the days they were run, and still count for the Legacy rating. Best when the new layout plays differently.",
   "sc.save": "Save changes",
+  "sc.sureAsk": "Save changes to course {n} {flag} {name}?",
+  "sc.sureWhat": "Changing: {fields}",
+  "sc.sureLayout": "Layout",
+  "sc.sureArchive": "Its runs move to a legacy board, and its boards start over.",
   "sc.saved": "Saved! {name} shows the changes now.",
   "sc.savedFiles": "Saved! {name} shows the changes now, and Get code has them in a few minutes.",
   "sc.savedArchived": "Saved! {name}’s runs are on a legacy board now, and Get code has the new layout in a few minutes.",
@@ -10616,6 +10621,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   }
   function renderScEditing() {
     const editing = !!scEdit;
+    // A box asking about other changes, or none, goes (see scSureNow)
+    hideScSure();
     scf("editing").hidden = !editing;
     if (editing) scf("editing-text").textContent = t("sc.editing", { n: scEdit.n, name: scEdit.name });
     scf("log-keep").hidden = !editing;
@@ -10922,6 +10929,69 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   const SC_ERRORS = { log: "sc.err.log", name: "sc.err.name", author: "sc.err.author", map: "sc.err.map", description: "sc.err.desc", video: "sc.err.video", big: "sc.err.big", rate: "sc.err.rate", login: "sc.err.login",
     nothing: "sc.err.nothing", mine: "sc.err.mine", gone: "sc.err.gone", reason: "sc.err.reason" };
   const SC_FIELDS = { log: "log", name: "name", author: "author", map: "map", description: "desc", video: "video", reason: "reason" };
+  /* Save changes asks first: a box in place of the button says which fields change (and that the runs move to a
+     legacy board, when they do), with Save changes and Cancel. Its Save changes sends the form again, which goes on
+     past here only if what changes is still what the box said. Nothing changed: "Nothing's changed yet" straight
+     away. */
+  let scSure = ""; // what the box said changes, once its Save changes is pressed
+  const scLabel = (k) => ($(`[data-i18n="${k}"]`) || {}).textContent || k;
+  const makerIds = (list) => (Array.isArray(list) ? list : []).map((m) => m.id).sort().join(" ");
+  function scChanged(editing, now) {
+    const was = editing.own ? (() => {
+      const c = course(editing.n) || {};
+      return { name: c.name, author: c.credit || c.by, makers: c.makers, map: editing.map, difficulty: c.difficulty, description: c.description, video: c.video };
+    })() : editing;
+    const same = (a, b) => String(a || "") === String(b || "");
+    return [
+      !same(now.name, was.name) && "sc.name",
+      (!same(now.author || "Anonymous", was.author || "Anonymous") || makerIds(now.makers) !== makerIds(was.makers)) && "sc.author",
+      !editing.own && !same(now.map, was.map) && "sc.map",
+      !same(now.difficulty, was.difficulty) && "sc.diff",
+      !same(now.description, was.description) && "sc.desc",
+      !same(now.video, was.video) && "sc.video",
+      !!now.log && "sc.sureLayout",
+    ].filter(Boolean);
+  }
+  function hideScSure() {
+    scf("sure").hidden = true;
+    scf("sure").innerHTML = "";
+    scf("send").closest(".sub-foot").hidden = false;
+  }
+  // Whether to send it now: yes once the box's Save changes is pressed for these same changes, or else the box
+  function scSureNow(editing, now) {
+    const changed = scChanged(editing, now), archive = !!now.log && scf("archive").checked;
+    const key = JSON.stringify([changed, archive]);
+    if (scSure && scSure === key) { scSure = ""; hideScSure(); return true; }
+    scSure = "";
+    if (!changed.length) { hideScSure(); scShow("err", esc(t("sc.err.nothing"))); return false; }
+    const c = course(editing.n) || {};
+    const fields = changed.map((k) => (k === "sc.sureLayout" ? t(k) : scLabel(k)));
+    let list;
+    try { list = new Intl.ListFormat(htmlLang(), { style: "long", type: "conjunction" }).format(fields); } catch (err) { list = fields.join(", "); }
+    const box = scf("sure");
+    box.dataset.key = key;
+    box.innerHTML = `<div class="sc-del sc-sure-box">` +
+      `<p class="sc-del-q">${esc(t("sc.sureAsk", { n: editing.n, flag: c.flag || "", name: c.name || editing.name }).replace(/\s+/g, " "))}</p>` +
+      `<span class="field-hint">${esc(t("sc.sureWhat", { fields: list }))}</span>` +
+      (archive ? `<span class="field-hint">${esc(t("sc.sureArchive"))}</span>` : "") +
+      `<div class="sc-del-act"><button class="btn btn-sm btn-primary" type="button" data-sc-sure-yes>${icon("upload")}<span>${esc(t("sc.save"))}</span></button>` +
+      `<button class="btn btn-sm" type="button" data-sc-sure-no>${esc(t("rev.cancel"))}</button></div></div>`;
+    box.hidden = false;
+    scf("send").closest(".sub-foot").hidden = true;
+    scStatus.className = "sub-status field-wide";
+    scStatus.textContent = "";
+    box.querySelector("[data-sc-sure-yes]").focus();
+    return false;
+  }
+  scf("sure").addEventListener("click", (e) => {
+    if (e.target.closest("[data-sc-sure-yes]")) {
+      scSure = scf("sure").dataset.key || "";
+      scForm.requestSubmit();
+    } else if (e.target.closest("[data-sc-sure-no]")) {
+      hideScSure();
+      scf("send").focus();
+    }
+  });
   scForm.addEventListener("submit", async (e) => {
     e.preventDefault();
     if (scBusy || !me) return;
@@ -10936,6 +11006,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       : !scMap ? "map" : desc.length > 200 ? "desc" : rawVideo && !video ? "video" : !editing && !scf("ok").checked ? "ok"
       : editing && scNeedsReason() && !reason ? "reason" : "";
     if (bad) return scShow("err", esc(t(`sc.err.${bad}`)), bad);
+    if (editing && !scSureNow(editing, { name, author, makers: scTagged(), map: scMap, difficulty: scDiff, description: desc, video, log: scLog })) return;
     scBusy = true;
     scf("send").disabled = true;
     const done = () => { scBusy = false; scf("send").disabled = false; };
@@ -11010,6 +11081,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     // Its map stays as the game repo has it, so an export made on another map would put its checkpoints in the air
     const made = scLog && scEx && scEx.mapName ? await mapKeyAnyLang(scEx.mapName).catch(() => "") : "";
     if (made && made !== editing.map) return scShow("err", esc(t("sc.err.ownMap", { map: mapName(made), course: mapName(editing.map) })), "log");
+    if (!scSureNow(editing, { name, author, makers: scTagged(), difficulty: scDiff, description: desc, video, log: scLog })) return;
     scBusy = true;
     scf("send").disabled = true;
     const done = () => { scBusy = false; scf("send").disabled = false; };
