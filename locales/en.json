@@ -547,6 +547,7 @@
   "sc.edit": "Edit",
   "sc.editLabel": "Edit {name}",
   "sc.editing": "Changing course {n}: {name}",
+  "sc.useMap": "Name it after the map: {map}",
   "sc.sureAsk": "Save changes to course {n} {flag} {name}?",
   "sc.sureWhat": "Changing: {fields}",
   "sc.sureLayout": "Layout",

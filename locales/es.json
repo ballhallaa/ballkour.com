@@ -49,6 +49,7 @@
   "sc.ok": "Hice este recorrido, o su creador me dio permiso para enviarlo",
   "sc.send": "Publicar recorrido",
   "sc.save": "Guardar cambios",
+  "sc.useMap": "Ponerle el nombre del mapa: {map}",
   "sc.sureAsk": "¿Guardar los cambios en el recorrido {n} {flag} {name}?",
   "sc.sureWhat": "Cambia: {fields}",
   "sc.sureLayout": "Diseño",

@@ -570,6 +570,10 @@ main:focus { outline: none; }
    scEditStyle, which shows theirs) */
 .course-edit { display: none; align-items: center; gap: 4px; padding: 0; border: 0; background: none; color: var(--ink-2); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .course-edit .icon { width: 12px; height: 12px; }
+/* Under Course name: the map's name, to name it after (see renderScUseMap), as a link-like button */
+.sc-use-map { justify-self: start; max-width: 100%; padding: 0; border: 0; background: none; color: var(--ink-2); font: 400 13px/1.4 var(--body); text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+@media (hover: hover) { .sc-use-map:hover { color: var(--ink); } }
+.sc-use-map:focus-visible { outline: 2px solid var(--volt); outline-offset: 2px; border-radius: 3px; }
 .course-edit:focus-visible { outline: 2px solid var(--volt); outline-offset: 2px; border-radius: 3px; }
 .sc-desc { margin: 0; font: 400 14px/1.45 var(--body); color: var(--ink-2); overflow-wrap: anywhere; }
 /* A community course's row: who made it, how hard it is, its video, and its description, under its name */
@@ -2217,6 +2221,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
           <div class="field">
             <span class="sc-desc-head"><label class="field-label" for="sc-name" data-i18n="sc.name">Course name</label><span class="sc-count" id="sc-name-count" aria-hidden="true">0/25</span></span>
             <input id="sc-name" maxlength="25" autocomplete="off" spellcheck="false" required>
+            <button class="sc-use-map" type="button" id="sc-use-map" hidden></button>
           </div>
           <div class="field" id="sc-map-field">
             <label class="field-label" id="sc-map-label" for="sc-map" data-i18n="sc.map">Map</label>
@@ -2997,6 +3002,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "sc.archive": "Move its runs to a legacy board",
   "sc.archiveHint": "Its boards start over, empty. Today’s runs stay on a legacy board of their own, with the days they were run, and still count for the Legacy rating. Best when the new layout plays differently.",
   "sc.save": "Save changes",
+  "sc.useMap": "Name it after the map: {map}",
   "sc.sureAsk": "Save changes to course {n} {flag} {name}?",
   "sc.sureWhat": "Changing: {fields}",
   "sc.sureLayout": "Layout",
@@ -10317,6 +10323,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scMapPicker.fill(keys.map((k) => `<li class="opt" role="option" id="sc-map-opt-${k}" data-value="${k}" aria-selected="false">` +
       `<span class="opt-flag" aria-hidden="true">${MAP_FLAGS[k][0]}</span><span class="opt-label">${esc(mapName(k))}</span>${CHECK}</li>`).join(""));
     scMapPicker.select(scMap);
+    renderScUseMap();
     const cur = scf("map-current");
     cur.classList.toggle("empty", !scMap);
     cur.innerHTML = scMap ? `<span class="opt-flag" aria-hidden="true">${MAP_FLAGS[scMap][0]}</span><span class="opt-label">${esc(mapName(scMap))}</span>` : `<span class="opt-label">${esc(t("sc.mapPick"))}</span>`;
@@ -10392,8 +10399,24 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scf("log").value = "";
     try { scUseLog(scDecode(await f.arrayBuffer())); } catch (err) { scEx = { error: "sc.err.read" }; renderScFound(); }
   });
+  /* Name it after the map: under Course name, once there's a map (picked, or one of Ballkour's own's), its name in
+     English as the map list has it, which fills Course name in. Not while that's the name already, nor for a map whose
+     name is too long for one (Lijiang Tower Lunar New Year and the like). */
+  function renderScUseMap() {
+    const b = scf("use-map"), map = MAP_FLAGS[scMap] ? MAP_FLAGS[scMap][1] : "";
+    b.hidden = !map || !COURSE_NAME_OK.test(map) || scLine(scf("name").value) === map;
+    b.textContent = b.hidden ? "" : t("sc.useMap", { map });
+    b.dataset.map = b.hidden ? "" : map;
+  }
+  scf("use-map").addEventListener("click", () => {
+    const name = scf("name");
+    name.value = scf("use-map").dataset.map || name.value;
+    name.dispatchEvent(new Event("input", { bubbles: true }));
+    name.focus();
+  });
   // How much of each box is used, by its label (the name, the maker, the description, and the reason)
   const scCount = () => {
+    renderScUseMap();
     scf("name-count").textContent = `${scf("name").value.length}/25`;
     scf("author-count").textContent = `${scAuthor(false).length}/100`;
     scf("desc-count").textContent = `${scf("desc").value.length}/200`;
