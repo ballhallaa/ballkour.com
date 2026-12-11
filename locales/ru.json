@@ -442,6 +442,7 @@
   "lb.submittedOn": "Отправлено {date}",
   "lb.submittedBy": "Отправлено {date} игроком {name}",
   "lb.playerOpen": "Все забеги игрока {player}",
+  "lb.profileOpen": "Профиль игрока {player}",
   "pl.close": "Закрыть",
   "pl.rating": "Рейтинг",
   "pl.place": "Место",

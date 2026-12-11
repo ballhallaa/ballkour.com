@@ -2926,6 +2926,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "lb.submittedOn": "Submitted on {date}",
   "lb.submittedBy": "Submitted on {date} by {name}",
   "lb.playerOpen": "See every run by {player}",
+  "lb.profileOpen": "See {player}’s profile",
   "pl.close": "Close",
   "pl.rating": "Rating",
   "pl.place": "Place",
@@ -4038,7 +4039,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   function whoLink(ref, name, title = name) {
     const p = PLAYERS.get(ref);
     const pfp = p && isPic(p.avatar) ? `<img class="run-pfp" src="${esc(p.avatar)}" alt="" width="16" height="16" loading="lazy" decoding="async">` : "";
-    return `<button class="who-link" type="button" data-player="d:${esc(ref)}" title="${esc(t("lb.playerOpen", { player: title }))}">${pfp}<span>${esc(name)}</span></button>`;
+    return `<button class="who-link" type="button" data-player="d:${esc(ref)}" title="${esc(t("lb.profileOpen", { player: title }))}">${pfp}<span>${esc(name)}</span></button>`;
   }
   /* An open board: the Top 10 (with the scrubber through its history, when the course has one), the assisted board on
      its own tab (see "Assisted boards"), and, for courses with them, the legacy boards (from before 2026-04-29, and its
@@ -4210,7 +4211,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const p = isRef(r.discord) && PLAYERS.get(r.discord);
     if (!p) return "";
     if (!linked) return `<span class="run-dc">${dcPfp(p, 16)}<span>${esc(p.name)}</span></span>`;
-    return `<button class="run-dc dc-name dc-open" type="button" data-player="d:${esc(r.discord)}" title="${esc(t("lb.playerOpen", { player: caps(r.name || p.name) }))}">` +
+    return `<button class="run-dc dc-name dc-open" type="button" data-player="d:${esc(r.discord)}" title="${esc(t("lb.profileOpen", { player: caps(r.name || p.name) }))}">` +
       `${dcPfp(p, 16)}<span>${esc(p.name)}</span></button>`;
   }
   /* ---------- Ground time ----------
@@ -4239,7 +4240,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   const missHtml = (r, sr = false) => `<span class="stat miss" title="${esc(missLabel(r))}">${icon(isGround(r) ? "ground" : "skull")}<span>${esc(missText(r))}</span>` +
     `${sr ? `<span class="sr-only"> ${esc(missLabel(r))}</span>` : ""}</span>`;
   // A name on a board: opens the player's runs (see "A player's runs")
-  const nameButton = (key, name) => `<button class="run-name" type="button" data-player="${esc(key)}" title="${esc(t("lb.playerOpen", { player: name }))}">${esc(caps(name))}</button>`;
+  const nameButton = (key, name) => `<button class="run-name" type="button" data-player="${esc(key)}" title="${esc(t("lb.profileOpen", { player: name }))}">${esc(caps(name))}</button>`;
   // A run on a board. ratingOf: each player's rating over every course and what the run adds to it (see
   // boardRatings), beside the date like on the board pictures (none on legacy boards). podium: the run's place on the
   // board by time when it's sorted by mistakes, so the fastest three keep their gold, silver and bronze wherever they
@@ -9980,7 +9981,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       statWhoName = name;
       pl.innerHTML = backHtml(t(STAT_LISTS[statList]), "data-stat-who-back") +
         `<div class="pl-head"><div class="pl-who"><p class="pl-eyebrow">${icon("stats")}<span>${esc(x.when)}</span></p>` +
-          `<h2 class="pl-name is-name" id="pl-name"><button class="stats-who" type="button" data-stat-player="${esc(p.key)}" title="${esc(t("lb.playerOpen", { player: name }))}">${esc(name)}</button>` +
+          `<h2 class="pl-name is-name" id="pl-name"><button class="stats-who" type="button" data-stat-player="${esc(p.key)}" title="${esc(t("lb.profileOpen", { player: name }))}">${esc(name)}</button>` +
           `<span class="stats-list-count">${esc(x.value)}</span></h2>${p.discord ? dcLink(p.discord, "pl-dc", 18) : ""}</div>${runClose()}</div>` +
         `<div class="stats-list">${rows}</div>`;
     } else {
@@ -12606,7 +12607,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const yt = e && e.yt;
     pl.innerHTML = statBackHtml() + `<div class="pl-head"><div class="pl-who">` +
         `<p class="pl-eyebrow">${icon("play")}${boardLink(c, x.assisted)}</p>` +
-        `<h2 class="pl-name is-name" id="pl-name"><button class="run-name" type="button" data-run-player="${esc(playerKey(run))}" title="${esc(t("lb.playerOpen", { player: run.name }))}">${esc(caps(run.name))}</button></h2>` +
+        `<h2 class="pl-name is-name" id="pl-name"><button class="run-name" type="button" data-run-player="${esc(playerKey(run))}" title="${esc(t("lb.profileOpen", { player: run.name }))}">${esc(caps(run.name))}</button></h2>` +
         `<div class="run-tags" id="run-tags"></div></div>${close}</div>` +
       `<div class="run-facts"><span class="stat time">${icon("bolt")}<span>${esc(run.time)}</span></span>` +
         missHtml(run) +

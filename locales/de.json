@@ -442,6 +442,7 @@
   "lb.submittedOn": "Eingereicht am {date}",
   "lb.submittedBy": "Eingereicht am {date} von {name}",
   "lb.playerOpen": "Alle Läufe von {player} ansehen",
+  "lb.profileOpen": "Profil von {player} ansehen",
   "pl.close": "Schließen",
   "pl.rating": "Wertung",
   "pl.place": "Platz",

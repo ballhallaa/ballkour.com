@@ -442,6 +442,7 @@
   "lb.submittedOn": "{date}に提出",
   "lb.submittedBy": "{date}に{name}が提出",
   "lb.playerOpen": "{player}のすべての記録を見る",
+  "lb.profileOpen": "{player}のプロフィールを見る",
   "pl.close": "閉じる",
   "pl.rating": "レーティング",
   "pl.place": "順位",

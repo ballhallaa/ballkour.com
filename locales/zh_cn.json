@@ -442,6 +442,7 @@
   "lb.submittedOn": "提交于 {date}",
   "lb.submittedBy": "{name} 提交于 {date}",
   "lb.playerOpen": "查看 {player} 的所有成绩",
+  "lb.profileOpen": "查看 {player} 的主页",
   "pl.close": "关闭",
   "pl.rating": "积分",
   "pl.place": "名次",

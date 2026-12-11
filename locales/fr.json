@@ -442,6 +442,7 @@
   "lb.submittedOn": "Envoyée le {date}",
   "lb.submittedBy": "Envoyée le {date} par {name}",
   "lb.playerOpen": "Voir toutes les parties de {player}",
+  "lb.profileOpen": "Voir le profil de {player}",
   "pl.close": "Fermer",
   "pl.rating": "Score",
   "pl.place": "Place",

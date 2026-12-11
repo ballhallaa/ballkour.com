@@ -442,6 +442,7 @@
   "lb.submittedOn": "Enviada el {date}",
   "lb.submittedBy": "Enviada el {date} por {name}",
   "lb.playerOpen": "Ver todas las carreras de {player}",
+  "lb.profileOpen": "Ver el perfil de {player}",
   "pl.close": "Cerrar",
   "pl.rating": "Puntuación",
   "pl.place": "Puesto",
