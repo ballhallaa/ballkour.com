@@ -10751,7 +10751,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (scBusy || !me) return;
     // Made by as typed, with its "@name" tags, and without the "@"s, as the course will have it (see readMakers in
     // cloudflare/worker.js)
-    const typed = scLine(scf("author").value), author = scLine(typed.replace(/@/g, "")), desc = scLine(scf("desc").value);
+    const name = scLine(scf("name").value), typed = scLine(scf("author").value), author = scLine(typed.replace(/@/g, "")), desc = scLine(scf("desc").value);
     const rawVideo = scf("video").value.trim(), video = rawVideo ? cleanVideo(rawVideo) : "";
     const editing = scEdit, reason = scLine(scf("reason").value);
     const bad = !scLog && !editing ? "log" : !COURSE_NAME_OK.test(name) ? "name" : author && !COURSE_TEXT_OK.test(author) ? "author"
