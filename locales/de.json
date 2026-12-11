@@ -49,6 +49,7 @@
   "sc.ok": "Ich habe diese Strecke gebaut, oder ihr Ersteller hat mir erlaubt, sie einzureichen",
   "sc.send": "Strecke veröffentlichen",
   "sc.save": "Änderungen speichern",
+  "sc.useMap": "Nach der Karte benennen: {map}",
   "sc.sureAsk": "Änderungen an Strecke {n} {flag} {name} speichern?",
   "sc.sureWhat": "Ändert sich: {fields}",
   "sc.sureLayout": "Layout",

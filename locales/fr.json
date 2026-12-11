@@ -49,6 +49,7 @@
   "sc.ok": "J’ai fait ce parcours, ou son créateur m’a autorisé à l’envoyer",
   "sc.send": "Publier le parcours",
   "sc.save": "Enregistrer",
+  "sc.useMap": "Lui donner le nom de la carte : {map}",
   "sc.sureAsk": "Enregistrer les modifications du parcours {n} {flag} {name} ?",
   "sc.sureWhat": "Ce qui change : {fields}",
   "sc.sureLayout": "Tracé",

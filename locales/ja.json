@@ -49,6 +49,7 @@
   "sc.ok": "このコースは私が作ったか、作者から送信の許可をもらっています",
   "sc.send": "コースを公開",
   "sc.save": "変更を保存",
+  "sc.useMap": "マップ名にする：{map}",
   "sc.sureAsk": "コース{n} {flag} {name}の変更を保存しますか？",
   "sc.sureWhat": "変更：{fields}",
   "sc.sureLayout": "レイアウト",

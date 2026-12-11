@@ -49,6 +49,7 @@
   "sc.ok": "Zrobiłem tę trasę albo jej autor pozwolił mi ją wysłać",
   "sc.send": "Opublikuj trasę",
   "sc.save": "Zapisz zmiany",
+  "sc.useMap": "Nazwij jak mapę: {map}",
   "sc.sureAsk": "Zapisać zmiany w trasie {n} {flag} {name}?",
   "sc.sureWhat": "Zmienia się: {fields}",
   "sc.sureLayout": "Układ",

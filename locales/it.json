@@ -49,6 +49,7 @@
   "sc.ok": "Ho creato io questo percorso, o il suo autore mi ha detto che posso inviarlo",
   "sc.send": "Pubblica percorso",
   "sc.save": "Salva modifiche",
+  "sc.useMap": "Chiamarlo come la mappa: {map}",
   "sc.sureAsk": "Salvare le modifiche al percorso {n} {flag} {name}?",
   "sc.sureWhat": "Cambia: {fields}",
   "sc.sureLayout": "Tracciato",

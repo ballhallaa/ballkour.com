@@ -49,6 +49,7 @@
   "sc.ok": "Eu fiz este percurso, ou quem fez disse que posso enviar",
   "sc.send": "Publicar percurso",
   "sc.save": "Salvar mudanças",
+  "sc.useMap": "Usar o nome do mapa: {map}",
   "sc.sureAsk": "Salvar as alterações no percurso {n} {flag} {name}?",
   "sc.sureWhat": "Muda: {fields}",
   "sc.sureLayout": "Traçado",

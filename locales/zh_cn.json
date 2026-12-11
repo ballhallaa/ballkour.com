@@ -49,6 +49,7 @@
   "sc.ok": "这个关卡是我做的，或者作者允许我提交",
   "sc.send": "发布关卡",
   "sc.save": "保存修改",
+  "sc.useMap": "以地图命名：{map}",
   "sc.sureAsk": "保存对关卡 {n} {flag} {name} 的更改？",
   "sc.sureWhat": "更改内容：{fields}",
   "sc.sureLayout": "布局",
