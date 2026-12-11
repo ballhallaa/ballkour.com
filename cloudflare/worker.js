@@ -302,7 +302,10 @@ async function buildGame(env, previous, part = null) {
   let names = (previous && (previous.baseNames || previous.names)) || {};
   // and who made each, as the game credits them (credit, or else by), before an admin's change (see withOwn)
   let credits = (previous && previous.baseCredits) || {};
-  let flags = (previous && previous.flags) || {};
+  // and each one's flag and map, as courses.json has them (baseFlags, baseMaps), before a change of map to one of
+  // Ballkour's own (see withOwn)
+  let flags = (previous && (previous.baseFlags || previous.flags)) || {};
+  let maps = (previous && previous.baseMaps) || {};
   let list = (previous && previous.courses) || null;
   // Ballkour's own courses' counts from their files (baseInfo), before a new layout from the site (see withOwn)
   let info = (previous && (previous.baseInfo || previous.info)) || {};
@@ -316,6 +319,7 @@ async function buildGame(env, previous, part = null) {
       names = Object.fromEntries(courses.map((c) => [c.n, c.name]));
       credits = Object.fromEntries(courses.filter((c) => c.credit || c.by).map((c) => [c.n, String(c.credit || c.by)]));
       flags = Object.fromEntries(courses.filter((c) => c.flag).map((c) => [c.n, c.flag]));
+      maps = Object.fromEntries(courses.filter((c) => Object.hasOwn(MAP_FLAGS, c.map || "")).map((c) => [c.n, c.map]));
       // A community course (see "Community courses") says so, for the page's Community courses group
       list = courses.map(({ n, file, broken, remaker, community }) => ({ n, file, broken: !!broken, remake: !!remaker, ...(community ? { community: true } : {}) }));
     } catch (e) {
@@ -365,7 +369,7 @@ async function buildGame(env, previous, part = null) {
   const [releases, siteReleases] = want("releases")
     ? await Promise.all([releasesOf(REPO, kept[0]), releasesOf(SITE_REPO, kept[1])])
     : kept;
-  return JSON.stringify(withOwn(withBroken(withCommunity({ files, names: { ...names }, baseNames: names, baseCredits: credits, flags, ...(list ? { courses: list } : {}), info, infoSha, releases, siteReleases }))));
+  return JSON.stringify(withOwn(withBroken(withCommunity({ files, names: { ...names }, baseNames: names, baseCredits: credits, flags: { ...flags }, baseFlags: flags, baseMaps: maps, ...(list ? { courses: list } : {}), info, infoSha, releases, siteReleases }))));
 }
 
 /* What the courses list says under each course: how many checkpoints it has, and how many of them have a hint (a
@@ -2346,9 +2350,9 @@ async function reviewClaim(request, env, ctx) {
      GET  /api/courses/export?id=<id>   { log }: a published course's export for anyone, and one from before that a
                                 moderator turned down for its sender and reviewers (none for a deleted one)
    Whoever sent a course can change anything about it, and so can admins (ADMIN_ROLES in wrangler.toml), anyone's:
-   its name, maker, difficulty, description and video, and its layout, with a new export (made on its map, which never
-   changes). A new layout needs a reason, which its post says. It keeps its number and folder (the name it was sent with), so its links and
-   files stay where they are. A change to the name, maker or layout starts community-course.yml again, with
+   its name, maker, map (say once Overwatch drops the one it was on), difficulty, description and video, and its
+   layout, with a new export (made on its map). A new layout or map needs a reason, which its post says. It keeps its number and folder (the name it was sent with), so its links and
+   files stay where they are. A change to the name, maker, map or layout starts community-course.yml again, with
    update, which writes its files again and renames its role, forums and Onboarding answer; its board stays as it is.
    The description, difficulty and video are only in community/courses.json, so they change on the site straight
    away. Each change is kept on the course's line ("edits", the last 50), and Ballkyrie posts it in
@@ -2522,7 +2526,7 @@ const byWho = (c, user, admin) => (user.id === c.discord ? senderOf(c) : `<@${us
 const MAP_FLAGS = {
   aatlis: ["🇲🇦", "Aatlis"], antarcticPeninsula: ["🇦🇶", "Antarctic Peninsula"], blackForest: ["🇩🇪", "Black Forest"],
   blackForestWinter: ["🇩🇪", "Black Forest Winter"], blizzWorld: ["🇺🇸", "Blizzard World"],
-  blizzWorldWinter: ["🇺🇸", "Blizzard World Winter"], busan: ["🇰🇷", "Busan"], castillo: ["🇲🇽", "Castillo"],
+  busan: ["🇰🇷", "Busan"], castillo: ["🇲🇽", "Castillo"],
   chateauGuillard: ["🇫🇷", "Château Guillard"], chateauGuillardHalloween: ["🇫🇷", "Château Guillard Halloween"],
   circuitRoyal: ["🇲🇨", "Circuit Royal"], colosseo: ["🇮🇹", "Colosseo"], dorado: ["🇲🇽", "Dorado"],
   ecopointAntarctica: ["🇦🇶", "Ecopoint: Antarctica"], ecopointAntarcticaWinter: ["🇦🇶", "Ecopoint: Antarctica Winter"],
@@ -2859,8 +2863,6 @@ async function editCourse(request, env, ctx) {
   } catch (e) { console.error(`course edit: ${e.message}`); return answer(502, { error: "off" }); }
   const before = list.find((c) => c && c.id === id);
   if (!isApproved(before)) return answer(404, { error: "gone" });
-  // Its map stays as it was sent (the page doesn't offer it), so its checkpoints never end up in the air
-  if (map !== before.map) return answer(400, { error: "map" });
   // Theirs, or they're an admin (Discord is asked right then, so taking the role away takes this away too)
   const sender = senderIn(priv, before), mine = sender === user.id;
   const admin = !mine && (await isAdmin(env, user));
@@ -3176,28 +3178,29 @@ async function afterBroken(env, c, mark, reason, user, admin, site) {
 /* ---------- Changing Ballkour's own courses ----------
    Admins can change Ballkour's own courses (1–15) on the site, and so can the makers listed for one in "own" (see
    "Private data"), with the same form as a community course's Edit (see
-   "Changing a course" in index.html): their name, who made them, difficulty, description, video, and layout. Their
-   maps stay as the game repo has them. The changes are in own-courses.json on the data branch, one course a line, by
-   number, with only what's set:
+   "Changing a course" in index.html): their name, who made them, map (say once Overwatch drops the one it was on),
+   difficulty, description, video, and layout. The changes are in own-courses.json on the data branch, one course a
+   line, by number, with only what's set:
      { "courses": { "9": { "name", "author" and "makers" (Made by, with the makers it tags, like a community course's),
-                           "difficulty", "description", "video", "at",
+                           "map" and "flag" (its flag, for the leaderboard bot), "difficulty", "description", "video", "at",
                            "export", "cps", "hints", "hinted", "shape", "elements" (its layout, once it's changed here),
                            "edits": [{ "at", "by": "admin" or "maker", "changed", "reason", "archived", and "undo" or "redo": true }]
                            (the last 50), "undo" and "redo" (see "Undoing a change") }, … } }
-   A name, or Made by, is only kept while it's not the one in courses.json (baseNames, and baseCredits: its credit, or
-   else its by, in the game data), so typing that one again puts it back. Made by left blank says Anonymous, like a
+   A name, Made by, or map is only kept while it's not the one in courses.json (baseNames, baseCredits: its credit,
+   or else its by, and baseMaps, in the game data), so picking that one again puts it back. Made by left blank says Anonymous, like a
    community course's. Everyone it tags gets Map Maker on our
    Discord, and every maker it tags a ping in its post, like a community course's. withOwn gives the game data's names the new name, so the
-   site and Ballkyrie's posts about runs say it, each changed course in the course list its own: { name, author,
-   makers, difficulty, description, video } (what's set), for the page, and one with a new layout its checkpoints and
-   hints in info. The leaderboard bot reads the file too, for its board pictures (boards.mjs). Discord's roles and
-   forums keep the name in courses.json.
+   site and Ballkyrie's posts about runs say it, and a new map's flag in flags, each changed course in the course list
+   its own: { name, author, makers, map, difficulty, description, video } (what's set), for the page, and one with a
+   new layout its checkpoints and hints in info. The leaderboard bot reads the file too, for its board pictures (boards.mjs), and own-course.yml
+   renames the course's Discord role, forums, and Onboarding answer to match its name, Made by, and map's flag.
    A new layout is an export, like a community course's (cleanExport, in community/exports/ on the data branch), and
-   needs a reason. own-course.yml in the game repo then writes it into the course's checkpoints.opy and hints.opy, and
-   a new name or Made by into its file (COURSE_NAME and COURSE_AUTHOR, which the game shows), and puts them on the
+   it and a new map need a reason. own-course.yml in the game repo then writes it into the course's checkpoints.opy
+   and hints.opy, a new name or Made by into its file (COURSE_NAME and COURSE_AUTHOR, which the game shows), and a new
+   map into its courseSettings, and puts them on the
    data branch, where Get code reads them first (isLive), so it has them in a few minutes, with no release. The game's
    own copy, on main, stays as it was, and so do the codes made with it (1–5's Beta codes).
-   Its runs can be archived as it changes (see "Archiving a course's runs"), with the runs that are only in its
+   Its runs can be archived as its layout or map changes (see "Archiving a course's runs"), with the runs that are only in its
    in-game top 10 (from before runs were sent from the website) too.
    Ballkyrie posts each change in COURSE_EDITS_CHANNEL, like a community course's (editPost).
      POST /api/courses/own   { n, name, author, makers, difficulty, description, video, map, log, elements, reason,
@@ -3205,11 +3208,13 @@ async function afterBroken(env, c, mark, reason, user, admin, site) {
                              → { ok, n, own, steps, changed, archived } (own: what's set now, as withOwn gives it;
                              steps: what Undo and Redo would change now, see "Undoing a change") or
                              { error }: login, mine (not an admin), gone (not one of Ballkour's own), name, author,
-                             difficulty, description, video, map, log, big, reason (needed for a new layout), nothing (nothing
+                             difficulty, description, video, map, log, big, reason (needed for a new layout or map), nothing (nothing
                              changed), rate, off or bad */
-const OWN_FIELDS = ["name", "author", "difficulty", "description", "video", "layout"];
+const OWN_FIELDS = ["name", "author", "map", "difficulty", "description", "video", "layout"];
 // What the page gets of each one's line (withOwn)
-const OWN_SHOWN = ["name", "author", "makers", "difficulty", "description", "video"];
+const OWN_SHOWN = ["name", "author", "makers", "map", "difficulty", "description", "video"];
+// The changes to one of Ballkour's own that its files get, so own-course.yml writes them again
+const OWN_FILE_FIELDS = ["layout", "name", "author", "map"];
 const OWN_WORKFLOW = "own-course.yml";
 function loadOwn(raw) {
   let data;
@@ -3230,6 +3235,7 @@ function ownLine(x) {
   if (typeof x.author === "string" && COURSE_TEXT_OK.test(x.author)) own.author = x.author;
   const makers = (Array.isArray(x.makers) ? x.makers : []).filter((m) => m && /^\d{17,20}$/.test(String(m.id)) && typeof m.name === "string" && m.name);
   if (own.author && makers.length) own.makers = makers.map((m) => ({ id: String(m.id), name: m.name }));
+  if (typeof x.map === "string" && Object.hasOwn(MAP_FLAGS, x.map)) own.map = x.map;
   if (typeof x.difficulty === "string" && x.difficulty && difficultyOk(x.difficulty)) own.difficulty = x.difficulty;
   if (typeof x.description === "string" && x.description) own.description = x.description.slice(0, 200);
   if (typeof x.video === "string" && cleanVideo(x.video)) own.video = cleanVideo(x.video);
@@ -3250,8 +3256,8 @@ function ownOf(files) {
   }
   return out;
 }
-// The game data with each of Ballkour's own courses' changes: its name in names (or courses.json's again, once it's
-// put back), what's set in its line of the course list (own), a new layout's checkpoints and hints in info (or the
+// The game data with each of Ballkour's own courses' changes: its name in names and its map's flag in flags (or
+// courses.json's again, once it's put back), what's set in its line of the course list (own), a new layout's checkpoints and hints in info (or the
 // game's own again, from baseInfo, once it's put back), and what Undo and Redo would change (steps, see "Undoing a
 // change")
 function withOwn(d) {
@@ -3260,7 +3266,9 @@ function withOwn(d) {
   try { lines = loadOwn(d.files && d.files[OWN_FILE]).courses; } catch (e) { lines = {}; }
   if (!d.baseNames) d.baseNames = { ...(d.names || {}) };
   if (!d.baseInfo) d.baseInfo = { ...(d.info || {}) };
+  if (!d.baseFlags) d.baseFlags = { ...(d.flags || {}) };
   d.names = d.names || {};
+  d.flags = d.flags || {};
   for (const c of Array.isArray(d.courses) ? d.courses : []) {
     if (!c || c.community) continue;
     const x = own[c.n];
@@ -3269,6 +3277,8 @@ function withOwn(d) {
     if (c.own && !Object.keys(c.own).length) delete c.own;
     if (x && x.name) d.names[c.n] = x.name;
     else if (typeof d.baseNames[c.n] === "string") d.names[c.n] = d.baseNames[c.n];
+    if (x && x.map) d.flags[c.n] = MAP_FLAGS[x.map][0];
+    else if (d.baseFlags[c.n]) d.flags[c.n] = d.baseFlags[c.n];
     d.info = d.info || {};
     if (x && x.export) d.info[c.n] = { cps: x.cps, ...(Number.isInteger(x.hinted) ? { hinted: x.hinted } : {}) };
     else if (d.baseInfo[c.n]) d.info[c.n] = d.baseInfo[c.n];
@@ -3279,7 +3289,8 @@ function withOwn(d) {
   return d;
 }
 // One of Ballkour's own courses as the game data has it, for a change to it: { data, info (its line in the course
-// list), base (its name in courses.json), baseAuthor (who made it, as courses.json credits it), flag, counted (its
+// list), base (its name in courses.json), baseAuthor (who made it, as courses.json credits it), baseMap (its map in
+// courses.json, "" before courses.json had them), flag, counted (its
 // layout's counts, from the game's own files), slug }, or null when it isn't one of them. Throws when the game data
 // can't be read.
 async function ownCourse(env, ctx, n) {
@@ -3288,6 +3299,7 @@ async function ownCourse(env, ctx, n) {
   const base = data.baseNames && typeof data.baseNames[n] === "string" ? data.baseNames[n] : data.names && data.names[n];
   if (!info || info.community || info.retired || typeof base !== "string" || !/^leaderboards\/[^/]+\.(opy|json)$/.test(info.file || "")) return null;
   const flag = (data.flags && data.flags[n]) || "";
+  const baseMap = (data.baseMaps && data.baseMaps[n]) || "";
   // From the game data, or from courses.json itself before the game data has them (a copy from before they were kept)
   let baseAuthor = (data.baseCredits && data.baseCredits[n]) || "";
   if (!baseAuthor) {
@@ -3300,7 +3312,7 @@ async function ownCourse(env, ctx, n) {
   }
   const counted = (data.baseInfo && data.baseInfo[n]) || (data.info && data.info[n]) || {};
   const slug = info.file.replace(/^leaderboards\//, "").replace(/\.[a-z]+$/, "");
-  return { data, info, base, baseAuthor, flag, counted, slug };
+  return { data, info, base, baseAuthor, baseMap, flag, counted, slug };
 }
 // A layout's counts, for a change's post: a new one's from its export, or the game's own (counted from its files)
 const ownLayout = (x, counted) => (x.export ? { cps: x.cps, hints: x.hints, ...(Number.isInteger(x.elements) ? { elements: x.elements } : {}) }
@@ -3308,7 +3320,8 @@ const ownLayout = (x, counted) => (x.export ? { cps: x.cps, hints: x.hints, ...(
 // One of Ballkour's own as its line in own-courses.json (raw) makes it, for a change's post (own: from ownCourse)
 function ownView(n, raw, own) {
   const x = ownLine(raw);
-  return { n, name: x.name || own.base, author: x.author || own.baseAuthor, makers: x.makers || [], difficulty: x.difficulty || "", description: x.description || "",
+  const map = x.map || own.baseMap;
+  return { n, name: x.name || own.base, author: x.author || own.baseAuthor, makers: x.makers || [], map, ...(MAP_FLAGS[map] ? { flag: MAP_FLAGS[map][0] } : {}), difficulty: x.difficulty || "", description: x.description || "",
     video: x.video || "", layout: x.export || "", ...ownLayout({ ...x, elements: raw && raw.elements }, own.counted) };
 }
 // What's different between two of those (OWN_FIELDS). Tagging someone or not changes Made by.
@@ -3345,7 +3358,7 @@ async function changeOwn(request, env, ctx) {
   if (rawVideo && !video) return answer(400, { error: "video" });
   if (reason.length > 300) return answer(400, { error: "reason" });
   if (log.length > MAX_EXPORT) return answer(400, { error: "log" });
-  if (log.trim() && !Object.hasOwn(MAP_FLAGS, map)) return answer(400, { error: "map" });
+  if ((map || log.trim()) && !Object.hasOwn(MAP_FLAGS, map)) return answer(400, { error: "map" });
   if (log.trim() && Number.isInteger(elements) && elements > ELEMENT_LIMIT) return answer(400, { error: "big" });
   // One of its makers' (see ownMakerIn), or an admin's: Discord is asked right then, so taking the role away takes
   // this away too
@@ -3354,7 +3367,7 @@ async function changeOwn(request, env, ctx) {
   let own;
   try { own = await ownCourse(env, ctx, n); } catch (e) { console.error(`course ${n}: ${e.message}`); return answer(502, { error: "off" }); }
   if (!own) return answer(404, { error: "gone" });
-  const { data, info, base, baseAuthor, flag, counted, slug } = own;
+  const { data, info, base, baseAuthor, baseMap, flag, counted, slug } = own;
   const author = typedAuthor || "Anonymous";
   if (!COURSE_TEXT_OK.test(author)) return answer(400, { error: "author" });
   // The export's own lines, with the course's name and map (Ballkour's own keep their maker, see own-course.yml)
@@ -3363,7 +3376,10 @@ async function changeOwn(request, env, ctx) {
   const had = ownLine(loadOwn((data.files && data.files[OWN_FILE]) ?? null).courses[n]);
   // The makers it tags: Discord is asked about the new ones (readMakers)
   const { makers, known } = typedAuthor ? await readMakers(env, rawAuthor, body.makers, had.makers || []) : { makers: [], known: new Map() };
-  if (ex && ex.hash !== had.export && !reason) return answer(400, { error: "reason" });
+  // Its map: the one picked, or else the one it's on (none sent: a page from before maps could change). Until the game
+  // data knows which it's on (baseMaps, from courses.json), it stays as it is.
+  const onMap = had.map || baseMap, newMap = onMap ? map || onMap : "", moved = newMap !== onMap;
+  if (((ex && ex.hash !== had.export) || moved) && !reason) return answer(400, { error: "reason" });
   let headers;
   if (ex && ex.hash !== had.export) {
     try { headers = await runsApi(env); } catch (e) { console.error(`course ${n}: ${e.message}`); return answer(502, { error: "off" }); }
@@ -3376,9 +3392,12 @@ async function changeOwn(request, env, ctx) {
     }).catch((e) => ({ ok: false, status: String((e && e.message) || e), text: async () => "" }));
     if (!put.ok && put.status !== 422) { console.error(`course ${n}: couldn't save its new export, GitHub said ${put.status} ${(await put.text()).slice(0, 200)}`); return answer(502, { error: "off" }); }
   }
-  // Its runs onto a legacy board first, when that's asked for with a new layout (see "Archiving a course's runs")
+  // Its runs onto a legacy board first, when that's asked for with a new layout or map (see "Archiving a course's runs")
   let archived = null;
-  if (archive && ex && ex.hash !== had.export) {
+  if (archive && ((ex && ex.hash !== had.export) || moved)) {
+    if (!headers) {
+      try { headers = await runsApi(env); } catch (e) { console.error(`course ${n}: ${e.message}`); return answer(502, { error: "off" }); }
+    }
     try { archived = await archiveRuns(env, headers, { n, name: data.names[n] || base, slug, file: info.file, own: true }, reason, user); } catch (e) { console.error(`course ${n}: couldn't archive its runs: ${(e && e.message) || e}`); return answer(502, { error: "off" }); }
   }
   let was = null, now = null, changed = [];
@@ -3388,11 +3407,13 @@ async function changeOwn(request, env, ctx) {
     was = ownView(n, raw, own);
     const layout = ex ? { export: ex.hash, cps: ex.cps, hints: ex.hints, hinted: ex.hinted, shape: ex.shape, ...(Number.isInteger(elements) && elements > 0 ? { elements } : {}) }
       : before.export ? { export: before.export, cps: before.cps, hints: before.hints, hinted: before.hinted, shape: raw.shape, ...(Number.isInteger(raw.elements) ? { elements: raw.elements } : {}) } : {};
-    now = { n, name, author, makers, difficulty, description, video, layout: layout.export || "", ...ownLayout(layout, counted) };
+    const onNow = before.map || baseMap, mapNow = onNow ? map || onNow : "";
+    now = { n, name, author, makers, map: mapNow, ...(MAP_FLAGS[mapNow] ? { flag: MAP_FLAGS[mapNow][0] } : {}), difficulty, description, video, layout: layout.export || "", ...ownLayout(layout, counted) };
     changed = ownChanges(was, now);
     if (!changed.length) return { error: "nothing", status: 400 };
-    const edit = { at: stamp(), by: may.admin ? "admin" : "maker", changed, ...(changed.includes("layout") ? { reason } : {}), ...(archived ? { archived: archived.i } : {}) };
-    const line = { ...(name !== base ? { name } : {}), ...(author !== baseAuthor || makers.length ? { author } : {}), ...(makers.length ? { makers } : {}), ...(difficulty ? { difficulty } : {}), ...(description ? { description } : {}), ...(video ? { video } : {}),
+    const edit = { at: stamp(), by: may.admin ? "admin" : "maker", changed, ...(changed.includes("layout") || changed.includes("map") ? { reason } : {}), ...(archived ? { archived: archived.i } : {}) };
+    const line = { ...(name !== base ? { name } : {}), ...(author !== baseAuthor || makers.length ? { author } : {}), ...(makers.length ? { makers } : {}), ...(mapNow && mapNow !== baseMap ? { map: mapNow, flag: MAP_FLAGS[mapNow][0] } : {}),
+      ...(difficulty ? { difficulty } : {}), ...(description ? { description } : {}), ...(video ? { video } : {}),
       ...Object.fromEntries(Object.entries(layout).filter(([, v]) => v !== undefined)) };
     const edits = [...(Array.isArray(raw.edits) ? raw.edits : []), edit].slice(-50);
     // What Undo puts back (see "Undoing a change"), and nothing left to redo
@@ -3402,9 +3423,9 @@ async function changeOwn(request, env, ctx) {
   });
   if (saved.error) return answer(saved.status, { error: saved.error });
   await showOwn(env, saved.text).catch((e) => console.error(`course ${n}: couldn't update the cached copy: ${(e && e.message) || e}`));
-  // Its files again when the game shows what changed: its layout, name or Made by
-  if (changed.some((k) => ["layout", "name", "author"].includes(k))) ctx.waitUntil(startOwnWorkflow(env, n));
-  ctx.waitUntil(postOwn(env, { ...was, flag }, { ...now, flag }, changed, user, may.admin, reason, url.origin, archived, known).catch((e) => console.error(`course ${n}: couldn't post its change: ${(e && e.message) || e}`)));
+  // Its files again when the game shows what changed: its layout, name, Made by, or map
+  if (changed.some((k) => OWN_FILE_FIELDS.includes(k))) ctx.waitUntil(startOwnWorkflow(env, n));
+  ctx.waitUntil(postOwn(env, { flag, ...was }, { flag, ...now }, changed, user, may.admin, reason, url.origin, archived, known).catch((e) => console.error(`course ${n}: couldn't post its change: ${(e && e.message) || e}`)));
   const set = ownOf({ [OWN_FILE]: saved.text })[n] || {};
   return answer(200, { ok: true, n, own: set, steps: stepsShown(loadOwn(saved.text).courses[n]) || {}, changed, ...(archived ? { archived } : {}) });
 }
@@ -3446,7 +3467,7 @@ async function postOwn(env, was, c, changed, user, admin, reason, site, archived
       title: step ? `Change to course ${c.n} ${step.how === "redo" ? "redone" : "undone"}: ${titleSafe(c.name)}` : `Course ${c.n} changed: ${titleSafe(c.name)}`,
       url: link,
       color: BLUE,
-      ...(reason && changed.includes("layout") ? { description: `**Why the layout changed**\n>>> ${mdSafe(reason)}` } : {}),
+      ...(reason && (changed.includes("layout") || changed.includes("map")) ? { description: `**Why the ${changed.includes("layout") ? "layout" : "map"} changed**\n>>> ${mdSafe(reason)}` } : {}),
       fields: [...editFields(was, c, changed),
         ...(archived ? [{ name: "Runs archived", value: `${archived.runs} run${archived.runs === 1 ? "" : "s"} onto [legacy board ${archived.i}](${link}/leaderboard/legacy/${archived.i}), ${archived.from} to ${archived.to}. The board starts empty.`, inline: false }] : []),
         ...(step && step.swapped ? [swapField(step.swapped, link)] : []),
@@ -3828,6 +3849,7 @@ async function undoOwn(env, ctx, url, user, n, how) {
     const from = Array.isArray(cur[how]) ? cur[how] : [];
     if (!from.length || JSON.stringify(from[from.length - 1]) !== key) return { error: "moved", status: 409 };
     const next = putKept({ ...cur }, step.changed, step.was);
+    if (MAP_FLAGS[next.map]) next.flag = MAP_FLAGS[next.map][0]; else delete next.flag;
     was = ownView(n, cur, own);
     now = ownView(n, next, own);
     done = ownChanges(was, now);
@@ -3846,8 +3868,8 @@ async function undoOwn(env, ctx, url, user, n, how) {
     return answer(saved.status, { error: saved.error });
   }
   await showOwn(env, saved.text).catch((e) => console.error(`course ${n}: couldn't update the cached copy: ${(e && e.message) || e}`));
-  if (done.some((k) => ["layout", "name", "author"].includes(k))) ctx.waitUntil(startOwnWorkflow(env, n));
-  if (done.length || swapped) ctx.waitUntil(postOwn(env, { ...was, flag }, { ...now, flag }, done, user, may.admin, "", url.origin, null, new Map(), { how, swapped }).catch((e) => console.error(`course ${n}: couldn't post its ${how}: ${(e && e.message) || e}`)));
+  if (done.some((k) => OWN_FILE_FIELDS.includes(k))) ctx.waitUntil(startOwnWorkflow(env, n));
+  if (done.length || swapped) ctx.waitUntil(postOwn(env, { flag, ...was }, { flag, ...now }, done, user, may.admin, "", url.origin, null, new Map(), { how, swapped }).catch((e) => console.error(`course ${n}: couldn't post its ${how}: ${(e && e.message) || e}`)));
   const line = loadOwn(saved.text).courses[n];
   const x = ownOf({ [OWN_FILE]: saved.text })[n] || {};
   const counts = x.export ? { cps: x.cps, ...(Number.isInteger(x.hinted) ? { hinted: x.hinted } : {}) } : own.counted;
@@ -3913,7 +3935,7 @@ const editsChannel = (env) => env.COURSE_EDITS_CHANNEL || env.COURSES_CHANNEL;
 // quote of its own at the top. An admin's change to someone else's course says so.
 const EDIT_LABELS = { name: "Name", author: "Made by", map: "Map", layout: "Layout", difficulty: "Difficulty", description: "Description", video: "Video" };
 // A course's k (one of EDIT_FIELDS), as a change's post says it
-const editShown = (x, k) => (k === "map" ? `${MAP_FLAGS[x.map][0]} ${MAP_FLAGS[x.map][1]}`
+const editShown = (x, k) => (k === "map" ? (MAP_FLAGS[x.map] ? `${MAP_FLAGS[x.map][0]} ${MAP_FLAGS[x.map][1]}` : mdSafe(String(x.map || "")) || "?")
   : k === "difficulty" ? difficultyName(x.difficulty)
   : k === "video" ? (x.video ? `[Watch](${x.video})` : "None")
   : k === "layout" ? `${x.cps} checkpoints, ${x.hints} hints${x.elements ? `, ${x.elements.toLocaleString("en")} elements` : ""}`

@@ -528,8 +528,7 @@ main:focus { outline: none; }
 .sc-how { margin: 0; padding: 0 18px 16px; font: 400 14px/1.45 var(--body); color: var(--ink-2); }
 .sc-form textarea { width: 100%; min-height: 76px; padding: 10px 12px; border: 1px solid var(--line-hi); border-radius: 10px; background: rgba(0, 0, 0, .3); color: var(--ink); font: 400 13px/1.4 var(--mono); resize: vertical; transition: border-color .15s; }
 .sc-form #sc-desc { min-height: 60px; font: 500 15px/1.4 var(--body); }
-/* Made by stays under the course name when there's no Map beside the name (Ballkour's own, whose map can't change),
-   like on a new course, with Difficulty beside it */
+/* Made by stays under the course name when there's no Map beside the name, with Difficulty beside it */
 .sc-form #sc-map-field[hidden] + #sc-author-field { grid-column: 1; }
 .sc-form textarea::placeholder { color: var(--ink-3); opacity: 1; }
 @media (hover: hover) { .sc-form textarea:hover { border-color: rgba(196, 255, 232, .42); } }
@@ -2314,9 +2313,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
             <span class="field-hint" id="sc-video-hint" data-i18n="sc.videoHint">Optional: shows it can be beaten, and lets players see it first</span>
           </div>
           <div class="field field-wide" id="sc-reason-field" hidden>
-            <span class="sc-desc-head"><label class="field-label" for="sc-reason" data-i18n="sc.reason">Why the layout changed</label><span class="sc-count" id="sc-reason-count" aria-hidden="true">0/300</span></span>
+            <span class="sc-desc-head"><label class="field-label" for="sc-reason" data-i18n="sc.reason">Why it changed</label><span class="sc-count" id="sc-reason-count" aria-hidden="true">0/300</span></span>
             <textarea id="sc-reason" rows="2" maxlength="300" aria-describedby="sc-reason-hint"></textarea>
-            <span class="field-hint" id="sc-reason-hint" data-i18n="sc.reasonHint">Needed for a new layout. It’s posted on our Discord with the change.</span>
+            <span class="field-hint" id="sc-reason-hint" data-i18n="sc.reasonHint">Needed for a new layout or map. It’s posted on our Discord with the change.</span>
           </div>
           <div class="field field-wide" id="sc-archive-field" hidden>
             <label class="sub-check" for="sc-archive"><input id="sc-archive" type="checkbox" aria-describedby="sc-archive-hint"><span data-i18n="sc.archive">Move its runs to a legacy board</span></label>
@@ -3060,8 +3059,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "sc.editLabel": "Edit {name}",
   "sc.editing": "Changing course {n}: {name}",
   "sc.exportKeep": "Leave it empty to keep the course’s layout as it is.",
-  "sc.reason": "Why the layout changed",
-  "sc.reasonHint": "Needed for a new layout. It’s posted on our Discord with the change.",
+  "sc.reason": "Why it changed",
+  "sc.reasonHint": "Needed for a new layout or map. It’s posted on our Discord with the change.",
   "sc.archive": "Move its runs to a legacy board",
   "sc.archiveHint": "Its boards start over, empty. Today’s runs stay on a legacy board of their own, with the days they were run, and still count for the Legacy rating. Best when the new layout plays differently.",
   "sc.save": "Save changes",
@@ -3115,7 +3114,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "sc.err.step": "There’s nothing to undo or redo anymore.",
   "sc.err.moved": "The course changed since this page loaded. Reload the page and try again.",
   "sc.err.lost": "Its old layout isn’t kept anymore, so it can’t come back.",
-  "sc.err.reason": "Say why the layout changed, in up to 300 characters.",
+  "sc.err.reason": "Say why the layout or map changed, in up to 300 characters.",
   "sc.del": "Archive",
   "sc.delLabel": "Archive {name}",
   "sc.delAsk": "Archive course {n} {map} ({name})?",
@@ -3427,7 +3426,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         { name: "KINGO", time: "6:26.18", miss: 37, date: "Jun 10, 2026", video: "https://youtu.be/OaXIV4kSh_k" },
         { name: "VANESSA", time: "6:59.56", miss: 58, date: "Sep 30, 2026", video: "https://medal.tv/games/overwatch/clips/nDcPQeGIujXfUqe5G" }
       ] },
-    { n: 2, legacyCode: "6B9Z09", flag: "🇺🇸", map: "blizzWorldWinter", name: "Blizzard World (Winter)", by: "Spiz", credit: "Spiz & ballhallaa", remaker: "ballhallaa", beta: "8Y14F",
+    { n: 2, legacyCode: "6B9Z09", flag: "🇺🇸", map: "blizzWorld", name: "Blizzard World", by: "Spiz", credit: "Spiz & ballhallaa", remaker: "ballhallaa", beta: "8Y14F",
       file: "leaderboards/2-blizzard-world.opy",
       runs: [{ name: "BALLMYBLOVED", time: "7:14.76", miss: 16, date: "Jun 5, 2026", video: "https://youtu.be/hNSpNvWyNcI" }] },
     { n: 3, legacyCode: "3700E", flag: "🇧🇷", map: "paraiso", name: "Paraíso", by: "Spiz", credit: "Spiz & ballhallaa", remaker: "ballhallaa", beta: "MXJ0W",
@@ -3442,7 +3441,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       file: "leaderboards/9-temple-of-anubis.opy", runs: [] },
     { n: 10, flag: "🌙", map: "horizonLunarColony", name: "Horizon Lunar Colony", by: "Senimar", remaker: "ballhallaa",
       file: "leaderboards/10-horizon-lunar-colony.opy", runs: [] },
-    { n: 11, flag: "🇺🇸", map: "blizzWorldWinter", name: "Blizzard World (Winter)", by: "Senimar", remaker: "ballhallaa",
+    { n: 11, flag: "🇺🇸", map: "blizzWorld", name: "Blizzard World", by: "Senimar", remaker: "ballhallaa",
       file: "leaderboards/11-blizzard-world.opy", runs: [] },
     { n: 12, flag: "🇲🇨", map: "circuitRoyal", name: "Circuit Royal", by: "Senimar", remaker: "ballhallaa",
       file: "leaderboards/12-circuit-royal.opy", runs: [] },
@@ -3481,7 +3480,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   const MAP_FLAGS = {
     aatlis: ["🇲🇦", "Aatlis"], antarcticPeninsula: ["🇦🇶", "Antarctic Peninsula"], blackForest: ["🇩🇪", "Black Forest"],
     blackForestWinter: ["🇩🇪", "Black Forest Winter"], blizzWorld: ["🇺🇸", "Blizzard World"],
-    blizzWorldWinter: ["🇺🇸", "Blizzard World Winter"], busan: ["🇰🇷", "Busan"], castillo: ["🇲🇽", "Castillo"],
+    busan: ["🇰🇷", "Busan"], castillo: ["🇲🇽", "Castillo"],
     chateauGuillard: ["🇫🇷", "Château Guillard"], chateauGuillardHalloween: ["🇫🇷", "Château Guillard Halloween"],
     circuitRoyal: ["🇲🇨", "Circuit Royal"], colosseo: ["🇮🇹", "Colosseo"], dorado: ["🇲🇽", "Dorado"],
     ecopointAntarctica: ["🇦🇶", "Ecopoint: Antarctica"], ecopointAntarcticaWinter: ["🇦🇶", "Ecopoint: Antarctica Winter"],
@@ -5078,8 +5077,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   }
   /* What admins changed about Ballkour's own courses (1–15) on the site: each one's own in the game data's course list
      (see "Changing Ballkour's own courses" in cloudflare/worker.js), with its name, Made by (credit, and the makers it
-     tags), difficulty, description, and video where they're set. A name or Made by that isn't set is the one above in
-     COURSES (baseName, baseCredit). → whether any changed */
+     tags), map (and its flag), difficulty, description, and video where they're set. A name, Made by, or map that isn't
+     set is the one above in COURSES (baseName, baseCredit, baseMap). → whether any changed */
   function applyOwn(list) {
     let changed = false;
     (Array.isArray(list) ? list : []).forEach((x) => {
@@ -5087,6 +5086,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       if (!c || c.community) return;
       if (c.baseName === undefined) c.baseName = c.name;
       if (c.baseCredit === undefined) c.baseCredit = c.credit || c.by;
+      if (c.baseMap === undefined) { c.baseMap = c.map || ""; c.baseFlag = c.flag || ""; }
       const own = x.own && typeof x.own === "object" ? x.own : {};
       const author = typeof own.author === "string" && COURSE_TEXT_OK.test(own.author) ? own.author : "";
       const makers = author && Array.isArray(own.makers) ? own.makers.filter((m) => m && typeof m.id === "string" && typeof m.name === "string") : [];
@@ -5094,6 +5094,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       const want = {
         name: typeof own.name === "string" && COURSE_NAME_OK.test(own.name) ? own.name : c.baseName,
         credit: author || c.baseCredit,
+        map: typeof own.map === "string" && MAP_FLAGS[own.map] ? own.map : c.baseMap,
+        flag: typeof own.map === "string" && MAP_FLAGS[own.map] ? MAP_FLAGS[own.map][0] : c.baseFlag,
         difficulty: typeof own.difficulty === "string" && difficultyOk(own.difficulty) ? own.difficulty : "",
         description: typeof own.description === "string" ? own.description.slice(0, 200) : "",
         video: typeof own.video === "string" && /^https:\/\//.test(own.video) ? own.video : "",
@@ -10934,7 +10936,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // One of Ballkour's own (1–15) (see scStartOwn)
   const scOwn = () => !!scEdit && !!scEdit.own;
   // A new layout needs a reason
-  const scNeedsReason = () => !!scEdit && !!scLog;
+  // A new layout or map needs a reason (and can archive its runs)
+  const scNeedsReason = () => !!scEdit && (!!scLog || (!!scMap && scMap !== scEdit.map));
   function renderScReason() {
     scf("reason-field").hidden = !scNeedsReason();
     scf("archive-field").hidden = !scNeedsReason();
@@ -10946,8 +10949,6 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scf("editing").hidden = !editing;
     if (editing) scf("editing-text").textContent = t("sc.editing", { n: scEdit.n, name: scEdit.name });
     scf("log-keep").hidden = !editing;
-    // A course's map never changes, so it only shows for a new one
-    scf("map-field").hidden = editing;
     scf("ok-field").hidden = editing;
     scf("send-new").hidden = editing;
     scf("send-edit").hidden = !editing;
@@ -11197,10 +11198,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scForm.scrollIntoView({ block: "start", behavior: reduced ? "auto" : "smooth" });
     scf("name").focus({ preventScroll: true });
   }
-  /* Edit under one of Ballkour's own (1–15), for admins and its makers (scOwnMine): the same form, with its layout, name, Made by, difficulty,
-     description, and video, as its map stays as the game repo has it (see "Changing Ballkour's own courses" in
-     cloudflare/worker.js). A new layout needs a reason, and can archive its runs, like a community
-     course's. */
+  /* Edit under one of Ballkour's own (1–15), for admins and its makers (scOwnMine): the same form, with its layout, name, Made by, map,
+     difficulty, description, and video (see "Changing Ballkour's own courses" in cloudflare/worker.js). A new layout
+     or map needs a reason, and can archive its runs, like a community course's. */
   function scStartOwn(n) {
     const c = course(n);
     if (!c || c.community || !me || (!me.admin && !scOwnMine().includes(c.n))) return;
@@ -11267,7 +11267,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     return [
       !same(now.name, was.name) && "sc.name",
       (!same(now.author || "Anonymous", was.author || "Anonymous") || makerIds(now.makers) !== makerIds(was.makers)) && "sc.author",
-      !editing.own && !same(now.map, was.map) && "sc.map",
+      !same(now.map, was.map) && "sc.map",
       !same(now.difficulty, was.difficulty) && "sc.diff",
       !same(now.description, was.description) && "sc.desc",
       !same(now.video, was.video) && "sc.video",
@@ -11426,9 +11426,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       : !scMap ? "map" : desc.length > 200 ? "desc" : rawVideo && !video ? "video" : !editing && !scf("ok").checked ? "ok"
       : editing && scNeedsReason() && !reason ? "reason" : "";
     if (bad) return scShow("err", esc(t(`sc.err.${bad}`)), bad);
-    // Its map stays as it is, so an export made on another map would put its checkpoints in the air
+    // A new export made on another map than the one picked would put its checkpoints in the air
     const made = editing && scLog && scEx && scEx.mapName ? await mapKeyAnyLang(scEx.mapName).catch(() => "") : "";
-    if (made && made !== editing.map) return scShow("err", esc(t("sc.err.ownMap", { map: mapName(made), course: mapName(editing.map) })), "log");
+    if (made && made !== scMap) return scShow("err", esc(t("sc.err.ownMap", { map: mapName(made), course: mapName(scMap) })), "log");
     if (editing && !scSureNow(editing, { name, author, makers: scTagged(), map: scMap, difficulty: scDiff, description: desc, video, log: scLog })) return;
     scBusy = true;
     scf("send").disabled = true;
@@ -11501,10 +11501,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const bad = !COURSE_NAME_OK.test(name) ? "name" : author && !COURSE_TEXT_OK.test(author) ? "author" : desc.length > 200 ? "desc" : rawVideo && !video ? "video"
       : scNeedsReason() && !reason ? "reason" : "";
     if (bad) return scShow("err", esc(t(`sc.err.${bad}`)), bad);
-    // Its map stays as the game repo has it, so an export made on another map would put its checkpoints in the air
+    // A new export made on another map than the one picked would put its checkpoints in the air
+    const map = scMap || editing.map;
     const made = scLog && scEx && scEx.mapName ? await mapKeyAnyLang(scEx.mapName).catch(() => "") : "";
-    if (made && made !== editing.map) return scShow("err", esc(t("sc.err.ownMap", { map: mapName(made), course: mapName(editing.map) })), "log");
-    if (!scSureNow(editing, { name, author, makers: scTagged(), difficulty: scDiff, description: desc, video, log: scLog })) return;
+    if (made && made !== map) return scShow("err", esc(t("sc.err.ownMap", { map: mapName(made), course: mapName(map) })), "log");
+    if (!scSureNow(editing, { name, author, makers: scTagged(), map, difficulty: scDiff, description: desc, video, log: scLog })) return;
     scBusy = true;
     scf("send").disabled = true;
     const done = () => { scBusy = false; scf("send").disabled = false; };
@@ -11524,8 +11525,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       res = await fetch("/api/courses/own", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ n: editing.n, name, author: typed, makers: scTagged(), difficulty: scDiff, description: desc, video, map: editing.map,
-          ...(scLog ? { log: scLog, reason, ...(build ? { elements: build.elements } : {}), ...(scf("archive").checked ? { archive: true } : {}) } : {}) }),
+        body: JSON.stringify({ n: editing.n, name, author: typed, makers: scTagged(), difficulty: scDiff, description: desc, video, map,
+          ...(scNeedsReason() ? { reason, ...(scf("archive").checked ? { archive: true } : {}) } : {}),
+          ...(scLog ? { log: scLog, ...(build ? { elements: build.elements } : {}) } : {}) }),
       });
       out = await res.json().catch(() => ({}));
     } catch (err) { out = {}; }
@@ -11545,8 +11547,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         c.runs = [];
         reloadRuns(c.n);
       }
-      // The game shows the new layout, name and Made by once own-course.yml has written them (Get code)
-      const layout = (out.changed || []).some((k) => ["layout", "name", "author"].includes(k));
+      // The game shows the new layout, name, Made by, and map once own-course.yml has written them (Get code)
+      const layout = (out.changed || []).some((k) => ["layout", "name", "author", "map"].includes(k));
       return scShow("ok", esc(t(out.archived ? "sc.savedArchived" : layout ? "sc.savedFiles" : "sc.saved", { name: c ? c.name : name })));
     }
     if (out.error === "login") signedIn(null);
