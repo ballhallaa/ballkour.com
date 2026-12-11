@@ -2938,7 +2938,8 @@ async function editCourse(request, env, ctx) {
        code was, its boards stay, and nobody can send runs for it. Its number is never given to another course, but
        its layout can be sent again, as a new course.
      - community-course.yml runs with delete: it takes its files off the data branch (its folder in src/courses/, its
-       in-game top 10, and its export), and its role and Onboarding answer off Discord. Its two forums stay.
+       in-game top 10, and its export), and its role and Onboarding answer off Discord. Its two forums stay, with
+       "-retired" on the end of their names.
    Ballkyrie posts it in COURSES_CHANNEL, and an admin's deletion of someone else's course goes to them in a DM.
    An admin can delete one completely instead (purge), say a test or one that broke the rules. Then it's gone from the
    site too: its line keeps "deleted", with "purged": true (so community-course.yml and the leaderboard bot treat it as
@@ -3028,8 +3029,8 @@ function deletePost(c, user, admin, archived, removed, site, mine) {
         { name: "Map", value: `${MAP_FLAGS[c.map][0]} ${MAP_FLAGS[c.map][1]}`, inline: true },
         { name: "Its runs", value: runs, inline: false },
       ],
-      footer: { text: c.purged ? "It's gone from ballkour.com too, with its boards. Its role and Onboarding answer are gone; its forums stay."
-        : "It stays on ballkour.com as retired, with its boards. Its role and Onboarding answer are gone; its forums stay." },
+      footer: { text: c.purged ? "It's gone from ballkour.com too, with its boards. Its role and Onboarding answer are gone; its forums stay, marked retired."
+        : "It stays on ballkour.com as retired, with its boards. Its role and Onboarding answer are gone; its forums stay, marked retired." },
       timestamp: new Date().toISOString(),
     }],
   };
