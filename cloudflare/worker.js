@@ -304,7 +304,8 @@ async function buildGame(env, previous, part = null) {
   let credits = (previous && previous.baseCredits) || {};
   let flags = (previous && previous.flags) || {};
   let list = (previous && previous.courses) || null;
-  let info = (previous && previous.info) || {};
+  // Ballkour's own courses' counts from their files (baseInfo), before a new layout from the site (see withOwn)
+  let info = (previous && (previous.baseInfo || previous.info)) || {};
   let infoSha = (previous && previous.infoSha) || "";
   if (want("courses")) {
     try {
@@ -1063,7 +1064,7 @@ const editRuns = (env, edit) => editData(env, RUNS_FILE, loadRuns, dumpRuns, edi
    main branch is the real one, and the test copy uses its DATA_BRANCH there too (privateBranch). For now it has who
    sent each community course and who changed or deleted it, so their Discord IDs aren't in community/courses.json:
      courses.json   { "courses": { "<course id>": { "sender": "<Discord ID>",
-                      "log": [{ "at", "by" (their Discord ID), "did": "edit", "delete", "broken" or "fixed" }]
+                      "log": [{ "at", "by" (their Discord ID), "did": "edit", "delete", "broken", "fixed", "undo" or "redo" }]
                       (the last 50) } } }
    It's kept here for a minute (privateCourses), as /api/me says which courses are theirs on every page load. A course
    line from before (in the test copy's data) has its sender in its own "discord", which a change moves here. */
@@ -1103,9 +1104,10 @@ async function editPrivateCourses(env, edit) {
 }
 // Whoever sent course c (its Discord ID), or "" when nobody knows
 const senderIn = (priv, c) => String((priv.courses[c.id] && priv.courses[c.id].sender) || c.discord || "");
-// Who did something to it, kept privately: a change ("edit"), a deletion ("delete"), or marking it broken ("broken")
-// or fixed ("fixed", see "Marking a course broken")
-const DID = { edit: "changed", delete: "deleted", broken: "marked broken", fixed: "marked fixed" };
+// Who did something to it, kept privately: a change ("edit"), a deletion ("delete"), marking it broken ("broken")
+// or fixed ("fixed", see "Marking a course broken"), or undoing or redoing a change ("undo", "redo", see "Undoing a
+// change")
+const DID = { edit: "changed", delete: "deleted", broken: "marked broken", fixed: "marked fixed", undo: "undid a change to", redo: "redid a change to" };
 async function logPrivately(env, c, sender, user, at, did) {
   const saved = await editPrivateCourses(env, (data) => {
     const was = data.courses[c.id] || {};
@@ -2101,8 +2103,12 @@ async function review(request, env, ctx) {
     if (at < 0) return { error: "gone", status: 404 }; // someone else checked it already
     before = structuredClone(data); // for what it does to the boards, in its post and the DM (afterCheck)
     run = { ...waiting.splice(at, 1)[0], checkedBy: user.id, checkedAt: stamp() };
-    // Sent before its course's runs were archived: it was run on that layout, so it goes on that legacy board
-    const archive = approve ? archiveOf(history, n, run.sentAt) : 0;
+    // Sent before its course's runs were archived: it was run on that layout, so it goes on that legacy board. Once
+    // an undo or redo swapped its course's runs with a legacy board (see swapArchive), it says which itself (0: its
+    // course's own boards).
+    const pinned = run.archive;
+    delete run.archive;
+    const archive = !approve ? 0 : Number.isInteger(pinned) ? pinned : archiveOf(history, n, run.sentAt);
     if (archive) run.archive = archive;
     listIn(approve ? (archive ? data.archived : data.runs) : data.declined, n).push(run);
     return { message: `chore(leaderboard): ${approve ? "add" : "turn down"} ${run.name}'s ${run.time} on course ${n}, checked by ${user.name}` };
@@ -2305,6 +2311,7 @@ async function reviewClaim(request, env, ctx) {
                                 admin), reason (needed when it isn't theirs, up to 300 characters), rate, off or bad
                                 (see "Deleting a course")
      POST /api/courses/broken     { n, broken, reason } → { ok, n, mark } or { error } (see "Marking a course broken")
+     POST /api/courses/undo       { id, redo } → { ok, course, changed, swapped } or { error } (see "Undoing a change")
      GET  /api/members?q=<text>   { members: [{ id, name, user, avatar }] }: up to 8 people on our server whose username or
                                 server nickname starts with it, for tagging makers (see readMakers), each name as
                                 makerName has it; or { error }: login, bad or off. Each answer is kept 5 minutes.
@@ -2317,7 +2324,7 @@ async function reviewClaim(request, env, ctx) {
    update, which writes its files again and renames its role, forums and Onboarding answer; its board stays as it is.
    The description, difficulty and video are only in community/courses.json, so they change on the site straight
    away. Each change is kept on the course's line ("edits", the last 50), and Ballkyrie posts it in COURSES_CHANNEL
-   with what changed, from what to what, and the reason.
+   with what changed, from what to what, and the reason. Each can be undone, and redone (see "Undoing a change").
    Tagging someone as a maker (see readMakers) gives them the Map Maker role on our Discord (MAP_MAKER_ROLE in
    wrangler.toml, see giveMapMaker) and pings them in COURSES_CHANNEL. Its sender gets the role only by tagging
    themselves (from December 2026, sending a course gave it), so a maker who'd rather stay anonymous isn't marked as
@@ -2332,7 +2339,8 @@ async function reviewClaim(request, env, ctx) {
        (its file's hash), "shape" (its numbers' hash, for sending it twice), "n" and
        "slug" (its number and folder, <n>-<name>), "flag" (its map's, for the leaderboard bot), and on the ones a
        moderator checked, "checkedBy", "checkedAt", and on a turned-down one, "reason", and once it's changed,
-       "edits": [{ "at", "by" ("sender" or "admin"), "changed" (EDIT_FIELDS), "reason" }] }] }, and on a deleted one,
+       "edits": [{ "at", "by" ("sender" or "admin"), "changed" (EDIT_FIELDS), "reason", "archived", and "undo" or
+       "redo": true }], and "undo" and "redo" (see "Undoing a change") }] }, and on a deleted one,
        "downBy" ("sender" or "admin") and "downAt". Who sent it, and who changed or deleted it, are kept privately
        (see "Private data"), so the data branch, which anyone can read, has no Discord IDs of theirs. */
 const COMMUNITY_EXPORTS = "community/exports";
@@ -2867,6 +2875,9 @@ async function editCourse(request, env, ctx) {
     delete course.discord;
     for (const [k, v] of [["description", description], ["video", video]]) { if (v) course[k] = v; else delete course[k]; }
     if (!makers.length) delete course.makers;
+    // What Undo puts back (see "Undoing a change"), and nothing left to redo
+    course.undo = [...(Array.isArray(c.undo) ? c.undo : []), stepOf(c, done, edit.at, archived ? { i: archived.i } : null)].slice(-UNDO_STEPS);
+    delete course.redo;
     return { message: `chore(courses): change the ${done.join(", ")} of course ${course.n} ${course.name}, from ballkour.com by ${mine ? "its sender" : user.name}` };
   });
   if (saved.error) return answer(saved.status, { error: saved.error });
@@ -3128,7 +3139,8 @@ async function afterBroken(env, c, mark, reason, user, admin, site) {
      { "courses": { "9": { "name", "author" and "makers" (Made by, with the makers it tags, like a community course's),
                            "difficulty", "description", "video", "at",
                            "export", "cps", "hints", "hinted", "shape", "elements" (its layout, once it's changed here),
-                           "edits": [{ "at", "by": "admin", "changed", "reason", "archived" }] (the last 50) }, … } }
+                           "edits": [{ "at", "by": "admin", "changed", "reason", "archived", and "undo" or "redo": true }]
+                           (the last 50), "undo" and "redo" (see "Undoing a change") }, … } }
    A name, or Made by, is only kept while it's not the one in courses.json (baseNames, and baseCredits: its credit, or
    else its by, in the game data), so typing that one again puts it back. Made by left blank says Anonymous, like a
    community course's. Everyone it tags gets Map Maker on our
@@ -3147,7 +3159,8 @@ async function afterBroken(env, c, mark, reason, user, admin, site) {
    Ballkyrie posts each change in COURSES_CHANNEL, like a community course's (editPost).
      POST /api/courses/own   { n, name, author, makers, difficulty, description, video, map, log, elements, reason,
                              archive }
-                             → { ok, n, own, changed, archived } (own: what's set now, as withOwn gives it) or
+                             → { ok, n, own, steps, changed, archived } (own: what's set now, as withOwn gives it;
+                             steps: what Undo and Redo would change now, see "Undoing a change") or
                              { error }: login, mine (not an admin), gone (not one of Ballkour's own), name, author,
                              difficulty, description, video, map, log, big, reason (needed for a new layout), nothing (nothing
                              changed), rate, off or bad */
@@ -3195,10 +3208,15 @@ function ownOf(files) {
   return out;
 }
 // The game data with each of Ballkour's own courses' changes: its name in names (or courses.json's again, once it's
-// put back), what's set in its line of the course list (own), and a new layout's checkpoints and hints in info
+// put back), what's set in its line of the course list (own), a new layout's checkpoints and hints in info (or the
+// game's own again, from baseInfo, once it's put back), and what Undo and Redo would change (steps, see "Undoing a
+// change")
 function withOwn(d) {
   const own = ownOf(d.files);
+  let lines = {};
+  try { lines = loadOwn(d.files && d.files[OWN_FILE]).courses; } catch (e) { lines = {}; }
   if (!d.baseNames) d.baseNames = { ...(d.names || {}) };
+  if (!d.baseInfo) d.baseInfo = { ...(d.info || {}) };
   d.names = d.names || {};
   for (const c of Array.isArray(d.courses) ? d.courses : []) {
     if (!c || c.community) continue;
@@ -3208,12 +3226,52 @@ function withOwn(d) {
     if (c.own && !Object.keys(c.own).length) delete c.own;
     if (x && x.name) d.names[c.n] = x.name;
     else if (typeof d.baseNames[c.n] === "string") d.names[c.n] = d.baseNames[c.n];
-    if (x && x.export) {
-      d.info = d.info || {};
-      d.info[c.n] = { cps: x.cps, ...(Number.isInteger(x.hinted) ? { hinted: x.hinted } : {}) };
-    }
+    d.info = d.info || {};
+    if (x && x.export) d.info[c.n] = { cps: x.cps, ...(Number.isInteger(x.hinted) ? { hinted: x.hinted } : {}) };
+    else if (d.baseInfo[c.n]) d.info[c.n] = d.baseInfo[c.n];
+    const steps = stepsShown(lines[c.n]);
+    if (steps) c.steps = steps;
+    else delete c.steps;
   }
   return d;
+}
+// One of Ballkour's own courses as the game data has it, for a change to it: { data, info (its line in the course
+// list), base (its name in courses.json), baseAuthor (who made it, as courses.json credits it), flag, counted (its
+// layout's counts, from the game's own files), slug }, or null when it isn't one of them. Throws when the game data
+// can't be read.
+async function ownCourse(env, ctx, n) {
+  const data = JSON.parse((await stored("game")) ?? (await game(env, ctx)));
+  const info = (Array.isArray(data.courses) ? data.courses : []).find((c) => c && c.n === n);
+  const base = data.baseNames && typeof data.baseNames[n] === "string" ? data.baseNames[n] : data.names && data.names[n];
+  if (!info || info.community || info.retired || typeof base !== "string" || !/^leaderboards\/[^/]+\.(opy|json)$/.test(info.file || "")) return null;
+  const flag = (data.flags && data.flags[n]) || "";
+  // From the game data, or from courses.json itself before the game data has them (a copy from before they were kept)
+  let baseAuthor = (data.baseCredits && data.baseCredits[n]) || "";
+  if (!baseAuthor) {
+    try {
+      const r = await fetch(`${GAME}/${codeBranch(env)}/tools/leaderboard-bot/courses.json`, { headers: githubHeaders(env), signal: AbortSignal.timeout(5000) });
+      const listed = r.ok ? (await r.json()).courses : [];
+      const line = (Array.isArray(listed) ? listed : []).find((c) => c && c.n === n);
+      baseAuthor = line ? String(line.credit || line.by || "") : "";
+    } catch (e) { console.error(`course ${n}: couldn't read who made it, ${(e && e.message) || e}`); }
+  }
+  const counted = (data.baseInfo && data.baseInfo[n]) || (data.info && data.info[n]) || {};
+  const slug = info.file.replace(/^leaderboards\//, "").replace(/\.[a-z]+$/, "");
+  return { data, info, base, baseAuthor, flag, counted, slug };
+}
+// A layout's counts, for a change's post: a new one's from its export, or the game's own (counted from its files)
+const ownLayout = (x, counted) => (x.export ? { cps: x.cps, hints: x.hints, ...(Number.isInteger(x.elements) ? { elements: x.elements } : {}) }
+  : { cps: Number.isInteger(counted.cps) ? counted.cps : "?", hints: Number.isInteger(counted.hinted) ? counted.hinted : "?" });
+// One of Ballkour's own as its line in own-courses.json (raw) makes it, for a change's post (own: from ownCourse)
+function ownView(n, raw, own) {
+  const x = ownLine(raw);
+  return { n, name: x.name || own.base, author: x.author || own.baseAuthor, makers: x.makers || [], difficulty: x.difficulty || "", description: x.description || "",
+    video: x.video || "", layout: x.export || "", ...ownLayout({ ...x, elements: raw && raw.elements }, own.counted) };
+}
+// What's different between two of those (OWN_FIELDS). Tagging someone or not changes Made by.
+function ownChanges(was, now) {
+  const tagsOf = (list) => JSON.stringify((Array.isArray(list) ? list : []).map((m) => [m.id, m.name]));
+  return OWN_FIELDS.filter((k) => String(was[k] || "") !== String(now[k] || "") || (k === "author" && tagsOf(was.makers) !== tagsOf(now.makers)));
 }
 async function changeOwn(request, env, ctx) {
   if (request.method !== "POST") return answer(405, { error: "bad" });
@@ -3248,27 +3306,12 @@ async function changeOwn(request, env, ctx) {
   if (log.trim() && Number.isInteger(elements) && elements > ELEMENT_LIMIT) return answer(400, { error: "big" });
   // An admin's: Discord is asked right then, so taking the role away takes this away too
   if (!(await isAdmin(env, user))) return answer(403, { error: "mine" });
-  let data;
-  try { data = JSON.parse((await stored("game")) ?? (await game(env, ctx))); } catch (e) { console.error(`course ${n}: ${e.message}`); return answer(502, { error: "off" }); }
-  const info = (Array.isArray(data.courses) ? data.courses : []).find((c) => c && c.n === n);
-  const base = data.baseNames && typeof data.baseNames[n] === "string" ? data.baseNames[n] : data.names && data.names[n];
-  if (!info || info.community || info.retired || typeof base !== "string" || !/^leaderboards\/[^/]+\.(opy|json)$/.test(info.file || "")) return answer(404, { error: "gone" });
-  const flag = (data.flags && data.flags[n]) || "";
-  // Who made it, as courses.json credits it: from the game data, or from courses.json itself before the game data has
-  // them (a copy from before they were kept)
-  let baseAuthor = (data.baseCredits && data.baseCredits[n]) || "";
-  if (!baseAuthor) {
-    try {
-      const r = await fetch(`${GAME}/${codeBranch(env)}/tools/leaderboard-bot/courses.json`, { headers: githubHeaders(env), signal: AbortSignal.timeout(5000) });
-      const listed = r.ok ? (await r.json()).courses : [];
-      const line = (Array.isArray(listed) ? listed : []).find((c) => c && c.n === n);
-      baseAuthor = line ? String(line.credit || line.by || "") : "";
-    } catch (e) { console.error(`course ${n}: couldn't read who made it, ${(e && e.message) || e}`); }
-  }
+  let own;
+  try { own = await ownCourse(env, ctx, n); } catch (e) { console.error(`course ${n}: ${e.message}`); return answer(502, { error: "off" }); }
+  if (!own) return answer(404, { error: "gone" });
+  const { data, info, base, baseAuthor, flag, counted, slug } = own;
   const author = typedAuthor || "Anonymous";
   if (!COURSE_TEXT_OK.test(author)) return answer(400, { error: "author" });
-  // Its layout as it is now, for the post: a new one's from here, or the game's own (counted from its files)
-  const counted = (data.info && data.info[n]) || {};
   // The export's own lines, with the course's name and map (Ballkour's own keep their maker, see own-course.yml)
   const ex = log.trim() ? await cleanExport(log, { name, author: "Ballkour", map }) : null;
   if (log.trim() && !ex) return answer(400, { error: "log" });
@@ -3288,7 +3331,6 @@ async function changeOwn(request, env, ctx) {
     }).catch((e) => ({ ok: false, status: String((e && e.message) || e), text: async () => "" }));
     if (!put.ok && put.status !== 422) { console.error(`course ${n}: couldn't save its new export, GitHub said ${put.status} ${(await put.text()).slice(0, 200)}`); return answer(502, { error: "off" }); }
   }
-  const slug = info.file.replace(/^leaderboards\//, "").replace(/\.[a-z]+$/, "");
   // Its runs onto a legacy board first, when that's asked for with a new layout (see "Archiving a course's runs")
   let archived = null;
   if (archive && ex && ex.hash !== had.export) {
@@ -3298,20 +3340,19 @@ async function changeOwn(request, env, ctx) {
   const saved = await editData(env, OWN_FILE, loadOwn, dumpOwn, (file) => {
     const raw = file.courses[n] && typeof file.courses[n] === "object" ? file.courses[n] : {};
     const before = ownLine(raw);
-    const layoutOf = (x) => (x.export ? { cps: x.cps, hints: x.hints, ...(Number.isInteger(x.elements) ? { elements: x.elements } : {}) }
-      : { cps: Number.isInteger(counted.cps) ? counted.cps : "?", hints: Number.isInteger(counted.hinted) ? counted.hinted : "?" });
-    was = { n, name: before.name || base, author: before.author || baseAuthor, makers: before.makers || [], difficulty: before.difficulty || "", description: before.description || "", video: before.video || "", layout: before.export || "", ...layoutOf({ ...before, elements: raw.elements }) };
+    was = ownView(n, raw, own);
     const layout = ex ? { export: ex.hash, cps: ex.cps, hints: ex.hints, hinted: ex.hinted, shape: ex.shape, ...(Number.isInteger(elements) && elements > 0 ? { elements } : {}) }
       : before.export ? { export: before.export, cps: before.cps, hints: before.hints, hinted: before.hinted, shape: raw.shape, ...(Number.isInteger(raw.elements) ? { elements: raw.elements } : {}) } : {};
-    now = { n, name, author, makers, difficulty, description, video, layout: layout.export || "", ...layoutOf(layout) };
-    const tagsOf = (list) => JSON.stringify((Array.isArray(list) ? list : []).map((m) => [m.id, m.name]));
-    changed = OWN_FIELDS.filter((k) => String(was[k] || "") !== String(now[k] || "") || (k === "author" && tagsOf(was.makers) !== tagsOf(now.makers)));
+    now = { n, name, author, makers, difficulty, description, video, layout: layout.export || "", ...ownLayout(layout, counted) };
+    changed = ownChanges(was, now);
     if (!changed.length) return { error: "nothing", status: 400 };
     const edit = { at: stamp(), by: "admin", changed, ...(changed.includes("layout") ? { reason } : {}), ...(archived ? { archived: archived.i } : {}) };
     const line = { ...(name !== base ? { name } : {}), ...(author !== baseAuthor || makers.length ? { author } : {}), ...(makers.length ? { makers } : {}), ...(difficulty ? { difficulty } : {}), ...(description ? { description } : {}), ...(video ? { video } : {}),
       ...Object.fromEntries(Object.entries(layout).filter(([, v]) => v !== undefined)) };
     const edits = [...(Array.isArray(raw.edits) ? raw.edits : []), edit].slice(-50);
-    file.courses[n] = { ...line, at: edit.at, edits };
+    // What Undo puts back (see "Undoing a change"), and nothing left to redo
+    const undo = [...(Array.isArray(raw.undo) ? raw.undo : []), stepOf(raw, changed, edit.at, archived ? { i: archived.i } : null)].slice(-UNDO_STEPS);
+    file.courses[n] = { ...line, at: edit.at, edits, undo };
     return { message: `chore(courses): change the ${changed.join(", ")} of course ${n} ${name}, from ballkour.com by ${user.name}` };
   });
   if (saved.error) return answer(saved.status, { error: saved.error });
@@ -3319,8 +3360,8 @@ async function changeOwn(request, env, ctx) {
   // Its files again when the game shows what changed: its layout, name or Made by
   if (changed.some((k) => ["layout", "name", "author"].includes(k))) ctx.waitUntil(startOwnWorkflow(env, n));
   ctx.waitUntil(postOwn(env, { ...was, flag }, { ...now, flag }, changed, user, reason, url.origin, archived, known).catch((e) => console.error(`course ${n}: couldn't post its change: ${(e && e.message) || e}`)));
-  const own = ownOf({ [OWN_FILE]: saved.text })[n] || {};
-  return answer(200, { ok: true, n, own, changed, ...(archived ? { archived } : {}) });
+  const set = ownOf({ [OWN_FILE]: saved.text })[n] || {};
+  return answer(200, { ok: true, n, own: set, steps: stepsShown(loadOwn(saved.text).courses[n]) || {}, changed, ...(archived ? { archived } : {}) });
 }
 // The cached game data with the new own-courses.json, straight away, like showBroken
 async function showOwn(env, text) {
@@ -3346,8 +3387,8 @@ async function startOwnWorkflow(env, n) {
 }
 // Map Maker for whoever it tags newly (known: their roles, from readMakers), and its post in COURSES_CHANNEL: what
 // changed, from what to what, and which admin changed it, with why the layout changed in a quote at the top, and a
-// ping for whoever it tags newly, like a community course's (editPost)
-async function postOwn(env, was, c, changed, user, reason, site, archived, known = new Map()) {
+// ping for whoever it tags newly, like a community course's (editPost), and an undo or redo's the same way (step)
+async function postOwn(env, was, c, changed, user, reason, site, archived, known = new Map(), step = null) {
   const tagged = newlyTagged(c, was);
   for (const id of tagged) await giveMapMaker(env, { ...c, id: `own course ${c.n}` }, id, known.get(id)).catch((e) => console.error(`course ${c.n}: couldn't give ${id} Map Maker: ${(e && e.message) || e}`));
   if (!env.COURSES_CHANNEL || !env.DISCORD_BOT_TOKEN) return;
@@ -3356,13 +3397,14 @@ async function postOwn(env, was, c, changed, user, reason, site, archived, known
     ...pings(tagged),
     allowed_mentions: { parse: [], users: tagged },
     embeds: [{
-      title: `Course ${c.n} changed: ${titleSafe(c.name)}`,
+      title: step ? `Change to course ${c.n} ${step.how === "redo" ? "redone" : "undone"}: ${titleSafe(c.name)}` : `Course ${c.n} changed: ${titleSafe(c.name)}`,
       url: link,
       color: BLUE,
       ...(reason && changed.includes("layout") ? { description: `**Why the layout changed**\n>>> ${mdSafe(reason)}` } : {}),
       fields: [...editFields(was, c, changed),
         ...(archived ? [{ name: "Runs archived", value: `${archived.runs} run${archived.runs === 1 ? "" : "s"} onto [legacy board ${archived.i}](${link}/leaderboard/legacy/${archived.i}), ${archived.from} to ${archived.to}. The board starts empty.`, inline: false }] : []),
-        { name: "Changed by", value: `<@${user.id}> (admin)`, inline: true }],
+        ...(step && step.swapped ? [swapField(step.swapped, link)] : []),
+        { name: step ? (step.how === "redo" ? "Redone by" : "Undone by") : "Changed by", value: `<@${user.id}> (admin)`, inline: true }],
       timestamp: new Date().toISOString(),
     }],
     components: [{ type: 1, components: [{ type: 2, style: 5, label: "Open it", url: link }] }],
@@ -3478,6 +3520,293 @@ async function archiveRuns(env, headers, c, reason, user, retired = false) {
   throw new Error("the data branch kept moving");
 }
 
+/* ---------- Undoing a change ----------
+   Each change to a course (editCourse, changeOwn) can be undone, and an undone one redone, a step at a time, say when
+   the wrong layout went up: by whoever can change it (its sender and admins; on Ballkour's own, admins). Each change
+   keeps what it changed from in its course's line, community/courses.json's or own-courses.json's, in "undo" (the
+   last UNDO_STEPS):
+     { "at", "changed" (its fields, as in "edits"), "was" (the keys of the line those fields are kept in, as they
+       were: FIELD_KEYS, where one that wasn't there isn't either), "swap": { "i", "meta" } (when its runs were
+       archived, see below) }
+   Undo puts the last one's back, and moves it to "redo", with what it put back over, so Redo can put that back
+   again; a new change empties "redo". As the lists only ever go back and forth a step at a time, each step's "was"
+   only has to say what its fields were. Each undo and redo is a change like the others: it's in "edits" (with "undo"
+   or "redo": true), it starts community-course.yml or own-course.yml again when the files change, and Ballkyrie posts
+   it in COURSES_CHANNEL.
+   A change whose runs were archived (see "Archiving a course's runs") swaps them back as it's undone (swapArchive):
+   its legacy board's runs go back on the course's boards, and the runs sent since the change go on that legacy board
+   in their place. When there were none, and it's the course's last archive, the legacy board goes, so a layout put up
+   by mistake and undone straight away leaves nothing behind. Redo swaps them again (making the legacy board again, if
+   it went).
+     POST /api/courses/undo   { id (a community course's) or n (one of Ballkour's own), redo: true to redo }
+                              → { ok, course (a community course's line), changed, swapped } or { ok, n, own, info,
+                              steps, changed, swapped } (one of Ballkour's own: what's set now, its counts, and what
+                              Undo and Redo would change now), or { error }: login, gone, mine, step (nothing to undo
+                              or redo), moved (it changed since it was read), same (its layout is another course's now,
+                              with its n), lost (its export isn't on the data branch any more), rate, off or bad
+   swapped: { i, back (runs back on its boards), away (runs onto the legacy board), from, to, removed (the legacy board
+   went) } */
+const UNDO_STEPS = 20;
+// Which keys of a course's line each field of a change is kept in (a community course's flag goes with its map)
+const FIELD_KEYS = { name: ["name"], author: ["author", "makers"], map: ["map"], layout: ["export", "cps", "hints", "hinted", "shape", "elements"],
+  difficulty: ["difficulty"], description: ["description"], video: ["video"] };
+const keysOf = (changed) => (Array.isArray(changed) ? changed : []).flatMap((k) => FIELD_KEYS[k] || []);
+// Line x's keys for those fields, as they are
+const keptOf = (x, changed) => Object.fromEntries(keysOf(changed).filter((k) => x && x[k] !== undefined).map((k) => [k, structuredClone(x[k])]));
+// Line x with those keys as kept (one that wasn't there comes off) → x
+function putKept(x, changed, kept) {
+  for (const k of keysOf(changed)) { if (kept && kept[k] !== undefined) x[k] = structuredClone(kept[k]); else delete x[k]; }
+  return x;
+}
+// A step that puts line x's changed fields back (swap: the legacy board its runs swap with)
+const stepOf = (x, changed, at, swap) => ({ at, changed, was: keptOf(x, changed), ...(swap ? { swap } : {}) });
+// What the page needs of a list's last step: its fields, and the legacy board its runs swap with
+const stepShown = (list) => {
+  const s = Array.isArray(list) && list.length ? list[list.length - 1] : null;
+  return s && Array.isArray(s.changed) ? { changed: s.changed, ...(s.swap && Number.isInteger(s.swap.i) ? { swap: s.swap.i } : {}) } : null;
+};
+const stepsShown = (line) => {
+  const undo = stepShown(line && line.undo), redo = stepShown(line && line.redo);
+  return undo || redo ? { ...(undo ? { undo } : {}), ...(redo ? { redo } : {}) } : null;
+};
+// Whether an export is still on the data branch (a deleted course's comes off, see "Deleting a course")
+async function exportThere(env, headers, hash) {
+  const r = await fetch(`https://api.github.com/repos/${REPO}/contents/${COMMUNITY_EXPORTS}/${hash}.txt?ref=${dataBranch(env)}`, {
+    method: "HEAD", headers, signal: AbortSignal.timeout(8000),
+  });
+  if (r.status === 404) return false;
+  if (!r.ok) throw new Error(`its export: GitHub said ${r.status}`);
+  return true;
+}
+// A course's in-game top 10 with these runs in it (the runs that were only there, back from a legacy board, see
+// swapArchive), laid out the way the leaderboard bot's game-boards.mjs writes it, which then puts its runs from the
+// website in with them. Paraíso's (8) is a JSON list.
+function boardWith(board, slug, rows) {
+  const third = (r) => (Number.isInteger(r.ground) ? { ground: r.ground } : { mistakes: Number(r.mistakes) || 0 });
+  if (board.endsWith(".json")) return JSON.stringify(rows.map((r) => ({ name: r.name, time: r.time, ...third(r), date: r.date || "", video: r.video || "", ...(r.discord ? { discord: r.discord } : {}) })), null, 2) + "\n";
+  if (!rows.length) return boardStub(slug);
+  const top = rows.slice(0, 10);
+  return `#!mainFile "../src/courses/${slug}/${slug}.opy"\n\nrule "Leaderboard":\n    @Condition isEditorOn == false\n    lb = []\n` +
+    top.map((r, i) => `    lb[${i + 1}] = "${r.name.toUpperCase()}, ${r.time}, ${Number(r.mistakes) || 0}"${r.discord ? `  # discord: ${r.discord}` : ""}\n`).join("") +
+    `    assistedLb = []\n\n\ndef loadRunInfo():\n    @Name "Leaderboard Run Info"\n\n` +
+    top.map((r, i) => `    lbRunInfo(${i + 1}, "${r.date || ""}", "${String(r.video || "").replace(/^https:\/\//, "")}")\n`).join("");
+}
+// Swaps course c's runs (c as for archiveRuns, with its name now) with its legacy board swap.i, all in one commit like
+// archiveRuns: its runs (and one of Ballkour's own's that are only in its in-game top 10) go there, and the runs
+// there come back (those that were only in its in-game top 10 back into it), with the boards posted for each. The
+// legacy board gets the days from swap.meta's from (or else the day it was made) to today, and its name and reason
+// (or else c's name). Made again when it isn't there, and taken off when nothing's left on it and it's the course's
+// last. Each run waiting for a check gets the board it was run for, as the days no longer say. → { i, back, away,
+// from, to, removed, before: the legacy board's { from, name, reason } before, or null when it wasn't there }, or throws
+async function swapArchive(env, headers, c, swap, user) {
+  const [owner, repo] = REPO.split("/");
+  const board = c.own ? c.file : `leaderboards/${c.slug}.opy`;
+  const meta = swap.meta && typeof swap.meta === "object" ? swap.meta : {};
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const { head, files } = await boardFiles(env, headers, [board]);
+    const runs = loadRuns(files[RUNS_FILE] ?? null), history = loadHistory(files[HISTORY_FILE] ?? "{}");
+    const e = history[c.n] && typeof history[c.n] === "object" ? history[c.n] : (history[c.n] = { course: c.name });
+    const archives = Array.isArray(e.archives) ? e.archives : (e.archives = []);
+    const had = archives.find((a) => a && a.i === swap.i) || null;
+    // Not there any more: made again, as the next one
+    const i = had ? had.i : archives.length + 1, at = stamp(), to = at.slice(0, 10);
+    // Which board each run waiting for a check goes on, from the days as they are now
+    for (const r of listIn(runs.pending, c.n)) {
+      const on = Number.isInteger(r.archive) ? r.archive : archiveOf(history, c.n, r.sentAt);
+      r.archive = on === i ? 0 : on === 0 ? i : on;
+    }
+    const fromBoard = c.own ? boardOnlyRuns(board, files[board], runs, c.n) : [];
+    const live = listIn(runs.runs, c.n), archived = listIn(runs.archived, c.n);
+    const back = archived.filter((r) => r && r.archive === i);
+    const away = [...live, ...fromBoard].map((r) => ({ ...r, archive: i }));
+    archived.splice(0, archived.length, ...archived.filter((r) => !(r && r.archive === i)), ...away);
+    live.splice(0, live.length, ...back.filter((r) => !r.board).map(({ archive, ...r }) => r));
+    const toBoard = back.filter((r) => r.board).map(({ archive, board: b, ...r }) => r);
+    const lastTo = archives.filter((a) => a && a !== had).map((a) => a.to).filter(Boolean).sort().pop();
+    const from = String(meta.from || (had ? had.to : lastTo || c.sentAt || at)).slice(0, 10);
+    const next = { i, from, to, at, name: meta.name || c.name, ...(meta.reason ? { reason: meta.reason } : {}),
+      boards: Array.isArray(e.boards) ? e.boards : [], [ASSISTED]: Array.isArray(e[ASSISTED]) ? e[ASSISTED] : [] };
+    e.boards = had && Array.isArray(had.boards) ? had.boards : [];
+    e[ASSISTED] = had && Array.isArray(had[ASSISTED]) ? had[ASSISTED] : [];
+    if (had) archives[archives.indexOf(had)] = next;
+    else archives.push(next);
+    // Nothing on it, and nothing waiting to go there: it goes, when it's the last
+    const removed = !away.length && !next.boards.length && !next[ASSISTED].length && archives[archives.length - 1] === next
+      && !listIn(runs.pending, c.n).some((r) => r.archive === i);
+    if (removed) archives.pop();
+    if (!archives.length) delete e.archives;
+    const before = had ? { from: had.from, name: had.name, ...(had.reason ? { reason: had.reason } : {}) } : null;
+    const changes = { [RUNS_FILE]: dumpRuns(runs), [HISTORY_FILE]: dumpHistory(history), [board]: boardWith(board, c.slug, toBoard) };
+    try {
+      await graphql(headers, `mutation($input: CreateCommitOnBranchInput!) { createCommitOnBranch(input: $input) { commit { oid } } }`, {
+        input: {
+          branch: { repositoryNameWithOwner: `${owner}/${repo}`, branchName: dataBranch(env) },
+          expectedHeadOid: head,
+          message: { headline: `chore(courses): swap course ${c.n} ${c.name}'s runs with its legacy board ${i}: ${back.length} back, ${away.length} onto it${removed ? ", which goes" : ""}, by ${user.name}` },
+          fileChanges: { additions: await sealedFiles(env, changes) },
+        },
+      });
+    } catch (err) {
+      if (/expect/i.test(err.message) && attempt < 2) continue;
+      throw err;
+    }
+    try {
+      const copy = await latestCopy(env, "game");
+      if (copy) {
+        const d = JSON.parse(copy);
+        Object.assign(d.files, changes);
+        await saveCopy(env, "game", 60, JSON.stringify(d));
+      }
+    } catch (err) { console.error(`course ${c.n}: couldn't update the cached copy after swapping its runs: ${(err && err.message) || err}`); }
+    return { i, back: back.length, away: away.length, from, to, removed, before };
+  }
+  throw new Error("the data branch kept moving");
+}
+// An undo's or redo's swapped runs (see swapArchive), for its post
+function swapField(s, link) {
+  const runs = (k) => `${k} run${k === 1 ? "" : "s"}`;
+  const board = s.removed ? `legacy board ${s.i}` : `[legacy board ${s.i}](${link}/leaderboard/legacy/${s.i})`;
+  const lines = [s.back ? `${runs(s.back)} back on its boards from ${board}.` : "", s.away ? `${runs(s.away)} onto ${board}, ${s.from} to ${s.to}.` : "",
+    s.removed ? `Legacy board ${s.i} is gone, with nothing left on it.` : ""].filter(Boolean);
+  return { name: "Its runs", value: lines.join("\n") || "None to move", inline: false };
+}
+async function undoCourse(request, env, ctx) {
+  if (request.method !== "POST") return answer(405, { error: "bad" });
+  const url = new URL(request.url);
+  if (request.headers.get("Origin") !== url.origin) return answer(403, { error: "bad" });
+  if (!loginOn(env)) return answer(503, { error: "off" });
+  const user = await readSession(request, env);
+  if (!user) return answer(401, { error: "login" });
+  if (env.SUBMIT_LIMIT && !(await env.SUBMIT_LIMIT.limit({ key: `course:${user.id}` })).success) return answer(429, { error: "rate" });
+  let body;
+  try { body = JSON.parse(await request.text()); } catch (e) { body = null; }
+  if (!body || typeof body !== "object") return answer(400, { error: "bad" });
+  const how = body.redo === true ? "redo" : "undo";
+  if (body.id !== undefined) return undoCommunity(env, ctx, url, user, String(body.id || ""), how);
+  return undoOwn(env, ctx, url, user, Number(body.n), how);
+}
+// The other list: an undo goes to "redo", and a redo to "undo"
+const otherWay = (how) => (how === "undo" ? "redo" : "undo");
+async function undoCommunity(env, ctx, url, user, id, how) {
+  if (!/^\d{1,9}$/.test(id)) return answer(400, { error: "bad" });
+  let headers, list, priv;
+  try {
+    headers = await runsApi(env);
+    list = loadCommunity((await readData(env, headers, COMMUNITY_FILE)).raw).courses;
+    priv = await privateCourses(env, true);
+  } catch (e) { console.error(`course undo: ${e.message}`); return answer(502, { error: "off" }); }
+  const before = list.find((c) => c && c.id === id);
+  if (!isApproved(before)) return answer(404, { error: "gone" });
+  // Theirs, or they're an admin, as for a change
+  const sender = senderIn(priv, before), mine = sender === user.id;
+  const admin = !mine && (await isAdmin(env, user));
+  if (!mine && !admin) return answer(403, { error: "mine" });
+  const steps = Array.isArray(before[how]) ? before[how] : [];
+  const step = steps[steps.length - 1];
+  if (!step || !Array.isArray(step.changed)) return answer(400, { error: "step" });
+  const target = putKept({ ...before }, step.changed, step.was);
+  if (!Object.hasOwn(MAP_FLAGS, target.map) || !COURSE_NAME_OK.test(target.name || "")) { console.error(`course ${id}: its ${how} step doesn't make a course`); return answer(502, { error: "off" }); }
+  if (target.export !== before.export && /^[0-9a-f]{32}$/.test(target.export || "")) {
+    const same = list.find((c) => c && c.id !== id && target.shape && c.shape === target.shape && c.status !== "declined" && c.status !== "deleted");
+    if (same) return answer(409, { error: "same", status: same.status, n: same.n });
+    try { if (!(await exportThere(env, headers, target.export))) return answer(409, { error: "lost" }); } catch (e) { console.error(`course ${id}: ${e.message}`); return answer(502, { error: "off" }); }
+  }
+  const who = mine ? { ...user, name: "its sender" } : user;
+  let swapped = null;
+  if (step.swap && Number.isInteger(step.swap.i)) {
+    try { swapped = await swapArchive(env, headers, before, step.swap, who); } catch (e) { console.error(`course ${id}: couldn't swap its runs: ${(e && e.message) || e}`); return answer(502, { error: "off" }); }
+  }
+  const key = JSON.stringify(step);
+  let course = null, done = [], files = false, editAt = "";
+  const saved = await editData(env, COMMUNITY_FILE, loadCommunity, dumpCommunity, (data) => {
+    const at = data.courses.findIndex((c) => c && c.id === id);
+    const c = data.courses[at];
+    if (!isApproved(c)) return { error: "gone", status: 404 };
+    const from = Array.isArray(c[how]) ? c[how] : [];
+    if (!from.length || JSON.stringify(from[from.length - 1]) !== key) return { error: "moved", status: 409 };
+    const next = putKept({ ...c }, step.changed, step.was);
+    next.flag = MAP_FLAGS[next.map][0];
+    const tagsOf = (x) => JSON.stringify((Array.isArray(x) ? x : []).map((m) => [m.id, m.name]));
+    done = EDIT_FIELDS.filter((k) => (k === "layout" ? c.export !== next.export : String(c[k] || "") !== String(next[k] || "")) || (k === "author" && tagsOf(c.makers) !== tagsOf(next.makers)));
+    files = done.some((k) => FILE_FIELDS.includes(k) && (k !== "author" || c.author !== next.author));
+    editAt = stamp();
+    const back = swapped ? { i: swapped.i, ...(swapped.before ? { meta: swapped.before } : {}) } : null;
+    next[how] = from.slice(0, -1);
+    if (!next[how].length) delete next[how];
+    next[otherWay(how)] = [...(Array.isArray(c[otherWay(how)]) ? c[otherWay(how)] : []), stepOf(c, step.changed, editAt, back)].slice(-UNDO_STEPS);
+    next.edits = [...(Array.isArray(c.edits) ? c.edits : []), { at: editAt, by: mine ? "sender" : "admin", changed: done, [how]: true, ...(swapped ? { archived: swapped.i } : {}) }].slice(-50);
+    delete next.discord;
+    course = data.courses[at] = next;
+    return { message: `chore(courses): ${how} the change to the ${step.changed.join(", ")} of course ${next.n} ${next.name}, from ballkour.com by ${who.name}` };
+  });
+  if (saved.error) {
+    // Its runs back as they were, as the course isn't
+    if (swapped) await swapArchive(env, headers, before, { i: swapped.i, ...(swapped.before ? { meta: swapped.before } : {}) }, who).catch((e) => console.error(`course ${id}: its runs were swapped with legacy board ${swapped.i}, but it wasn't saved, and they couldn't be swapped back: ${(e && e.message) || e}`));
+    return answer(saved.status, { error: saved.error });
+  }
+  await logPrivately(env, course, sender, user, editAt, how);
+  await showCommunity(env, saved.text, null).catch((e) => console.error(`course ${how}: couldn't update the cached copy: ${(e && e.message) || e}`));
+  if (files) ctx.waitUntil(startCourseWorkflow(env, course, "update"));
+  if (done.length || swapped) ctx.waitUntil(postEdit(env, { ...before, discord: sender }, { ...course, discord: sender }, done, user, admin, "", url.origin, null, new Map(), { how, swapped }).catch((e) => console.error(`course ${id}: couldn't post its ${how}: ${(e && e.message) || e}`)));
+  return answer(200, { ok: true, course, changed: done, ...(swapped ? { swapped } : {}) });
+}
+async function undoOwn(env, ctx, url, user, n, how) {
+  if (!Number.isInteger(n) || n < 1 || n > 999) return answer(400, { error: "bad" });
+  if (!(await isAdmin(env, user))) return answer(403, { error: "mine" });
+  let own, headers, raw;
+  try {
+    own = await ownCourse(env, ctx, n);
+    headers = await runsApi(env);
+    raw = loadOwn((await readData(env, headers, OWN_FILE)).raw).courses[n];
+  } catch (e) { console.error(`course ${n} ${how}: ${e.message}`); return answer(502, { error: "off" }); }
+  if (!own) return answer(404, { error: "gone" });
+  raw = raw && typeof raw === "object" ? raw : {};
+  const steps = Array.isArray(raw[how]) ? raw[how] : [];
+  const step = steps[steps.length - 1];
+  if (!step || !Array.isArray(step.changed)) return answer(400, { error: "step" });
+  const target = putKept({ ...raw }, step.changed, step.was);
+  if (target.export !== raw.export && /^[0-9a-f]{32}$/.test(target.export || "")) {
+    try { if (!(await exportThere(env, headers, target.export))) return answer(409, { error: "lost" }); } catch (e) { console.error(`course ${n}: ${e.message}`); return answer(502, { error: "off" }); }
+  }
+  const { data, info, base, flag, slug } = own;
+  const c = { n, name: data.names[n] || base, slug, file: info.file, own: true };
+  let swapped = null;
+  if (step.swap && Number.isInteger(step.swap.i)) {
+    try { swapped = await swapArchive(env, headers, c, step.swap, user); } catch (e) { console.error(`course ${n}: couldn't swap its runs: ${(e && e.message) || e}`); return answer(502, { error: "off" }); }
+  }
+  const key = JSON.stringify(step);
+  let was = null, now = null, done = [];
+  const saved = await editData(env, OWN_FILE, loadOwn, dumpOwn, (file) => {
+    const cur = file.courses[n] && typeof file.courses[n] === "object" ? file.courses[n] : {};
+    const from = Array.isArray(cur[how]) ? cur[how] : [];
+    if (!from.length || JSON.stringify(from[from.length - 1]) !== key) return { error: "moved", status: 409 };
+    const next = putKept({ ...cur }, step.changed, step.was);
+    was = ownView(n, cur, own);
+    now = ownView(n, next, own);
+    done = ownChanges(was, now);
+    const at = stamp();
+    const back = swapped ? { i: swapped.i, ...(swapped.before ? { meta: swapped.before } : {}) } : null;
+    next[how] = from.slice(0, -1);
+    if (!next[how].length) delete next[how];
+    next[otherWay(how)] = [...(Array.isArray(cur[otherWay(how)]) ? cur[otherWay(how)] : []), stepOf(cur, step.changed, at, back)].slice(-UNDO_STEPS);
+    next.edits = [...(Array.isArray(cur.edits) ? cur.edits : []), { at, by: "admin", changed: done, [how]: true, ...(swapped ? { archived: swapped.i } : {}) }].slice(-50);
+    next.at = at;
+    file.courses[n] = next;
+    return { message: `chore(courses): ${how} the change to the ${step.changed.join(", ")} of course ${n} ${now.name}, from ballkour.com by ${user.name}` };
+  });
+  if (saved.error) {
+    if (swapped) await swapArchive(env, headers, c, { i: swapped.i, ...(swapped.before ? { meta: swapped.before } : {}) }, user).catch((e) => console.error(`course ${n}: its runs were swapped with legacy board ${swapped.i}, but it wasn't saved, and they couldn't be swapped back: ${(e && e.message) || e}`));
+    return answer(saved.status, { error: saved.error });
+  }
+  await showOwn(env, saved.text).catch((e) => console.error(`course ${n}: couldn't update the cached copy: ${(e && e.message) || e}`));
+  if (done.some((k) => ["layout", "name", "author"].includes(k))) ctx.waitUntil(startOwnWorkflow(env, n));
+  if (done.length || swapped) ctx.waitUntil(postOwn(env, { ...was, flag }, { ...now, flag }, done, user, "", url.origin, null, new Map(), { how, swapped }).catch((e) => console.error(`course ${n}: couldn't post its ${how}: ${(e && e.message) || e}`)));
+  const line = loadOwn(saved.text).courses[n];
+  const x = ownOf({ [OWN_FILE]: saved.text })[n] || {};
+  const counts = x.export ? { cps: x.cps, ...(Number.isInteger(x.hinted) ? { hinted: x.hinted } : {}) } : own.counted;
+  return answer(200, { ok: true, n, own: x, info: counts, steps: stepsShown(line) || {}, changed: done, ...(swapped ? { swapped } : {}) });
+}
+
 // community-course.yml in the game repo adds a course's files (see above). The test copy, whose data is on its own
 // branch, never starts it: the workflow reads and writes live-data.
 // how: "update" after a change, "delete" after a deletion (see "Deleting a course"), or none to add it
@@ -3542,7 +3871,8 @@ const editShown = (x, k) => (k === "map" ? `${MAP_FLAGS[x.map][0]} ${MAP_FLAGS[x
   : mdSafe(String(x[k] || "")) || "None");
 // What changed, from what to what, a field each
 const editFields = (was, c, changed) => changed.map((k) => ({ name: EDIT_LABELS[k], value: `${editShown(was, k)} → **${editShown(c, k)}**`.slice(0, 1024), inline: k !== "description" && k !== "layout" }));
-function editPost(was, c, changed, user, admin, reason, site, archived) {
+// step: { how: "undo" or "redo", swapped } for an undo or redo (see "Undoing a change")
+function editPost(was, c, changed, user, admin, reason, site, archived, step = null) {
   const link = `${site}/courses/${c.n}`;
   const ping = toPing(c, was);
   const fields = editFields(was, c, changed);
@@ -3550,22 +3880,23 @@ function editPost(was, c, changed, user, admin, reason, site, archived) {
     ...pings(ping),
     allowed_mentions: { parse: [], users: ping },
     embeds: [{
-      title: `Course ${c.n} changed: ${titleSafe(c.name)}`,
+      title: step ? `Change to course ${c.n} ${step.how === "redo" ? "redone" : "undone"}: ${titleSafe(c.name)}` : `Course ${c.n} changed: ${titleSafe(c.name)}`,
       url: link,
       color: BLUE,
       ...(reason && (changed.includes("layout") || changed.includes("map")) ? { description: `**Why the ${changed.includes("layout") ? "layout" : "map"} changed**\n>>> ${mdSafe(reason)}` } : {}),
       fields: [...fields,
         ...(archived ? [{ name: "Runs archived", value: `${archived.runs} run${archived.runs === 1 ? "" : "s"} onto [legacy board ${archived.i}](${link}/leaderboard/legacy/${archived.i}), ${archived.from} to ${archived.to}. The board starts empty.`, inline: false }] : []),
-        { name: "Changed by", value: byWho(c, user, admin), inline: true }, { name: "Sent by", value: senderOf(c), inline: true }],
+        ...(step && step.swapped ? [swapField(step.swapped, link)] : []),
+        { name: step ? (step.how === "redo" ? "Redone by" : "Undone by") : "Changed by", value: byWho(c, user, admin), inline: true }, { name: "Sent by", value: senderOf(c), inline: true }],
       timestamp: new Date().toISOString(),
     }],
     components: [{ type: 1, components: [{ type: 2, style: 5, label: "Open it", url: link }] }],
   };
 }
-async function postEdit(env, was, c, changed, user, admin, reason, site, archived, known) {
+async function postEdit(env, was, c, changed, user, admin, reason, site, archived, known, step = null) {
   // Map Maker for whoever it tags newly, its sender too
   for (const id of newlyTagged(c, was)) await giveMapMaker(env, c, id, known && known.get(id)).catch((e) => console.error(`course ${c.id}: couldn't give ${id} Map Maker: ${(e && e.message) || e}`));
-  if (env.COURSES_CHANNEL && env.DISCORD_BOT_TOKEN) await postIn(env, env.COURSES_CHANNEL, editPost(was, c, changed, user, admin, reason, site, archived), `course ${c.id}`);
+  if (env.COURSES_CHANNEL && env.DISCORD_BOT_TOKEN) await postIn(env, env.COURSES_CHANNEL, editPost(was, c, changed, user, admin, reason, site, archived, step), `course ${c.id}`);
 }
 // The Map Maker role on our Discord, for the makers a course tags (its sender too, if they tag themselves): MAP_MAKER_ROLE (wrangler.toml),
 // which the test copy leaves out, so it never gives it. Ballkyrie needs Manage Roles, with its own role above Map Maker
@@ -5409,6 +5740,7 @@ async function handle(request, env, ctx) {
       if (path === "/api/courses/delete") return await deleteCourse(request, env, ctx);
       if (path === "/api/courses/broken") return await markBroken(request, env, ctx);
       if (path === "/api/courses/own") return await changeOwn(request, env, ctx);
+      if (path === "/api/courses/undo") return await undoCourse(request, env, ctx);
       if (path === "/api/courses/export" && request.method === "GET") return await courseExport(request, env);
       if (path === "/api/members" && request.method === "GET") return await memberSearch(request, env);
       if (path.startsWith("/api/join-roles/") && request.method === "GET") {
