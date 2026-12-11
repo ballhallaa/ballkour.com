@@ -627,6 +627,39 @@ main:focus { outline: none; }
 .course, .qa { scroll-margin-top: 80px; }
 .by { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; padding: 16px 18px 6px; }
 .by-title { margin: 0; font: italic 700 22px/1 var(--display); letter-spacing: .02em; text-transform: uppercase; color: var(--ink-3); }
+/* Over the course list: its map and maker pickers and Hide broken on the left, how it's sorted on the right (see
+   "Filtering and sorting the course list") */
+.cl-bar { padding: 10px 16px 4px; }
+.cl-filters { display: flex; align-items: center; gap: 4px; min-width: 0; }
+/* The filters wrap after Filter by, not under it */
+.cl-filter-btns { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.cl-pick-wrap { position: relative; min-width: 0; }
+.cl-pick { display: flex; align-items: center; gap: 6px; max-width: 220px; height: 26px; padding: 0 6px 0 8px; border: 1px solid var(--line); border-radius: 7px; background: rgba(0, 0, 0, .25); color: var(--ink); font: 500 14.5px/1 var(--body); white-space: nowrap; cursor: pointer; transition: border-color .15s; }
+@media (hover: hover) { .cl-pick:hover { border-color: var(--line-hi); } }
+.cl-pick[aria-expanded="true"] { border-color: var(--volt); }
+.cl-pick:focus-visible { outline: 2px solid var(--volt); outline-offset: 1px; }
+.cl-pick .icon { width: 13px; height: 13px; flex: none; color: var(--arc); }
+.cl-pick .chev { width: 14px; height: 14px; color: var(--ink-3); transition: transform .2s ease; }
+.cl-pick[aria-expanded="true"] .chev { transform: rotate(180deg); }
+.cl-pick-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.cl-pick.on { border-color: rgba(0, 230, 151, .35); background: rgba(0, 230, 151, .1); }
+.cl-menu { left: 0; right: auto; min-width: 100%; width: max-content; max-width: min(320px, 80vw); max-height: 320px; display: grid; gap: 2px; overflow-y: auto; overscroll-behavior: contain; transform-origin: top left; }
+.cl-hide[aria-pressed="true"] { color: var(--ink); background: rgba(255, 106, 79, .1); border-color: rgba(255, 106, 79, .4); }
+.cl-hide .icon { color: var(--coral); }
+/* A difficulty no course has yet */
+.cl-menu .opt[aria-disabled="true"] { opacity: .4; cursor: default; }
+/* Filter by and Sort by, as wide as each other, so the buttons after them start in line: each has the other's words
+   in it too, hidden, in the same spot (see renderCourseBar) */
+.cl-label { display: inline-grid; }
+.cl-label > span { grid-area: 1 / 1; }
+.cl-label > .cl-label-ghost { visibility: hidden; }
+.lb-sort button[data-cl-sort="n"] .icon { color: var(--ink-3); }
+.lb-sort button[data-cl-sort="diff"] .icon { color: var(--ember); }
+.lb-sort button[data-cl-sort="cps"] .icon { color: var(--arc); }
+.lb-sort button[data-cl-sort="hints"] .icon { color: var(--gold); }
+.lb-sort button[data-cl-sort="time"] .icon { color: var(--volt); }
+.cl-none { margin: 0; padding: 18px 18px 14px; color: var(--ink-2); }
+@media (pointer: coarse) { .cl-pick { height: 32px; } }
 .course-list { list-style: none; margin: 0; padding: 0; }
 .course { display: grid; grid-template-columns: 22px 26px minmax(0, 1fr) auto; align-items: center; gap: 8px 10px; padding: 8px 18px; }
 @media (hover: hover) { .course:hover { background: var(--glass-hi); } }
@@ -874,14 +907,14 @@ a.stat .play { width: 11px; height: 11px; color: var(--ink-3); transition: color
 .lb-sort.stack .lb-sort-label { width: auto; margin: 0; }
 /* "Sort by" on two lines, ending right by the buttons */
 .lb-sort-label { width: min-content; margin-inline-end: 4px; font: 500 11px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; text-align: end; word-break: keep-all; color: var(--ink-3); }
-.lb-sort button, .lb-pic { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 9px; border: 1px solid var(--line); border-radius: 7px; background: none; color: var(--ink-2); font: 500 14.5px/1 var(--body); cursor: pointer; transition: color .15s, border-color .15s, background-color .15s; }
-.lb-sort button .icon, .lb-pic .icon { width: 13px; height: 13px; }
+.lb-sort button, .lb-pic, .cl-hide { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 9px; border: 1px solid var(--line); border-radius: 7px; background: none; color: var(--ink-2); font: 500 14.5px/1 var(--body); cursor: pointer; transition: color .15s, border-color .15s, background-color .15s; }
+.lb-sort button .icon, .lb-pic .icon, .cl-hide .icon { width: 13px; height: 13px; }
 .lb-pic .icon { color: var(--arc); }
 .lb-sort button[data-sort="time"] .icon { color: var(--volt); }
 .lb-sort button[data-sort="miss"] .icon { color: var(--coral); }
 .lb-sort button[data-sort="rating"] .icon { color: var(--gold); }
 .lb-sort button[data-sort="date"] .icon { color: var(--lilac); }
-@media (hover: hover) { .lb-sort button:hover, .lb-pic:hover { color: var(--ink); border-color: var(--line-hi); } }
+@media (hover: hover) { .lb-sort button:hover, .lb-pic:hover, .cl-hide:hover { color: var(--ink); border-color: var(--line-hi); } }
 .lb-sort button[aria-pressed="true"] { color: var(--ink); background: rgba(0, 230, 151, .1); border-color: rgba(0, 230, 151, .35); }
 /* Find a player on a board by their in-game or Discord name: first in the bar, taking the room the buttons leave */
 .lb-search { position: relative; flex: 1 1 170px; min-width: 0; display: flex; align-items: center; }
@@ -904,7 +937,7 @@ a.stat .play { width: 11px; height: 11px; color: var(--ink-3); transition: color
    sort buttons take the rest of the line, which leaves none for Picture's margin, so it stays left there.) */
 @media (pointer: coarse) and (max-width: 520px) {
   .lb-bar { column-gap: 8px; }
-  .lb-sort button, .lb-pic { gap: 4px; padding: 0 7px; }
+  .lb-sort button, .lb-pic, .cl-hide { gap: 4px; padding: 0 7px; }
   .lb-sort-label { margin-inline-end: 2px; letter-spacing: .06em; }
   .lb-pic { margin-inline-start: auto; }
   .lb-sort { flex-grow: 1; justify-content: flex-end; }
@@ -2974,6 +3007,20 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "course.watch": "Watch a run",
   "course.map": "Map: {map}",
   "course.madeBy": "Made by: {makers}",
+  "cl.allMaps": "All maps",
+  "cl.allMakers": "All makers",
+  "cl.allCps": "All checkpoints",
+  "cl.allDiffs": "All difficulties",
+  "cl.filterBy": "Filter by",
+  "cl.cps": "{range} checkpoints",
+  "cl.hideBroken": "Hide broken",
+  "cl.hideEmpty": "Hide empty boards",
+  "cl.sort.n": "Number",
+  "cl.sort.cps": "Checkpoints",
+  "cl.sort.hints": "Hints",
+  "cl.sort.time": "Best time",
+  "cl.none": "No courses match these filters.",
+  "cl.clear": "Clear filters",
   "course.hints": "Hints: {hinted}/{total}",
   "course.hintsTitle": "{hinted} of its {total} checkpoints have a hint",
   "diff.easy": "Easy",
@@ -3800,7 +3847,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
      aria-disabled="true" shows, and lights up under the pointer, but can't be
      picked: the arrows go on past it, the way they were going. onOpen, when there is one, runs as it opens, once it's
      on screen (to place it where it fits). */
-  function makeMenu(wrap, btn, menu, cols, onChoose, onOpen) {
+  // multi: options are turned on and off, and the menu stays open (select() takes a list then)
+  function makeMenu(wrap, btn, menu, cols, onChoose, onOpen, multi = false) {
     let opts = [];
     let active = 0;
     const off = (o) => o.getAttribute("aria-disabled") === "true";
@@ -3831,12 +3879,17 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       opts.forEach((o) => o.classList.remove("active"));
       if (refocus) btn.focus();
     }
-    function choose(value) { close(true); onChoose(value); }
+    function choose(value) { if (!multi) close(true); onChoose(value); }
     btn.addEventListener("click", () => (menu.hidden ? open() : close(false)));
     btn.addEventListener("keydown", (e) => {
       if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); open(); }
     });
-    menu.addEventListener("click", (e) => { const o = e.target.closest('[role="option"]'); if (o && !off(o)) choose(o.dataset.value); });
+    menu.addEventListener("click", (e) => {
+      const o = e.target.closest('[role="option"]');
+      if (!o || off(o)) return;
+      setActive(opts.indexOf(o), false, 0);
+      choose(o.dataset.value);
+    });
     menu.addEventListener("pointermove", (e) => { const o = e.target.closest('[role="option"]'); if (o) setActive(opts.indexOf(o), false, 0); });
     menu.addEventListener("keydown", (e) => {
       const n = typeof cols === "function" ? cols() : cols;
@@ -3850,8 +3903,16 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     });
     document.addEventListener("pointerdown", (e) => { if (!wrap.contains(e.target)) close(false); });
     return {
-      fill(html) { menu.innerHTML = html; opts = $$('[role="option"]', menu); },
-      select(value) { opts.forEach((o) => o.setAttribute("aria-selected", String(o.dataset.value === String(value)))); },
+      fill(html) {
+        menu.innerHTML = html;
+        opts = $$('[role="option"]', menu);
+        // Filled again while open (a multi one, after a pick): the same option stays the active one
+        if (!menu.hidden) setActive(Math.min(active, opts.length - 1), false, 0);
+      },
+      select(value) {
+        const on = (multi ? value : [value]).map(String);
+        opts.forEach((o) => o.setAttribute("aria-selected", String(on.includes(o.dataset.value))));
+      },
     };
   }
   const CHECK = icon("check");
@@ -3896,10 +3957,14 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     return samePlayer(a, b) && ((a.time === b.time && a.miss === b.miss) || (!!a.video && a.video === b.video));
   }
   const isMarked = (c, r) => !!boardMark && boardMark.n === c.n && sameEntry(boardMark.run, r);
-  function recordButton(c) {
-    // A deleted course's record is on the legacy board its runs went to, as its own boards are empty now
+  // A course's #1 run, or none. A deleted course's is on the legacy board its runs went to, as its own boards are
+  // empty now.
+  function bestRun(c) {
     const gone = c.retired && !standingsOf(c).top.length && legacyBoards(c).slice(-1)[0];
-    const r = gone ? bestEach(gone.runs)[0] : standingsOf(c).top[0];
+    return gone ? bestEach(gone.runs)[0] : standingsOf(c).top[0];
+  }
+  function recordButton(c) {
+    const r = bestRun(c);
     const label = esc(t("lb.toggle", { course: `${c.n} ${c.name}` }));
     const open = openCourse === c.n;
     const body = r
@@ -4647,13 +4712,170 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       showTab(tab.dataset.course, to.dataset.tab);
     }
   });
-  /* Every course in one list, by number, whoever made it and whenever it came out: who made it is on a line under its
-     name (see courseMeta). */
+  /* ---------- Filtering and sorting the course list ----------
+     Over the list, after Filter by: a map, a maker, difficulties (Easy, Medium, Hard, Expert, and Progressive, as many as
+     they like), and how many checkpoints (1–50, 51–100, … up to 250, as many of those as they like, so 101–150 and
+     151–200 show 101–200) to show only those (All maps, All makers, All difficulties, and All checkpoints show every
+     one), Hide broken, which is on to start with, and Hide empty boards (the courses nobody has a time on yet). Then
+     Sort by: Number (the list's own order), Difficulty (easiest first, a Progressive course after its floor's),
+     Checkpoints, Hints (how many have one), and Best time (its #1's). Pressing the pressed one again turns it around.
+     A course without one (no difficulty given, no times yet) goes last either way, and ties go by number. The makers
+     are the names in Made by (credit, or else by). It's for this visit only, and picking one only redraws the rows
+     (see renderCourseRows), so the button keeps the focus. */
+  let clMap = "", clMaker = "", clDiffs = new Set(), clCps = new Set(), clHideBroken = true, clHideEmpty = false, clSort = "n", clRev = false;
+  // The difficulties: each of DIFFICULTIES, and Progressive for every course that gets harder as it goes
+  const CL_DIFFS = [...DIFFICULTIES, "progressive"];
+  const diffIn = (c, k) => (k === "progressive" ? String(c.difficulty || "").includes("-") : c.difficulty === k);
+  // How many checkpoints: the ranges picked ("1-50", …), or none for every course
+  const CL_CPS = [[1, 50], [51, 100], [101, 150], [151, 200], [201, 250]];
+  // The ranges picked, with the ones next to each other joined: 101–150 and 151–200 are 101–200
+  function cpsSpans() {
+    const spans = [];
+    for (const [lo, hi] of CL_CPS.filter(([lo, hi]) => clCps.has(`${lo}-${hi}`))) {
+      const last = spans[spans.length - 1];
+      if (last && last[1] + 1 === lo) last[1] = hi;
+      else spans.push([lo, hi]);
+    }
+    return spans;
+  }
+  const cpsText = ([lo, hi]) => `${lo.toLocaleString(htmlLang())}–${hi.toLocaleString(htmlLang())}`;
+  const cpsIn = (c, range) => { const [lo, hi] = range.split("-").map(Number); return Number.isInteger(c.cps) && c.cps >= lo && c.cps <= hi; };
+  const CL_SORTS = [["n", "flag", "cl.sort.n"], ["diff", "stats", "sc.diff"], ["cps", "anchor", "cl.sort.cps"], ["hints", "bulb", "cl.sort.hints"], ["time", "bolt", "cl.sort.time"]];
+  const makersOf = (c) => String(c.credit || c.by || "").split(/\s*(?:,\s*&|,|&)\s*/).map((m) => m.trim()).filter(Boolean);
+  const diffRank = (d) => {
+    const [from, to] = String(d || "").split("-").map((k) => DIFFICULTIES.indexOf(k));
+    return from < 0 ? null : from * 10 + (to >= 0 ? to : from);
+  };
+  const runSecs = (time) => String(time).split(":").reduce((sum, part) => sum * 60 + Number(part), 0);
+  const clValue = (c, k) => (k === "n" ? c.n : k === "diff" ? diffRank(c.difficulty) : k === "cps" ? (Number.isInteger(c.cps) ? c.cps : null)
+    : k === "hints" ? (Number.isInteger(c.hinted) ? c.hinted : null) : (bestRun(c) ? runSecs(bestRun(c).time) : null));
+  const clFiltered = () => !!clMap || !!clMaker || clDiffs.size > 0 || clCps.size > 0 || clHideBroken || clHideEmpty;
+  // Back to how the list starts: every course but the broken ones (all: the broken ones too)
+  function clReset(all = false) {
+    clMap = ""; clMaker = ""; clDiffs.clear(); clCps.clear(); clHideBroken = !all; clHideEmpty = false;
+  }
+  function clCourses() {
+    const list = COURSES.filter((c) => (!clMap || c.map === clMap) && (!clMaker || makersOf(c).includes(clMaker)) && (!clDiffs.size || [...clDiffs].some((k) => diffIn(c, k))) && (!clCps.size || [...clCps].some((r) => cpsIn(c, r))) && !(clHideBroken && c.broken) && !(clHideEmpty && !bestRun(c)))
+      .map((c) => ({ c, v: clValue(c, clSort) }));
+    return list.sort((a, b) => (a.v === null) - (b.v === null) || (a.v === null ? 0 : (a.v - b.v) * (clRev ? -1 : 1)) || a.c.n - b.c.n).map((x) => x.c);
+  }
+  // The pickers are made once, so their listeners stay, and put back each time the list is drawn (see renderCourses)
+  function clPicker(key, ico, label) {
+    const wrap = document.createElement("div");
+    wrap.className = "cl-pick-wrap";
+    wrap.innerHTML = `<span class="sr-only" id="cl-${key}-label"></span>` +
+      `<button class="cl-pick" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="cl-${key}-menu" aria-labelledby="cl-${key}-label cl-${key}-current">` +
+        `${icon(ico)}<span class="cl-pick-name" id="cl-${key}-current"></span>${icon("chev", "icon chev")}</button>` +
+      `<ul class="menu cl-menu" id="cl-${key}-menu" role="listbox" tabindex="-1" aria-labelledby="cl-${key}-label" hidden></ul>`;
+    // Difficulty and How many checkpoints take several (All … turns them all off), and stay open
+    const multi = key === "cps" || key === "diff";
+    if (multi) $("ul", wrap).setAttribute("aria-multiselectable", "true");
+    const picker = makeMenu(wrap, $("button", wrap), $("ul", wrap), 1, (v) => {
+      if (key === "map") { if (v === clMap) return; clMap = v; }
+      else if (multi) {
+        const on = key === "cps" ? clCps : clDiffs;
+        if (!v) { if (!on.size) return; on.clear(); }
+        else if (on.has(v)) on.delete(v);
+        else on.add(v);
+      } else { if (v === clMaker) return; clMaker = v; }
+      renderCourseBar();
+      renderCourseRows();
+    }, undefined, multi);
+    return { key, wrap, picker, label };
+  }
+  const clMapPick = clPicker("map", "map", "sc.map"), clMakerPick = clPicker("maker", "user", "sc.author"), clDiffPick = clPicker("diff", "stats", "sc.diff"),
+    clCpsPick = clPicker("cps", "anchor", "cl.sort.cps");
+  const clBar = document.createElement("div");
+  clBar.className = "cl-bar lb-bar";
+  clBar.innerHTML = `<div class="cl-filters" role="group"><span class="lb-sort-label cl-label" aria-hidden="true"></span><div class="cl-filter-btns"></div></div><div class="cl-sort-slot"></div>`;
+  $(".cl-filter-btns", clBar).append(clMapPick.wrap, clMakerPick.wrap, clDiffPick.wrap, clCpsPick.wrap);
+  $(".cl-filter-btns", clBar).insertAdjacentHTML("beforeend", ["broken", "empty"].map((k) => `<button class="cl-hide" type="button" data-cl-hide="${k}" aria-pressed="false">${icon("x")}<span></span></button>`).join(""));
+  // value: the one picked ("" for all), or for How many checkpoints, the list of those picked, and shown, what the
+  // button says then
+  function fillClPick(p, all, items, value, shown) {
+    $(`.sr-only`, p.wrap).textContent = t(p.label);
+    p.picker.fill([["", "", t(all)], ...items].map(([v, flag, name, off], i) => `<li class="opt" role="option" id="cl-${p.key}-opt-${i}" data-value="${esc(v)}" aria-selected="false"${off ? ` aria-disabled="true"` : ""}>` +
+      (flag ? `<span class="opt-flag" aria-hidden="true">${flag}</span>` : "") + `<span class="opt-label">${esc(name)}</span>${CHECK}</li>`).join(""));
+    const multi = Array.isArray(value);
+    p.picker.select(multi ? (value.length ? value : [""]) : value);
+    const now = multi ? (value.length ? shown : "") : (items.find(([v]) => v === value) || [])[2];
+    $(".cl-pick-name", p.wrap).textContent = now || t(all);
+    $(".cl-pick", p.wrap).classList.toggle("on", !!now);
+  }
+  function renderCourseBar() {
+    // Only the maps and makers some course has, by name
+    const maps = [...new Set(COURSES.map((c) => c.map).filter((k) => MAP_FLAGS[k]))].sort((a, b) => MAP_FLAGS[a][1].localeCompare(MAP_FLAGS[b][1]));
+    const makers = [...new Set(COURSES.flatMap(makersOf))].sort((a, b) => a.localeCompare(b, htmlLang(), { sensitivity: "base" }));
+    if (clMap && !maps.includes(clMap)) clMap = "";
+    if (clMaker && !makers.includes(clMaker)) clMaker = "";
+    fillClPick(clMapPick, "cl.allMaps", maps.map((k) => [k, MAP_FLAGS[k][0], MAP_FLAGS[k][1]]), clMap);
+    fillClPick(clMakerPick, "cl.allMakers", makers.map((m) => [m, "", m]), clMaker);
+    $(".cl-filters", clBar).setAttribute("aria-label", t("cl.filterBy"));
+    const label = (shown, ghost) => `<span>${esc(t(shown))}</span><span class="cl-label-ghost">${esc(t(ghost))}</span>`;
+    $(".cl-filters > .cl-label", clBar).innerHTML = label("cl.filterBy", "lb.sortBy");
+    // A difficulty no course has can't be picked
+    fillClPick(clDiffPick, "cl.allDiffs", CL_DIFFS.map((k) => [k, "", t(`diff.${k}`), !COURSES.some((c) => diffIn(c, k))]), [...clDiffs],
+      CL_DIFFS.filter((k) => clDiffs.has(k)).map((k) => t(`diff.${k}`)).join(", "));
+    fillClPick(clCpsPick, "cl.allCps", CL_CPS.map((r) => [r.join("-"), "", t("cl.cps", { range: cpsText(r) })]), [...clCps],
+      t("cl.cps", { range: cpsSpans().map(cpsText).join(", ") }));
+    for (const [k, on, key] of [["broken", clHideBroken, "cl.hideBroken"], ["empty", clHideEmpty, "cl.hideEmpty"]]) {
+      const b = $(`[data-cl-hide="${k}"]`, clBar);
+      b.setAttribute("aria-pressed", String(on));
+      $("span", b).textContent = t(key);
+    }
+    const b = ([key, ico, label]) => `<button type="button" data-cl-sort="${key}" aria-pressed="${clSort === key}">${icon(ico)}<span>${esc(t(label))}</span>${clSort === key ? sortArrow(key, clRev) : ""}</button>`;
+    $(".cl-sort-slot", clBar).innerHTML = `<div class="lb-sort" role="group" aria-label="${esc(t("lb.sortBy"))}"><span class="lb-sort-label cl-label" aria-hidden="true">${label("lb.sortBy", "cl.filterBy")}</span>` +
+      `<span class="sort-btns">${CL_SORTS.map(b).join("")}</span></div>`;
+    fitSorts(clBar);
+  }
+  clBar.addEventListener("click", (e) => {
+    const sort = e.target.closest("[data-cl-sort]");
+    if (sort) {
+      const k = sort.dataset.clSort;
+      if (k === clSort) clRev = !clRev; else { clSort = k; clRev = false; }
+    }
+    const hide = !sort && e.target.closest("[data-cl-hide]");
+    if (hide && hide.dataset.clHide === "broken") clHideBroken = !clHideBroken;
+    else if (hide) clHideEmpty = !clHideEmpty;
+    else if (!sort) return;
+    renderCourseBar();
+    renderCourseRows();
+    const again = sort ? $(`[data-cl-sort="${sort.dataset.clSort}"]`, clBar) : $(`[data-cl-hide="${hide.dataset.clHide}"]`, clBar);
+    if (again) again.focus();
+  });
+  // The rows, as they're filtered and sorted now, or a line saying none are, with Clear filters
+  function renderCourseRows() {
+    const box = $("#course-rows");
+    if (!box) return;
+    const list = clCourses();
+    box.innerHTML = list.length ? `<ul class="course-list">${list.map(courseRow).join("")}</ul>`
+      : `<p class="cl-none">${esc(t("cl.none"))} <button class="text-link" type="button" data-cl-clear>${esc(t("cl.clear"))}</button></p>`;
+    fitSorts(box);
+  }
+  // Opening a course's board, from a link or a run's page, while the filters hide it: they go, so it's there
+  function clShow(c) {
+    if (c === RATINGS || document.getElementById(`course-${c.n}`) || !clFiltered()) return;
+    clReset(true);
+    renderCourseBar();
+    renderCourseRows();
+  }
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest("[data-cl-clear]")) return;
+    clReset();
+    renderCourseBar();
+    renderCourseRows();
+    $(".cl-pick", clMapPick.wrap).focus();
+  });
+  /* Every course in one list, by number unless it's sorted otherwise (see "Filtering and sorting the course list"),
+     whoever made it and whenever it came out: who made it is on a line under its name (see courseMeta). */
   function renderCourses() {
     // First the Player ratings, over every course: under that heading, the row's name is All courses
     let html = `<div class="group rt-group"><div class="by"><h3 class="by-title">${esc(t("rt.title"))}</h3></div><ul class="course-list">${ratingsRow()}</ul></div>`;
-    html += `<div class="group"><ul class="course-list">${[...COURSES].sort((a, b) => a.n - b.n).map(courseRow).join("")}</ul></div>`;
+    html += `<div class="group"><div class="cl-bar-slot"></div><div id="course-rows"></div></div>`;
     $("#leaderboards").innerHTML = html;
+    $(".cl-bar-slot").replaceWith(clBar);
+    renderCourseBar();
+    renderCourseRows();
     fitSorts($("#leaderboards"));
     placeBoardJump();
   }
@@ -6305,6 +6527,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   function openBoard(n, spot, tab, archive, legacyMode) {
     const c = rowOf(n);
     if (!c) return;
+    // A course the list's filters hide shows again (see "Filtering and sorting the course list")
+    clShow(c);
     // The address goes back before the board's link goes in (the panel's close event comes later)
     leaveRun();
     leaveStats();
