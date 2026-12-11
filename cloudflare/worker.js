@@ -811,12 +811,15 @@ async function whoAmI(request, env, ctx) {
   }) : null;
   const reviewer = isReviewerIn(env, member), admin = isAdminIn(env, member);
   const role = profile ? await hasProfileRoleIn(env, ctx, member) : false;
-  // The community courses they sent (see "Private data"), for their list on the Submit a course page
-  const courses = user ? Object.entries((await privateCourses(env).catch((e) => {
+  // The community courses they sent (see "Private data"), for their list on the Submit a course page, and the ones of
+  // Ballkour's own they can change as one of its makers (own, by number)
+  const priv = user ? await privateCourses(env).catch((e) => {
     console.error(`me ${user.id}: couldn't read who sent which course: ${(e && e.message) || e}`);
-    return { courses: {} };
-  })).courses).filter(([, c]) => c && c.sender === user.id).map(([id]) => id) : [];
-  return answer(200, { on: loginOn(env), user: user && { id: user.id, name: user.name, avatar: user.avatar, reviewer, admin, profile, role, courses } });
+    return { courses: {}, own: {} };
+  }) : null;
+  const courses = priv ? Object.entries(priv.courses).filter(([, c]) => c && c.sender === user.id).map(([id]) => id) : [];
+  const own = priv ? ownMakerOf(priv, user.id) : [];
+  return answer(200, { on: loginOn(env), user: user && { id: user.id, name: user.name, avatar: user.avatar, reviewer, admin, profile, role, courses, own } });
 }
 // A member of our server as Discord has them ({ roles }), or null when they aren't on it, for the reviewer check and
 // the Discord Profile App role. Every page load asks (/api/me), so an answer is kept here for a minute, and reused
@@ -1065,7 +1068,10 @@ const editRuns = (env, edit) => editData(env, RUNS_FILE, loadRuns, dumpRuns, edi
    sent each community course and who changed or deleted it, so their Discord IDs aren't in community/courses.json:
      courses.json   { "courses": { "<course id>": { "sender": "<Discord ID>",
                       "log": [{ "at", "by" (their Discord ID), "did": "edit", "delete", "broken", "fixed", "undo" or "redo" }]
-                      (the last 50) } } }
+                      (the last 50) } },
+                    "own": { "<n>": { "makers": ["<Discord ID>", …] } } }
+   "own" says who, besides admins, can change one of Ballkour's own courses (see "Changing Ballkour's own courses"):
+   its makers, added here by hand. A course without a line has none.
    It's kept here for a minute (privateCourses), as /api/me says which courses are theirs on every page load. A course
    line from before (in the test copy's data) has its sender in its own "discord", which a change moves here. */
 const PRIVATE_REPO = "ballhallaa/ballkour-private";
@@ -1077,12 +1083,17 @@ function loadPrivateCourses(raw) {
   try { data = raw === null || raw === undefined ? {} : JSON.parse(raw); } catch (e) { throw new Error("it isn't valid JSON"); }
   if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("it isn't a JSON object");
   if (!data.courses || typeof data.courses !== "object" || Array.isArray(data.courses)) data.courses = {};
+  if (!data.own || typeof data.own !== "object" || Array.isArray(data.own)) data.own = {};
   return data;
 }
 // One course per line, by number, so it stays easy to read and edit by hand
 function dumpPrivateCourses(data) {
-  const ids = Object.keys(data.courses).sort((a, b) => Number(a) - Number(b));
-  return `{\n  "courses": {` + (ids.length ? "\n" + ids.map((id) => `    ${JSON.stringify(id)}: ${JSON.stringify(data.courses[id])}`).join(",\n") + "\n  " : "") + "}\n}\n";
+  const lines = (o) => {
+    const ids = Object.keys(o).sort((a, b) => Number(a) - Number(b));
+    return "{" + (ids.length ? "\n" + ids.map((id) => `    ${JSON.stringify(id)}: ${JSON.stringify(o[id])}`).join(",\n") + "\n  " : "") + "}";
+  };
+  const own = data.own && Object.keys(data.own).length ? `,\n  "own": ${lines(data.own)}` : "";
+  return `{\n  "courses": ${lines(data.courses)}${own}\n}\n`;
 }
 const putPrivateCourses = (text) => caches.default.put(cacheKey("private-courses"), new Response(text, { headers: { "Cache-Control": "public, max-age=60" } })).catch(() => {});
 // courses.json, from here when it's at most a minute old (fresh: from GitHub), or throws when it can't be read. It's
@@ -1101,6 +1112,18 @@ async function editPrivateCourses(env, edit) {
   const saved = await editData(env, PRIVATE_COURSES, loadPrivateCourses, dumpPrivateCourses, edit, privateWhere(env));
   if (saved.text) await putPrivateCourses(saved.text);
   return saved;
+}
+// Whether someone (their Discord ID) is one of the makers who can change Ballkour's own course n, and which of those
+// courses they can (by number)
+const ownMakerIn = (priv, n, id) => !!id && !!priv.own && !!priv.own[n] && Array.isArray(priv.own[n].makers) && priv.own[n].makers.includes(id);
+const ownMakerOf = (priv, id) => Object.keys((priv && priv.own) || {}).map(Number).filter((n) => Number.isInteger(n) && ownMakerIn(priv, n, id));
+// Whether they can change Ballkour's own course n: as one of its makers (read fresh, see ownMakerIn), or an admin
+// (Discord asked right then). → { ok, admin }
+async function canChangeOwn(env, user, n) {
+  const priv = await privateCourses(env, true).catch((e) => { console.error(`course ${n}: couldn't read its makers: ${(e && e.message) || e}`); return null; });
+  if (priv && ownMakerIn(priv, n, user.id)) return { ok: true, admin: false };
+  const admin = await isAdmin(env, user);
+  return { ok: admin, admin };
 }
 // Whoever sent course c (its Discord ID), or "" when nobody knows
 const senderIn = (priv, c) => String((priv.courses[c.id] && priv.courses[c.id].sender) || c.discord || "");
@@ -3014,13 +3037,13 @@ async function afterDelete(env, c, user, archived, removed, site) {
 
 /* ---------- Marking a course broken ----------
    Any course can be marked broken, say when a map update breaks its route, and marked fixed again once it works:
-   a community course by whoever sent it, or an admin, and Ballkour's own (1–15) by an admin. Marking it broken needs
-   a reason. While it's broken, it shows Broken (with the reason) on the site and its board's picture on Discord, and
+   a community course by whoever sent it, or an admin, and Ballkour's own (1–15) by one of its makers (see "Private
+   data"), or an admin. Marking it broken needs a reason. While it's broken, it shows Broken (with the reason) on the site and its board's picture on Discord, and
    it counts for no rating, the same as a course that's broken in the game repo's courses.json (Paraíso, 8), and
    remakes too: the leaderboard bot reads the same file (BROKEN in its boards.mjs). Its runs and boards stay, and runs
    can still be sent for it, as one played before it broke can still come in.
    The marks are in leaderboards/broken.json on the data branch, one course a line, by number:
-     { "courses": { "16": { "reason", "at", "by": "sender" or "admin" }, … } }
+     { "courses": { "16": { "reason", "at", "by": "sender", "maker" or "admin" }, … } }
    Who did it is kept privately for a community course (see "Private data"); Ballkyrie posts each mark and fix in
    COURSES_CHANNEL with who did it, and an admin's mark or fix of someone else's course goes to its sender in a DM.
    withBroken gives each marked course in the game data its brokenMark ({ reason, at }). Saving it starts the
@@ -3028,7 +3051,7 @@ async function afterDelete(env, c, user, archived, removed, site) {
    courses.json is only fixed there, so it can't be marked here.
      POST /api/courses/broken   { n, broken: true or false, reason } → { ok, n, mark } (mark: { reason, at }, or null
                                 once it's fixed) or { error }: login, gone (no such course, or a deleted one), mine
-                                (not theirs, and they're not an admin; on 1–15, they're not an admin), hand (broken in
+                                (not theirs, and they're not an admin; on 1–15, not one of its makers or an admin), hand (broken in
                                 courses.json), nothing (it's broken already, or isn't), reason (needed to mark it
                                 broken, up to 300 characters), rate, off or bad */
 function loadBroken(raw) {
@@ -3077,8 +3100,8 @@ async function markBroken(request, env, ctx) {
   const info = courses.find((c) => c && c.n === n);
   if (!info || info.retired) return answer(404, { error: "gone" });
   if (info.broken && !info.remake) return answer(409, { error: "hand" });
-  // A community course: its sender, or an admin. Ballkour's own: an admin. Discord is asked right then, so taking the
-  // role away takes this away too.
+  // A community course: its sender, or an admin. Ballkour's own: one of its makers (see ownMakerIn), or an admin.
+  // Discord is asked right then, so taking the role away takes this away too.
   let line = null, sender = "";
   if (info.community) {
     try {
@@ -3089,13 +3112,14 @@ async function markBroken(request, env, ctx) {
     if (!isApproved(line)) return answer(404, { error: "gone" });
   }
   const mine = !!sender && sender === user.id;
-  const admin = !mine && (await isAdmin(env, user));
-  if (!mine && !admin) return answer(403, { error: "mine" });
+  const maker = !info.community && !!(await privateCourses(env, true).then((p) => ownMakerIn(p, n, user.id)).catch(() => false));
+  const admin = !mine && !maker && (await isAdmin(env, user));
+  if (!mine && !maker && !admin) return answer(403, { error: "mine" });
   let mark = null;
   const saved = await editData(env, BROKEN_FILE, loadBroken, dumpBroken, (data) => {
     const had = data.courses[n];
     if (broken === !!had) return { error: "nothing", status: 400 };
-    if (broken) mark = data.courses[n] = { reason, at: stamp(), by: mine ? "sender" : "admin" };
+    if (broken) mark = data.courses[n] = { reason, at: stamp(), by: mine ? "sender" : maker ? "maker" : "admin" };
     else delete data.courses[n];
     const who = mine ? "its sender" : user.name;
     return { message: broken ? `chore(courses): mark course ${n} broken, from ballkour.com by ${who}` : `chore(courses): mark course ${n} fixed, from ballkour.com by ${who}` };
@@ -3142,14 +3166,15 @@ async function afterBroken(env, c, mark, reason, user, admin, site) {
 }
 
 /* ---------- Changing Ballkour's own courses ----------
-   Admins can change Ballkour's own courses (1–15) on the site, with the same form as a community course's Edit (see
+   Admins can change Ballkour's own courses (1–15) on the site, and so can the makers listed for one in "own" (see
+   "Private data"), with the same form as a community course's Edit (see
    "Changing a course" in index.html): their name, who made them, difficulty, description, video, and layout. Their
    maps stay as the game repo has them. The changes are in own-courses.json on the data branch, one course a line, by
    number, with only what's set:
      { "courses": { "9": { "name", "author" and "makers" (Made by, with the makers it tags, like a community course's),
                            "difficulty", "description", "video", "at",
                            "export", "cps", "hints", "hinted", "shape", "elements" (its layout, once it's changed here),
-                           "edits": [{ "at", "by": "admin", "changed", "reason", "archived", and "undo" or "redo": true }]
+                           "edits": [{ "at", "by": "admin" or "maker", "changed", "reason", "archived", and "undo" or "redo": true }]
                            (the last 50), "undo" and "redo" (see "Undoing a change") }, … } }
    A name, or Made by, is only kept while it's not the one in courses.json (baseNames, and baseCredits: its credit, or
    else its by, in the game data), so typing that one again puts it back. Made by left blank says Anonymous, like a
@@ -3314,8 +3339,10 @@ async function changeOwn(request, env, ctx) {
   if (log.length > MAX_EXPORT) return answer(400, { error: "log" });
   if (log.trim() && !Object.hasOwn(MAP_FLAGS, map)) return answer(400, { error: "map" });
   if (log.trim() && Number.isInteger(elements) && elements > ELEMENT_LIMIT) return answer(400, { error: "big" });
-  // An admin's: Discord is asked right then, so taking the role away takes this away too
-  if (!(await isAdmin(env, user))) return answer(403, { error: "mine" });
+  // One of its makers' (see ownMakerIn), or an admin's: Discord is asked right then, so taking the role away takes
+  // this away too
+  const may = await canChangeOwn(env, user, n);
+  if (!may.ok) return answer(403, { error: "mine" });
   let own;
   try { own = await ownCourse(env, ctx, n); } catch (e) { console.error(`course ${n}: ${e.message}`); return answer(502, { error: "off" }); }
   if (!own) return answer(404, { error: "gone" });
@@ -3356,7 +3383,7 @@ async function changeOwn(request, env, ctx) {
     now = { n, name, author, makers, difficulty, description, video, layout: layout.export || "", ...ownLayout(layout, counted) };
     changed = ownChanges(was, now);
     if (!changed.length) return { error: "nothing", status: 400 };
-    const edit = { at: stamp(), by: "admin", changed, ...(changed.includes("layout") ? { reason } : {}), ...(archived ? { archived: archived.i } : {}) };
+    const edit = { at: stamp(), by: may.admin ? "admin" : "maker", changed, ...(changed.includes("layout") ? { reason } : {}), ...(archived ? { archived: archived.i } : {}) };
     const line = { ...(name !== base ? { name } : {}), ...(author !== baseAuthor || makers.length ? { author } : {}), ...(makers.length ? { makers } : {}), ...(difficulty ? { difficulty } : {}), ...(description ? { description } : {}), ...(video ? { video } : {}),
       ...Object.fromEntries(Object.entries(layout).filter(([, v]) => v !== undefined)) };
     const edits = [...(Array.isArray(raw.edits) ? raw.edits : []), edit].slice(-50);
@@ -3369,7 +3396,7 @@ async function changeOwn(request, env, ctx) {
   await showOwn(env, saved.text).catch((e) => console.error(`course ${n}: couldn't update the cached copy: ${(e && e.message) || e}`));
   // Its files again when the game shows what changed: its layout, name or Made by
   if (changed.some((k) => ["layout", "name", "author"].includes(k))) ctx.waitUntil(startOwnWorkflow(env, n));
-  ctx.waitUntil(postOwn(env, { ...was, flag }, { ...now, flag }, changed, user, reason, url.origin, archived, known).catch((e) => console.error(`course ${n}: couldn't post its change: ${(e && e.message) || e}`)));
+  ctx.waitUntil(postOwn(env, { ...was, flag }, { ...now, flag }, changed, user, may.admin, reason, url.origin, archived, known).catch((e) => console.error(`course ${n}: couldn't post its change: ${(e && e.message) || e}`)));
   const set = ownOf({ [OWN_FILE]: saved.text })[n] || {};
   return answer(200, { ok: true, n, own: set, steps: stepsShown(loadOwn(saved.text).courses[n]) || {}, changed, ...(archived ? { archived } : {}) });
 }
@@ -3396,9 +3423,10 @@ async function startOwnWorkflow(env, n) {
   if (r.status !== 204) console.error(`course ${n}: couldn't start ${OWN_WORKFLOW}, GitHub said ${r.status} ${(await r.text()).slice(0, 200)}`);
 }
 // Map Maker for whoever it tags newly (known: their roles, from readMakers), and its post in COURSE_EDITS_CHANNEL: what
-// changed, from what to what, and which admin changed it, with why the layout changed in a quote at the top, and a
-// ping for every maker it tags (toPing), like a community course's (editPost), and an undo or redo's the same way (step)
-async function postOwn(env, was, c, changed, user, reason, site, archived, known = new Map(), step = null) {
+// changed, from what to what, and who changed it (an admin, or one of its makers), with why the layout changed in a
+// quote at the top, and a ping for every maker it tags (toPing), like a community course's (editPost), and an undo or
+// redo's the same way (step)
+async function postOwn(env, was, c, changed, user, admin, reason, site, archived, known = new Map(), step = null) {
   const tagged = newlyTagged(c, was), ping = toPing(c);
   for (const id of tagged) await giveMapMaker(env, { ...c, id: `own course ${c.n}` }, id, known.get(id)).catch((e) => console.error(`course ${c.n}: couldn't give ${id} Map Maker: ${(e && e.message) || e}`));
   if (!editsChannel(env) || !env.DISCORD_BOT_TOKEN) return;
@@ -3414,7 +3442,7 @@ async function postOwn(env, was, c, changed, user, reason, site, archived, known
       fields: [...editFields(was, c, changed),
         ...(archived ? [{ name: "Runs archived", value: `${archived.runs} run${archived.runs === 1 ? "" : "s"} onto [legacy board ${archived.i}](${link}/leaderboard/legacy/${archived.i}), ${archived.from} to ${archived.to}. The board starts empty.`, inline: false }] : []),
         ...(step && step.swapped ? [swapField(step.swapped, link)] : []),
-        { name: step ? (step.how === "redo" ? "Redone by" : "Undone by") : "Changed by", value: `<@${user.id}> (admin)`, inline: true }],
+        { name: step ? (step.how === "redo" ? "Redone by" : "Undone by") : "Changed by", value: `<@${user.id}>${admin ? " (admin)" : ""}`, inline: true }],
       timestamp: new Date().toISOString(),
     }],
     components: [{ type: 1, components: [{ type: 2, style: 5, label: "Open it", url: link }] }],
@@ -3762,7 +3790,8 @@ async function undoCommunity(env, ctx, url, user, id, how) {
 }
 async function undoOwn(env, ctx, url, user, n, how) {
   if (!Number.isInteger(n) || n < 1 || n > 999) return answer(400, { error: "bad" });
-  if (!(await isAdmin(env, user))) return answer(403, { error: "mine" });
+  const may = await canChangeOwn(env, user, n);
+  if (!may.ok) return answer(403, { error: "mine" });
   let own, headers, raw;
   try {
     own = await ownCourse(env, ctx, n);
@@ -3799,7 +3828,7 @@ async function undoOwn(env, ctx, url, user, n, how) {
     next[how] = from.slice(0, -1);
     if (!next[how].length) delete next[how];
     next[otherWay(how)] = [...(Array.isArray(cur[otherWay(how)]) ? cur[otherWay(how)] : []), stepOf(cur, step.changed, at, back)].slice(-UNDO_STEPS);
-    next.edits = [...(Array.isArray(cur.edits) ? cur.edits : []), { at, by: "admin", changed: done, [how]: true, ...(swapped ? { archived: swapped.i } : {}) }].slice(-50);
+    next.edits = [...(Array.isArray(cur.edits) ? cur.edits : []), { at, by: may.admin ? "admin" : "maker", changed: done, [how]: true, ...(swapped ? { archived: swapped.i } : {}) }].slice(-50);
     next.at = at;
     file.courses[n] = next;
     return { message: `chore(courses): ${how} the change to the ${step.changed.join(", ")} of course ${n} ${now.name}, from ballkour.com by ${user.name}` };
@@ -3810,7 +3839,7 @@ async function undoOwn(env, ctx, url, user, n, how) {
   }
   await showOwn(env, saved.text).catch((e) => console.error(`course ${n}: couldn't update the cached copy: ${(e && e.message) || e}`));
   if (done.some((k) => ["layout", "name", "author"].includes(k))) ctx.waitUntil(startOwnWorkflow(env, n));
-  if (done.length || swapped) ctx.waitUntil(postOwn(env, { ...was, flag }, { ...now, flag }, done, user, "", url.origin, null, new Map(), { how, swapped }).catch((e) => console.error(`course ${n}: couldn't post its ${how}: ${(e && e.message) || e}`)));
+  if (done.length || swapped) ctx.waitUntil(postOwn(env, { ...was, flag }, { ...now, flag }, done, user, may.admin, "", url.origin, null, new Map(), { how, swapped }).catch((e) => console.error(`course ${n}: couldn't post its ${how}: ${(e && e.message) || e}`)));
   const line = loadOwn(saved.text).courses[n];
   const x = ownOf({ [OWN_FILE]: saved.text })[n] || {};
   const counts = x.export ? { cps: x.cps, ...(Number.isInteger(x.hinted) ? { hinted: x.hinted } : {}) } : own.counted;
