@@ -1266,7 +1266,8 @@ button.run-name:focus-visible { text-decoration: underline; text-decoration-thic
 /* A deleted community course's place for Get code: Retired, in grey, as it's out of the game (see "Deleting a course") */
 .get-code.retired { border-style: dashed; border-color: var(--line-hi); background: none; color: var(--ink-2); cursor: default; transform: none; }
 .pf.cc { width: min(640px, calc(100vw - 32px)); max-height: calc(100dvh - 48px); margin-top: max(24px, 4vh); }
-.cc .pf-head .flag { font: 20px/1 var(--emoji); }
+/* Its number, flag, and name, in that order like the course list's: the flag in the title, upright */
+.cc .pf-head .flag { margin-left: 3px; font: 20px/1 var(--emoji); vertical-align: 1px; }
 .cc-title { flex: 1; min-width: 0; margin: 0; font: italic 800 22px/1.1 var(--display); text-transform: uppercase; }
 .cc-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 14px 16px; display: grid; gap: 14px; }
 .cc-intro { margin: 0; color: var(--ink-2); font-size: 14.5px; }
@@ -8144,7 +8145,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     // Drawn again on every tick, pick, and compile step, so it stays scrolled where it was (closed, it reads 0, so it opens at the top)
     const was = cc.querySelector(".cc-body");
     const scroll = was ? was.scrollTop : 0;
-    cc.innerHTML = `<div class="pf-head"><span class="flag" aria-hidden="true">${c.flag}</span><h2 class="cc-title" id="cc-title">${esc(`${c.n} ${c.name}`)}</h2>` +
+    cc.innerHTML = `<div class="pf-head"><h2 class="cc-title" id="cc-title">${c.n} <span class="flag" aria-hidden="true">${c.flag}</span> ${esc(c.name)}</h2>` +
       `<button class="pl-close" type="button" data-cc-close aria-label="${esc(t("pl.close"))}">${icon("x")}</button></div>` +
       `<div class="cc-body">${pickHtml("for", t("cc.for"), ["play", "edit"].map((v) => ({ value: v, html: optLabel(t(`cc.for.${v}`)) })), ccFor)}` +
       // ballkour.com/editor in the note links to the editor, in a new tab so the dialog and its code stay open
