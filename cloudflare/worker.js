@@ -2503,8 +2503,8 @@ function madeBy(c) {
 // The makers it tags, or on a change, only the ones it tags newly: they get Map Maker
 const newlyTagged = (c, was = null) => (Array.isArray(c.makers) ? c.makers : []).map((m) => m.id)
   .filter((id) => !(was && Array.isArray(was.makers) && was.makers.some((m) => m.id === id)));
-// And the ones to ping in its post as it's published or changed (undone and redone too): every maker it tags, as it is
-// now, whoever sent it and whoever changed it included
+// And the ones to ping in its post as it's published or changed (undone and redone too), marked broken or fixed,
+// archived, or deleted: every maker it tags, as it is now, whoever sent it and whoever changed it included
 const toPing = (c) => [...new Set((Array.isArray(c.makers) ? c.makers : []).map((m) => m.id).filter((id) => /^\d{17,20}$/.test(id || "")))];
 // Its ping line, over the post, when it tags anyone (ids, from toPing): every maker in its Made by, as Made by says
 // them, the ones it tags as their @mention, which pings them ("Map Maker: @A", "Map Makers: Spiz & @B"). Makers who
@@ -3014,15 +3014,17 @@ async function purgeRuns(env, c, user) {
   await showSaved(env, saved.text, null).catch((e) => console.error(`course ${c.id}: couldn't update the cached copy after taking its runs off: ${(e && e.message) || e}`));
   return moved;
 }
-// Its post in COURSE_EDITS_CHANNEL, in red, with the reason quoted at the top (if there is one), and the DM to whoever sent
-// it, when it wasn't them
+// Its post in COURSE_EDITS_CHANNEL, in red, with the reason quoted at the top (if there is one) and the Map Maker line
+// over it (see pings), and the DM to whoever sent it, when it wasn't them
 function deletePost(c, user, admin, archived, removed, site, mine) {
   const board = archived && `${site}/courses/${c.n}/leaderboard/legacy/${archived.i}`;
   const runs = c.purged ? (removed ? `${removed} taken off every board` : "None yet")
     : archived.runs ? `[${archived.runs} on its legacy board](${board}), in the Legacy rating` : "None yet";
   const done = c.purged ? "deleted completely" : "archived";
+  const ping = mine ? [] : toPing(c);
   return {
-    allowed_mentions: { parse: [] },
+    ...pings(c, ping),
+    allowed_mentions: { parse: [], users: ping },
     embeds: [{
       title: mine ? `Your course ${c.n}, ${titleSafe(c.name)}, was ${done}` : `Course ${c.n} ${done}: ${titleSafe(c.name)}`,
       color: RED,
@@ -3139,7 +3141,13 @@ async function markBroken(request, env, ctx) {
   if (saved.error) return answer(saved.status, { error: saved.error });
   if (line) await logPrivately(env, line, sender, user, mark ? mark.at : stamp(), broken ? "broken" : "fixed");
   await showBroken(env, saved.text).catch((e) => console.error(`course ${n} broken: couldn't update the cached copy: ${(e && e.message) || e}`));
-  const c = { n, name: names[n] || (line && line.name) || "", flag: flags[n] || (line && line.flag) || "", discord: sender, makers: line && line.makers };
+  // Its Made by, for the Map Maker line: a community course's line, or Ballkour's own from own-courses.json
+  let made = line || {};
+  if (!info.community) {
+    try { made = ownLine(loadOwn((await readData(env, await runsApi(env), OWN_FILE)).raw).courses[n]); }
+    catch (e) { console.error(`course ${n} broken: couldn't read its makers: ${e.message}`); }
+  }
+  const c = { n, name: names[n] || (line && line.name) || "", flag: flags[n] || (line && line.flag) || "", discord: sender, author: made.author, makers: made.makers };
   ctx.waitUntil(afterBroken(env, c, mark, reason, user, admin, url.origin).catch((e) => console.error(`course ${n}: couldn't post that it's ${broken ? "broken" : "fixed"}: ${(e && e.message) || e}`)));
   return answer(200, { ok: true, n, mark: mark && { reason: mark.reason, at: mark.at } });
 }
@@ -3152,13 +3160,15 @@ async function showBroken(env, text) {
   await saveCopy(env, "game", 60, JSON.stringify(withBroken(d)));
 }
 // Its post in COURSE_EDITS_CHANNEL: in red with the reason quoted at the top when it's marked broken (mark), or in green
-// once it's fixed, with who did it. mine: the DM to its sender, when an admin did it.
+// once it's fixed, with who did it, and the Map Maker line over it (see pings), like a change's. mine: the DM to its sender, when an admin did it.
 function brokenPost(c, mark, reason, user, admin, site, mine) {
   const link = `${site}/courses/${c.n}`;
   const name = courseText(c.n, c.name, c.flag, titleSafe);
   const who = c.discord ? byWho(c, user, admin) : `<@${user.id}>${admin ? " (admin)" : ""}`;
+  const ping = mine ? [] : toPing(c);
   return {
-    allowed_mentions: { parse: [] },
+    ...pings(c, ping),
+    allowed_mentions: { parse: [], users: ping },
     embeds: [{
       title: mine ? `Your course ${name} was marked ${mark ? "broken" : "fixed"}` : `Course ${mark ? "marked broken" : "fixed"}: ${name}`,
       url: link,
