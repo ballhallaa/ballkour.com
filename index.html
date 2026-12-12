@@ -753,9 +753,12 @@ main:focus { outline: none; }
    their Discord picture before it, like on the boards (see "Players' names on the course list") */
 .rec-line { max-width: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .rec-line .rec { flex: none; }
-.rec-who { min-width: 0; margin-top: 7px; font: 500 12.5px/1.2 var(--mono); color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Both cut off what's outside them (for the "…" on a long name), and the #1's line is too short to hold the underline
+   a name gets on hover, so each has 3px more room below it, taken back by its margin, so nothing moves (like
+   button.run-name) */
+.rec-who { min-width: 0; margin: 7px 0 -3px; padding-bottom: 3px; font: 500 12.5px/1.2 var(--mono); color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .who-link { min-width: 0; max-width: 100%; display: inline-flex; align-items: center; gap: 5px; padding: 0; border: 0; background: none; font: inherit; color: var(--ink); text-align: start; vertical-align: bottom; cursor: pointer; }
-.who-link > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.who-link > span { min-width: 0; margin-bottom: -3px; padding-bottom: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .who-link:focus-visible, .who-link:focus-visible > span { outline: none; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
 @media (hover: hover) { .who-link:hover > span { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; } }
 .course-meta .who-link .run-pfp { width: 14px; height: 14px; }
