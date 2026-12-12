@@ -814,7 +814,9 @@ main:focus { outline: none; }
 .run-pts .icon { width: 12px; height: 12px; color: var(--gold); }
 .run-cpts .icon { color: var(--ink-3); }
 .run-dc { grid-area: dc; align-self: start; min-width: 0; display: flex; align-items: center; gap: 6px; margin-top: 3px; font: 500 14.5px/1.2 var(--body); color: #b9befc; }
-.run-dc > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Its name cuts off what's outside it (for the "…" on a long one), and its line is too short to hold the underline it
+   gets on hover, so it has 3px more room below it, taken back by its margin, so nothing moves (like .who-link's) */
+.run-dc > span { min-width: 0; margin-bottom: -3px; padding-bottom: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .run-pfp { width: 16px; height: 16px; flex: none; border-radius: 50%; object-fit: cover; background: var(--line); }
 .run .stat { justify-content: flex-end; font: 600 14.5px/1 var(--mono); color: var(--ink-2); }
 a.stat { text-decoration: none; border-radius: 6px; }
