@@ -27,8 +27,9 @@ run_worker_first = ["/*", "!/assets/*", "!/locales/*"]
 # CLAIMS_CHANNEL is where Ballkyrie posts every claim to legacy runs (runs from before May 2026, see "Claiming legacy
 # runs" in worker.js) for moderators to check, with the same permissions there. It's #misc for now. COURSES_CHANNEL is
 # where it posts every course as it's published from the website's Submit your course (see "Community courses" in
-# worker.js). COURSE_EDITS_CHANNEL is where it posts every change to a course (its details or layout), and every undo
-# and redo of one; without it, they go in COURSES_CHANNEL. The test copy leaves all three out.
+# worker.js). COURSE_EDITS_CHANNEL is where it posts every change to a course (its details or layout), every undo
+# and redo of one, every course marked broken or fixed, and every course archived or deleted; without it, they go in
+# COURSES_CHANNEL. The test copy leaves all three out.
 #
 # MAP_MAKER_ROLE is the role Ballkyrie gives whoever publishes a course (see giveMapMaker() in worker.js). Ballkyrie's
 # own role has to be above it in Server Settings → Roles. The test copy leaves it out, so it never gives it.
