@@ -2944,7 +2944,7 @@ async function editCourse(request, env, ctx) {
      - community-course.yml runs with delete: it takes its files off the data branch (its folder in src/courses/, its
        in-game top 10, and its export), and its role and Onboarding answer off Discord. Its two forums stay, with
        "-retired" on the end of their names.
-   Ballkyrie posts it in COURSES_CHANNEL, and an admin's deletion of someone else's course goes to them in a DM.
+   Ballkyrie posts it in COURSE_EDITS_CHANNEL (see editsChannel), and an admin's deletion of someone else's course goes to them in a DM.
    An admin can delete one completely instead (purge), say a test or one that broke the rules. Then it's gone from the
    site too: its line keeps "deleted", with "purged": true (so community-course.yml and the leaderboard bot treat it as
    deleted, and its number is still never given to another course), withCommunity takes it off the list, and its runs
@@ -3014,7 +3014,7 @@ async function purgeRuns(env, c, user) {
   await showSaved(env, saved.text, null).catch((e) => console.error(`course ${c.id}: couldn't update the cached copy after taking its runs off: ${(e && e.message) || e}`));
   return moved;
 }
-// Its post in COURSES_CHANNEL, in red, with the reason quoted at the top (if there is one), and the DM to whoever sent
+// Its post in COURSE_EDITS_CHANNEL, in red, with the reason quoted at the top (if there is one), and the DM to whoever sent
 // it, when it wasn't them
 function deletePost(c, user, admin, archived, removed, site, mine) {
   const board = archived && `${site}/courses/${c.n}/leaderboard/legacy/${archived.i}`;
@@ -3032,16 +3032,18 @@ function deletePost(c, user, admin, archived, removed, site, mine) {
         ...(mine || user.id === c.discord ? [] : [{ name: "Sent by", value: senderOf(c), inline: true }]),
         { name: "Map", value: `${MAP_FLAGS[c.map][0]} ${MAP_FLAGS[c.map][1]}`, inline: true },
         { name: "Its runs", value: runs, inline: false },
+        // What happens now, as the last field rather than the footer: Discord ends a footer with " • " and the time,
+        // which leaves a dot on its own at the end of a note this long
+        { name: "What happens now", value: c.purged ? "It's gone from ballkour.com too, with its boards. Its role and Onboarding answer are gone; its forums stay, marked retired."
+          : "It stays on ballkour.com as retired, with its boards. Its role and Onboarding answer are gone; its forums stay, marked retired.", inline: false },
       ],
-      footer: { text: c.purged ? "It's gone from ballkour.com too, with its boards. Its role and Onboarding answer are gone; its forums stay, marked retired."
-        : "It stays on ballkour.com as retired, with its boards. Its role and Onboarding answer are gone; its forums stay, marked retired." },
       timestamp: new Date().toISOString(),
     }],
   };
 }
 async function afterDelete(env, c, user, archived, removed, site) {
   const admin = user.id !== c.discord;
-  if (env.COURSES_CHANNEL && env.DISCORD_BOT_TOKEN) await postIn(env, env.COURSES_CHANNEL, deletePost(c, user, admin, archived, removed, site, false), `course ${c.id}`);
+  if (editsChannel(env) && env.DISCORD_BOT_TOKEN) await postIn(env, editsChannel(env), deletePost(c, user, admin, archived, removed, site, false), `course ${c.id}`);
   if (admin) await tellPlayer(env, c.discord, deletePost(c, user, admin, archived, removed, site, true), `course ${c.id}`);
 }
 
@@ -3055,7 +3057,7 @@ async function afterDelete(env, c, user, archived, removed, site) {
    The marks are in leaderboards/broken.json on the data branch, one course a line, by number:
      { "courses": { "16": { "reason", "at", "by": "sender", "maker" or "admin" }, … } }
    Who did it is kept privately for a community course (see "Private data"); Ballkyrie posts each mark and fix in
-   COURSES_CHANNEL with who did it, and an admin's mark or fix of someone else's course goes to its sender in a DM.
+   COURSE_EDITS_CHANNEL with who did it, and an admin's mark or fix of someone else's course goes to its sender in a DM.
    withBroken gives each marked course in the game data its brokenMark ({ reason, at }). Saving it starts the
    leaderboard bot (it's under leaderboards/), which gives out the rating roles again. A course that's broken in
    courses.json is only fixed there, so it can't be marked here.
@@ -3149,7 +3151,7 @@ async function showBroken(env, text) {
   d.files[BROKEN_FILE] = text;
   await saveCopy(env, "game", 60, JSON.stringify(withBroken(d)));
 }
-// Its post in COURSES_CHANNEL: in red with the reason quoted at the top when it's marked broken (mark), or in green
+// Its post in COURSE_EDITS_CHANNEL: in red with the reason quoted at the top when it's marked broken (mark), or in green
 // once it's fixed, with who did it. mine: the DM to its sender, when an admin did it.
 function brokenPost(c, mark, reason, user, admin, site, mine) {
   const link = `${site}/courses/${c.n}`;
@@ -3162,16 +3164,19 @@ function brokenPost(c, mark, reason, user, admin, site, mine) {
       url: link,
       color: mark ? RED : GREEN,
       ...(mark ? { description: `**Why**\n>>> ${mdSafe(mark.reason)}` } : reason ? { description: `>>> ${mdSafe(reason)}` } : {}),
-      fields: [{ name: mark ? "Marked broken by" : "Marked fixed by", value: who, inline: true }],
-      footer: { text: mark ? "It doesn't count for the ratings while it's broken. Its runs stay, and runs can still be sent for it."
-        : "It counts for the ratings again." },
+      fields: [
+        { name: mark ? "Marked broken by" : "Marked fixed by", value: who, inline: true },
+        // A field rather than the footer, like deletePost's
+        { name: "What happens now", value: mark ? "It doesn't count for the ratings while it's broken. Its runs stay, and runs can still be sent for it."
+          : "It counts for the ratings again.", inline: false },
+      ],
       timestamp: new Date().toISOString(),
     }],
     components: [{ type: 1, components: [{ type: 2, style: 5, label: "Open it", url: link }] }],
   };
 }
 async function afterBroken(env, c, mark, reason, user, admin, site) {
-  if (env.COURSES_CHANNEL && env.DISCORD_BOT_TOKEN) await postIn(env, env.COURSES_CHANNEL, brokenPost(c, mark, reason, user, admin, site, false), `course ${c.n}`);
+  if (editsChannel(env) && env.DISCORD_BOT_TOKEN) await postIn(env, editsChannel(env), brokenPost(c, mark, reason, user, admin, site, false), `course ${c.n}`);
   if (c.discord && c.discord !== user.id) await tellPlayer(env, c.discord, brokenPost(c, mark, reason, user, admin, site, true), `course ${c.n}`);
 }
 
@@ -3928,8 +3933,9 @@ function coursePost(c, site) {
     components: [{ type: 1, components: [{ type: 2, style: 5, label: "Open it", url: link }] }],
   };
 }
-// Where changes to courses are posted (with their undos and redos): COURSE_EDITS_CHANNEL (wrangler.toml), or
-// COURSES_CHANNEL without it. New courses, broken and fixed marks, and deletions stay in COURSES_CHANNEL.
+// Where changes to courses are posted (with their undos and redos, broken and fixed marks, archives, and
+// deletions): COURSE_EDITS_CHANNEL (wrangler.toml), or COURSES_CHANNEL without it. Only new courses go in
+// COURSES_CHANNEL.
 const editsChannel = (env) => env.COURSE_EDITS_CHANNEL || env.COURSES_CHANNEL;
 // A change to a course, in COURSE_EDITS_CHANNEL: what changed, from what to what, and for a new layout or map, why, in a
 // quote of its own at the top. An admin's change to someone else's course says so.
