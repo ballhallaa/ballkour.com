@@ -2302,6 +2302,14 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
               <p class="sc-found" id="sc-found" role="status" hidden></p>
             </div>
           </div>
+          <!-- Changing a course: Move the lobby opens its Get code on To move the lobby, its lobby finder (see ccFor) -->
+          <div class="field field-wide" id="sc-lobby-field" hidden>
+            <span class="field-label" data-i18n="sc.lobby">Lobby</span>
+            <div class="sc-file-row">
+              <button class="btn btn-sm" type="button" id="sc-lobby"><svg class="icon" aria-hidden="true"><use href="#i-sliders"/></svg><span data-i18n="sc.lobbyMove">Move the lobby</span></button>
+            </div>
+            <span class="field-hint" data-i18n="sc.lobbyHint">Hosts the course’s lobby finder. Put the lobby where you want it, then paste that game’s log in Export above. Changing the layout too? Paste both logs there, one after the other, and both change at once.</span>
+          </div>
           <div class="field">
             <span class="sc-desc-head"><label class="field-label" for="sc-name" data-i18n="sc.name">Course name</label><span class="sc-count" id="sc-name-count" aria-hidden="true">0/25</span></span>
             <input id="sc-name" maxlength="25" autocomplete="off" spellcheck="false" required>
@@ -2666,6 +2674,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "cc.editIntro": "The course with the editor in it, to change it in a custom game. When you’re done, use Export Course in the editor, then import its log at ballkour.com/editor to get a code for playing your version of the course.",
   "cc.editMine": "The course with the editor in it, to change it in a custom game. When you’re done, use Export Course in the editor, then press <b>Edit course</b> below and paste the log from <b>COPY TO CLIPBOARD ALL LOG</b> in the Workshop Inspector.",
   "cc.editCourse": "Edit course",
+  "cc.for.lobby": "To move the lobby",
+  "cc.lobbyMine": "The lobby finder: host it, fly to where the lobby should go, and follow the controls at the top left. When it’s there, press <b>Edit course</b> below and paste the log from <b>COPY TO CLIPBOARD ALL LOG</b> in the Workshop Inspector.",
   "cc.previewIntro": "The course as it plays once you save your changes, so you can try it first. Nothing’s saved yet, and only you have this code.",
   "cc.presets": "Presets",
   "cc.preset.none": "No preset",
@@ -3098,6 +3108,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "sc.editLabel": "Edit {name}",
   "sc.editing": "Changing course {n}: {name}",
   "sc.exportKeep": "Leave it empty to keep the course’s layout as it is.",
+  "sc.lobby": "Lobby",
+  "sc.lobbyMove": "Move the lobby",
+  "sc.lobbyHint": "Hosts the course’s lobby finder. Put the lobby where you want it, then paste that game’s log in Export above. Changing the layout too? Paste both logs there, one after the other, and both change at once.",
+  "sc.foundLobby": "Lobby finder found: Save changes moves the course’s lobby where you set it",
+  "sc.foundLobbyUsual": "Lobby finder found: Save changes puts the course’s lobby back in the usual spot, above the first checkpoint",
   "sc.reason": "Why it changed",
   "sc.reasonHint": "Needed for a new layout or map. It’s posted on our Discord with the change.",
   "sc.archive": "Move its runs to a legacy board",
@@ -3109,6 +3124,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "sc.sureAsk": "Save changes to course {n} {flag} {name}?",
   "sc.sureWhat": "Changing: {fields}",
   "sc.sureLayout": "Layout",
+  "sc.sureLobby": "Lobby",
   "sc.sureArchive": "Its runs move to a legacy board, and its boards start over.",
   "sc.saved": "Saved! {name} shows the changes now.",
   "sc.savedFiles": "Saved! {name} shows the changes now, and Get code has them in a few minutes.",
@@ -3119,6 +3135,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "sc.lastRedone": "Last change, redone {date}",
   "sc.lastUndated": "Last change",
   "sc.lastLayout": "a new one",
+  "sc.lastLobby": "moved",
   "sc.lastNone": "none",
   "sc.lastWhy": "Why: {reason}",
   "sc.undoneLast": "Undone {date}, Redo puts it back",
@@ -3146,6 +3163,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "sc.elements": "{count} elements",
   "sc.err.log": "There’s no finished Export Course in that log. In the editor, pick Export Course and wait for “Course exported”, then copy or pick the log again.",
   "sc.err.incomplete": "That export isn’t complete. Export the course again and use the new log.",
+  "sc.err.lobbyOther": "That lobby was set on another course. Host this course’s lobby finder with Move the lobby, and paste its log.",
   "sc.err.read": "Couldn’t read that file.",
   "sc.err.name": "Give the course a name: up to 25 letters, numbers, spaces, and simple punctuation (no quotes, #, or underscores).",
   "sc.err.author": "Names can be up to 100 letters, numbers, spaces, and simple punctuation (no quotes, #, or underscores).",
@@ -8522,8 +8540,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   let ccPresetNote = ""; // a key: what saving said
   let ccCourse = null;
   let ccBack = null; // the address from before it opened, while it's open (see openCc)
-  // Which code the dialog makes: "play" (with the host's settings) or "edit" (the editor's build, user, 2026-11-29)
+  // Which code the dialog makes: "play" (with the host's settings), "edit" (the editor's build, user, 2026-11-29), or
+  // "lobby" (the lobby finder, whose log moves the course's lobby in its Edit form, so only for who can change it)
   let ccFor = "play";
+  // The one it makes now: a preview is only ever to play, and To move the lobby is To play for anyone else
+  const ccCodeFor = () => (ccPreview || (ccFor === "lobby" && !ccMayEdit(ccCourse)) ? "play" : ccFor);
   // A preview: the course as its Edit form would save it ({ log, name, author, map }, see openCcPreview), or null
   let ccPreview = null;
   let ccWorker = null;
@@ -8595,7 +8616,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const c = ccCourse;
     const busy = !!ccJob.step && ccJob.step !== "done";
     // A preview is only ever to play, under its new name and map
-    const codeFor = ccPreview ? "play" : ccFor;
+    const codeFor = ccCodeFor();
     const flag = ccPreview && MAP_FLAGS[ccPreview.map] ? MAP_FLAGS[ccPreview.map][0] : c.flag;
     const box = (lines) => `<div class="cc-box">${lines.map((n) => `<label class="cc-check${n === HUD_LOCKED ? " locked" : ""}"${n === HUD_LOCKED ? ` title="${esc(t("cc.hud.locked"))}"` : ""}>` +
       `<input type="checkbox" data-cc-hud="${n}"${n === HUD_LOCKED || !host.hud.includes(n) ? " checked" : ""}${n === HUD_LOCKED ? " disabled" : ""}><span>${esc(t(`cc.hud.${n}`))}</span></label>`).join("")}</div>`;
@@ -8608,8 +8629,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     cc.innerHTML = `<div class="pf-head"><h2 class="cc-title" id="cc-title">${c.n} <span class="flag" aria-hidden="true">${flag}</span> ${esc(ccPreview ? ccPreview.name : c.name)}` +
       (ccPreview ? ` <span class="tag tag-run pending cc-preview-tag">${esc(t("sc.preview"))}</span>` : "") + `</h2>` +
       `<button class="pl-close" type="button" data-cc-close aria-label="${esc(t("pl.close"))}">${icon("x")}</button></div>` +
-      `<div class="cc-body">${ccPreview ? `<p class="cc-intro">${esc(t("cc.previewIntro"))}</p>` : pickHtml("for", t("cc.for"), ["play", "edit"].map((v) => ({ value: v, html: optLabel(t(`cc.for.${v}`)) })), ccFor)}` +
-      (codeFor === "edit" ? `${ccEditIntro()}</div>` : `<p class="cc-intro">${esc(t("cc.intro"))}</p>${presetsHtml()}` +
+      `<div class="cc-body">${ccPreview ? `<p class="cc-intro">${esc(t("cc.previewIntro"))}</p>` : pickHtml("for", t("cc.for"), ["play", "edit", ...(ccMayEdit(c) ? ["lobby"] : [])].map((v) => ({ value: v, html: optLabel(t(`cc.for.${v}`)) })), codeFor)}` +
+      (codeFor === "edit" ? `${ccEditIntro()}</div>`
+      : codeFor === "lobby" ? `<p class="cc-intro">${safeHtml(t("cc.lobbyMine"))}</p><img class="cc-shot" src="/assets/copy-all-log.webp" width="225" height="59" alt="" loading="lazy"></div>` : `<p class="cc-intro">${esc(t("cc.intro"))}</p>${presetsHtml()}` +
       `<fieldset class="cc-group"><legend>${esc(t("cc.start"))}</legend><div class="cc-grid">` +
       pickHtml("start", t("cc.startIn"), [0, 1, 2, 3, 4].map((v) => ({ value: v, html: optLabel(t(`cc.start.${v}`)) })), host.start) +
       pickHtml("language", t("cc.language"), [{ value: -1, html: optLabel(t("cc.language.game")) },
@@ -8622,8 +8644,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       `<div class="cc-hud"><div class="cc-top">${box(HUD_TOP)}</div>${HUD_BOXES.map((col) => `<div class="cc-col">${col.map(box).join("")}</div>`).join("")}</div></fieldset></div>`) +
       // Reset: every setting back to how it starts, with no preset (only for To play, which has settings)
       `<div class="cc-foot"><div class="cc-actions">${codeFor === "play" ? `<button class="btn" type="button" data-cc-reset${busy || (!ccPreset && sameHost(host, HOST_DEFAULTS)) ? " disabled" : ""}>${esc(t("cc.reset"))}</button>` : ""}` +
-      // To edit, for whoever can change the course: its Edit form, to paste the export in (see ccMayEdit)
-      (codeFor === "edit" && ccMayEdit(c) ? `<button class="btn" type="button" data-cc-edit>${icon("pencil")}<span>${esc(t("cc.editCourse"))}</span></button>` : "") +
+      // To edit and To move the lobby, for whoever can change the course: its Edit form, to paste the log in (see ccMayEdit)
+      (codeFor !== "play" && ccMayEdit(c) ? `<button class="btn" type="button" data-cc-edit>${icon("pencil")}<span>${esc(t("cc.editCourse"))}</span></button>` : "") +
       `<button class="btn btn-primary cc-make" type="button" data-cc-make${busy ? " disabled" : ""}>${esc(t("cc.make"))}</button></div>` +
       `<div class="cc-result" role="status" aria-live="polite">${ccResultHtml()}</div>` +
       // The editor page's credit (the same words), with OverPy's name and licence as links
@@ -8656,10 +8678,12 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     } catch (e) { ccPresetNote = "cc.preset.error"; }
     return null;
   }
-  function openCc(n) {
+  // codeFor: the code it opens on ("lobby" from the Edit form's Move the lobby), or else the one picked last
+  function openCc(n, codeFor = "") {
     const c = course(n);
     if (!c || !compilable(c)) return;
-    if (ccCourse !== c || ccPreview) Object.assign(ccJob, { step: "", error: null, build: null });
+    if (ccCourse !== c || ccPreview || (codeFor && codeFor !== ccFor)) Object.assign(ccJob, { step: "", error: null, build: null });
+    if (codeFor) ccFor = codeFor;
     ccCourse = c;
     ccPreview = null;
     ccPresetNote = "";
@@ -8729,14 +8753,15 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         const m = e.data || {};
         if (m.type === "step") ccJob.step = m.step;
         else if (m.type === "error") Object.assign(ccJob, { step: "", error: { key: m.error, detail: m.detail || "" } });
-        else if (m.type === "done") Object.assign(ccJob, { step: "done", build: m.builds.play || m.builds.editor, course: m.course.n });
+        else if (m.type === "done") Object.assign(ccJob, { step: "done", build: m.builds.play || m.builds.editor || m.builds.lobby, course: m.course.n });
         if (cc.open) renderCc();
       };
       ccWorker.onerror = () => { Object.assign(ccJob, { step: "", error: { key: "engine", detail: "" } }); if (cc.open) renderCc(); };
     }
     Object.assign(ccJob, { step: "engine", error: null, build: null });
     renderCc();
-    ccWorker.postMessage({ type: "compile", kind: "course", course: ccCourse.n, host: cleanHost(host), build: ccFor === "edit" && !ccPreview ? "editor" : "play",
+    const codeFor = ccCodeFor();
+    ccWorker.postMessage({ type: "compile", kind: "course", course: ccCourse.n, host: cleanHost(host), build: codeFor === "edit" ? "editor" : codeFor,
       ...(ccPreview ? { preview: ccPreview } : {}) });
   }
   // The open drop-down: { key, btn, menu, opts, active, cols }, or null
@@ -8772,7 +8797,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   function setPick(key, value) {
     ccPresetNote = "";
     if (key === "for") {
-      ccFor = value === "edit" ? "edit" : "play";
+      ccFor = value === "edit" || value === "lobby" ? value : "play";
       // The other code, so the one made before is out of date
       Object.assign(ccJob, { step: "", error: null, build: null });
       renderCc();
@@ -8843,12 +8868,16 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       cc.querySelector("[data-cc-make]").focus();
       return;
     }
-    if (e.target.closest("[data-cc-make]")) { if (ccFor === "edit" && !ccPreview) afterBeta(startCompile); else startCompile(); return; }
-    // Edit course: the dialog closes, and the course's Edit form opens with the export box ready to paste in
+    if (e.target.closest("[data-cc-make]")) { if (ccCodeFor() === "edit") afterBeta(startCompile); else startCompile(); return; }
+    // Edit course: the dialog closes, and the course's Edit form opens with the export box ready to paste in (the one
+    // that's open already, as it was, when it's this course's, say after its Move the lobby)
     if (e.target.closest("[data-cc-edit]")) {
       const c = ccCourse;
       cc.close();
-      scStartEdit(c.id, "log");
+      if (scEdit && scEdit.id === c.id) {
+        scf("log").scrollIntoView({ block: "center", behavior: reduced ? "auto" : "smooth" });
+        scf("log").focus({ preventScroll: true });
+      } else scStartEdit(c.id, "log");
       return;
     }
     const copy = e.target.closest("[data-cc-copy]");
@@ -8863,7 +8892,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (e.target.closest("[data-cc-download]") && ccJob.build) {
       const a = document.createElement("a");
       a.href = URL.createObjectURL(new Blob([ccJob.build.text], { type: "text/plain" }));
-      a.download = `${ccCourse.n}-${String(ccPreview ? ccPreview.name : ccCourse.name).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}${ccPreview ? " (preview)" : ccFor === "edit" ? " (editor)" : ""}.txt`;
+      a.download = `${ccCourse.n}-${String(ccPreview ? ccPreview.name : ccCourse.name).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}${ccPreview ? " (preview)" : { edit: " (editor)", lobby: " (lobby finder)" }[ccCodeFor()] || ""}.txt`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 10000);
       return;
@@ -10608,7 +10637,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // One line of free text, like the Worker's oneLine()
   const scLine = (v) => String(v || "").replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g, " ").replace(/\s+/g, " ").trim();
   let scLog = null; // the export's own lines, as they're sent
-  let scEx = null; // what's in it: { name, author, mapName, cps, hints }, or { error }
+  let scEx = null; // what's in it: { name, author, mapName, cps, hints }, { lobby, usual } for a lobby finder's, or { error }
+  // While a course is changed, the lobby its lobby finder set, from a log with no export in it, as it's sent (see
+  // cleanLobby in cloudflare/worker.js): { spot ([x, y, z], or null for the usual one), angle, tilt }
+  let scLobby = null;
   let scMap = ""; // the map's settings key (MAP_FLAGS)
   let scDiff = "";
   let scBusy = false;
@@ -10700,18 +10732,38 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const mine = ++scReading;
     scLog = null;
     scEx = null;
+    scLobby = null;
     if (!text || !text.trim()) { renderScFound(); return; }
     let lib;
     try { lib = await loadImport(); } catch (e) { lib = null; }
     if (mine !== scReading) return;
     if (!lib) { scEx = { error: "sc.err.engine" }; renderScFound(); return; }
     const lines = lib.latestExport(text);
+    // No export, but the lobby finder's log for the course being changed: its lobby moves (only its own course's, by
+    // its number, as the finder logs it)
+    const found = !lines && scEdit ? lib.latestLobby(text) : null;
+    if (found) {
+      if (found.courseId !== scEdit.n) scEx = { error: "sc.err.lobbyOther" };
+      else {
+        scLobby = { spot: found.spot, angle: found.angle, tilt: found.tilt };
+        scEx = { lobby: true, usual: !found.spot };
+      }
+      renderScFound();
+      return;
+    }
     if (!lines) { scEx = { error: "sc.err.log" }; renderScFound(); return; }
     try {
       const ex = lib.parseExport(lines);
       scLog = lines.map(([k, r]) => `editor export ${k}${r ? ` ${r}` : ""}`).join("\n") + "\n";
       scEx = { name: ex.name, author: ex.author, mapName: ex.map, cps: ex.cps.length - 1, hints: ex.hints.length };
     } catch (e) { scEx = { error: "sc.err.incomplete" }; renderScFound(); return; }
+    // The lobby finder's log for this course pasted with it (one after the other): its lobby moves too. Another
+    // course's is left out, as the editor's own lobby finder logs its lines in the same log as its export.
+    const also = scEdit ? lib.latestLobby(text) : null;
+    if (also && also.courseId === scEdit.n) {
+      scLobby = { spot: also.spot, angle: also.angle, tilt: also.tilt };
+      Object.assign(scEx, { lobby: true, usual: !also.spot });
+    }
     // What the export says, where nothing's typed yet ("New Course" and "Unknown" are the editor's own blanks)
     if (!scf("name").value.trim() && scEx.name && scEx.name !== "New Course") scf("name").value = scEx.name.slice(0, 25);
     if (!scChips.length && !scf("author").value.trim() && scEx.author && scEx.author !== "Unknown") scSetAuthor(scEx.author.slice(0, 100));
@@ -10729,8 +10781,12 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (!scEx) return;
     p.className = `sc-found ${scEx.error ? "err" : "ok"}`;
     p.innerHTML = scEx.error ? `${icon("help")}<span>${esc(t(scEx.error))}</span>`
-      : `${icon("check")}<span>${esc(t("sc.found", { cps: scEx.cps.toLocaleString(htmlLang()), hints: scEx.hints.toLocaleString(htmlLang()), map: scEx.mapName || "?" }))}</span>`;
+      : `${icon("check")}<span>${[
+        scEx.cps !== undefined && esc(t("sc.found", { cps: scEx.cps.toLocaleString(htmlLang()), hints: scEx.hints.toLocaleString(htmlLang()), map: scEx.mapName || "?" })),
+        scEx.lobby && esc(t(scEx.usual ? "sc.foundLobbyUsual" : "sc.foundLobby")),
+      ].filter(Boolean).join("<br>")}</span>`;
   }
+  scf("lobby").addEventListener("click", () => { if (scEdit) openCc(scEdit.n, "lobby"); });
   scf("log").addEventListener("input", () => { scf("file").value = ""; scf("log").removeAttribute("aria-invalid"); scLogRead = scUseLog(scf("log").value); });
   scf("file").addEventListener("change", async () => {
     const f = scf("file").files[0];
@@ -10998,6 +11054,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scf("editing").hidden = !editing;
     if (editing) scf("editing-text").textContent = t("sc.editing", { n: scEdit.n, name: scEdit.name });
     scf("log-keep").hidden = !editing;
+    scf("lobby-field").hidden = !editing || !compilable(course(scEdit.n) || {});
     scf("ok-field").hidden = editing;
     scf("send-new").hidden = editing;
     scf("send-edit").hidden = !editing;
@@ -11222,6 +11279,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scf("archive").checked = false;
     scLog = null;
     scEx = null;
+    scLobby = null;
     scMap = "";
     scDiff = "";
     scEdit = null;
@@ -11273,7 +11331,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (scEdit !== editing) return;
     const c = course(editing.n);
     const name = scLine(scf("name").value), author = scAuthor(false), map = scMap || editing.map;
-    const bad = scf("log").value.trim() && !scLog ? "log" : !COURSE_NAME_OK.test(name) ? "name" : author && !COURSE_TEXT_OK.test(author) ? "author" : !MAP_FLAGS[map] ? "map" : "";
+    const bad = scf("log").value.trim() && !scLog && !scLobby ? "log" : !COURSE_NAME_OK.test(name) ? "name" : author && !COURSE_TEXT_OK.test(author) ? "author" : !MAP_FLAGS[map] ? "map" : "";
     if (bad) return scShow("err", esc(t(bad === "log" && scEx && scEx.error ? scEx.error : `sc.err.${bad}`)), bad);
     // A new export made on another map than the one picked would put its checkpoints in the air
     const made = scLog && scEx && scEx.mapName ? await mapKeyAnyLang(scEx.mapName).catch(() => "") : "";
@@ -11313,6 +11371,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       !same(now.description, was.description) && "sc.desc",
       !same(now.video, was.video) && "sc.video",
       !!now.log && "sc.sureLayout",
+      !!now.lobby && "sc.sureLobby",
     ].filter(Boolean);
   }
   function hideScSure() {
@@ -11328,7 +11387,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scSure = "";
     if (!changed.length) { hideScSure(); scShow("err", esc(t("sc.err.nothing"))); return false; }
     const c = course(editing.n) || {};
-    const fields = changed.map((k) => (k === "sc.sureLayout" ? t(k) : scLabel(k)));
+    const fields = changed.map((k) => (k === "sc.sureLayout" || k === "sc.sureLobby" ? t(k) : scLabel(k)));
     let list;
     try { list = new Intl.ListFormat(htmlLang(), { style: "long", type: "conjunction" }).format(fields); } catch (err) { list = fields.join(", "); }
     const box = scf("sure");
@@ -11385,7 +11444,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     renderScLast(undo, redo);
   }
   // A change's fields, as the form calls them
-  const SC_STEP_LABELS = { name: "sc.name", author: "sc.author", map: "sc.map", layout: "sc.sureLayout", difficulty: "sc.diff", description: "sc.desc", video: "sc.video" };
+  const SC_STEP_LABELS = { name: "sc.name", author: "sc.author", map: "sc.map", layout: "sc.sureLayout", lobby: "sc.sureLobby", difficulty: "sc.diff", description: "sc.desc", video: "sc.video" };
+  // A field's name, as the form calls it (layout and lobby aren't the form's own fields)
+  const scFieldName = (k) => (k === "layout" || k === "lobby" ? t(SC_STEP_LABELS[k]) : scLabel(SC_STEP_LABELS[k] || k));
   /* Over Undo last change and Redo: what each would do. Undo's says the change it undoes, when it was made (or
      redone), each field it changed from what to what, and the reason it was given (a new layout or map's, or a
      redo's); Redo's says the change it puts back, when it was undone, each field from what it is now to what it was,
@@ -11420,8 +11481,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       // Undo goes from now back to then; Redo, from now back to how it was before the undo (then, too)
       const [from, to] = how === "undo" ? [then, now] : [now, then];
       const rows = step.changed.map((k) => {
-        const label = k === "layout" ? t("sc.sureLayout") : scLabel(SC_STEP_LABELS[k] || k);
-        const what = k === "layout" ? esc(t("sc.lastLayout"))
+        const label = scFieldName(k);
+        const what = k === "layout" ? esc(t("sc.lastLayout")) : k === "lobby" ? esc(t("sc.lastLobby"))
           : `<span class="sc-last-v">${esc(shown(k, from))}</span><span class="sc-last-to">→</span><span class="sc-last-v">${esc(shown(k, to))}</span>`;
         return `<li><span class="sc-last-k">${esc(label)}:</span> ${what}</li>`;
       });
@@ -11439,7 +11500,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const step = scStepOf(how);
     if (!step || scBusy) return;
     const c = course(scEdit.n) || {};
-    const fields = step.changed.map((k) => (k === "layout" ? t("sc.sureLayout") : scLabel(SC_STEP_LABELS[k] || k)));
+    const fields = step.changed.map(scFieldName);
     let list;
     try { list = new Intl.ListFormat(htmlLang(), { style: "long", type: "conjunction" }).format(fields); } catch (err) { list = fields.join(", "); }
     const box = scf("sure");
@@ -11507,7 +11568,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       renderSubmit();
       // The form with the course as it is now, for the next step
       scStartEdit(editing.id);
-      const files = (out.changed || []).some((k) => ["name", "author", "map", "layout"].includes(k));
+      const files = (out.changed || []).some((k) => ["name", "author", "map", "layout", "lobby"].includes(k));
       scShow("ok", esc(t(`sc.${how === "redo" ? "redone" : "undone"}${files ? "Files" : ""}`, { name })));
       const next = [scf(how), scf(how === "undo" ? "redo" : "undo")].find((b) => !b.hidden);
       if (next) next.focus({ preventScroll: true });
@@ -11534,7 +11595,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     // A new export made on another map than the one picked would put its checkpoints in the air
     const made = editing && scLog && scEx && scEx.mapName ? await mapKeyAnyLang(scEx.mapName).catch(() => "") : "";
     if (made && made !== scMap) return scShow("err", esc(t("sc.err.ownMap", { map: mapName(made), course: mapName(scMap) })), "log");
-    if (editing && !scSureNow(editing, { name, author, makers: scTagged(), map: scMap, difficulty: scDiff, description: desc, video, log: scLog })) return;
+    if (editing && !scSureNow(editing, { name, author, makers: scTagged(), map: scMap, difficulty: scDiff, description: desc, video, log: scLog, lobby: scLobby })) return;
     scBusy = true;
     scf("send").disabled = true;
     const done = () => { scBusy = false; scf("send").disabled = false; };
@@ -11555,7 +11616,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       res = await fetch(editing ? "/api/courses/edit" : "/api/courses/submit", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(editing ? { id: editing.id, ...fields, reason, ...(scNeedsReason() && scf("archive").checked ? { archive: true } : {}) } : fields),
+        body: JSON.stringify(editing ? { id: editing.id, ...fields, reason, ...(scNeedsReason() && scf("archive").checked ? { archive: true } : {}), ...(scLobby ? { lobby: scLobby } : {}) } : fields),
       });
       out = await res.json().catch(() => ({}));
     } catch (err) { out = {}; }
@@ -11572,7 +11633,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       renderCourses();
       renderSubmit();
       // Tagging someone, or not, changes Made by but not the course's files
-      const files = (out.changed || []).some((k) => ["name", "map", "layout"].includes(k)) || c.author !== editing.author;
+      const files = (out.changed || []).some((k) => ["name", "map", "layout", "lobby"].includes(k)) || c.author !== editing.author;
       // Its runs are on a legacy board now (see archiveTwin), and its in-game board is empty: the boards from the
       // Worker's copy, which has them already
       if (out.archived && on) {

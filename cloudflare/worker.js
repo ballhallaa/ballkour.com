@@ -2211,8 +2211,9 @@ async function reviewClaim(request, env, ctx) {
                                 its n), wait (one every COURSE_WAIT seconds, with seconds), rate (MAX_A_DAY of theirs
                                 today already), off or bad
      POST /api/courses/edit     { id, name, author, makers, map, difficulty, description, video, log, elements, reason,
-                                archive } (archive: true to archive its runs with a new layout, see
-                                "Archiving a course's runs"). map has to be the course's own: it can't change.
+                                archive, lobby } (archive: true to archive its runs with a new layout, see
+                                "Archiving a course's runs"; lobby: where the lobby finder set its lobby, see
+                                cleanLobby; with a new layout's log too, it goes over that layout's own lobby). map has to be the course's own: it can't change.
                                 → { ok, course } or { error }: login, gone (no such course), mine (not theirs, and
                                 they're not an admin), nothing (nothing changed), reason (a new layout needs one,
                                 up to 300 characters), the same as /api/courses/submit's, rate, off or bad. log is a
@@ -2252,7 +2253,9 @@ async function reviewClaim(request, env, ctx) {
        "name", "author", "makers" (the makers it tags, [{ id, name }], see readMakers), "map" (OverPy's settings key), "difficulty" ("", one of DIFFICULTIES, or a Progressive
        course's floor and ceiling, "easy-hard"), "description", "video", "sentAt", "cps",
        "hints" (recordings started), "hinted" (checkpoints with a whole one, since December 2026), "elements", "export"
-       (its file's hash), "shape" (its numbers' hash, for sending it twice), "n" and
+       (its file's hash), "shape" (its numbers' hash, for sending it twice), "lobby" (where its lobby is, once it was
+       moved with the lobby finder: { "spot": [x, y, z] or null for the usual one, "angle", "tilt" }, see cleanLobby; a
+       new layout takes it off, as its export has its own), "n" and
        "slug" (its number and folder, <n>-<name>), "flag" (its map's, for the leaderboard bot), and on the ones a
        moderator checked, "checkedBy", "checkedAt", and on a turned-down one, "reason", and once it's changed,
        "edits": [{ "at", "by" ("sender" or "admin"), "changed" (EDIT_FIELDS), "reason", "archived", and "undo" or
@@ -2691,10 +2694,23 @@ async function courseExport(request, env) {
   return answer(200, { log: await r.text() });
 }
 
-// What a change can be to (see editCourse), in the order its post says them. layout is a new export.
-const EDIT_FIELDS = ["name", "author", "map", "layout", "difficulty", "description", "video"];
+// What a change can be to (see editCourse), in the order its post says them. layout is a new export, and lobby where
+// the lobby finder set its lobby.
+const EDIT_FIELDS = ["name", "author", "map", "layout", "lobby", "difficulty", "description", "video"];
 // The ones in the course's files, which course.yml writes again
-const FILE_FIELDS = ["name", "author", "map", "layout"];
+const FILE_FIELDS = ["name", "author", "map", "layout", "lobby"];
+// Where the lobby finder (the game's src/engine/lobby-finder.opy) set a course's lobby, as the page reads it from the
+// finder's log (editor/import.js latestLobby): { spot: [x, y, z], or null for the usual one above CP 0, angle (where
+// it faces), tilt (how far down it looks) } → the same, to 2 decimals, or null when it isn't one. course.yml writes it
+// into the course's checkpoints.opy (tools/course.py update, with tools/course_import.py write_lobby).
+function cleanLobby(x) {
+  if (!x || typeof x !== "object") return null;
+  const num = (v, most) => (typeof v === "number" && Number.isFinite(v) && Math.abs(v) <= most ? Math.round(v * 100) / 100 : null);
+  const spot = x.spot === null ? null : Array.isArray(x.spot) && x.spot.length === 3 ? x.spot.map((v) => num(v, 100000)) : undefined;
+  const angle = num(x.angle, 360), tilt = num(x.tilt, 90);
+  if (spot === undefined || (spot && spot.includes(null)) || angle === null || tilt === null) return null;
+  return { spot, angle, tilt };
+}
 async function editCourse(request, env, ctx) {
   if (request.method !== "POST") return answer(405, { error: "bad" });
   const url = new URL(request.url);
@@ -2717,6 +2733,9 @@ async function editCourse(request, env, ctx) {
   const elements = Number(body.elements), reason = oneLine(body.reason, 301), archive = body.archive === true;
   const log = typeof body.log === "string" ? body.log : "";
   if (log.length > MAX_EXPORT) return answer(400, { error: "log" });
+  // A new lobby, on its own or with a new layout (whose export has its own lobby, which this goes over)
+  const lobby = body.lobby === undefined || body.lobby === null ? null : cleanLobby(body.lobby);
+  if (body.lobby !== undefined && body.lobby !== null && !lobby) return answer(400, { error: "bad" });
   if (!COURSE_NAME_OK.test(name)) return answer(400, { error: "name" });
   if (!Object.hasOwn(MAP_FLAGS, map)) return answer(400, { error: "map" });
   if (!difficultyOk(difficulty)) return answer(400, { error: "difficulty" });
@@ -2748,7 +2767,10 @@ async function editCourse(request, env, ctx) {
   const changesOf = (c) => {
     const changed = EDIT_FIELDS.filter((k) => k !== "layout" && String(c[k] || "") !== wanted[k]);
     if (!changed.includes("author") && tagsOf(c.makers) !== tagsOf(makers)) changed.push("author");
-    if (ex && ex.hash !== c.export) changed.push("layout");
+    const layout = ex && ex.hash !== c.export;
+    if (layout) changed.push("layout");
+    // A new layout takes the moved lobby off, so a lobby sent with it is always a change
+    if (lobby && JSON.stringify(lobby) !== JSON.stringify(layout ? null : c.lobby || null)) changed.push("lobby");
     return EDIT_FIELDS.filter((k) => changed.includes(k));
   };
   const changed = changesOf(before);
@@ -2785,8 +2807,11 @@ async function editCourse(request, env, ctx) {
     course = data.courses[at] = {
       ...c, name, author, makers, map, difficulty, flag: MAP_FLAGS[map][0],
       ...(ex && done.includes("layout") ? { cps: ex.cps, hints: ex.hints, hinted: ex.hinted, export: ex.hash, shape: ex.shape, ...(Number.isInteger(elements) && elements > 0 ? { elements } : {}) } : {}),
+      ...(lobby && done.includes("lobby") ? { lobby } : {}),
       edits: [...(Array.isArray(c.edits) ? c.edits : []), edit].slice(-50),
     };
+    // A new layout's export has its own lobby, unless the lobby finder's came with it
+    if (done.includes("layout") && !done.includes("lobby")) delete course.lobby;
     editAt = edit.at;
     delete course.discord;
     for (const [k, v] of [["description", description], ["video", video]]) { if (v) course[k] = v; else delete course[k]; }
@@ -3189,9 +3214,10 @@ async function archiveRuns(env, headers, c, reason, user, retired = false) {
    went) } */
 const UNDO_STEPS = 20;
 // Which keys of a course's line each field of a change is kept in (its flag goes with its map)
-const FIELD_KEYS = { name: ["name"], author: ["author", "makers"], map: ["map"], layout: ["export", "cps", "hints", "hinted", "shape", "elements"],
-  difficulty: ["difficulty"], description: ["description"], video: ["video"] };
-const keysOf = (changed) => (Array.isArray(changed) ? changed : []).flatMap((k) => FIELD_KEYS[k] || []);
+// (a new layout takes its moved lobby off, so undoing it puts that back too)
+const FIELD_KEYS = { name: ["name"], author: ["author", "makers"], map: ["map"], layout: ["export", "cps", "hints", "hinted", "shape", "elements", "lobby"],
+  lobby: ["lobby"], difficulty: ["difficulty"], description: ["description"], video: ["video"] };
+const keysOf = (changed) => [...new Set((Array.isArray(changed) ? changed : []).flatMap((k) => FIELD_KEYS[k] || []))];
 // Line x's keys for those fields, as they are
 const keptOf = (x, changed) => Object.fromEntries(keysOf(changed).filter((k) => x && x[k] !== undefined).map((k) => [k, structuredClone(x[k])]));
 // Line x with those keys as kept (one that wasn't there comes off) → x
@@ -3359,7 +3385,9 @@ async function undoStep(env, ctx, url, user, id, how, reason) {
     const next = putKept({ ...c }, step.changed, step.was);
     next.flag = MAP_FLAGS[next.map][0];
     const tagsOf = (x) => JSON.stringify((Array.isArray(x) ? x : []).map((m) => [m.id, m.name]));
-    done = EDIT_FIELDS.filter((k) => (k === "layout" ? c.export !== next.export : String(c[k] || "") !== String(next[k] || "")) || (k === "author" && tagsOf(c.makers) !== tagsOf(next.makers)));
+    done = EDIT_FIELDS.filter((k) => (k === "layout" ? c.export !== next.export
+      : k === "lobby" ? JSON.stringify(c.lobby || null) !== JSON.stringify(next.lobby || null) && (c.export === next.export || step.changed.includes("lobby"))
+      : String(c[k] || "") !== String(next[k] || "")) || (k === "author" && tagsOf(c.makers) !== tagsOf(next.makers)));
     files = done.some((k) => FILE_FIELDS.includes(k) && (k !== "author" || c.author !== next.author));
     editAt = stamp();
     const back = swapped ? { i: swapped.i, ...(swapped.before ? { meta: swapped.before } : {}) } : null;
@@ -3441,12 +3469,14 @@ function coursePost(c, site) {
 const editsChannel = (env) => env.COURSE_EDITS_CHANNEL || env.COURSES_CHANNEL;
 // A change to a course, in COURSE_EDITS_CHANNEL: what changed, from what to what, and for a new layout or map, why, in a
 // quote of its own at the top. An admin's change to someone else's course says so.
-const EDIT_LABELS = { name: "Name", author: "Made by", map: "Map", layout: "Layout", difficulty: "Difficulty", description: "Description", video: "Video" };
+const EDIT_LABELS = { name: "Name", author: "Made by", map: "Map", layout: "Layout", lobby: "Lobby", difficulty: "Difficulty", description: "Description", video: "Video" };
 // A course's k (one of EDIT_FIELDS), as a change's post says it
 const editShown = (x, k) => (k === "map" ? (MAP_FLAGS[x.map] ? `${MAP_FLAGS[x.map][0]} ${MAP_FLAGS[x.map][1]}` : mdSafe(String(x.map || "")) || "?")
   : k === "difficulty" ? difficultyName(x.difficulty)
   : k === "video" ? (x.video ? `[Watch](${x.video})` : "None")
   : k === "layout" ? `${x.cps} checkpoints, ${x.hints} hints${x.elements ? `, ${x.elements.toLocaleString("en")} elements` : ""}`
+  // Where its lobby is: as its layout has it (until the lobby finder moved it), moved, or back above CP 0
+  : k === "lobby" ? (!x.lobby ? "As its layout has it" : x.lobby.spot ? "Moved" : "The usual spot, above CP 0")
   : k === "author" ? madeBy(x) || "None"
   : mdSafe(String(x[k] || "")) || "None");
 // What changed, from what to what, a field each
