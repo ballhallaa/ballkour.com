@@ -3153,7 +3153,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "sc.last": "Last change, {date}",
   "sc.lastRedone": "Last change, redone {date}",
   "sc.lastUndated": "Last change",
-  "sc.lastLayout": "a new one",
+  "sc.stepLayoutOriginal": "Its original layout",
   "sc.stepBefore": "Before:",
   "sc.stepAfter": "After:",
   "sc.stepLobbyLayout": "As its layout has it",
@@ -11498,7 +11498,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const shown = (k, x) => {
       if (k === "author") return madeBy(x.author, x.makers);
       if (k === "layout") {
-        if (!Number.isInteger(x.cps)) return "";
+        // Its counts come with an export, so a line without them has the layout it started with (its files' own)
+        if (!Number.isInteger(x.cps)) return t("sc.stepLayoutOriginal");
         const n = (key, count) => t(count === 1 ? `${key}.one` : `${key}.other`, { count: count.toLocaleString(htmlLang()) });
         return n("sc.cps", x.cps) + (Number.isInteger(x.hints) ? `, ${n("sc.hints", x.hints)}` : "");
       }
@@ -11524,9 +11525,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       // Undo goes from now back to then; Redo, from now back to how it was before the undo (then, too)
       const [from, to] = how === "undo" ? [then, now] : [now, then];
       const rows = step.changed.map((k) => {
-        let a = shown(k, from), b = shown(k, to);
-        // A layout with no counts kept (from before they were) is just a new one
-        if (k === "layout" && !b) b = t("sc.lastLayout");
+        const a = shown(k, from), b = shown(k, to);
         return `<li>${scDiffHtml(scFieldName(k), a, b)}</li>`;
       });
       const date = when(step);

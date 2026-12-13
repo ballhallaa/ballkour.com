@@ -584,7 +584,7 @@
   "sc.last": "Last change, {date}",
   "sc.lastRedone": "Last change, redone {date}",
   "sc.lastUndated": "Last change",
-  "sc.lastLayout": "a new one",
+  "sc.stepLayoutOriginal": "Its original layout",
   "sc.stepBefore": "Before:",
   "sc.stepAfter": "After:",
   "sc.stepLobbyLayout": "As its layout has it",
