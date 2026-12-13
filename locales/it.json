@@ -150,6 +150,8 @@
   "cc.for.play": "Per giocare",
   "cc.for.edit": "Per modificare",
   "cc.editIntro": "Il percorso con l’editor, per modificarlo in una partita personalizzata. Quando hai finito, usa Esporta percorso nell’editor, poi importa il suo log su ballkour.com/editor per i codici da giocare.",
+  "cc.editMine": "Il percorso con l’editor, per modificarlo in una partita personalizzata. Quando hai finito, usa Esporta percorso nell’editor, poi premi <b>Modifica percorso</b> qui sotto e incolla il log da <b>COPY TO CLIPBOARD ALL LOG</b> nel Workshop Inspector.",
+  "cc.editCourse": "Modifica percorso",
   "cc.presets": "Preimpostazioni",
   "cc.preset.none": "Nessuna",
   "cc.preset.new": "Nuova preimpostazione…",

@@ -1332,9 +1332,12 @@ button.dc-open { padding: 0; border: 0; background: none; text-align: left; curs
 /* Its number, flag, and name, in that order like the course list's: the flag in the title, upright */
 .cc .pf-head .flag { margin-left: 3px; font: 20px/1 var(--emoji); vertical-align: 1px; }
 .cc-title { flex: 1; min-width: 0; margin: 0; font: italic 800 22px/1.1 var(--display); text-transform: uppercase; }
-.cc-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 14px 16px; display: grid; gap: 14px; }
+/* Its rows at the top, not spread down a tall dialog (To edit's few, on a phone) */
+.cc-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 14px 16px; display: grid; gap: 14px; align-content: start; }
 .cc-intro { margin: 0; color: var(--ink-2); font-size: 14.5px; }
 .cc-intro a { color: var(--volt-hi); text-underline-offset: 3px; }
+/* The Workshop Inspector's Copy to clipboard all log button, as the game shows it (a 2x picture) */
+.cc-shot { display: block; width: 225px; max-width: 100%; height: auto; margin-top: 10px; border-radius: 8px; border: 1px solid var(--line); }
 .cc-note { margin: 0; color: var(--ink-3); font-size: 12.5px; }
 .cc-note:empty { display: none; }
 .cc-group { margin: 0; padding: 12px; border: 1px solid var(--line); border-radius: 12px; display: grid; gap: 10px; min-width: 0; }
@@ -1389,8 +1392,11 @@ button.dc-open { padding: 0; border: 0; background: none; text-align: left; curs
 .cc-name .btn, .cc-build .btn { height: 38px; }
 .cc-signin { justify-self: start; }
 .cc-foot { flex: none; display: grid; gap: 10px; padding: 12px 16px 14px; border-top: 1px solid var(--line); }
-.cc-actions { display: flex; gap: 8px; }
-.cc-make { flex: 1; justify-content: center; }
+.cc-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+/* Make Workshop code takes the row's room (Edit course next to it only grows on a row of its own), and moves under
+   Edit course rather than wrap its words when both don't fit (on a phone) */
+.cc-make { flex: 1000 1 auto; justify-content: center; white-space: nowrap; }
+.cc-actions [data-cc-edit] { flex: 1 1 auto; justify-content: center; }
 .cc-actions [data-cc-reset]:disabled { opacity: .4; cursor: default; }
 .cc-result { display: grid; gap: 8px; }
 .cc-result:empty { display: none; }
@@ -2265,7 +2271,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
           </div>
           <div class="field field-wide" id="sc-log-field">
             <label class="field-label" for="sc-log" data-i18n="sc.export">Export</label>
-            <textarea id="sc-log" rows="3" spellcheck="false" autocomplete="off" aria-describedby="sc-log-hint" placeholder="[00:00:35] editor export start …"></textarea>
+            <textarea id="sc-log" rows="3" spellcheck="false" autocomplete="off" aria-describedby="sc-log-hint" placeholder="[00:00:35] editor export start …&#10;[00:00:38] editor export last …&#10;[00:00:38] editor export end"></textarea>
             <span class="field-hint" id="sc-log-keep" hidden data-i18n="sc.exportKeep">Leave it empty to keep the course’s layout as it is.</span>
             <span class="field-hint" id="sc-log-hint" data-i18n-html="sc.exportHint">In the editor, pick <b>Export Course</b>, then paste the <b>Workshop Inspector</b> log here, or pick or drop its file (Log-….txt in Documents/Overwatch/Workshop).</span>
             <div class="sc-file-row">
@@ -2633,6 +2639,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "cc.for.play": "To play",
   "cc.for.edit": "To edit",
   "cc.editIntro": "The course with the editor in it, to change it in a custom game. When you’re done, use Export Course in the editor, then import its log at ballkour.com/editor for codes to play.",
+  "cc.editMine": "The course with the editor in it, to change it in a custom game. When you’re done, use Export Course in the editor, then press <b>Edit course</b> below and paste the log from <b>COPY TO CLIPBOARD ALL LOG</b> in the Workshop Inspector.",
+  "cc.editCourse": "Edit course",
   "cc.presets": "Presets",
   "cc.preset.none": "No preset",
   "cc.preset.new": "New preset…",
@@ -8569,6 +8577,17 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       `<button class="btn btn-primary" type="button" data-cc-copy>${icon("copy")}<span>${esc(t("cc.copy"))}</span></button>` +
       `<button class="btn" type="button" data-cc-download>${esc(t("cc.download"))}</button></div>`;
   }
+  /* Whoever can change the course, as its Edit button on the list shows for (see renderScEditStyle): an admin, or on
+     Ballkour's own (1–15) one of its makers, or on a community course the one who sent it. To edit then has an Edit
+     course button that opens that form, so its export can go straight in (see scStartOwn and scStartEdit). */
+  const ccMayEdit = (c) => !!c && loginOn && !!me && (c.community
+    ? !c.retired && [...scSent, ...scList].some((x) => x && x.id === c.id && x.status === "approved") && (me.admin || sentByMe({ id: c.id, discord: c.owner }))
+    : me.admin || scOwnMine().includes(c.n));
+  // To edit's note: for who can change it, press Edit course and paste the log, with a picture of the button that copies
+  // it; for everyone else, its log goes in ballkour.com/editor (a link, in a new tab so the dialog and its code stay open)
+  const ccEditIntro = () => ccMayEdit(ccCourse)
+    ? `<p class="cc-intro">${safeHtml(t("cc.editMine"))}</p><img class="cc-shot" src="/assets/copy-all-log.webp" width="225" height="59" alt="" loading="lazy">`
+    : `<p class="cc-intro">${esc(t("cc.editIntro")).replace("ballkour.com/editor", '<a href="/editor" target="_blank" rel="noopener">ballkour.com/editor</a>')}</p>`;
   function renderCc() {
     if (!ccCourse) return;
     const c = ccCourse;
@@ -8584,8 +8603,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     cc.innerHTML = `<div class="pf-head"><h2 class="cc-title" id="cc-title">${c.n} <span class="flag" aria-hidden="true">${c.flag}</span> ${esc(c.name)}</h2>` +
       `<button class="pl-close" type="button" data-cc-close aria-label="${esc(t("pl.close"))}">${icon("x")}</button></div>` +
       `<div class="cc-body">${pickHtml("for", t("cc.for"), ["play", "edit"].map((v) => ({ value: v, html: optLabel(t(`cc.for.${v}`)) })), ccFor)}` +
-      // ballkour.com/editor in the note links to the editor, in a new tab so the dialog and its code stay open
-      (ccFor === "edit" ? `<p class="cc-intro">${esc(t("cc.editIntro")).replace("ballkour.com/editor", '<a href="/editor" target="_blank" rel="noopener">ballkour.com/editor</a>')}</p></div>` : `<p class="cc-intro">${esc(t("cc.intro"))}</p>${presetsHtml()}` +
+      (ccFor === "edit" ? `${ccEditIntro()}</div>` : `<p class="cc-intro">${esc(t("cc.intro"))}</p>${presetsHtml()}` +
       `<fieldset class="cc-group"><legend>${esc(t("cc.start"))}</legend><div class="cc-grid">` +
       pickHtml("start", t("cc.startIn"), [0, 1, 2, 3, 4].map((v) => ({ value: v, html: optLabel(t(`cc.start.${v}`)) })), host.start) +
       pickHtml("language", t("cc.language"), [{ value: -1, html: optLabel(t("cc.language.game")) },
@@ -8598,6 +8616,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       `<div class="cc-hud"><div class="cc-top">${box(HUD_TOP)}</div>${HUD_BOXES.map((col) => `<div class="cc-col">${col.map(box).join("")}</div>`).join("")}</div></fieldset></div>`) +
       // Reset: every setting back to how it starts, with no preset (only for To play, which has settings)
       `<div class="cc-foot"><div class="cc-actions">${ccFor === "play" ? `<button class="btn" type="button" data-cc-reset${busy || (!ccPreset && sameHost(host, HOST_DEFAULTS)) ? " disabled" : ""}>${esc(t("cc.reset"))}</button>` : ""}` +
+      // To edit, for whoever can change the course: its Edit form, to paste the export in (see ccMayEdit)
+      (ccFor === "edit" && ccMayEdit(c) ? `<button class="btn" type="button" data-cc-edit>${icon("pencil")}<span>${esc(t("cc.editCourse"))}</span></button>` : "") +
       `<button class="btn btn-primary cc-make" type="button" data-cc-make${busy ? " disabled" : ""}>${esc(t("cc.make"))}</button></div>` +
       `<div class="cc-result" role="status" aria-live="polite">${ccResultHtml()}</div>` +
       // The editor page's credit (the same words), with OverPy's name and licence as links
@@ -8803,6 +8823,13 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       return;
     }
     if (e.target.closest("[data-cc-make]")) { if (ccFor === "edit") afterBeta(startCompile); else startCompile(); return; }
+    // Edit course: the dialog closes, and the course's Edit form opens with the export box ready to paste in
+    if (e.target.closest("[data-cc-edit]")) {
+      const c = ccCourse;
+      cc.close();
+      if (c.community) scStartEdit(c.id, "log"); else scStartOwn(c.n, "log");
+      return;
+    }
     const copy = e.target.closest("[data-cc-copy]");
     if (copy && ccJob.build) {
       const label = copy.querySelector("span");
@@ -11183,7 +11210,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scCount();
     renderScEditing();
   }
-  function scStartEdit(id) {
+  // focus: the field it starts in (the export box, from the Get code dialog's Edit course)
+  function scStartEdit(id, focus = "name") {
     const c = [...scSent, ...scList].find((x) => x && x.id === id && x.status === "approved");
     if (!c || !me || (!sentByMe(c) && !me.admin)) return;
     scClear();
@@ -11201,12 +11229,12 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     renderScEditing();
     openSubmitCourse();
     scForm.scrollIntoView({ block: "start", behavior: reduced ? "auto" : "smooth" });
-    scf("name").focus({ preventScroll: true });
+    scf(focus).focus({ preventScroll: true });
   }
   /* Edit under one of Ballkour's own (1–15), for admins and its makers (scOwnMine): the same form, with its layout, name, Made by, map,
      difficulty, description, and video (see "Changing Ballkour's own courses" in cloudflare/worker.js). A new layout
      or map needs a reason, and can archive its runs, like a community course's. */
-  function scStartOwn(n) {
+  function scStartOwn(n, focus = "name") {
     const c = course(n);
     if (!c || c.community || !me || (!me.admin && !scOwnMine().includes(c.n))) return;
     scClear();
@@ -11227,7 +11255,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     renderScEditing();
     openSubmitCourse();
     scForm.scrollIntoView({ block: "start", behavior: reduced ? "auto" : "smooth" });
-    scf("name").focus({ preventScroll: true });
+    scf(focus).focus({ preventScroll: true });
   }
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-sc-edit]");

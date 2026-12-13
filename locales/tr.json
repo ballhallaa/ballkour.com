@@ -150,6 +150,8 @@
   "cc.for.play": "Oynamak için",
   "cc.for.edit": "Düzenlemek için",
   "cc.editIntro": "Düzenleyicili parkur; özel oyunda değiştirmek için. Bitirince düzenleyicide Parkuru dışa aktar'ı kullan, sonra günlüğünü ballkour.com/editor'da içe aktararak oynamak için kodları al.",
+  "cc.editMine": "Düzenleyicili parkur; özel oyunda değiştirmek için. Bitirince düzenleyicide Parkuru dışa aktar'ı kullan, sonra aşağıdaki <b>Parkuru düzenle</b>'ye bas ve Workshop Inspector'daki <b>COPY TO CLIPBOARD ALL LOG</b> ile kopyaladığın günlüğü yapıştır.",
+  "cc.editCourse": "Parkuru düzenle",
   "cc.presets": "Ön ayarlar",
   "cc.preset.none": "Ön ayar yok",
   "cc.preset.new": "Yeni ön ayar…",

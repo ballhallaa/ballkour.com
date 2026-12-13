@@ -150,6 +150,8 @@
   "cc.for.play": "Zum Spielen",
   "cc.for.edit": "Zum Bearbeiten",
   "cc.editIntro": "Die Strecke mit dem Editor, um sie in einem benutzerdefinierten Spiel zu ändern. Wenn du fertig bist, nutze im Editor „Kurs exportieren“ und importiere dann das Log auf ballkour.com/editor für Codes zum Spielen.",
+  "cc.editMine": "Die Strecke mit dem Editor, um sie in einem benutzerdefinierten Spiel zu ändern. Wenn du fertig bist, nutze im Editor „Kurs exportieren“, drücke dann unten auf <b>Strecke bearbeiten</b> und füge das Log aus <b>COPY TO CLIPBOARD ALL LOG</b> im Workshop Inspector ein.",
+  "cc.editCourse": "Strecke bearbeiten",
   "cc.presets": "Vorlagen",
   "cc.preset.none": "Keine Vorlage",
   "cc.preset.new": "Neue Vorlage…",

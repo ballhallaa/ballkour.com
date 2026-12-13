@@ -134,6 +134,8 @@
   "cc.for.play": "To play",
   "cc.for.edit": "To edit",
   "cc.editIntro": "The course with the editor in it, to change it in a custom game. When you’re done, use Export Course in the editor, then import its log at ballkour.com/editor for codes to play.",
+  "cc.editMine": "The course with the editor in it, to change it in a custom game. When you’re done, use Export Course in the editor, then press <b>Edit course</b> below and paste the log from <b>COPY TO CLIPBOARD ALL LOG</b> in the Workshop Inspector.",
+  "cc.editCourse": "Edit course",
   "cc.presets": "Presets",
   "cc.preset.none": "No preset",
   "cc.preset.new": "New preset…",
