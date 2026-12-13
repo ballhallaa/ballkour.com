@@ -37,6 +37,10 @@ run_worker_first = ["/*", "!/assets/*", "!/locales/*"]
 # ADMIN_ROLES: everyone on the server with one of these roles can change anyone's community course on the website (see
 # "Community courses" in worker.js). Role IDs, separated by commas, like REVIEWER_ROLES.
 #
+# TAG_ROLES: the roles a player's panel shows a tag for (see "Their roles on their profile" in worker.js), as
+# tag:role ID, separated by commas, in the order they show. The tags are owner, admin, mod, maker (Course Maker), and
+# booster (Nitro Booster); the page names them, in every language. The test copy has them too, as it's the same server.
+#
 # NOTIFY_PLAYERS = "on": Ballkyrie tells a player in a DM when a moderator checks their top-10 run or legacy claim (see
 # tellPlayer() in worker.js). The test copy leaves it out, so it never messages anyone.
 #
@@ -51,6 +55,7 @@ CLAIMS_CHANNEL = "1569164212901773453" # misc
 COURSES_CHANNEL = "1579222259195711569"
 COURSE_EDITS_CHANNEL = "1579223037671375079"
 MAP_MAKER_ROLE = "1524824413369929869" # Map Maker
+TAG_ROLES = "owner:1497735281049207127,admin:1497735364809461790,mod:1497735437979226194,maker:1524824413369929869,booster:1501301431712354455"
 NOTIFY_PLAYERS = "on"
 DATA_REFS = "on"
 
@@ -134,5 +139,6 @@ crons = []
 [env.test.vars]
 REVIEWER_ROLES = "1497735437979226194" # mod
 ADMIN_ROLES = "1497735364809461790" # admin
+TAG_ROLES = "owner:1497735281049207127,admin:1497735364809461790,mod:1497735437979226194,maker:1524824413369929869,booster:1501301431712354455"
 DATA_BRANCH = "test-data"
 DATA_REFS = "on"

@@ -372,6 +372,8 @@ A run's time, on the boards and in a player's panel, links to its video, if it h
 
 A player's Discord name shows under their in-game name on the boards, in their panel, and on a run's page. On the boards it opens their panel, like their in-game name. In a panel it links to their profile on Discord, with an arrow after it, through `/to-discord/<ref>` (see [Cloudflare Worker](#cloudflare-worker)). In Find a player it does neither, since each row there is what's clicked to pick the player.
 
+Under it, a player's panel has a tag for each of these roles they have on our Discord: **Owner**, **Admin**, **Mod**, **Course Maker**, and **Nitro Booster**, each in its role's color there. `TAG_ROLES` in `wrangler.toml` says which role ID is which tag, and the page names them in every language, so renaming a role on Discord doesn't change its tag. The page asks the Worker's `/api/tags/<ref>` once per player, as their panel opens, and the roles it answers with are at most a minute old (see "Their roles on their profile" in `cloudflare/worker.js`).
+
 The leaderboard bot posts the same boards and gives out the same Top % as roles on Discord (Top 0.1%, Top 1%, Top 5%, Top 10%, then every 10% from Top 20% to Top 90%, and Rated for everyone below, one each), with its own copy of the boards and ratings in `tools/leaderboard-bot/ratings.mjs` in the game repo. The stats on players' Discord profiles use a third copy, `cloudflare/ratings.js`. Change all three together.
 
 ## Translations
