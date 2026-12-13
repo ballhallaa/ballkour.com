@@ -3070,7 +3070,7 @@ function brokenPost(c, mark, reason, user, admin, site, mine) {
       ],
       timestamp: new Date().toISOString(),
     }],
-    components: [{ type: 1, components: [{ type: 2, style: 5, label: "Open it", url: link }] }],
+    components: [{ type: 1, components: [{ type: 2, style: 5, label: "Open course", url: link }] }],
   };
 }
 async function afterBroken(env, c, mark, reason, user, admin, site) {
@@ -3459,7 +3459,7 @@ function coursePost(c, site) {
       fields: courseFields(c),
       ...(Date.parse(c.sentAt) ? { timestamp: new Date(c.sentAt).toISOString() } : {}),
     }],
-    components: [{ type: 1, components: [{ type: 2, style: 5, label: "Open it", url: link }] }],
+    components: [{ type: 1, components: [{ type: 2, style: 5, label: "Open course", url: link }] }],
   };
 }
 // Where changes to courses are posted (with their undos and redos, broken and fixed marks, archives, and
@@ -3506,7 +3506,7 @@ function editPost(was, c, changed, user, admin, reason, site, archived, step = n
         { name: step ? (step.how === "redo" ? "Redone by" : "Undone by") : "Changed by", value: byWho(c, user, admin), inline: true }],
       timestamp: new Date().toISOString(),
     }],
-    components: [{ type: 1, components: [{ type: 2, style: 5, label: "Open it", url: link }] }],
+    components: [{ type: 1, components: [{ type: 2, style: 5, label: "Open course", url: link }] }],
   };
 }
 async function postEdit(env, was, c, changed, user, admin, reason, site, archived, known, step = null) {
