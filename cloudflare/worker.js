@@ -3482,7 +3482,7 @@ async function postOwn(env, was, c, changed, user, admin, reason, site, archived
       title: step ? `Change to course ${c.n} ${step.how === "redo" ? "redone" : "undone"}: ${titleSafe(c.name)}` : `Course ${c.n} changed: ${titleSafe(c.name)}`,
       url: link,
       color: BLUE,
-      ...(reason && (changed.includes("layout") || changed.includes("map")) ? { description: `**Why the ${changed.includes("layout") ? "layout" : "map"} changed**\n>>> ${mdSafe(reason)}` } : {}),
+      ...editWhy(changed, reason, step),
       fields: [...editFields(was, c, changed),
         ...(archived ? [{ name: "Runs archived", value: `${archived.runs} run${archived.runs === 1 ? "" : "s"} onto [legacy board ${archived.i}](${link}/leaderboard/legacy/${archived.i}), ${archived.from} to ${archived.to}. The board starts empty.`, inline: false }] : []),
         ...(step && step.swapped ? [swapField(step.swapped, link)] : []),
@@ -3620,10 +3620,11 @@ async function archiveRuns(env, headers, c, reason, user, retired = false) {
    in their place. When there were none, and it's the course's last archive, the legacy board goes, so a layout put up
    by mistake and undone straight away leaves nothing behind. Redo swaps them again (making the legacy board again, if
    it went).
-     POST /api/courses/undo   { id (a community course's) or n (one of Ballkour's own), redo: true to redo }
+     Each undo and redo needs a reason (up to 300 characters), which is kept in its "edits" entry and posted with it.
+     POST /api/courses/undo   { id (a community course's) or n (one of Ballkour's own), redo: true to redo, reason }
                               → { ok, course (a community course's line), changed, swapped } or { ok, n, own, info,
                               steps, changed, swapped } (one of Ballkour's own: what's set now, its counts, and what
-                              Undo and Redo would change now), or { error }: login, gone, mine, step (nothing to undo
+                              Undo and Redo would change now), or { error }: login, reason, gone, mine, step (nothing to undo
                               or redo), moved (it changed since it was read), same (its layout is another course's now,
                               with its n), lost (its export isn't on the data branch any more), rate, off or bad
    swapped: { i, back (runs back on its boards), away (runs onto the legacy board), from, to, removed (the legacy board
@@ -3763,13 +3764,14 @@ async function undoCourse(request, env, ctx) {
   let body;
   try { body = JSON.parse(await request.text()); } catch (e) { body = null; }
   if (!body || typeof body !== "object") return answer(400, { error: "bad" });
-  const how = body.redo === true ? "redo" : "undo";
-  if (body.id !== undefined) return undoCommunity(env, ctx, url, user, String(body.id || ""), how);
-  return undoOwn(env, ctx, url, user, Number(body.n), how);
+  const how = body.redo === true ? "redo" : "undo", reason = oneLine(body.reason, 301);
+  if (!reason || reason.length > 300) return answer(400, { error: "reason" });
+  if (body.id !== undefined) return undoCommunity(env, ctx, url, user, String(body.id || ""), how, reason);
+  return undoOwn(env, ctx, url, user, Number(body.n), how, reason);
 }
 // The other list: an undo goes to "redo", and a redo to "undo"
 const otherWay = (how) => (how === "undo" ? "redo" : "undo");
-async function undoCommunity(env, ctx, url, user, id, how) {
+async function undoCommunity(env, ctx, url, user, id, how, reason) {
   if (!/^\d{1,9}$/.test(id)) return answer(400, { error: "bad" });
   let headers, list, priv;
   try {
@@ -3816,7 +3818,7 @@ async function undoCommunity(env, ctx, url, user, id, how) {
     next[how] = from.slice(0, -1);
     if (!next[how].length) delete next[how];
     next[otherWay(how)] = [...(Array.isArray(c[otherWay(how)]) ? c[otherWay(how)] : []), stepOf(c, step.changed, editAt, back)].slice(-UNDO_STEPS);
-    next.edits = [...(Array.isArray(c.edits) ? c.edits : []), { at: editAt, by: mine ? "sender" : "admin", changed: done, [how]: true, ...(swapped ? { archived: swapped.i } : {}) }].slice(-50);
+    next.edits = [...(Array.isArray(c.edits) ? c.edits : []), { at: editAt, by: mine ? "sender" : "admin", changed: done, reason, [how]: true, ...(swapped ? { archived: swapped.i } : {}) }].slice(-50);
     delete next.discord;
     course = data.courses[at] = next;
     return { message: `chore(courses): ${how} the change to the ${step.changed.join(", ")} of course ${next.n} ${next.name}, from ballkour.com by ${who.name}` };
@@ -3829,10 +3831,10 @@ async function undoCommunity(env, ctx, url, user, id, how) {
   await logPrivately(env, course, sender, user, editAt, how);
   await showCommunity(env, saved.text, null).catch((e) => console.error(`course ${how}: couldn't update the cached copy: ${(e && e.message) || e}`));
   if (files) ctx.waitUntil(startCourseWorkflow(env, course, "update"));
-  if (done.length || swapped) ctx.waitUntil(postEdit(env, { ...before, discord: sender }, { ...course, discord: sender }, done, user, admin, "", url.origin, null, new Map(), { how, swapped }).catch((e) => console.error(`course ${id}: couldn't post its ${how}: ${(e && e.message) || e}`)));
+  if (done.length || swapped) ctx.waitUntil(postEdit(env, { ...before, discord: sender }, { ...course, discord: sender }, done, user, admin, reason, url.origin, null, new Map(), { how, swapped }).catch((e) => console.error(`course ${id}: couldn't post its ${how}: ${(e && e.message) || e}`)));
   return answer(200, { ok: true, course, changed: done, ...(swapped ? { swapped } : {}) });
 }
-async function undoOwn(env, ctx, url, user, n, how) {
+async function undoOwn(env, ctx, url, user, n, how, reason) {
   if (!Number.isInteger(n) || n < 1 || n > 999) return answer(400, { error: "bad" });
   const may = await canChangeOwn(env, user, n);
   if (!may.ok) return answer(403, { error: "mine" });
@@ -3873,7 +3875,7 @@ async function undoOwn(env, ctx, url, user, n, how) {
     next[how] = from.slice(0, -1);
     if (!next[how].length) delete next[how];
     next[otherWay(how)] = [...(Array.isArray(cur[otherWay(how)]) ? cur[otherWay(how)] : []), stepOf(cur, step.changed, at, back)].slice(-UNDO_STEPS);
-    next.edits = [...(Array.isArray(cur.edits) ? cur.edits : []), { at, by: may.admin ? "admin" : "maker", changed: done, [how]: true, ...(swapped ? { archived: swapped.i } : {}) }].slice(-50);
+    next.edits = [...(Array.isArray(cur.edits) ? cur.edits : []), { at, by: may.admin ? "admin" : "maker", changed: done, reason, [how]: true, ...(swapped ? { archived: swapped.i } : {}) }].slice(-50);
     next.at = at;
     file.courses[n] = next;
     return { message: `chore(courses): ${how} the change to the ${step.changed.join(", ")} of course ${n} ${now.name}, from ballkour.com by ${user.name}` };
@@ -3884,7 +3886,7 @@ async function undoOwn(env, ctx, url, user, n, how) {
   }
   await showOwn(env, saved.text).catch((e) => console.error(`course ${n}: couldn't update the cached copy: ${(e && e.message) || e}`));
   if (done.some((k) => OWN_FILE_FIELDS.includes(k))) ctx.waitUntil(startOwnWorkflow(env, n));
-  if (done.length || swapped) ctx.waitUntil(postOwn(env, { flag, ...was }, { flag, ...now }, done, user, may.admin, "", url.origin, null, new Map(), { how, swapped }).catch((e) => console.error(`course ${n}: couldn't post its ${how}: ${(e && e.message) || e}`)));
+  if (done.length || swapped) ctx.waitUntil(postOwn(env, { flag, ...was }, { flag, ...now }, done, user, may.admin, reason, url.origin, null, new Map(), { how, swapped }).catch((e) => console.error(`course ${n}: couldn't post its ${how}: ${(e && e.message) || e}`)));
   const line = loadOwn(saved.text).courses[n];
   const x = ownOf({ [OWN_FILE]: saved.text })[n] || {};
   const counts = x.export ? { cps: x.cps, ...(Number.isInteger(x.hinted) ? { hinted: x.hinted } : {}) } : own.counted;
@@ -3959,6 +3961,11 @@ const editShown = (x, k) => (k === "map" ? (MAP_FLAGS[x.map] ? `${MAP_FLAGS[x.ma
   : mdSafe(String(x[k] || "")) || "None");
 // What changed, from what to what, a field each
 const editFields = (was, c, changed) => changed.map((k) => ({ name: EDIT_LABELS[k], value: `${editShown(was, k)} → **${editShown(c, k)}**`.slice(0, 1024), inline: k !== "description" && k !== "layout" }));
+// Why it changed, in a quote of its own at the top: for a new layout or map, and for every undo and redo
+const editWhy = (changed, reason, step) => (!reason ? {}
+  : step ? { description: `**Why it was ${step.how === "redo" ? "redone" : "undone"}**\n>>> ${mdSafe(reason)}` }
+  : changed.includes("layout") || changed.includes("map") ? { description: `**Why the ${changed.includes("layout") ? "layout" : "map"} changed**\n>>> ${mdSafe(reason)}` }
+  : {});
 // step: { how: "undo" or "redo", swapped } for an undo or redo (see "Undoing a change")
 function editPost(was, c, changed, user, admin, reason, site, archived, step = null) {
   const link = `${site}/courses/${c.n}`;
@@ -3971,7 +3978,7 @@ function editPost(was, c, changed, user, admin, reason, site, archived, step = n
       title: step ? `Change to course ${c.n} ${step.how === "redo" ? "redone" : "undone"}: ${titleSafe(c.name)}` : `Course ${c.n} changed: ${titleSafe(c.name)}`,
       url: link,
       color: BLUE,
-      ...(reason && (changed.includes("layout") || changed.includes("map")) ? { description: `**Why the ${changed.includes("layout") ? "layout" : "map"} changed**\n>>> ${mdSafe(reason)}` } : {}),
+      ...editWhy(changed, reason, step),
       fields: [...fields,
         ...(archived ? [{ name: "Runs archived", value: `${archived.runs} run${archived.runs === 1 ? "" : "s"} onto [legacy board ${archived.i}](${link}/leaderboard/legacy/${archived.i}), ${archived.from} to ${archived.to}. The board starts empty.`, inline: false }] : []),
         ...(step && step.swapped ? [swapField(step.swapped, link)] : []),
