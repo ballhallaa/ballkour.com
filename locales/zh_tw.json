@@ -149,7 +149,7 @@
   "cc.for": "代碼",
   "cc.for.play": "用於遊玩",
   "cc.for.edit": "用於編輯",
-  "cc.editIntro": "帶編輯器的關卡，可在自訂遊戲中修改。完成後在編輯器中匯出關卡，再到 ballkour.com/editor 匯入其日誌，即可取得遊玩用的代碼。",
+  "cc.editIntro": "帶編輯器的關卡，可在自訂遊戲中修改。完成後在編輯器中匯出關卡，再到 ballkour.com/editor 匯入其日誌，即可取得遊玩你修改後關卡的代碼。",
   "cc.editMine": "帶編輯器的關卡，可在自訂遊戲中修改。完成後在編輯器中匯出關卡，再點擊下方的<b>編輯關卡</b>，貼上用 Workshop Inspector 的 <b>COPY TO CLIPBOARD ALL LOG</b> 複製的日誌。",
   "cc.editCourse": "編輯關卡",
   "cc.presets": "預設",

@@ -149,7 +149,7 @@
   "cc.for": "코드",
   "cc.for.play": "플레이용",
   "cc.for.edit": "편집용",
-  "cc.editIntro": "에디터가 들어간 코스로, 사용자 지정 게임에서 바꿀 수 있습니다. 다 했으면 에디터에서 코스 내보내기를 한 뒤 그 로그를 ballkour.com/editor에서 가져오면 플레이용 코드가 나옵니다.",
+  "cc.editIntro": "에디터가 들어간 코스로, 사용자 지정 게임에서 바꿀 수 있습니다. 다 했으면 에디터에서 코스 내보내기를 한 뒤 그 로그를 ballkour.com/editor에서 가져오면 바꾼 코스를 플레이할 수 있는 코드가 나옵니다.",
   "cc.editMine": "에디터가 들어간 코스로, 사용자 지정 게임에서 바꿀 수 있습니다. 다 했으면 에디터에서 코스 내보내기를 한 뒤, 아래의 <b>코스 편집</b>을 누르고 Workshop Inspector의 <b>COPY TO CLIPBOARD ALL LOG</b>로 복사한 로그를 붙여넣으세요.",
   "cc.editCourse": "코스 편집",
   "cc.presets": "프리셋",

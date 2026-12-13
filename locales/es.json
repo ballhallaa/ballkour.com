@@ -149,7 +149,7 @@
   "cc.for": "Código",
   "cc.for.play": "Para jugar",
   "cc.for.edit": "Para editar",
-  "cc.editIntro": "El recorrido con el editor, para cambiarlo en una partida personalizada. Cuando termines, usa Exportar recorrido en el editor y luego importa su registro en ballkour.com/editor para obtener códigos para jugar.",
+  "cc.editIntro": "El recorrido con el editor, para cambiarlo en una partida personalizada. Cuando termines, usa Exportar recorrido en el editor y luego importa su registro en ballkour.com/editor para obtener un código con el que jugar tu versión del recorrido.",
   "cc.editMine": "El recorrido con el editor, para cambiarlo en una partida personalizada. Cuando termines, usa Exportar recorrido en el editor, luego pulsa <b>Editar recorrido</b> abajo y pega el registro de <b>COPY TO CLIPBOARD ALL LOG</b> en el Workshop Inspector.",
   "cc.editCourse": "Editar recorrido",
   "cc.presets": "Ajustes guardados",
