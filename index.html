@@ -3173,10 +3173,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "sc.redoRuns": "Its runs go to legacy board {i} again, and the ones there come back.",
   "sc.undoReason": "Why undo it? (needed, posted on our Discord)",
   "sc.redoReason": "Why redo it? (needed, posted on our Discord)",
-  "sc.undone": "Undone! {name} shows it now.",
-  "sc.undoneFiles": "Undone! {name} shows it now, and Get code has it in a few minutes.",
-  "sc.redone": "Redone! {name} shows it now.",
-  "sc.redoneFiles": "Redone! {name} shows it now, and Get code has it in a few minutes.",
+  "sc.undone": "Undone!",
+  "sc.undoneFiles": "Undone! Get code has it in a few minutes.",
+  "sc.redone": "Redone!",
+  "sc.redoneFiles": "Redone! Get code has it in a few minutes.",
   "sc.isCourse": "Course {n}",
   "sc.why": "Why: {reason}",
   "sc.cps.one": "{count} checkpoint",
@@ -11628,13 +11628,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     hideScSure();
     if (res && res.ok && out.ok) {
       const on = course(editing.n);
-      let name = editing.name;
       if (out.course) {
         const c = out.course;
         scList = scList.filter((x) => x.id !== c.id).concat(c);
         scSent = scSent.map((x) => (x.id === c.id ? c : x));
         if (on) Object.assign(on, courseOf({ n: c.n, file: on.file }, c, null), { runs: on.runs });
-        name = c.name;
       }
       // Its runs swapped with a legacy board: the boards from the Worker's copy, which has them already
       if (out.swapped && on) {
@@ -11646,7 +11644,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       // The form with the course as it is now, for the next step
       scStartEdit(editing.id);
       const files = (out.changed || []).some((k) => ["name", "author", "map", "layout", "lobby"].includes(k));
-      scShow("ok", esc(t(`sc.${how === "redo" ? "redone" : "undone"}${files ? "Files" : ""}`, { name })));
+      scShow("ok", esc(t(`sc.${how === "redo" ? "redone" : "undone"}${files ? "Files" : ""}`)));
       const next = [scf(how), scf(how === "undo" ? "redo" : "undo")].find((b) => !b.hidden);
       if (next) next.focus({ preventScroll: true });
       return;
