@@ -2930,7 +2930,6 @@ function deletePost(c, user, admin, archived, removed, site, mine) {
       ...(c.reason ? { description: `**Why**\n>>> ${mdSafe(c.reason)}` } : {}),
       fields: [
         { name: c.purged ? "Deleted by" : "Archived by", value: byWho(c, user, admin), inline: true },
-        ...(mine || user.id === c.discord ? [] : [{ name: "Sent by", value: senderOf(c), inline: true }]),
         { name: "Map", value: `${MAP_FLAGS[c.map][0]} ${MAP_FLAGS[c.map][1]}`, inline: true },
         { name: "Its runs", value: runs, inline: false },
         // What happens now, as the last field rather than the footer: Discord ends a footer with " • " and the time,
@@ -3504,7 +3503,7 @@ function editPost(was, c, changed, user, admin, reason, site, archived, step = n
       fields: [...fields,
         ...(archived ? [{ name: "Runs archived", value: `${archived.runs} run${archived.runs === 1 ? "" : "s"} onto [legacy board ${archived.i}](${link}/leaderboard/legacy/${archived.i}), ${archived.from} to ${archived.to}. The board starts empty.`, inline: false }] : []),
         ...(step && step.swapped ? [swapField(step.swapped, link)] : []),
-        { name: step ? (step.how === "redo" ? "Redone by" : "Undone by") : "Changed by", value: byWho(c, user, admin), inline: true }, { name: "Sent by", value: senderOf(c), inline: true }],
+        { name: step ? (step.how === "redo" ? "Redone by" : "Undone by") : "Changed by", value: byWho(c, user, admin), inline: true }],
       timestamp: new Date().toISOString(),
     }],
     components: [{ type: 1, components: [{ type: 2, style: 5, label: "Open it", url: link }] }],
