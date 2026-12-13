@@ -209,7 +209,7 @@
   "cc.hudSub": "로비의 HUD 페이지처럼, 체크를 해제한 줄은 숨겨집니다.",
   "cc.hud.locked": "플레이가 기록되지 않는다는 표시라 항상 보입니다",
   "cc.hud.0": "ballkour.com",
-  "cc.hud.25": "코스 제작자",
+  "cc.hud.25": "코스 정보",
   "cc.hud.1": "조작",
   "cc.hud.2": "FAQ",
   "cc.hud.3": "힌트",

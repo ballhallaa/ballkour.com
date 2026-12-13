@@ -209,7 +209,7 @@
   "cc.hudSub": "Desmarca una línea para ocultarla, como en la página del HUD del lobby.",
   "cc.hud.locked": "Siempre visible, porque indica que la partida no cuenta",
   "cc.hud.0": "ballkour.com",
-  "cc.hud.25": "Créditos del recorrido",
+  "cc.hud.25": "Info del recorrido",
   "cc.hud.1": "Controles",
   "cc.hud.2": "FAQ",
   "cc.hud.3": "Pistas",
