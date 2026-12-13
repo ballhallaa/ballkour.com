@@ -565,7 +565,7 @@ main:focus { outline: none; }
 .sc-del .field-label { color: var(--coral); }
 .sc-del-err { margin: 0; font: 500 13px/1.4 var(--body); color: var(--coral); }
 .sc-del-form { margin-top: 6px; padding-top: 16px; border-top: 1px dashed rgba(255, 106, 79, .35); }
-/* Edit, under a community course's name and on the sender's own list: only for whoever sent it and admins (see
+/* Edit, under a course's name and on the sender's own list: only for whoever sent it and admins (see
    scEditStyle, which shows theirs) */
 .course-edit { display: none; align-items: center; gap: 4px; padding: 0; border: 0; background: none; color: var(--ink-2); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .course-edit .icon { width: 12px; height: 12px; }
@@ -575,7 +575,7 @@ main:focus { outline: none; }
 .sc-use-map:focus-visible { outline: 2px solid var(--volt); outline-offset: 2px; border-radius: 3px; }
 .course-edit:focus-visible { outline: 2px solid var(--volt); outline-offset: 2px; border-radius: 3px; }
 .sc-desc { margin: 0; font: 400 14px/1.45 var(--body); color: var(--ink-2); overflow-wrap: anywhere; }
-/* A community course's row: who made it, how hard it is, its video, and its description, under its name */
+/* A course's row: who made it, how hard it is, its video, and its description, under its name */
 .course-meta { margin: 3px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font: 400 12.5px/1.35 var(--body); color: var(--ink-3); }
 .course-meta a { color: var(--ink-2); text-underline-offset: 3px; }
 .course-desc { margin: 3px 0 0; font: 400 13px/1.4 var(--body); color: var(--ink-2); overflow-wrap: anywhere; }
@@ -1335,7 +1335,7 @@ button.dc-open { padding: 0; border: 0; background: none; text-align: left; curs
 .get-code:active { transform: scale(.97); }
 /* A broken course's chip in place of Get code: the same shape, in coral and dashed, and nothing to click or copy */
 .get-code.broken { border-style: dashed; border-color: rgba(255, 106, 79, .5); background: none; color: var(--coral); cursor: default; transform: none; }
-/* A deleted community course's place for Get code: Retired, in grey, as it's out of the game (see "Deleting a course") */
+/* A deleted course's place for Get code: Retired, in grey, as it's out of the game (see "Deleting a course") */
 .get-code.retired { border-style: dashed; border-color: var(--line-hi); background: none; color: var(--ink-2); cursor: default; transform: none; }
 .pf.cc { width: min(640px, calc(100vw - 32px)); max-height: calc(100dvh - 48px); margin-top: max(24px, 4vh); }
 /* Its number, flag, and name, in that order like the course list's: the flag in the title, upright */
@@ -2265,7 +2265,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         </a>
       </div>
       <!-- Submit your course (ballkour.com/submit-course): a course made with the editor, published as one of Ballkour's
-           courses as it's sent (see "Submit your course" below, and "Community courses" in cloudflare/worker.js). -->
+           courses as it's sent (see "Submit your course" below, and "Courses" in cloudflare/worker.js). -->
       <div class="group submit-course" id="submit-course">
         <div class="by"><h3 class="by-title" data-i18n="sc.title">Submit your course</h3></div>
         <!-- One row, like Make your own's, until it's opened: Submit a course (or a link to /submit-course) opens the
@@ -3464,65 +3464,22 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   $("#motion-btn").setAttribute("aria-pressed", String(reduced));
 
   /* ---------- Courses (one list drives the codes, the numbers and the leaderboards) ----------
-     Runs: { name, discord, time, miss, date, video }. The remakes (file set) re-read their leaderboards/<n>-<slug>.opy
-     from GitHub on ballkour.com (live, from the live-data branch); the runs below are the fallback. legacyCode is the code of the original
-     course its legacy board (before 2026-04-29) was set on, for that board's picture. The remakes of Senimar's courses have
-     no code of their own, only Get code. A classic course with a beta
-     shows its Beta code beside its code, like a remake's. by is who made the course (what the list groups it under), and
-     credit, where it's different, the credit the game gives it (COURSE_AUTHOR in its .opy file in the game repo), for
-     its board pictures (see "Board pictures"). map is the map it's on (MAP_FLAGS's key, from courseSettings in its .opy
-     file), which the list says under its name, with its checkpoints and hints (see applyInfo). */
-  const COURSES = [
-    { n: 1, legacyCode: "W1RWY", flag: "🇬🇮", map: "watchpointGibraltar", name: "Watchpoint: Gibraltar", by: "Spiz", credit: "Spiz & ballhallaa", remaker: "ballhallaa", beta: "9GTJH",
-      file: "leaderboards/1-watchpoint-gibraltar.opy",
-      runs: [
-        { name: "BALLMYBLOVED", time: "3:54.23", miss: 5, date: "Jun 2, 2026", video: "https://youtu.be/Rkz9kWNEiHM" },
-        { name: "COLDSKIN", time: "4:05.81", miss: 2, date: "Aug 26, 2026", video: "https://youtu.be/xDH0hywqCtc" },
-        { name: "JAKOBONEDGE", time: "4:21.96", miss: 12, date: "Jun 11, 2026", video: "https://youtu.be/L3tIoo9Ue40" },
-        { name: "BACKLINEREIN", time: "4:34.15", miss: 15, date: "May 13, 2026", video: "https://youtu.be/SDw339nB_dw" },
-        { name: "DVD", time: "5:02.50", miss: 15, date: "May 7, 2026", video: "https://youtu.be/RXrrX5Sj_L0" },
-        { name: "GAMINGCHAIR", time: "5:08.37", miss: 16, date: "May 7, 2026", video: "https://youtu.be/Ufn1zTb1Upo" },
-        { name: "BLOWSKI", time: "5:40.50", miss: 24, date: "Jun 13, 2026", video: "https://medal.tv/games/overwatch/clips/mTEZK5NUYrfkDFtcS" },
-        { name: "安宁", time: "5:51.20", miss: 40, date: "Jun 12, 2026", video: "https://medal.tv/games/overwatch/clips/mTG72hXv3vOdGEDPP" },
-        { name: "KINGO", time: "6:26.18", miss: 37, date: "Jun 10, 2026", video: "https://youtu.be/OaXIV4kSh_k" },
-        { name: "VANESSA", time: "6:59.56", miss: 58, date: "Sep 30, 2026", video: "https://medal.tv/games/overwatch/clips/nDcPQeGIujXfUqe5G" }
-      ] },
-    { n: 2, legacyCode: "6B9Z09", flag: "🇺🇸", map: "blizzWorld", name: "Blizzard World", by: "Spiz", credit: "Spiz & ballhallaa", remaker: "ballhallaa", beta: "8Y14F",
-      file: "leaderboards/2-blizzard-world.opy",
-      runs: [{ name: "BALLMYBLOVED", time: "7:14.76", miss: 16, date: "Jun 5, 2026", video: "https://youtu.be/hNSpNvWyNcI" }] },
-    { n: 3, legacyCode: "3700E", flag: "🇧🇷", map: "paraiso", name: "Paraíso", by: "Spiz", credit: "Spiz & ballhallaa", remaker: "ballhallaa", beta: "MXJ0W",
-      file: "leaderboards/3-paraíso.opy", runs: [] },
-    { n: 4, legacyCode: "9AVPN", flag: "🇩🇪", map: "eichenwalde", name: "Eichenwalde", by: "Spiz", credit: "Spiz & ballhallaa", remaker: "ballhallaa", beta: "S7QD6",
-      file: "leaderboards/4-eichenwalde.opy", runs: [] },
-    { n: 5, legacyCode: "KSG9E9", flag: "🎯", map: "practiceRange", name: "Practice Range", by: "Spiz", credit: "Spiz & ballhallaa", remaker: "ballhallaa", beta: "7RR2Z",
-      file: "leaderboards/5-practice-range.opy", runs: [] },
-    { n: 8, flag: "🇧🇷", map: "paraiso", name: "Paraíso", by: "Senimar", code: "5P58Q", broken: true,
-      file: "leaderboards/8-paraíso.opy", runs: [] },
-    { n: 9, flag: "🇪🇬", map: "templeOfAnubis", name: "Temple of Anubis", by: "Senimar", remaker: "ballhallaa",
-      file: "leaderboards/9-temple-of-anubis.opy", runs: [] },
-    { n: 10, flag: "🌙", map: "horizonLunarColony", name: "Horizon Lunar Colony", by: "Senimar", remaker: "ballhallaa",
-      file: "leaderboards/10-horizon-lunar-colony.opy", runs: [] },
-    { n: 11, flag: "🇺🇸", map: "blizzWorld", name: "Blizzard World", by: "Senimar", remaker: "ballhallaa",
-      file: "leaderboards/11-blizzard-world.opy", runs: [] },
-    { n: 12, flag: "🇲🇨", map: "circuitRoyal", name: "Circuit Royal", by: "Senimar", remaker: "ballhallaa",
-      file: "leaderboards/12-circuit-royal.opy", runs: [] },
-    { n: 13, flag: "🇯🇵", map: "neonJunction", name: "Neon Junction", by: "Senimar", remaker: "ballhallaa",
-      file: "leaderboards/13-neon-junction.opy",
-      runs: [{ name: "FIZZY", time: "4:11.19", miss: 18, date: "Aug 4, 2026", video: "https://youtu.be/rNPnIf2-zvE" }] },
-    { n: 14, flag: "🇬🇧", map: "kingsRowWinter", name: "King’s Row (Winter)", by: "Senimar", remaker: "ballhallaa",
-      file: "leaderboards/14-kings-row.opy", runs: [] },
-    { n: 15, flag: "🇩🇪", map: "eichenwalde", name: "Eichenwalde", by: "Senimar", remaker: "ballhallaa",
-      file: "leaderboards/15-eichenwalde.opy", runs: [] }
-  ];
+     Every course is on the course list, courses.json on the game repo's data branch (see "Courses" in
+     cloudflare/worker.js), which the Worker bakes into the page (BAKED) and serves in /data/game.json. Each one's
+     board is its in-game top 10 (leaderboards/<n>-<slug>.opy, live, from the data branch), or for a course with a
+     Workshop code of its own (Paraíso, 8), a .json list of runs (json). Runs: { name, discord, time, miss, date, video }.
+     legacyCode is the code of the original course its legacy board (before 2026-04-29) was set on, for that board's
+     picture. A course with a beta shows its Beta code beside its code. by is who made the course (Spiz on 1–5, which
+     remake his), and credit the credit the game gives it (its Made by, COURSE_AUTHOR), for its board pictures (see
+     "Board pictures"). map is the map it's on (MAP_FLAGS's key), which the list says under its name, with its
+     checkpoints and hints (see applyInfo). */
+  const COURSES = [];
   const course = (n) => COURSES.find((c) => c.n === n);
-  /* ---------- Community courses ----------
-     Courses sent from Submit your course that a moderator approved (see "Submit your course", and "Community courses"
-     in cloudflare/worker.js): the game data's course list says which they are (the game repo's courses.json, or the
-     data branch's community/courses.json before they're added there), and community/courses.json what's known about
-     each (who made it, the map, how hard it is, its description and video). They're remakes for everything else
-     (remaker: their author), as they're made on Ballkour's engine: Get code, an assisted board, and the ratings. They
-     go after Ballkour's own, grouped by who made them, like Ballkour's own (see renderCourses). */
-  const COMMUNITY_FILE = "community/courses.json";
+  /* The game data's course list says which courses there are, and courses.json what's known about each (who made it,
+     the map, how hard it is, its description and video, its codes). One on Ballkour's engine is a remake (remaker: its
+     line's, or else its Made by): Get code, an assisted board, and the ratings. One with a Workshop code of its own
+     (Paraíso, 8) isn't. */
+  const COURSES_FILE = "courses.json";
   const DIFFICULTIES = ["easy", "medium", "hard", "expert"];
   // "" (not given), one of DIFFICULTIES, or a Progressive course's: where it starts and where it ends up ("easy-hard"),
   // the same check as the Worker's difficultyOk
@@ -3537,7 +3494,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   const COURSE_TEXT_OK = /^(?=.*[\p{L}\p{N}])[\p{L}\p{M}\p{N} .,:;!?'’&()+/-]{1,100}$/u;
   const COURSE_NAME_OK = /^(?=.*[\p{L}\p{N}])[\p{L}\p{M}\p{N} .,:;!?'’&()+/-]{1,25}$/u;
   // Each map a course can be on (OverPy's settings keys), with its flag and English name: the same list as the Worker's
-  // MAP_FLAGS and the game repo's tools/community_course.py
+  // MAP_FLAGS and the game repo's tools/course.py
   const MAP_FLAGS = {
     aatlis: ["🇲🇦", "Aatlis"], antarcticPeninsula: ["🇦🇶", "Antarctic Peninsula"], blackForest: ["🇩🇪", "Black Forest"],
     blackForestWinter: ["🇩🇪", "Black Forest Winter"], blizzWorld: ["🇺🇸", "Blizzard World"],
@@ -3571,50 +3528,62 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     workshopExpanseNight: ["🛠️", "Workshop Expanse Night"], workshopGreenScreen: ["🛠️", "Workshop Green Screen"],
     workshopIsland: ["🛠️", "Workshop Island"], workshopIslandNight: ["🛠️", "Workshop Island Night"],
   };
-  // x: its line in the game data's course list ({ n, file }), s: its line in community/courses.json, d: the game data
-  const communityCourse = (x, s, d) => ({
-    n: x.n,
-    file: x.file,
-    flag: (d && d.flags && d.flags[x.n]) || (MAP_FLAGS[s.map] || ["🏁"])[0],
-    name: (d && d.names && d.names[x.n]) || s.name || `Course ${x.n}`,
-    by: s.author || "",
-    remaker: s.author || "community",
-    community: true,
-    difficulty: typeof s.difficulty === "string" && difficultyOk(s.difficulty) ? s.difficulty : "",
-    description: typeof s.description === "string" ? s.description : "",
-    video: typeof s.video === "string" && /^https:\/\//.test(s.video) ? s.video : "",
-    map: MAP_FLAGS[s.map] ? s.map : "",
-    // Its checkpoints, and how many have a hint, from its export (see applyInfo)
-    ...(Number.isInteger(s.cps) ? { cps: s.cps } : {}),
-    ...(Number.isInteger(s.hinted) ? { hinted: Math.min(s.hinted, s.cps) } : {}),
-    // Its line in community/courses.json and who sent it, for Edit (see scStartEdit)
-    id: typeof s.id === "string" ? s.id : "",
-    // Deleted from the game, but on the list with its boards (see "Deleting a course" in cloudflare/worker.js)
-    retired: s.status === "deleted" || !!(x && x.retired),
-    retiredAt: s.status === "deleted" ? String(s.downAt || "").slice(0, 10) : "",
-    owner: typeof s.discord === "string" ? s.discord : "",
-    runs: [],
-  });
-  function communityCourses(d) {
+  // x: its line in the game data's course list ({ n, file }), s: its line in courses.json, d: the game data
+  const courseOf = (x, s, d) => {
+    const credit = typeof s.author === "string" && s.author ? s.author : "";
+    const text = (k) => (typeof s[k] === "string" && s[k] ? { [k]: s[k] } : {});
+    return {
+      n: x.n,
+      // Its in-game top 10, which names its files (a .json board's .opy is beside it), and a .json board's runs
+      file: typeof s.slug === "string" && s.slug ? `leaderboards/${s.slug}.opy` : String(x.file || "").replace(/\.json$/, ".opy"),
+      ...(/\.json$/.test(s.file || "") ? { json: s.file } : {}),
+      flag: (d && d.flags && d.flags[x.n]) || (MAP_FLAGS[s.map] || ["🏁"])[0],
+      name: (d && d.names && d.names[x.n]) || s.name || `Course ${x.n}`,
+      by: typeof s.by === "string" && s.by ? s.by : credit,
+      credit,
+      ...(s.code ? { code: String(s.code) } : { remaker: typeof s.remaker === "string" && s.remaker ? s.remaker : credit || "Anonymous" }),
+      ...text("beta"), ...text("legacyCode"),
+      ...(s.broken ? { broken: true } : {}),
+      difficulty: typeof s.difficulty === "string" && difficultyOk(s.difficulty) ? s.difficulty : "",
+      description: typeof s.description === "string" ? s.description : "",
+      video: typeof s.video === "string" && /^https:\/\//.test(s.video) ? s.video : "",
+      map: MAP_FLAGS[s.map] ? s.map : "",
+      // Who it tags in its Made by, for their pictures and profiles
+      makers: Array.isArray(s.makers) ? s.makers.filter((m) => m && typeof m.id === "string" && typeof m.name === "string") : [],
+      // Its checkpoints, and how many have a hint (see applyInfo)
+      ...(Number.isInteger(s.cps) ? { cps: s.cps } : {}),
+      ...(Number.isInteger(s.hinted) ? { hinted: Math.min(s.hinted, s.cps) } : {}),
+      // Its line in courses.json and who sent it, for Edit (see scStartEdit)
+      id: typeof s.id === "string" ? s.id : "",
+      // Deleted from the game, but on the list with its boards (see "Deleting a course" in cloudflare/worker.js)
+      retired: s.status === "deleted" || !!(x && x.retired),
+      retiredAt: s.status === "deleted" ? String(s.downAt || "").slice(0, 10) : "",
+      owner: typeof s.discord === "string" ? s.discord : "",
+      runs: [],
+    };
+  };
+  function listCourses(d) {
     if (!d || !Array.isArray(d.courses)) return [];
-    let sent = [];
-    try { const j = JSON.parse((d.files && d.files[COMMUNITY_FILE]) || "null"); sent = j && Array.isArray(j.courses) ? j.courses : []; } catch (e) { sent = []; }
-    return d.courses.filter((x) => x && x.community && Number.isInteger(x.n) && typeof x.file === "string" && !course(x.n))
+    let lines = [];
+    try { const j = JSON.parse((d.files && d.files[COURSES_FILE]) || "null"); lines = j && Array.isArray(j.courses) ? j.courses : []; } catch (e) { lines = []; }
+    return d.courses.filter((x) => x && Number.isInteger(x.n) && typeof x.file === "string" && !course(x.n))
       .sort((a, b) => a.n - b.n)
-      .map((x) => communityCourse(x, sent.find((c) => c && (c.status === "approved" || c.status === "deleted") && c.n === x.n) || {}, d));
+      .map((x) => courseOf(x, lines.find((c) => c && (c.status === "approved" || c.status === "deleted") && c.n === x.n) || {}, d));
   }
-  // Onto the list once the page is running (and the assisted boards'): false when they were all there already
-  function addCommunity(list) {
+  // Onto the list once the page is running (and the assisted boards'), with their boards loaded: false when they were
+  // all there already
+  function addCourses(list) {
     const added = list.filter((c) => !course(c.n));
     COURSES.push(...added);
-    ACOURSES.push(...added.map(assistedOf));
+    ACOURSES.push(...added.filter(hasAssistMode).map(assistedOf));
+    added.forEach(loadBoard);
     return added.length > 0;
   }
-  // The game data the Worker baked into the page (see gameData), read once here, so the community courses are on the
-  // list from the start
+  // The game data the Worker baked into the page (see gameData), read once here, so the courses are on the list from
+  // the start
   const BAKED = (() => { try { const d = JSON.parse($("#game-data").textContent); return d && d.files ? d : null; } catch (e) { return null; } })();
-  // Before the lists made from COURSES below (ACOURSES, remakes), so they have them too
-  COURSES.push(...communityCourses(BAKED));
+  // Before the lists made from COURSES below (ACOURSES), so they have them too
+  COURSES.push(...listCourses(BAKED));
   // A course's difficulty tag; a Progressive course's says so, then where it starts and where it ends up
   const diffRange = (k) => {
     const [from, to] = k.split("-");
@@ -3629,8 +3598,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     ? `${t("diff.progressive")}: ${t("diff.range", { from: t(`diff.${k.split("-")[0]}`), to: t(`diff.${k.split("-")[1]}`) })}`
     : t(`diff.${k}`));
   /* ---------- Marking a course broken ----------
-     Mark broken, under the form while a course is changed (by Archive and Delete on a community course, see
-     renderScDelForm): for whoever sent a community course, and for admins on every course, who are the ones with Edit
+     Mark broken, under the form while a course is changed (by Archive and Delete, see renderScDelForm): for whoever
+     sent the course, and for admins on every course, who are the ones with Edit
      (see "Marking a course broken" in cloudflare/worker.js). It opens a box in its place with what it does and why
      it's broken, which it needs. A course marked broken has Mark fixed there instead, whose box only asks. A course that's broken in the game repo's courses.json (8) is only
      fixed there, so it has neither, and neither has a retired one. brk is the course whose box is open (n), what's
@@ -3653,15 +3622,13 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   }
   /* Under a course's name, a line each, so a long name or map never jumbles them: who made it ("Made by: Spiz &
      ballhallaa", as the game credits them); the map it's on, its checkpoints and how many have a hint (a dot between
-     each); its difficulty, video, and Edit; then its description. Ballkour's own have Edit for admins, and a difficulty,
-     description, and video once an admin gives them one (see applyOwn). */
+     each); its difficulty, video, and Edit; then its description. */
   const courseMeta = (c) => {
     const hints = Number.isInteger(c.cps) && Number.isInteger(c.hinted)
       ? `<span class="cm" title="${esc(t("course.hintsTitle", { hinted: c.hinted.toLocaleString(htmlLang()), total: c.cps.toLocaleString(htmlLang()) }))}">` +
         `${esc(t("course.hints", { hinted: c.hinted.toLocaleString(htmlLang()), total: c.cps.toLocaleString(htmlLang()) }))}</span>`
       : "";
-    // As the game credits them: credit (on Ballkour's own, as an admin last changed it, see applyOwn), or else by (a
-    // community course's author), on a line of its own, as it can be long
+    // As the game credits them: credit (its Made by), or else by, on a line of its own, as it can be long
     // Each linked maker a button to their profile (see "Players' names on the course list"), the "&"s and commas between
     // them as they are
     const makers = String(c.credit || c.by || "");
@@ -3677,9 +3644,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const bits = [c.difficulty && diffTag(c.difficulty),
       c.video && `<a href="${esc(c.video)}" target="_blank" rel="noopener">${esc(t("course.watch"))}</a>`,
       // Not on a retired one, which can't be changed any more (see "Deleting a course" in cloudflare/worker.js)
-      !c.retired && /^\d{1,9}$/.test(c.id) && `<button class="course-edit" type="button" data-sc-edit="${c.id}" data-course-id="${c.id}" data-owner="${esc(c.owner)}" aria-label="${esc(t("sc.editLabel", { name: c.name }))}">${icon("pencil")}<span>${esc(t("sc.edit"))}</span></button>`,
-      // Ballkour's own, for admins (see "Changing Ballkour's own courses" in cloudflare/worker.js)
-      !c.community && `<button class="course-edit" type="button" data-own-edit="${c.n}" aria-label="${esc(t("sc.editLabel", { name: c.name }))}">${icon("pencil")}<span>${esc(t("sc.edit"))}</span></button>`
+      !c.retired && /^\d{1,9}$/.test(c.id) && `<button class="course-edit" type="button" data-sc-edit="${c.id}" data-course-id="${c.id}" data-owner="${esc(c.owner)}" aria-label="${esc(t("sc.editLabel", { name: c.name }))}">${icon("pencil")}<span>${esc(t("sc.edit"))}</span></button>`
     ].filter(Boolean);
     return madeBy + (facts.length ? `<p class="course-meta">${facts.join("")}</p>` : "") +
       (bits.length ? `<p class="course-meta course-tags">${bits.join("")}</p>` : "") +
@@ -3700,12 +3665,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   const boardUrl = (n, rest = "") => `/courses/${n}/leaderboard${rest}`;
   const getCodeUrl = (n) => `/courses/${n}/get-code`;
   const courseOfHash = (hash) => { const m = /^#?(\d+)(?:-|$)/.exec(hash); return m ? course(Number(m[1])) || null : null; };
-  const remakes = COURSES.filter((c) => c.remaker);
   // Only the remakes have Assist Mode: it's part of their Workshop script (the game repo's src/engine)
   const hasAssistMode = (c) => !!c.remaker;
   // Which courses count for the ratings: every one but a broken one. A remake whose latest code is broken (latestBroken)
   // still counts, as its Beta code works: its latest code is only left out (see latestCode).
-  // A deleted community course isn't (its runs are on a legacy board, see "Deleting a course")
+  // A deleted course isn't (its runs are on a legacy board, see "Deleting a course")
   const isRated = (c) => !c.broken && !c.retired;
   // A course nobody can run: broken, or deleted from the game (retired)
   const unrunnable = (c) => !!c.broken || !!c.retired;
@@ -3719,7 +3683,6 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   const brokenHover = (c) => t("code.brokenWhy", { reason: brokenWhy(c) });
   // A remake's latest code, where it has one that works (none has one for now: the remakes have only a Beta code, or none)
   const latestCode = (c) => (c.latest && !c.latestBroken ? c.latest : "");
-  const classics = COURSES.filter((c) => !c.remaker);
   /* ---------- Assisted boards ----------
      Runs played in the game's Assist Mode ("mode": "assisted" in runs.json) go on assisted boards of their own: a tab
      on the board of each course with Assist Mode (the remakes, see hasAssistMode: /courses/1/leaderboard/assisted), with their
@@ -3745,7 +3708,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     legacy: { value: true }, broken: { value: false }, latestBroken: { value: false }, brokenMark: { value: null },
     runs: { get: () => (HISTORY[c.n] ? HISTORY[c.n].legacy : []) },
   })).get(c.n);
-  /* A community course's runs from before a change to its layout, archived as a legacy board of their own (see
+  /* A course's runs from before a change to its layout, archived as a legacy board of their own (see
      "Archiving a course's runs" in cloudflare/worker.js): history.json's "archives" for the course, each { i, from, to,
      name, reason }, numbered from 1, and runs.json's "archived" runs (ARCHIVED), each with the archive it's on. An
      archive's board is its archive twin's, made like the legacy twin, with the archive's regular runs. Each counts in
@@ -3803,7 +3766,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   const unassistedTag = () => `<span class="tag tag-unassisted">${esc(t("lb.tab.unassisted"))}</span>`;
   // And a grey "Legacy" one, over a legacy board (from before 2026-04-29) and the Legacy rating
   const legacyTag = () => `<span class="tag tag-legacy">${esc(t("lb.tab.legacy"))}</span>`;
-  // And a dashed grey "Retired" one, after a deleted community course's name (see "Deleting a course")
+  // And a dashed grey "Retired" one, after a deleted course's name (see "Deleting a course")
   const retiredTag = () => `<span class="tag tag-retired">${esc(t("code.retired"))}</span>`;
 
   /* ---------- Translations ---------- */
@@ -5116,11 +5079,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
      The leaderboards, their history, the in-game FAQ and the latest releases all come from the game repo on GitHub
      (the website's own releases from its repo), through the Cloudflare Worker (cloudflare/worker.js): it puts its latest copy into the page as it's served, or
      serves it at /data/game.json. The browser never talks to GitHub itself. */
-  /* Which courses are broken comes from courses.json in the game repo (the game data's courses), so marking a course
-     broken there, or fixing it, does it here too. A remake's broken is its latest code: its Beta code still works. And
-     from the courses marked broken on the site (brokenMark, see "Marking a course broken" in cloudflare/worker.js),
-     which are broken whatever they are, remakes too. The broken and latestBroken in COURSES above are only for when the
-     game data can't be loaded. → whether any changed */
+  /* Which courses are broken comes from the course list (the game data's courses: a line's "broken", for a course's
+     own code). A remake's broken is its latest code: its Beta code still works. And from the courses marked broken on
+     the site (brokenMark, see "Marking a course broken" in cloudflare/worker.js), which are broken whatever they are,
+     remakes too. → whether any changed */
   function applyBroken(list) {
     let changed = false;
     (Array.isArray(list) ? list : []).forEach((x) => {
@@ -5136,41 +5098,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     });
     return changed;
   }
-  /* What admins changed about Ballkour's own courses (1–15) on the site: each one's own in the game data's course list
-     (see "Changing Ballkour's own courses" in cloudflare/worker.js), with its name, Made by (credit, and the makers it
-     tags), map (and its flag), difficulty, description, and video where they're set. A name, Made by, or map that isn't
-     set is the one above in COURSES (baseName, baseCredit, baseMap). → whether any changed */
-  function applyOwn(list) {
-    let changed = false;
-    (Array.isArray(list) ? list : []).forEach((x) => {
-      const c = x && !x.community && course(x.n);
-      if (!c || c.community) return;
-      if (c.baseName === undefined) c.baseName = c.name;
-      if (c.baseCredit === undefined) c.baseCredit = c.credit || c.by;
-      if (c.baseMap === undefined) { c.baseMap = c.map || ""; c.baseFlag = c.flag || ""; }
-      const own = x.own && typeof x.own === "object" ? x.own : {};
-      const author = typeof own.author === "string" && COURSE_TEXT_OK.test(own.author) ? own.author : "";
-      const makers = author && Array.isArray(own.makers) ? own.makers.filter((m) => m && typeof m.id === "string" && typeof m.name === "string") : [];
-      if (JSON.stringify(c.makers || []) !== JSON.stringify(makers)) { c.makers = makers; changed = true; }
-      const want = {
-        name: typeof own.name === "string" && COURSE_NAME_OK.test(own.name) ? own.name : c.baseName,
-        credit: author || c.baseCredit,
-        map: typeof own.map === "string" && MAP_FLAGS[own.map] ? own.map : c.baseMap,
-        flag: typeof own.map === "string" && MAP_FLAGS[own.map] ? MAP_FLAGS[own.map][0] : c.baseFlag,
-        difficulty: typeof own.difficulty === "string" && difficultyOk(own.difficulty) ? own.difficulty : "",
-        description: typeof own.description === "string" ? own.description.slice(0, 200) : "",
-        video: typeof own.video === "string" && /^https:\/\//.test(own.video) ? own.video : "",
-      };
-      for (const [k, v] of Object.entries(want)) if ((c[k] || "") !== v) { c[k] = v; changed = true; }
-      // What Undo and Redo would change on it (see scStepOf)
-      const steps = x.steps && typeof x.steps === "object" && (x.steps.undo || x.steps.redo) ? x.steps : null;
-      if (JSON.stringify(c.steps || null) !== JSON.stringify(steps)) { if (steps) c.steps = steps; else delete c.steps; changed = true; }
-    });
-    return changed;
-  }
-  /* Each course's checkpoints, and how many of them have a hint, from the game data's info (see courseInfo in
-     cloudflare/worker.js): counted from Ballkour's own courses' files, and from a community course's export. A course
-     the Worker hasn't counted yet says neither. → whether any changed */
+  /* Each course's checkpoints, and how many of them have a hint, from the game data's info (see withList in
+     cloudflare/worker.js): from its line, counted from its export or its files. → whether any changed */
   function applyInfo(info) {
     let changed = false;
     Object.entries(info && typeof info === "object" ? info : {}).forEach(([n, x]) => {
@@ -5185,11 +5114,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   }
   const gameData = (() => {
     // In the page: before anything's drawn, so it starts out right
-    if (BAKED) { applyBroken(BAKED.courses); applyOwn(BAKED.courses); applyInfo(BAKED.info); return Promise.resolve(BAKED); }
+    if (BAKED) { applyBroken(BAKED.courses); applyInfo(BAKED.info); return Promise.resolve(BAKED); }
     return fetch("/data/game.json").then((r) => (r.ok ? r.json() : Promise.reject(r.status))).then((d) => {
       // Fetched once the page was drawn: the courses are drawn again, and so is the form's list
-      const added = addCommunity(communityCourses(d));
-      if ([applyBroken(d.courses), applyOwn(d.courses), applyInfo(d.info), added].some(Boolean)) { renderCourses(); renderSubmit(); }
+      const added = addCourses(listCourses(d));
+      if ([applyBroken(d.courses), applyInfo(d.info), added].some(Boolean)) { renderCourses(); renderSubmit(); }
       return d;
     });
   })();
@@ -5201,19 +5130,21 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
 
   // Every board's files as they load, so a run's page can wait for all of them (see "A run's page")
   const LOADS = [];
-  remakes.forEach((c) => {
+  // A course's board: a remake's in-game top 10, or a course's .json list of runs (see classicRuns below)
+  function loadBoard(c) {
+    if (c.json) return loadClassic(c);
+    if (!c.remaker) return;
     LOADS.push(gameFile(c.file)
       .then((text) => {
-        if (!/\blb\s*=\s*\[\s*\]/.test(text)) return; // file layout changed: keep the fallback runs
+        if (!/\blb\s*=\s*\[\s*\]/.test(text)) return; // file layout changed: don't guess
         c.runs = parseBoard(text);
         refreshCourse(c);
       })
       .catch(() => {}));
-  });
+  }
 
-  // Each classic course's board is a list of runs in leaderboards/<n>-<slug>.json on the game repo's main branch:
+  // A course with a code of its own has its board as a list of runs in a .json file (its line's file, json here):
   // [{ "name", "discord", "time", "mistakes", "date", "video" }]
-  const CLASSIC_FILES = { 8: "8-paraíso" };
   const toSeconds = (t) => t.replace(".--", "").split(":").reduce((sum, part) => sum * 60 + Number(part), 0);
   // A run from a .json file → { name, discord, time, miss, date, video }, or null if it's malformed. Legacy runs were
   // timed to the second ("4:30.--") and have no date or video. An assisted run has its ground time instead of mistakes,
@@ -5245,9 +5176,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   const moreOf = (c) => (c.legacy ? [] : (c.assisted ? AMORE : MORE)[c.n] || []);
   const removedOf = (c) => (c.legacy ? [] : (c.assisted ? AREMOVED : REMOVED)[c.n] || []);
   const postedOf = (c) => (c.legacy || !HISTORY[c.n] ? [] : HISTORY[c.n][c.assisted ? "assisted" : "boards"]);
-  classics.forEach((c) => {
-    if (!CLASSIC_FILES[c.n]) return;
-    LOADS.push(gameFile(`leaderboards/${CLASSIC_FILES[c.n]}.json`)
+  function loadClassic(c) {
+    LOADS.push(gameFile(c.json)
       .then(JSON.parse)
       .then((runs) => {
         if (!Array.isArray(runs)) return;
@@ -5255,7 +5185,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         refreshCourse(c);
       })
       .catch(() => {}));
-  });
+  }
+  COURSES.forEach(loadBoard);
 
   /* ---------- Leaderboard history ----------
      leaderboards/history.json on the game's live-data branch keeps every board posted to Discord, oldest first,
@@ -8544,7 +8475,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     ccSignedIn();
   }
   /* ---------- Get code: a course's Workshop code with the host's settings ----------
-     Ballkour's own courses (the remakes, whose files are in the game repo) are compiled right here in the browser, the
+     A course on Ballkour's engine (its files are on the game repo's data branch) is compiled right here in the browser, the
      way /editor does it (editor/compile-worker.js, with the engine from the game repo), with the settings the host
      picks: the rings' colors, how Reset CP and Reset Run go, the HUD's lines, where they start, Assist Mode, hints and their language. They're only
      the host's, as the match starts: the game sets them for hostPlayer as they join (the game's src/host-settings.opy),
@@ -8649,12 +8580,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       `<button class="btn btn-primary" type="button" data-cc-copy>${icon("copy")}<span>${esc(t("cc.copy"))}</span></button>` +
       `<button class="btn" type="button" data-cc-download>${esc(t("cc.download"))}</button></div>`;
   }
-  /* Whoever can change the course, as its Edit button on the list shows for (see renderScEditStyle): an admin, or on
-     Ballkour's own (1–15) one of its makers, or on a community course the one who sent it. To edit then has an Edit
-     course button that opens that form, so its export can go straight in (see scStartOwn and scStartEdit). */
-  const ccMayEdit = (c) => !!c && loginOn && !!me && (c.community
-    ? !c.retired && [...scSent, ...scList].some((x) => x && x.id === c.id && x.status === "approved") && (me.admin || sentByMe({ id: c.id, discord: c.owner }))
-    : me.admin || scOwnMine().includes(c.n));
+  /* Whoever can change the course, as its Edit button on the list shows for (see renderScEditStyle): an admin, or the
+     one who sent it. To edit then has an Edit course button that opens that form, so its export can go straight in
+     (see scStartEdit). */
+  const ccMayEdit = (c) => !!c && loginOn && !!me && !c.retired && [...scSent, ...scList].some((x) => x && x.id === c.id && x.status === "approved") &&
+    (me.admin || sentByMe({ id: c.id, discord: c.owner }));
   // To edit's note: for who can change it, press Edit course and paste the log, with a picture of the button that copies
   // it; for everyone else, its log goes in ballkour.com/editor (a link, in a new tab so the dialog and its code stay open)
   const ccEditIntro = () => ccMayEdit(ccCourse)
@@ -8918,7 +8848,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (e.target.closest("[data-cc-edit]")) {
       const c = ccCourse;
       cc.close();
-      if (c.community) scStartEdit(c.id, "log"); else scStartOwn(c.n, "log");
+      scStartEdit(c.id, "log");
       return;
     }
     const copy = e.target.closest("[data-cc-copy]");
@@ -10663,7 +10593,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   });
   /* ---------- Submit your course (ballkour.com/submit-course) ----------
      A course made with the game's editor, published as one of Ballkour's courses as it's sent, under Make your own (see
-     "Community courses" in cloudflare/worker.js): its Export Course from a Workshop Inspector log (pasted, or its file picked or
+     "Courses" in cloudflare/worker.js): its Export Course from a Workshop Inspector log (pasted, or its file picked or
      dropped on the box), the map it's on (the export's, when the site knows the name it has there, or else picked), its
      name (the export's to start with), who made it (Anonymous when that's blank), how hard it is, a short description,
      a video of a run, and that it's theirs to send. Only the export's own lines are sent, read here with the editor's
@@ -10682,7 +10612,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   let scMap = ""; // the map's settings key (MAP_FLAGS)
   let scDiff = "";
   let scBusy = false;
-  let scEdit = null; // the course being changed (its line in community/courses.json), or null for a new one
+  let scEdit = null; // the course being changed (its line in courses.json), or null for a new one
   let scImport = null;
   const loadImport = () => scImport || (scImport = new Promise((ok, no) => {
     const s = document.createElement("script");
@@ -10819,7 +10749,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scf("log").value = "";
     try { scLogRead = scUseLog(scDecode(await f.arrayBuffer())); } catch (err) { scEx = { error: "sc.err.read" }; renderScFound(); }
   });
-  /* Name it after the map: under Course name, once there's a map (picked, or one of Ballkour's own's), its name in
+  /* Name it after the map: under Course name, once there's a map (picked, or the course's), its name in
      English as the map list has it, which fills Course name in. Not while that's the name already, nor for a map whose
      name is too long for one (Lijiang Tower Lunar New Year and the like). */
   function renderScUseMap() {
@@ -11039,26 +10969,21 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   scTags.addEventListener("click", (e) => { const o = e.target.closest('[role="option"]'); if (o) scTagPick(Number(o.id.slice(14))); });
   scTags.addEventListener("pointermove", (e) => { const o = e.target.closest('[role="option"]'); if (o && Number(o.id.slice(14)) !== scTagAt) scTagActive(Number(o.id.slice(14))); });
 
-  /* Changing a course that's published (see "Community courses" in cloudflare/worker.js): whoever sent it, and admins,
+  /* Changing a course that's published (see "Courses" in cloudflare/worker.js): whoever sent it, and admins,
      anyone's. Edit, on their own list under the form or under the course's name, fills the form in with it. The
      export can be left empty to keep its layout; a new one, or another map, needs a reason, which its post on our
      Discord shows. It keeps its number. */
   // Edit (and Mark broken) shows for whoever sent the course, and on every one of them for admins (as
   // button.course-edit, so it outweighs the .course-edit rule that hides it). Theirs are the ones /api/me lists (the
   // course lines have no Discord IDs since December 2026, see "Private data" in cloudflare/worker.js), the ones they
-  // sent since the page opened, and any line from before that still has its sender (data-owner). On Ballkour's own
-  // (1–15), it shows for the makers who can change them (/api/me's own, see "Private data" in cloudflare/worker.js).
+  // sent since the page opened, and any line from before that still has its sender (data-owner).
   const scEditStyle = document.createElement("style");
   document.head.append(scEditStyle);
   const renderScEditStyle = () => {
     const ids = !me ? [] : [...(Array.isArray(me.courses) ? me.courses : []), ...scSent.map((x) => x.id)].filter((id) => /^\d{1,9}$/.test(String(id)));
     scEditStyle.textContent = !me ? "" : me.admin ? "button.course-edit { display: inline-flex; }"
-      : [`.course-edit[data-owner="${me.id}"]`, ...ids.map((id) => `.course-edit[data-course-id="${id}"]`), ...scOwnMine().map((n) => `.course-edit[data-own-edit="${n}"]`)].join(", ") + " { display: inline-flex; }";
+      : [`.course-edit[data-owner="${me.id}"]`, ...ids.map((id) => `.course-edit[data-course-id="${id}"]`)].join(", ") + " { display: inline-flex; }";
   };
-  // The ones of Ballkour's own they can change as one of its makers (by number)
-  const scOwnMine = () => (!me || !Array.isArray(me.own) ? [] : me.own.filter((n) => Number.isInteger(n)));
-  // One of Ballkour's own (1–15) (see scStartOwn)
-  const scOwn = () => !!scEdit && !!scEdit.own;
   // A new layout needs a reason
   // A new layout or map needs a reason (and can archive its runs)
   const scNeedsReason = () => !!scEdit && (!!scLog || (!!scMap && scMap !== scEdit.map));
@@ -11116,11 +11041,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       `<button class="btn btn-sm" type="button" data-sc-del-no>${esc(t("rev.cancel"))}</button></div></div>`;
   }
   /* Under the form, while a course is changed: Mark broken (or Mark fixed, see "Marking a course broken"), and on a
-     community course Archive and Delete beside it. Each opens its box in place of the row. */
+     Archive and Delete beside it. Each opens its box in place of the row. */
   function renderScDelForm() {
     const box = scf("del-form");
     const c = scEdit && course(scEdit.n);
-    const del = !!scEdit && !scEdit.own && !!me && (me.admin || sentByMe(scEdit));
+    const del = !!scEdit && !!me && (me.admin || sentByMe(scEdit));
     const mark = !!c && !!me && brkCan(c);
     if (!mark || brk.n !== c.n) brk = { n: 0, reason: "", err: "", busy: false };
     box.hidden = !del && !mark;
@@ -11326,43 +11251,15 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scForm.scrollIntoView({ block: "start", behavior: reduced ? "auto" : "smooth" });
     scf(focus).focus({ preventScroll: true });
   }
-  /* Edit under one of Ballkour's own (1–15), for admins and its makers (scOwnMine): the same form, with its layout, name, Made by, map,
-     difficulty, description, and video (see "Changing Ballkour's own courses" in cloudflare/worker.js). A new layout
-     or map needs a reason, and can archive its runs, like a community course's. */
-  function scStartOwn(n, focus = "name") {
-    const c = course(n);
-    if (!c || c.community || !me || (!me.admin && !scOwnMine().includes(c.n))) return;
-    scClear();
-    scEdit = { own: true, n: c.n, name: c.name, map: c.map || "" };
-    scf("name").value = c.name || "";
-    const makers = Array.isArray(c.makers) ? c.makers : [];
-    // Made by left blank says Anonymous, like on a community course (see changeOwn in cloudflare/worker.js)
-    const credit = c.credit || c.by || "";
-    scSetAuthor(credit === "Anonymous" ? "" : credit, makers);
-    scf("desc").value = c.description || "";
-    scf("video").value = c.video || "";
-    scMap = scEdit.map;
-    scDiff = c.difficulty || "";
-    scStatus.className = "sub-status field-wide";
-    scStatus.textContent = "";
-    renderScPicks();
-    scCount();
-    renderScEditing();
-    openSubmitCourse();
-    scForm.scrollIntoView({ block: "start", behavior: reduced ? "auto" : "smooth" });
-    scf(focus).focus({ preventScroll: true });
-  }
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-sc-edit]");
     if (b) scStartEdit(b.dataset.scEdit);
-    const own = e.target.closest("[data-own-edit]");
-    if (own) scStartOwn(Number(own.dataset.ownEdit));
   });
   scf("edit-cancel").addEventListener("click", () => {
-    const id = scEdit && scEdit.id, own = scOwn() && scEdit.n;
+    const id = scEdit && scEdit.id;
     scClear();
     scStatus.textContent = "";
-    const back = id ? $(`#sc-mine [data-sc-edit="${id}"]`) : own ? $(`[data-own-edit="${own}"]`) : null;
+    const back = id ? $(`#sc-mine [data-sc-edit="${id}"]`) : null;
     if (back) back.focus();
   });
   scForm.addEventListener("input", (e) => { if (e.target.removeAttribute) e.target.removeAttribute("aria-invalid"); });
@@ -11406,10 +11303,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   const scLabel = (k) => ($(`[data-i18n="${k}"]`) || {}).textContent || k;
   const makerIds = (list) => (Array.isArray(list) ? list : []).map((m) => m.id).sort().join(" ");
   function scChanged(editing, now) {
-    const was = editing.own ? (() => {
-      const c = course(editing.n) || {};
-      return { name: c.name, author: c.credit || c.by, makers: c.makers, map: editing.map, difficulty: c.difficulty, description: c.description, video: c.video };
-    })() : editing;
+    const was = editing;
     const same = (a, b) => String(a || "") === String(b || "");
     return [
       !same(now.name, was.name) && "sc.name",
@@ -11468,12 +11362,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
      Cancel. Once it's done, the form fills in
      with the course as it is now, ready for the next step. */
   // What Undo (how: "undo") or Redo ("redo") would change → { changed, swap (a legacy board's number), at, was (its
-  // fields before), reason, redone } or null, the same as stepShown in cloudflare/worker.js: a community course's
-  // line keeps its steps and "edits", and one of Ballkour's own's steps are in the course list (see applyOwn)
+  // fields before), reason, redone } or null, from the course's line, which keeps its steps and "edits"
   const SC_STEP_SHOWN = ["name", "author", "map", "difficulty", "description", "video"];
   function scStepOf(how) {
     if (!scEdit) return null;
-    if (scEdit.own) { const c = course(scEdit.n); return (c && c.steps && c.steps[how]) || null; }
     const list = Array.isArray(scEdit[how]) ? scEdit[how] : [], s = list[list.length - 1];
     if (!s || !Array.isArray(s.changed)) return null;
     const edit = (Array.isArray(scEdit.edits) ? scEdit.edits : []).filter((e) => e && e.at === s.at).pop();
@@ -11497,15 +11389,12 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   /* Over Undo last change and Redo: what each would do. Undo's says the change it undoes, when it was made (or
      redone), each field it changed from what to what, and the reason it was given (a new layout or map's, or a
      redo's); Redo's says the change it puts back, when it was undone, each field from what it is now to what it was,
-     and why it was undone. Each shows only with its button. A step's fields were step.was before it (where one of
-     Ballkour's own's that isn't there is its game's own, see applyOwn) and are the course's now. */
+     and why it was undone. Each shows only with its button. A step's fields were step.was before it, and are the
+     course's line's now. */
   function renderScLast(undo, redo) {
     const box = scf("last");
     if ((!undo && !redo) || !scEdit) { box.hidden = true; box.innerHTML = ""; return; }
-    const c = course(scEdit.n) || {}, own = !!scEdit.own;
-    const line = own ? { name: c.name, author: c.credit || c.by, makers: c.makers, map: c.map, difficulty: c.difficulty, description: c.description, video: c.video } : scEdit;
-    const now = { ...line, makers: (Array.isArray(line.makers) ? line.makers : []).map((m) => m && m.name) };
-    const base = own ? { name: c.baseName, author: c.baseCredit, map: c.baseMap } : {};
+    const now = { ...scEdit, makers: (Array.isArray(scEdit.makers) ? scEdit.makers : []).map((m) => m && m.name) };
     // Made by as the form shows it: its names, with an "@" on each it tags (see scSetAuthor)
     const madeBy = (author, makers) => {
       const names = String(author || "").split(/\s*,\s*(?:&\s*)?|\s+&\s+/).map(scLine).filter(Boolean);
@@ -11527,7 +11416,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     };
     const part = (step, how) => {
       const was = step.was || {};
-      const then = { ...Object.fromEntries(SC_STEP_SHOWN.map((k) => [k, Object.hasOwn(was, k) ? was[k] : base[k] || ""])), makers: was.makers || [] };
+      const then = { ...Object.fromEntries(SC_STEP_SHOWN.map((k) => [k, Object.hasOwn(was, k) ? was[k] : ""])), makers: was.makers || [] };
       // Undo goes from now back to then; Redo, from now back to how it was before the undo (then, too)
       const [from, to] = how === "undo" ? [then, now] : [now, then];
       const rows = step.changed.map((k) => {
@@ -11593,7 +11482,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       res = await fetch("/api/courses/undo", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...(editing.own ? { n: editing.n } : { id: editing.id }), ...(how === "redo" ? { redo: true } : {}), reason }),
+        body: JSON.stringify({ id: editing.id, ...(how === "redo" ? { redo: true } : {}), reason }),
       });
       out = await res.json().catch(() => ({}));
     } catch (err) { out = {}; }
@@ -11602,17 +11491,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (res && res.ok && out.ok) {
       const on = course(editing.n);
       let name = editing.name;
-      if (editing.own) {
-        if (on) {
-          applyOwn([{ n: on.n, own: out.own, steps: out.steps }]);
-          if (out.info && Number.isInteger(out.info.cps)) applyInfo({ [on.n]: out.info });
-          name = on.name;
-        }
-      } else if (out.course) {
+      if (out.course) {
         const c = out.course;
         scList = scList.filter((x) => x.id !== c.id).concat(c);
         scSent = scSent.map((x) => (x.id === c.id ? c : x));
-        if (on) Object.assign(on, communityCourse({ n: c.n, file: on.file }, c, null), { runs: on.runs });
+        if (on) Object.assign(on, courseOf({ n: c.n, file: on.file }, c, null), { runs: on.runs });
         name = c.name;
       }
       // Its runs swapped with a legacy board: the boards from the Worker's copy, which has them already
@@ -11623,7 +11506,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       renderCourses();
       renderSubmit();
       // The form with the course as it is now, for the next step
-      if (editing.own) scStartOwn(editing.n); else scStartEdit(editing.id);
+      scStartEdit(editing.id);
       const files = (out.changed || []).some((k) => ["name", "author", "map", "layout"].includes(k));
       scShow("ok", esc(t(`sc.${how === "redo" ? "redone" : "undone"}${files ? "Files" : ""}`, { name })));
       const next = [scf(how), scf(how === "undo" ? "redo" : "undo")].find((b) => !b.hidden);
@@ -11644,7 +11527,6 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const name = scLine(scf("name").value), typed = scAuthor(), author = scAuthor(false), desc = scLine(scf("desc").value);
     const rawVideo = scf("video").value.trim(), video = rawVideo ? cleanVideo(rawVideo) : "";
     const editing = scEdit, reason = scLine(scf("reason").value);
-    if (editing && editing.own) return scSendOwn(editing, name, desc, rawVideo, video);
     const bad = !scLog && !editing ? "log" : !COURSE_NAME_OK.test(name) ? "name" : author && !COURSE_TEXT_OK.test(author) ? "author"
       : !scMap ? "map" : desc.length > 200 ? "desc" : rawVideo && !video ? "video" : !editing && !scf("ok").checked ? "ok"
       : editing && scNeedsReason() && !reason ? "reason" : "";
@@ -11684,7 +11566,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       scSent = scSent.map((x) => (x.id === c.id ? c : x));
       // The course on the list, as it is now
       const on = course(c.n);
-      if (on) Object.assign(on, communityCourse({ n: c.n, file: on.file }, c, null), { runs: on.runs });
+      if (on) Object.assign(on, courseOf({ n: c.n, file: on.file }, c, null), { runs: on.runs });
       scClear();
       renderScMine();
       renderCourses();
@@ -11705,7 +11587,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       scClear();
       renderScMine();
       // It's on the list straight away
-      if (addCommunity([communityCourse({ n: out.course.n, file: `leaderboards/${out.course.slug}.opy` }, out.course, null)])) { renderCourses(); renderSubmit(); }
+      if (addCourses([courseOf({ n: out.course.n, file: `leaderboards/${out.course.slug}.opy` }, out.course, null)])) { renderCourses(); renderSubmit(); }
       return scShow("ok", esc(t("sc.sent", { name: out.course.name, n: out.course.n })));
     }
     if (out.error === "login") signedIn(null);
@@ -11716,78 +11598,13 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scShow("err", esc(msg), SC_FIELDS[out.error]);
   });
 
-  // A change to one of Ballkour's own (see scStartOwn): it shows on the list straight away, and a new layout is in
-  // Get code a few minutes later
-  async function scSendOwn(editing, name, desc, rawVideo, video) {
-    const reason = scLine(scf("reason").value);
-    const typed = scAuthor(), author = scAuthor(false);
-    const bad = !COURSE_NAME_OK.test(name) ? "name" : author && !COURSE_TEXT_OK.test(author) ? "author" : desc.length > 200 ? "desc" : rawVideo && !video ? "video"
-      : scNeedsReason() && !reason ? "reason" : "";
-    if (bad) return scShow("err", esc(t(`sc.err.${bad}`)), bad);
-    // A new export made on another map than the one picked would put its checkpoints in the air
-    const map = scMap || editing.map;
-    const made = scLog && scEx && scEx.mapName ? await mapKeyAnyLang(scEx.mapName).catch(() => "") : "";
-    if (made && made !== map) return scShow("err", esc(t("sc.err.ownMap", { map: mapName(made), course: mapName(map) })), "log");
-    if (!scSureNow(editing, { name, author, makers: scTagged(), map, difficulty: scDiff, description: desc, video, log: scLog })) return;
-    scBusy = true;
-    scf("send").disabled = true;
-    const done = () => { scBusy = false; scf("send").disabled = false; };
-    // A new export is compiled first, like a community course's
-    let build = null;
-    if (scLog) {
-      scShow("wait", esc(t("sc.checking")));
-      try { build = await compileExport(scLog, "Ballkour"); } catch (m) {
-        done();
-        return scShow("err", esc(t(m && m.error === "overpy" ? "sc.err.overpy" : "sc.err.engine")) + (m && m.detail ? `<pre class="cc-detail">${esc(m.detail)}</pre>` : ""));
-      }
-      if (build.elements > SC_LIMIT) { done(); return scShow("err", esc(t("sc.err.big", { count: build.elements.toLocaleString(htmlLang()), max: SC_LIMIT.toLocaleString(htmlLang()) }))); }
-    }
-    scShow("wait", esc(t("sc.sending")));
-    let res = null, out = {};
-    try {
-      res = await fetch("/api/courses/own", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ n: editing.n, name, author: typed, makers: scTagged(), difficulty: scDiff, description: desc, video, map,
-          ...(scNeedsReason() ? { reason, ...(scf("archive").checked ? { archive: true } : {}) } : {}),
-          ...(scLog ? { log: scLog, ...(build ? { elements: build.elements } : {}) } : {}) }),
-      });
-      out = await res.json().catch(() => ({}));
-    } catch (err) { out = {}; }
-    done();
-    if (res && res.ok && out.ok) {
-      const c = course(editing.n);
-      if (c) {
-        applyOwn([{ n: c.n, own: out.own, steps: out.steps }]);
-        // A new layout's checkpoints and hints, from its export (see withOwn in cloudflare/worker.js)
-        if (out.own && Number.isInteger(out.own.cps)) applyInfo({ [c.n]: { cps: out.own.cps, hinted: out.own.hinted } });
-      }
-      scClear();
-      renderCourses();
-      renderSubmit();
-      // Its runs are on a legacy board now, and its in-game board is empty: the boards from the Worker's copy
-      if (out.archived && c) {
-        c.runs = [];
-        reloadRuns(c.n);
-      }
-      // The game shows the new layout, name, Made by, and map once own-course.yml has written them (Get code)
-      const layout = (out.changed || []).some((k) => ["layout", "name", "author", "map"].includes(k));
-      return scShow("ok", esc(t(out.archived ? "sc.savedArchived" : layout ? "sc.savedFiles" : "sc.saved", { name: c ? c.name : name })));
-    }
-    if (out.error === "login") signedIn(null);
-    const msg = out.error === "big" && build ? t("sc.err.big", { count: build.elements.toLocaleString(htmlLang()), max: SC_LIMIT.toLocaleString(htmlLang()) })
-      : t(SC_ERRORS[out.error] || "sc.err.off");
-    scShow("err", esc(msg), SC_FIELDS[out.error]);
-  }
-
-  // The courses sent from the website (community/courses.json on the data branch), and the ones sent from this page
-  // since it loaded
+  // Every course's line (courses.json on the data branch), and the ones sent from this page since it loaded
   let scList = [];
   let scSent = [];
   // Whether the one signed in sent course c: /api/me says which they sent (the course list doesn't, see "Private data"
   // in cloudflare/worker.js), and these are the ones sent from this page. A line from before has its sender in it.
   const sentByMe = (c) => !!me && !!c && ((Array.isArray(me.courses) && me.courses.includes(c.id)) || scSent.some((x) => x.id === c.id) || c.discord === me.id);
-  LOADS.push(gameFile(COMMUNITY_FILE).then(JSON.parse).then((d) => { scList = d && Array.isArray(d.courses) ? d.courses : []; renderScMine(); }).catch(() => {}));
+  LOADS.push(gameFile(COURSES_FILE).then(JSON.parse).then((d) => { scList = d && Array.isArray(d.courses) ? d.courses : []; renderScMine(); }).catch(() => {}));
   function renderScMine() {
     const box = scf("mine");
     const mine = me ? [...scList.filter((c) => c && sentByMe(c) && !scSent.some((x) => x.id === c.id)), ...scSent]

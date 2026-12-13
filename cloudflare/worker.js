@@ -271,64 +271,43 @@ async function buildGame(env, previous, part = null) {
     // minutes behind) (with GITHUB_TOKEN if it's set, or else as the GitHub App)
     const viaApi = DATA_FILES.includes(path) && (env.GITHUB_TOKEN || appOn(env));
     const auth = viaApi && !env.GITHUB_TOKEN ? await (appAuth || (appAuth = appToken(env).then((t) => ({ Authorization: `Bearer ${t}` })))) : {};
-    // A live file (the in-game top 10s, the community courses' files) from the data branch, or else from main
+    // A live file (the in-game top 10s, the courses' files) from the data branch, or else from main
     if (isLive(path)) {
       for (const branch of [dataBranch(env), codeBranch(env)]) {
         const r = await fetch(`${GAME}/${branch}/${encodeURI(path)}`, { headers, signal: AbortSignal.timeout(5000) });
         if (r.ok) return openIds(env, await r.text());
         if (r.status !== 404) throw new Error(`${path} (${branch}): ${r.status}`);
       }
-      return null; // a community course's, before community-course.yml has added it (see withCommunity)
+      return null; // a course's, before course.yml has added it (see withList)
     }
     const branch = DATA_FILES.includes(path) ? dataBranch(env) : codeBranch(env);
     const r = await fetch(viaApi ? `https://api.github.com/repos/${REPO}/contents/${encodeURI(path)}?ref=${branch}` : `${GAME}/${branch}/${encodeURI(path)}`, {
       headers: viaApi ? { ...headers, ...auth, Accept: "application/vnd.github.raw+json" } : headers,
       signal: AbortSignal.timeout(5000),
     });
-    // community/courses.json only starts with the first course sent from the website, broken.json with the first
-    // course marked broken, and own-courses.json with the first change to one of Ballkour's own
-    if (r.status === 404 && (path === COMMUNITY_FILE || path === BROKEN_FILE || path === OWN_FILE)) return null;
+    // broken.json only starts with the first course marked broken
+    if (r.status === 404 && (path === COURSES_FILE || path === BROKEN_FILE)) return null;
     if (!r.ok) throw new Error(`${path}: ${r.status}`);
     return openIds(env, await r.text());
   };
-  // The leaderboard files are listed in the leaderboard bot's courses.json. runs.json has the runs that never made a
-  // top 10 and the runs taken off the boards, for the boards' "Show all" and the player ratings.
+  // The leaderboard files are the courses' (see boardOf). runs.json has the runs that never made a top 10 and the runs
+  // taken off the boards, for the boards' "Show all" and the player ratings.
   // Its course names and flags are kept too, for the log of runs sent from the website and Ballkyrie's posts about
   // them, and each course's number, file, whether it's broken, and whether it's a remake, for the stats on players'
   // Discord profiles and for the page (which courses say Broken). A remake's broken is its latest code: its
   // Beta code still works, so it can still be run.
   let paths = previous ? Object.keys(previous.files) : [];
-  // Their names as courses.json has them (baseNames), before an admin's change to one of Ballkour's own (see withOwn)
-  let names = (previous && (previous.baseNames || previous.names)) || {};
-  // and who made each, as the game credits them (credit, or else by), before an admin's change (see withOwn)
-  let credits = (previous && previous.baseCredits) || {};
-  // and each one's flag and map, as courses.json has them (baseFlags, baseMaps), before a change of map to one of
-  // Ballkour's own (see withOwn)
-  let flags = (previous && (previous.baseFlags || previous.flags)) || {};
-  let maps = (previous && previous.baseMaps) || {};
-  let list = (previous && previous.courses) || null;
-  // Ballkour's own courses' counts from their files (baseInfo), before a new layout from the site (see withOwn)
-  let info = (previous && (previous.baseInfo || previous.info)) || {};
-  let infoSha = (previous && previous.infoSha) || "";
   if (want("courses")) {
     try {
-      const courses = JSON.parse(await get("tools/leaderboard-bot/courses.json")).courses;
-      // and the community courses' top 10s, which aren't in courses.json (see withCommunity)
-      const community = communityOf(previous && previous.files).courses.filter(isApproved).map((c) => `leaderboards/${c.slug}.opy`);
-      paths = [...new Set([...DATA_FILES, "src/engine/faq.opy", ...courses.map((c) => c.file), ...community])];
-      names = Object.fromEntries(courses.map((c) => [c.n, c.name]));
-      credits = Object.fromEntries(courses.filter((c) => c.credit || c.by).map((c) => [c.n, String(c.credit || c.by)]));
-      flags = Object.fromEntries(courses.filter((c) => c.flag).map((c) => [c.n, c.flag]));
-      maps = Object.fromEntries(courses.filter((c) => Object.hasOwn(MAP_FLAGS, c.map || "")).map((c) => [c.n, c.map]));
-      // A community course (see "Community courses") says so, for the page's Community courses group
-      list = courses.map(({ n, file, broken, remaker, community }) => ({ n, file, broken: !!broken, remake: !!remaker, ...(community ? { community: true } : {}) }));
+      // Every course's in-game top 10, from its line in the course list (see "Courses"), which is read first so a
+      // course published since the last refresh has its board fetched too
+      const lines = listOf({ [COURSES_FILE]: await get(COURSES_FILE) }).courses.filter((c) => isApproved(c) || isRetired(c));
+      paths = [...new Set([...DATA_FILES, "src/engine/faq.opy", ...lines.map(boardOf)])];
     } catch (e) {
       if (!paths.length) throw e;
     }
   }
   // The files of the parts asked for are fetched; the others stay as they were
-  // Ballkour's own courses' checkpoints and hints, counted again where their files changed (see courseInfo)
-  if (want("courses") && list) ({ info, infoSha } = await courseInfo(env, headers, list, info, infoSha));
   const fetched = paths.filter((p) => want(DATA_FILES.includes(p) ? "data" : "courses"));
   const got = await Promise.allSettled(fetched.map(get));
   const failed = got.find((g) => g.status === "rejected");
@@ -369,91 +348,9 @@ async function buildGame(env, previous, part = null) {
   const [releases, siteReleases] = want("releases")
     ? await Promise.all([releasesOf(REPO, kept[0]), releasesOf(SITE_REPO, kept[1])])
     : kept;
-  return JSON.stringify(withOwn(withBroken(withCommunity({ files, names: { ...names }, baseNames: names, baseCredits: credits, flags: { ...flags }, baseFlags: flags, baseMaps: maps, ...(list ? { courses: list } : {}), info, infoSha, releases, siteReleases }))));
+  return JSON.stringify(withBroken(withList({ files, releases, siteReleases })));
 }
 
-/* What the courses list says under each course: how many checkpoints it has, and how many of them have a hint (a
-   recorded route). For Ballkour's own (courses.json), that's counted from its files on main: checkpoints.opy's cps
-   (one line a checkpoint, the start too, which isn't counted) and hints.opy's routes (one line a checkpoint, its number
-   in a CP comment, vect(0, 0, 0) for one without a hint). A community course's are on its line in
-   community/courses.json, from its export (see withCommunity).
-   Each refresh of the course list (every 10 minutes) first asks GitHub for main's newest commit to src/courses/ (one
-   request). When that's the one everything was counted at (infoSha), nothing's read. When it isn't, GitHub's compare
-   says which course folders changed since, and only those are counted again (two files each), so a change shows by
-   the next refresh. At most INFO_PER_RUN a refresh, so a run of the cron stays inside the free plan's 50 requests: a
-   change to every course takes a few refreshes, and infoSha only moves on once they're all counted. A course with no
-   count yet is counted too. If GitHub doesn't answer, the counts stay as they were.
-   → { info: { <n>: { cps, hinted, sha } }, infoSha } */
-const INFO_PER_RUN = 5;
-async function courseInfo(env, headers, list, before, beforeSha) {
-  const own = list.filter((c) => c && !c.community && Number.isInteger(c.n) && typeof c.file === "string");
-  const info = Object.fromEntries(own.filter((c) => before[c.n]).map((c) => [c.n, before[c.n]]));
-  // Its folder is its leaderboard file's name: leaderboards/9-temple-of-anubis.opy → src/courses/9-temple-of-anubis
-  const folderOf = (c) => `src/courses/${c.file.replace(/^leaderboards\//, "").replace(/\.[a-z]+$/, "")}`;
-  let api;
-  try {
-    // With GITHUB_TOKEN (in headers already), or else as the GitHub App, for GitHub's higher limits
-    api = { ...headers, Accept: "application/vnd.github+json", ...(!env.GITHUB_TOKEN && appOn(env) ? { Authorization: `Bearer ${await appToken(env)}` } : {}) };
-  } catch (e) { api = { ...headers, Accept: "application/vnd.github+json" }; }
-  const ask = async (path) => {
-    const r = await fetch(`https://api.github.com/repos/${REPO}/${path}`, { headers: api, signal: AbortSignal.timeout(5000) });
-    if (!r.ok) throw new Error(`${path.split("?")[0]}: ${r.status}`);
-    return r.json();
-  };
-  let sha;
-  try {
-    const [newest] = await ask(`commits?sha=${codeBranch(env)}&path=src/courses&per_page=1`);
-    sha = newest && newest.sha;
-  } catch (e) {
-    console.error(`courses' checkpoints and hints: couldn't ask GitHub what changed, ${(e && e.message) || e}`);
-  }
-  if (!sha) return { info, infoSha: beforeSha };
-  // The folders changed since everything was counted: all of them when there's nothing to compare with
-  let changed = null;
-  if (beforeSha && beforeSha !== sha) {
-    try {
-      const diff = await ask(`compare/${beforeSha}...${sha}`);
-      // GitHub lists up to 300 files: with more, all of them are counted again
-      if (Array.isArray(diff.files) && diff.files.length < 300) changed = new Set(diff.files.map((f) => f.filename.split("/").slice(0, 3).join("/")));
-    } catch (e) {
-      console.error(`courses' checkpoints and hints: couldn't compare ${beforeSha.slice(0, 7)} with ${sha.slice(0, 7)}, ${(e && e.message) || e}`);
-    }
-  }
-  const due = own.filter((c) => !info[c.n] || (beforeSha !== sha && info[c.n].sha !== sha && (!changed || changed.has(folderOf(c).normalize("NFC")) || changed.has(folderOf(c).normalize("NFD")))));
-  const read = async (path) => {
-    const r = await fetch(`${GAME}/${sha}/${encodeURI(path)}`, { headers, signal: AbortSignal.timeout(5000) });
-    if (!r.ok) throw new Error(`${path}: ${r.status}`);
-    return r.text();
-  };
-  let failed = false;
-  await Promise.all(due.slice(0, INFO_PER_RUN).map(async (c) => {
-    try {
-      const [cps, hints] = await Promise.all([read(`${folderOf(c)}/checkpoints.opy`), read(`${folderOf(c)}/hints.opy`)]);
-      const count = cpsIn(cps);
-      if (count) info[c.n] = { cps: count, hinted: Math.min(count, hintedIn(hints)), sha };
-      else failed = true;
-    } catch (e) {
-      failed = true;
-      console.error(`course ${c.n}'s checkpoints and hints: ${(e && e.message) || e}`);
-    }
-  }));
-  // Everything's counted at this commit only once every course that changed is
-  return { info, infoSha: !failed && due.length <= INFO_PER_RUN ? sha : beforeSha };
-}
-// checkpoints.opy → how many checkpoints it has (its cps lines, less the start), or 0 if it can't tell
-function cpsIn(text) {
-  const at = text.indexOf("cps = hintPack(");
-  if (at < 0) return 0;
-  const end = text.indexOf("\n    )", at);
-  const rows = (text.slice(at, end < 0 ? undefined : end).match(/^[ \t]*vect\(/gm) || []).length;
-  return Math.max(0, rows - 1);
-}
-// hints.opy → how many checkpoints have a route
-function hintedIn(text) {
-  const all = (text.match(/\/\* CP \d+ \*\/[ \t]*$/gm) || []).length;
-  const none = (text.match(/^[ \t]*vect\(0, 0, 0\),?[ \t]*\/\* CP \d+ \*\/[ \t]*$/gm) || []).length;
-  return all - none;
-}
 const game = (env, ctx) => cached("game", 60, ctx, gameSource(env));
 
 /* ---------- Discord widget ---------- */
@@ -559,9 +456,7 @@ async function buildPlayers(env, ctx, previous) {
   for (const text of Object.values(files)) if (text) for (const m of text.matchAll(/(?:discord|checkedBy)"?\s*:\s*"?(\d{17,20})\b/gi)) ids.add(m[1]);
   // And the makers tagged in a course's Made by ("makers": [{ "id": "ID", "name" }]), for their picture on the course
   // list, runs or not
-  for (const path of [COMMUNITY_FILE, OWN_FILE]) {
-    if (files[path]) for (const m of files[path].matchAll(/"id"\s*:\s*"(\d{17,20})"/g)) ids.add(m[1]);
-  }
+  if (files[COURSES_FILE]) for (const m of files[COURSES_FILE].matchAll(/"id"\s*:\s*"(\d{17,20})"/g)) ids.add(m[1]);
   // Ballkyrie too (a bot's user ID is its app's ID), for its name and picture where the sign-in panel mentions it
   if (botId(env)) ids.add(botId(env));
   // Everyone keeps what the last refresh had (at: when they were looked up; none for someone a run they just sent added,
@@ -623,7 +518,7 @@ async function buildPlayers(env, ctx, previous) {
    "YouTube comments"), POST /api/claim and /api/claim/review are for claiming legacy runs (see "Claiming legacy
    runs"), POST /api/link is for the name on a player's own link (see "Players' own links"), POST /api/name changes
    the name on all of a player's runs (see "Changing your name on the boards"), and /api/courses/… are for courses sent
-   from the website (see "Community courses").
+   from the website (see "Courses").
    The session is a cookie signed with SESSION_SECRET that lasts 30 days. Nothing about it is stored here.
    Secrets: DISCORD_CLIENT_ID and DISCORD_CLIENT_SECRET (Ballkyrie's app in Discord's Developer Portal, OAuth2 page,
    with https://ballkour.com/api/login/callback added as a redirect), SESSION_SECRET (any long random string) and
@@ -637,15 +532,14 @@ const RUNS_FILE = "leaderboards/runs.json";
 const HISTORY_FILE = "leaderboards/history.json";
 // Players' numbers and the names they picked for their links (see "Players' own links")
 const LINKS_FILE = "links.json";
-// The courses published from the website's Submit your course (see "Community courses")
-const COMMUNITY_FILE = "community/courses.json";
+// Every course: Ballkour's first ones (1–15) and the ones published from the website's Submit your course since (see
+// "Courses")
+const COURSES_FILE = "courses.json";
 // The courses marked broken (see "Marking a course broken")
 const BROKEN_FILE = "leaderboards/broken.json";
-// What admins changed about Ballkour's own courses (see "Changing Ballkour's own courses")
-const OWN_FILE = "own-courses.json";
 // The files on the game repo's data branch: runs.json, every board the leaderboard bot has posted, players' links, the
-// community courses, the courses marked broken, and the changes to Ballkour's own
-const DATA_FILES = [RUNS_FILE, HISTORY_FILE, LINKS_FILE, COMMUNITY_FILE, BROKEN_FILE, OWN_FILE];
+// courses, and the courses marked broken
+const DATA_FILES = [RUNS_FILE, HISTORY_FILE, LINKS_FILE, COURSES_FILE, BROKEN_FILE];
 // The game repo's branch with DATA_FILES, kept apart so the commits for every run stay off the code: live-data,
 // or DATA_BRANCH (the test copy's own test-data, so trying it out never touches the real boards). It has the rest of
 // the live data too (isLive).
@@ -654,10 +548,10 @@ const dataBranch = (env) => env.DATA_BRANCH || "live-data";
 // copy's, in wrangler.toml, to try out a branch)
 const codeBranch = (env) => env.ENGINE_BRANCH || "main";
 // The live data, which changes without a release: the in-game top 10s (leaderboards/*.opy, which the leaderboard bot
-// keeps up to date with the boards) and the community courses' files (src/courses/, added as they're published). They're
+// keeps up to date with the boards) and the courses' files (src/courses/, added as they're published). They're
 // on the data branch, at the same paths as in the code, and read from there first: a file that isn't there (a course
 // of main's own, before its first board) is main's.
-const isLive = (path) => /^leaderboards\/[^/]+\.opy$/.test(path) || path.startsWith("src/courses/");
+const isLive = (path) => (/^leaderboards\/[^/]+\.(opy|json)$/.test(path) && !DATA_FILES.includes(path)) || path.startsWith("src/courses/");
 const SESSION_DAYS = 30;
 // Ballkyrie's own Discord ID, which is the same as its app's ID
 const botId = (env) => (/^\d{17,20}$/.test(env.DISCORD_CLIENT_ID || "") ? env.DISCORD_CLIENT_ID : "");
@@ -820,15 +714,13 @@ async function whoAmI(request, env, ctx) {
   }) : null;
   const reviewer = isReviewerIn(env, member), admin = isAdminIn(env, member);
   const role = profile ? await hasProfileRoleIn(env, ctx, member) : false;
-  // The community courses they sent (see "Private data"), for their list on the Submit a course page, and the ones of
-  // Ballkour's own they can change as one of its makers (own, by number)
+  // The courses they sent (see "Private data"), by id, for their list on the Submit a course page and Edit
   const priv = user ? await privateCourses(env).catch((e) => {
     console.error(`me ${user.id}: couldn't read who sent which course: ${(e && e.message) || e}`);
-    return { courses: {}, own: {} };
+    return { courses: {} };
   }) : null;
   const courses = priv ? Object.entries(priv.courses).filter(([, c]) => c && c.sender === user.id).map(([id]) => id) : [];
-  const own = priv ? ownMakerOf(priv, user.id) : [];
-  return answer(200, { on: loginOn(env), user: user && { id: user.id, name: user.name, avatar: user.avatar, reviewer, admin, profile, role, courses, own } });
+  return answer(200, { on: loginOn(env), user: user && { id: user.id, name: user.name, avatar: user.avatar, reviewer, admin, profile, role, courses } });
 }
 // A member of our server as Discord has them ({ roles }), or null when they aren't on it, for the reviewer check and
 // the Discord Profile App role. Every page load asks (/api/me), so an answer is kept here for a minute, and reused
@@ -863,7 +755,7 @@ async function memberOf(env, id, maxAge) {
 const idList = (s) => String(s || "").split(/[\s,]+/).filter(Boolean);
 // Whether a member (from memberOf) has a reviewer role
 const isReviewerIn = (env, member) => !!member && idList(env.REVIEWER_ROLES).some((r) => member.roles.includes(r));
-// Or an admin role (ADMIN_ROLES in wrangler.toml), which can change anyone's community course (see "Community courses")
+// Or an admin role (ADMIN_ROLES in wrangler.toml), which can change anyone's course (see "Courses")
 const isAdminIn = (env, member) => !!member && idList(env.ADMIN_ROLES).some((r) => member.roles.includes(r));
 async function isAdmin(env, user, maxAge = 0) {
   if (!user || !idList(env.ADMIN_ROLES).length || !env.DISCORD_BOT_TOKEN) return false;
@@ -951,7 +843,7 @@ function placeOf(run, pool, removed) {
   }
   return { rank: 1 + [...best.values()].filter((r) => runByTime(r, run) < 0).length, newBest: !mine || runByTime(run, mine) < 0 };
 }
-// runs.json's groups of runs, by course number, in the order they're written. "archived" has the runs of a community
+// runs.json's groups of runs, by course number, in the order they're written. "archived" has the runs of a
 // course from before a change to its layout archived them, each with "archive": its number in the course's "archives"
 // in history.json (see "Archiving a course's runs"). The boards only read "runs" and "removed", so they're on none
 // but their legacy board.
@@ -1074,13 +966,12 @@ const editRuns = (env, edit) => editData(env, RUNS_FILE, loadRuns, dumpRuns, edi
    What mustn't be public goes in a private repo, PRIVATE_REPO, not the game repo, whose data branch anyone can read.
    The GitHub App saves there too, so it needs to be on that repo as well (its Contents: Read and write cover it). Its
    main branch is the real one, and the test copy uses its DATA_BRANCH there too (privateBranch). For now it has who
-   sent each community course and who changed or deleted it, so their Discord IDs aren't in community/courses.json:
+   sent each course and who changed or deleted it, so their Discord IDs aren't in the course list (courses.json there):
      courses.json   { "courses": { "<course id>": { "sender": "<Discord ID>",
                       "log": [{ "at", "by" (their Discord ID), "did": "edit", "delete", "broken", "fixed", "undo" or "redo" }]
-                      (the last 50) } },
-                    "own": { "<n>": { "makers": ["<Discord ID>", …] } } }
-   "own" says who, besides admins, can change one of Ballkour's own courses (see "Changing Ballkour's own courses"):
-   its makers, added here by hand. A course without a line has none.
+                      (the last 50) } } }
+   Ballkour's first courses (1–15) weren't sent from the website: their sender is who can change them besides admins
+   (Senimar on 8–15), and one without a line has nobody but admins.
    It's kept here for a minute (privateCourses), as /api/me says which courses are theirs on every page load. A course
    line from before (in the test copy's data) has its sender in its own "discord", which a change moves here. */
 const PRIVATE_REPO = "ballhallaa/ballkour-private";
@@ -1092,7 +983,6 @@ function loadPrivateCourses(raw) {
   try { data = raw === null || raw === undefined ? {} : JSON.parse(raw); } catch (e) { throw new Error("it isn't valid JSON"); }
   if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("it isn't a JSON object");
   if (!data.courses || typeof data.courses !== "object" || Array.isArray(data.courses)) data.courses = {};
-  if (!data.own || typeof data.own !== "object" || Array.isArray(data.own)) data.own = {};
   return data;
 }
 // One course per line, by number, so it stays easy to read and edit by hand
@@ -1101,8 +991,7 @@ function dumpPrivateCourses(data) {
     const ids = Object.keys(o).sort((a, b) => Number(a) - Number(b));
     return "{" + (ids.length ? "\n" + ids.map((id) => `    ${JSON.stringify(id)}: ${JSON.stringify(o[id])}`).join(",\n") + "\n  " : "") + "}";
   };
-  const own = data.own && Object.keys(data.own).length ? `,\n  "own": ${lines(data.own)}` : "";
-  return `{\n  "courses": ${lines(data.courses)}${own}\n}\n`;
+  return `{\n  "courses": ${lines(data.courses)}\n}\n`;
 }
 const putPrivateCourses = (text) => caches.default.put(cacheKey("private-courses"), new Response(text, { headers: { "Cache-Control": "public, max-age=60" } })).catch(() => {});
 // courses.json, from here when it's at most a minute old (fresh: from GitHub), or throws when it can't be read. It's
@@ -1121,18 +1010,6 @@ async function editPrivateCourses(env, edit) {
   const saved = await editData(env, PRIVATE_COURSES, loadPrivateCourses, dumpPrivateCourses, edit, privateWhere(env));
   if (saved.text) await putPrivateCourses(saved.text);
   return saved;
-}
-// Whether someone (their Discord ID) is one of the makers who can change Ballkour's own course n, and which of those
-// courses they can (by number)
-const ownMakerIn = (priv, n, id) => !!id && !!priv.own && !!priv.own[n] && Array.isArray(priv.own[n].makers) && priv.own[n].makers.includes(id);
-const ownMakerOf = (priv, id) => Object.keys((priv && priv.own) || {}).map(Number).filter((n) => Number.isInteger(n) && ownMakerIn(priv, n, id));
-// Whether they can change Ballkour's own course n: as one of its makers (read fresh, see ownMakerIn), or an admin
-// (Discord asked right then). → { ok, admin }
-async function canChangeOwn(env, user, n) {
-  const priv = await privateCourses(env, true).catch((e) => { console.error(`course ${n}: couldn't read its makers: ${(e && e.message) || e}`); return null; });
-  if (priv && ownMakerIn(priv, n, user.id)) return { ok: true, admin: false };
-  const admin = await isAdmin(env, user);
-  return { ok: admin, admin };
 }
 // Whoever sent course c (its Discord ID), or "" when nobody knows
 const senderIn = (priv, c) => String((priv.courses[c.id] && priv.courses[c.id].sender) || c.discord || "");
@@ -2304,24 +2181,28 @@ async function reviewClaim(request, env, ctx) {
   return answer(200, { ok: true, claim: checked });
 }
 
-/* ---------- Community courses ----------
+/* ---------- Courses ----------
+   Every course is on one list, courses.json on the game repo's data branch: Ballkour's first ones (1–15), which were
+   made by hand in the game repo (moved here in December 2026, with their folders, Discord channels and codes, see the
+   game repo's tools/one_course_list.py), and every one published from the website since. They're all read, changed,
+   undone, archived and deleted the same way.
    Anyone signed in with Discord can publish a course they made with the game's editor from the courses list (Submit
    your course, under Make your own, at ballkour.com/submit-course): its Export Course, from a Workshop Inspector log,
    with the map it's on, its name, who made it ("Anonymous" when that's left blank), and optionally how hard it is, a
    short description and a video of a run. There's no check first (until December 2026, a moderator approved each one):
-   it becomes one of Ballkour's courses as it's sent. It gets the next number (from FIRST_COMMUNITY_N), a board, runs
-   and ratings like the others, and shows on the courses list straight away, in its Community courses group (see
-   withCommunity). Its line goes in community/courses.json on the game repo's data branch, with "approved" as its
-   status, the same as the courses moderators approved before (the game repo's tools read that).
+   it becomes one of Ballkour's courses as it's sent. It gets the next number (from FIRST_NEW_N), a board, runs
+   and ratings like the others, and shows on the courses list straight away (see withList). Its line goes in
+   courses.json, with "approved" as its status, the same as the courses moderators approved before (the game repo's
+   tools read that).
    Only the export's own lines are kept (cleanExport), and only numbers from them: the name, author and map lines are
    written again from the form's fields, which are checked first (COURSE_NAME_OK, COURSE_TEXT_OK, MAP_FLAGS). So nothing anyone sends
-   can be OverPy or Workshop code of its own. The export is saved beside the list as community/exports/<hash>.txt.
-   Sending a course starts the game repo's community-course.yml workflow with its id (startCourseWorkflow). That
-   writes its files with the game's own importer (tools/community_course.py), checks they compile and paste with main's
+   can be OverPy or Workshop code of its own. The export is saved beside the list as exports/<hash>.txt.
+   Sending a course starts the game repo's course.yml workflow with its id (startCourseWorkflow). That
+   writes its files with the game's own importer (tools/course.py), checks they compile and paste with main's
    engine, and commits them to the data branch, at the same paths as in the code (src/courses/<n>-<name>/,
    leaderboards/<n>-<name>.opy): they're live data (isLive), so the course is playable without a release. Then it sets
    the course up on our Discord: its role, its two forums and its Onboarding answer. Until its files are there, the
-   course is on the list from community/courses.json alone: its board and its runs work, and Get code says it's still
+   course is on the list from courses.json alone: its board and its runs work, and Get code says it's still
    being added (a 409 from /data/course/<n>.json). The page compiles the export with the editor's compiler before it's
    sent, so one that doesn't compile or is too big to paste never gets this far.
      POST /api/courses/submit   { log, name, author, makers, map, difficulty, description, video, elements } → { ok, course }
@@ -2349,12 +2230,13 @@ async function reviewClaim(request, env, ctx) {
                                 makerName has it; or { error }: login, bad or off. Each answer is kept 5 minutes.
      GET  /api/courses/export?id=<id>   { log }: a published course's export for anyone, and one from before that a
                                 moderator turned down for its sender and reviewers (none for a deleted one)
-   Whoever sent a course can change anything about it, and so can admins (ADMIN_ROLES in wrangler.toml), anyone's:
+   Whoever sent a course can change anything about it (1–15: whoever the private data says sent it, see "Private
+   data"), and so can admins (ADMIN_ROLES in wrangler.toml), anyone's:
    its name, maker, map (say once Overwatch drops the one it was on), difficulty, description and video, and its
    layout, with a new export (made on its map). A new layout or map needs a reason, which its post says. It keeps its number and folder (the name it was sent with), so its links and
-   files stay where they are. A change to the name, maker, map or layout starts community-course.yml again, with
-   update, which writes its files again and renames its role, forums and Onboarding answer; its board stays as it is.
-   The description, difficulty and video are only in community/courses.json, so they change on the site straight
+   files stay where they are. A change to the name, maker, map or layout starts course.yml again, with update, which
+   writes its files again in place and renames its role, forums and Onboarding answer; its board stays as it is.
+   The description, difficulty and video are only in courses.json, so they change on the site straight
    away. Each change is kept on the course's line ("edits", the last 50), and Ballkyrie posts it in
    COURSE_EDITS_CHANNEL (see editsChannel) with what changed, from what to what, and the reason. Each can be undone,
    and redone (see "Undoing a change").
@@ -2364,7 +2246,7 @@ async function reviewClaim(request, env, ctx) {
    themselves (from December 2026, sending a course gave it), so a maker who'd rather stay anonymous isn't marked as
    one. It's never taken away, and the test copy never gives it.
    COURSES_CHANNEL (wrangler.toml) is where Ballkyrie posts each course as it's published, with its number, map, maker
-   and who sent it (Anonymous, unless they tagged themselves as a maker, see senderOf), and a button to it. Without it, nothing is posted. community/courses.json:
+   and who sent it (Anonymous, unless they tagged themselves as a maker, see senderOf), and a button to it. Without it, nothing is posted. courses.json:
      { "lastId": 3, "courses": [{ "id", "status": "approved" or "deleted"
        (see "Deleting a course", where "purged": true says it was deleted completely) (and, from before December 2026, "pending" or "declined"),
        "name", "author", "makers" (the makers it tags, [{ id, name }], see readMakers), "map" (OverPy's settings key), "difficulty" ("", one of DIFFICULTIES, or a Progressive
@@ -2375,12 +2257,17 @@ async function reviewClaim(request, env, ctx) {
        moderator checked, "checkedBy", "checkedAt", and on a turned-down one, "reason", and once it's changed,
        "edits": [{ "at", "by" ("sender" or "admin"), "changed" (EDIT_FIELDS), "reason", "archived", and "undo" or
        "redo": true }], and "undo" and "redo" (see "Undoing a change") }] }, and on a deleted one,
-       "downBy" ("sender" or "admin") and "downAt". Who sent it, and who changed or deleted it, are kept privately
+       "downBy" ("sender" or "admin") and "downAt". 1–15's lines also keep what the game repo had for them: "by" and
+       "remaker" (where they aren't its author: who made the course it remakes, Spiz on 1–5, and who remade it),
+       "channel", "legacyChannel" and "assistedChannel" (their Discord channels from before the forums), "legacyCode"
+       and "beta" (codes the page shows), "code" (a Workshop code of its own, so not a remake: Paraíso, 8), "broken"
+       (that code is), and "file" (a board that isn't leaderboards/<slug>.opy), and no "export" while they have the
+       layout they were made with (kept in original/ in their folder). Who sent it, and who changed or deleted it, are kept privately
        (see "Private data"), so the data branch, which anyone can read, has no Discord IDs of theirs. */
-const COMMUNITY_EXPORTS = "community/exports";
-const COURSE_WORKFLOW = "community-course.yml";
-// The first community course's number: the one after the last of Ballkour's own (15)
-const FIRST_COMMUNITY_N = 16;
+const EXPORTS_DIR = "exports";
+const COURSE_WORKFLOW = "course.yml";
+// The first number a course sent from the website can get: the one after 1–15
+const FIRST_NEW_N = 16;
 // One course every 5 minutes from one Discord account, and at most 10 of theirs a day
 const COURSE_WAIT = 5 * 60;
 const MAX_A_DAY = 10;
@@ -2397,7 +2284,7 @@ function difficultyOk(d) {
 }
 // A course's name and author: letters in any language, numbers, spaces and a little punctuation, so nothing in them
 // can be read as OverPy (quotes, backslashes, # comments, {placeholders}, macro names with _). The game repo's
-// tools/community_course.py checks them the same way.
+// tools/course.py checks them the same way.
 // A maker's name can be up to 100 characters (from December 2026, 40 before)
 const COURSE_TEXT_OK = /^(?=.*[\p{L}\p{N}])[\p{L}\p{M}\p{N} .,:;!?'’&()+/-]{1,100}$/u;
 // A course's name is the same, but 25 at most, so "16 🇯🇵 " and it fit on the list, on Discord and in the game
@@ -2522,7 +2409,7 @@ const senderOf = (c) => (Array.isArray(c.makers) && c.makers.some((m) => m.id ==
 const byWho = (c, user, admin) => (user.id === c.discord ? senderOf(c) : `<@${user.id}>${admin ? " (admin)" : ""}`);
 // Each map a course can be on (Skirmish's, the deathmatch maps, played in Team Deathmatch, and the Practice Range: OverPy's
 // mapKw keys), with its flag on the boards and its name in English, which the export's map line gets. The page and
-// tools/community_course.py have the same list.
+// tools/course.py have the same list.
 const MAP_FLAGS = {
   aatlis: ["🇲🇦", "Aatlis"], antarcticPeninsula: ["🇦🇶", "Antarctic Peninsula"], blackForest: ["🇩🇪", "Black Forest"],
   blackForestWinter: ["🇩🇪", "Black Forest Winter"], blizzWorld: ["🇺🇸", "Blizzard World"],
@@ -2558,10 +2445,10 @@ const MAP_FLAGS = {
 const SLUG_OK = /^\d{1,3}-[\p{L}\p{N}_][\p{L}\p{N}_-]{0,60}$/u;
 // A folder name for a course's name, like the game's importer (editor/import.js slug)
 const courseSlug = (n, name) => `${n}-${String(name).toLowerCase().replace(/[^\p{L}\p{N}_]+/gu, "-").replace(/^-+|-+$/g, "").slice(0, 40).replace(/-+$/, "") || "course"}`;
-// The in-game top 10 of a course whose files aren't added yet: an empty one, as tools/community_course.py writes it
+// The in-game top 10 of a course whose files aren't added yet: an empty one, as tools/course.py writes it
 const boardStub = (slug) => `#!mainFile "../src/courses/${slug}/${slug}.opy"\n\nrule "Leaderboard":\n    @Condition isEditorOn == false\n    lb = []\n    assistedLb = []\n`;
 
-function loadCommunity(raw) {
+function loadList(raw) {
   let data;
   try { data = raw === null ? {} : JSON.parse(raw); } catch (e) { throw new Error("it isn't valid JSON"); }
   if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("it isn't a JSON object");
@@ -2570,52 +2457,39 @@ function loadCommunity(raw) {
   return data;
 }
 // One course a line, like runs.json
-const dumpCommunity = (data) => `{\n  "lastId": ${data.lastId},\n  "courses": [${data.courses.length ? "\n" + data.courses.map((c) => "    " + JSON.stringify(c)).join(",\n") + "\n  " : ""}]\n}\n`;
-const communityOf = (files) => { try { return loadCommunity(files && files[COMMUNITY_FILE] != null ? files[COMMUNITY_FILE] : null); } catch (e) { return loadCommunity(null); } };
+const dumpList = (data) => `{\n  "lastId": ${data.lastId},\n  "courses": [${data.courses.length ? "\n" + data.courses.map((c) => "    " + JSON.stringify(c)).join(",\n") + "\n  " : ""}]\n}\n`;
+const listOf = (files) => { try { return loadList(files && files[COURSES_FILE] != null ? files[COURSES_FILE] : null); } catch (e) { return loadList(null); } };
 const isApproved = (c) => !!c && c.status === "approved" && Number.isInteger(c.n) && SLUG_OK.test(c.slug || "") && !!MAP_FLAGS[c.map];
 // A deleted one, which stays on the list as retired (see "Deleting a course"), unless an admin deleted it completely
 const isRetired = (c) => !!c && c.status === "deleted" && !c.purged && Number.isInteger(c.n) && SLUG_OK.test(c.slug || "") && !!MAP_FLAGS[c.map];
 // One an admin deleted completely, which is on no list at all
 const isPurged = (c) => !!c && c.status === "deleted" && !!c.purged && Number.isInteger(c.n);
 
-// The game data with every published community course in its course list, names and flags, and an empty board for one
-// whose files aren't added yet, so it's on the courses list, takes runs and counts for the ratings as soon as it's
-// published, before community-course.yml has added its files. A course of courses.json's with its number is kept. A
-// deleted one stays too, with retired: true (see "Deleting a course"), and one deleted completely comes off, with its
-// in-game top 10, as a cached copy from before still has it.
-function withCommunity(d) {
-  const lines = communityOf(d.files).courses;
-  const approved = lines.filter((c) => isApproved(c) || isRetired(c));
-  const purged = lines.filter(isPurged);
-  if (!approved.length && !purged.length) return d;
-  d.courses = Array.isArray(d.courses) ? d.courses : [];
-  d.names = d.names || {};
-  d.flags = d.flags || {};
-  for (const c of purged) {
-    d.courses = d.courses.filter((x) => !(x && x.community && x.n === c.n));
-    delete d.names[c.n];
-    delete d.flags[c.n];
-    if (d.info) delete d.info[c.n];
-    if (SLUG_OK.test(c.slug || "")) delete d.files[`leaderboards/${c.slug}.opy`];
+// A course's in-game top 10: its line's file (Paraíso, 8, has a .json one), or else leaderboards/<slug>.opy
+const boardOf = (c) => (typeof c.file === "string" && /^leaderboards\/[^/]+\.(opy|json)$/u.test(c.file) ? c.file : `leaderboards/${c.slug}.opy`);
+/* The game data with every course in its course list ({ n, file, broken, remake, retired }), names, flags, and
+   checkpoints and hints (info), from the course list (see "Courses"), and an empty board for one whose files aren't
+   added yet, so it's on the courses list, takes runs and counts for the ratings as soon as it's published, before
+   course.yml has added its files. A course on Ballkour's engine is a remake; one with a Workshop code of its own
+   (Paraíso, 8) isn't, and its broken is its code's. A deleted one stays too, with retired: true (see "Deleting a
+   course"), and one deleted completely comes off, with its in-game top 10, as a cached copy from before still has it. */
+function withList(d) {
+  const lines = listOf(d.files).courses;
+  d.courses = [];
+  d.names = {};
+  d.flags = {};
+  d.info = {};
+  for (const c of lines.filter(isPurged)) if (SLUG_OK.test(c.slug || "")) delete d.files[boardOf(c)];
+  for (const c of lines.filter((x) => isApproved(x) || isRetired(x)).sort((x, y) => x.n - y.n)) {
+    const file = boardOf(c);
+    d.courses.push({ n: c.n, file, broken: !!c.broken, remake: !c.code, ...(isRetired(c) ? { retired: true } : {}) });
+    d.names[c.n] = c.name;
+    d.flags[c.n] = MAP_FLAGS[c.map][0];
+    if (typeof d.files[file] !== "string" && file.endsWith(".opy")) d.files[file] = boardStub(c.slug);
+    // Its checkpoints and hints, from its export or its files (hinted only on the ones sent since it's counted, see
+    // cleanExport)
+    if (Number.isInteger(c.cps)) d.info[c.n] = { cps: c.cps, ...(Number.isInteger(c.hinted) ? { hinted: Math.min(c.hinted, c.cps) } : {}) };
   }
-  for (const c of approved) {
-    const file = `leaderboards/${c.slug}.opy`;
-    const had = d.courses.find((x) => x.n === c.n);
-    if (!had) d.courses.push({ n: c.n, file, broken: false, remake: true, community: true, ...(isRetired(c) ? { retired: true } : {}) });
-    else if (had.community && isRetired(c)) had.retired = true;
-    // Its name and flag as they are now, as they can be changed (see editCourse)
-    if (!had || had.community) {
-      d.names[c.n] = c.name;
-      d.flags[c.n] = MAP_FLAGS[c.map][0];
-    }
-    if (typeof d.files[file] !== "string") d.files[file] = boardStub(c.slug);
-    // Its checkpoints and hints, from its export (hinted only on the ones sent since it's counted, see cleanExport)
-    if ((!had || had.community) && Number.isInteger(c.cps)) {
-      d.info = d.info || {};
-      d.info[c.n] = { cps: c.cps, ...(Number.isInteger(c.hinted) ? { hinted: Math.min(c.hinted, c.cps) } : {}) };
-    }
-  }
-  d.courses.sort((a, b) => a.n - b.n);
   return d;
 }
 
@@ -2743,10 +2617,10 @@ async function submitCourse(request, env, ctx) {
   try {
     priv = await privateCourses(env, true);
     headers = await runsApi(env);
-    before = refused(loadCommunity((await readData(env, headers, COMMUNITY_FILE)).raw));
+    before = refused(loadList((await readData(env, headers, COURSES_FILE)).raw));
   } catch (e) { console.error(`course: ${e.message}`); return answer(502, { error: "off" }); }
   if (before) return answer(before.status, { error: before.error, ...(before.same ? { status: before.same.status, n: before.same.n } : {}) });
-  const path = `${COMMUNITY_EXPORTS}/${ex.hash}.txt`;
+  const path = `${EXPORTS_DIR}/${ex.hash}.txt`;
   const put = await fetch(`https://api.github.com/repos/${REPO}/contents/${path}`, {
     method: "PUT",
     headers: { ...headers, "Content-Type": "application/json" },
@@ -2755,11 +2629,11 @@ async function submitCourse(request, env, ctx) {
   }).catch((e) => ({ ok: false, status: String((e && e.message) || e), text: async () => "" }));
   if (!put.ok && put.status !== 422) { console.error(`course: couldn't save its export, GitHub said ${put.status} ${(await put.text()).slice(0, 200)}`); return answer(502, { error: "off" }); }
 
-  const saved = await editData(env, COMMUNITY_FILE, loadCommunity, dumpCommunity, (data) => {
+  const saved = await editData(env, COURSES_FILE, loadList, dumpList, (data) => {
     const no = refused(data);
     if (no) return no;
-    // The next number after every course there is, in courses.json or sent here (16 at the least)
-    const n = Math.max(FIRST_COMMUNITY_N - 1, ...courses.map((c) => c.n), ...data.courses.filter((c) => c && Number.isInteger(c.n)).map((c) => c.n)) + 1;
+    // The next number after every course on the list (16 at the least)
+    const n = Math.max(FIRST_NEW_N - 1, ...courses.map((c) => c.n), ...data.courses.filter((c) => c && Number.isInteger(c.n)).map((c) => c.n)) + 1;
     if (n > 999) return { error: "off", status: 503 };
     data.lastId += 1;
     // Its flag too, for the leaderboard bot, which has no list of the maps
@@ -2774,20 +2648,20 @@ async function submitCourse(request, env, ctx) {
   });
   if (kept.error) console.error(`course ${course.id}: published, but its sender (${user.id}) couldn't be kept in ${PRIVATE_REPO}, so only admins can change it: add them by hand`);
   if (env.PROFILES) ctx.waitUntil(env.PROFILES.put(waitKey, String(Date.now() + COURSE_WAIT * 1000), { expirationTtl: COURSE_WAIT }).catch(() => {}));
-  await showCommunity(env, saved.text, user).catch((e) => console.error(`course: couldn't update the cached copy: ${(e && e.message) || e}`));
+  await showList(env, saved.text, user).catch((e) => console.error(`course: couldn't update the cached copy: ${(e && e.message) || e}`));
   ctx.waitUntil(startCourseWorkflow(env, course));
   ctx.waitUntil(afterPublish(env, { ...course, discord: user.id }, url.origin, known).catch((e) => console.error(`course ${course.id}: couldn't post it or give Map Maker: ${(e && e.message) || e}`)));
   return answer(200, { ok: true, course });
 }
 
-// The cached game data with the new community/courses.json (and so, through withCommunity, a new course on the
+// The cached game data with the new courses.json (and so, through withList, a new course on the
 // list), straight away, like showSaved
-async function showCommunity(env, text, user) {
+async function showList(env, text, user) {
   const copy = text && (await latestCopy(env, "game"));
   if (copy) {
     const d = JSON.parse(copy);
-    d.files[COMMUNITY_FILE] = text;
-    await saveCopy(env, "game", 60, JSON.stringify(withOwn(withBroken(withCommunity(d)))));
+    d.files[COURSES_FILE] = text;
+    await saveCopy(env, "game", 60, JSON.stringify(withBroken(withList(d))));
   }
   if (user) await showSaved(env, null, user);
 }
@@ -2799,7 +2673,7 @@ async function courseExport(request, env) {
   let headers, list;
   try {
     headers = await runsApi(env);
-    list = loadCommunity((await readData(env, headers, COMMUNITY_FILE)).raw);
+    list = loadList((await readData(env, headers, COURSES_FILE)).raw);
   } catch (e) { console.error(`course export: ${e.message}`); return answer(502, { error: "off" }); }
   const c = list.courses.find((x) => x && x.id === id);
   // A deleted one's export is gone from the data branch (see "Deleting a course")
@@ -2809,7 +2683,7 @@ async function courseExport(request, env) {
     const sender = user ? senderIn(await privateCourses(env).catch(() => ({ courses: {} })), c) : "";
     if (!user || (user.id !== sender && !(await isReviewer(env, user, 60)))) return answer(403, { error: "bad" });
   }
-  const r = await fetch(`https://api.github.com/repos/${REPO}/contents/${COMMUNITY_EXPORTS}/${c.export}.txt?ref=${dataBranch(env)}`, {
+  const r = await fetch(`https://api.github.com/repos/${REPO}/contents/${EXPORTS_DIR}/${c.export}.txt?ref=${dataBranch(env)}`, {
     headers: { ...headers, Accept: "application/vnd.github.raw+json" },
     signal: AbortSignal.timeout(8000),
   });
@@ -2819,7 +2693,7 @@ async function courseExport(request, env) {
 
 // What a change can be to (see editCourse), in the order its post says them. layout is a new export.
 const EDIT_FIELDS = ["name", "author", "map", "layout", "difficulty", "description", "video"];
-// The ones in the course's files, which community-course.yml writes again
+// The ones in the course's files, which course.yml writes again
 const FILE_FIELDS = ["name", "author", "map", "layout"];
 async function editCourse(request, env, ctx) {
   if (request.method !== "POST") return answer(405, { error: "bad" });
@@ -2858,7 +2732,7 @@ async function editCourse(request, env, ctx) {
   let headers, list, priv;
   try {
     headers = await runsApi(env);
-    list = loadCommunity((await readData(env, headers, COMMUNITY_FILE)).raw).courses;
+    list = loadList((await readData(env, headers, COURSES_FILE)).raw).courses;
     priv = await privateCourses(env, true);
   } catch (e) { console.error(`course edit: ${e.message}`); return answer(502, { error: "off" }); }
   const before = list.find((c) => c && c.id === id);
@@ -2884,7 +2758,7 @@ async function editCourse(request, env, ctx) {
     const same = list.find((c) => c && c.id !== id && c.shape === ex.shape && c.status !== "declined" && c.status !== "deleted");
     if (same) return answer(409, { error: "same", status: same.status, n: same.n });
     // The export first, so the list never names one that isn't there
-    const put = await fetch(`https://api.github.com/repos/${REPO}/contents/${COMMUNITY_EXPORTS}/${ex.hash}.txt`, {
+    const put = await fetch(`https://api.github.com/repos/${REPO}/contents/${EXPORTS_DIR}/${ex.hash}.txt`, {
       method: "PUT",
       headers: { ...headers, "Content-Type": "application/json" },
       body: JSON.stringify({ message: `chore(courses): add the new export of course ${before.n}, sent from ballkour.com`, content: base64(utf8.encode(ex.text)), branch: dataBranch(env) }),
@@ -2899,7 +2773,7 @@ async function editCourse(request, env, ctx) {
     try { archived = await archiveRuns(env, headers, before, reason, mine ? { ...user, name: "its sender" } : user); } catch (e) { console.error(`course ${id}: couldn't archive its runs: ${(e && e.message) || e}`); return answer(502, { error: "off" }); }
   }
   let course = null, done = [], files = false, editAt = "";
-  const saved = await editData(env, COMMUNITY_FILE, loadCommunity, dumpCommunity, (data) => {
+  const saved = await editData(env, COURSES_FILE, loadList, dumpList, (data) => {
     const at = data.courses.findIndex((c) => c && c.id === id);
     const c = data.courses[at];
     if (!isApproved(c)) return { error: "gone", status: 404 };
@@ -2924,7 +2798,7 @@ async function editCourse(request, env, ctx) {
   });
   if (saved.error) return answer(saved.status, { error: saved.error });
   await logPrivately(env, course, sender, user, editAt, "edit");
-  await showCommunity(env, saved.text, null).catch((e) => console.error(`course edit: couldn't update the cached copy: ${(e && e.message) || e}`));
+  await showList(env, saved.text, null).catch((e) => console.error(`course edit: couldn't update the cached copy: ${(e && e.message) || e}`));
   if (files) ctx.waitUntil(startCourseWorkflow(env, course, "update"));
   ctx.waitUntil(postEdit(env, { ...before, discord: sender }, { ...course, discord: sender }, done, user, admin, reason, url.origin, archived, known).catch((e) => console.error(`course ${id}: couldn't post its change: ${(e && e.message) || e}`)));
   return answer(200, { ok: true, course, changed: done, ...(archived ? { archived } : {}) });
@@ -2937,17 +2811,17 @@ async function editCourse(request, env, ctx) {
        "retired"), with the days from its last archive (or the day it was published) to the day it was deleted: its
        regular runs count in the Legacy rating, and its assisted ones, under that board's Assisted, in the Legacy
        Assisted rating. A run of either kind waiting for a check can still be checked, and goes there too.
-     - its line in community/courses.json gets "deleted" as its status, with the reason (if any), who did it and when
-       (downBy, downAt). withCommunity keeps it on the list with retired: true, so the page shows Retired where Get
+     - its line in courses.json gets "deleted" as its status, with the reason (if any), who did it and when
+       (downBy, downAt). withList keeps it on the list with retired: true, so the page shows Retired where Get
        code was, its boards stay, and nobody can send runs for it. Its number is never given to another course, but
        its layout can be sent again, as a new course.
-     - community-course.yml runs with delete: it takes its files off the data branch (its folder in src/courses/, its
+     - course.yml runs with delete: it takes its files off the data branch (its folder in src/courses/, its
        in-game top 10, and its export), and its role and Onboarding answer off Discord. Its two forums stay, with
        "-retired" on the end of their names.
    Ballkyrie posts it in COURSE_EDITS_CHANNEL (see editsChannel), and an admin's deletion of someone else's course goes to them in a DM.
    An admin can delete one completely instead (purge), say a test or one that broke the rules. Then it's gone from the
-   site too: its line keeps "deleted", with "purged": true (so community-course.yml and the leaderboard bot treat it as
-   deleted, and its number is still never given to another course), withCommunity takes it off the list, and its runs
+   site too: its line keeps "deleted", with "purged": true (so course.yml and the leaderboard bot treat it as
+   deleted, and its number is still never given to another course), withList takes it off the list, and its runs
    (on its boards, waiting for a check, and on legacy boards from earlier changes of layout) move to runs.json's
    "removed", each with "purged": true, so they're on no board, profile or rating, but could be put back by hand
    (purgeRuns). Its history.json stays as it is, with nothing reading it. */
@@ -2968,7 +2842,7 @@ async function deleteCourse(request, env, ctx) {
   let headers, list, priv;
   try {
     headers = await runsApi(env);
-    list = loadCommunity((await readData(env, headers, COMMUNITY_FILE)).raw);
+    list = loadList((await readData(env, headers, COURSES_FILE)).raw);
     priv = await privateCourses(env, true);
   } catch (e) { console.error(`course delete: ${e.message}`); return answer(502, { error: "off" }); }
   const before = list.courses.find((c) => c && c.id === id);
@@ -2986,7 +2860,7 @@ async function deleteCourse(request, env, ctx) {
     else archived = await archiveRuns(env, headers, before, reason, who, true);
   } catch (e) { console.error(`course ${id}: couldn't ${purge ? "take off" : "archive"} its runs: ${(e && e.message) || e}`); return answer(502, { error: "off" }); }
   let course = null;
-  const saved = await editData(env, COMMUNITY_FILE, loadCommunity, dumpCommunity, (data) => {
+  const saved = await editData(env, COURSES_FILE, loadList, dumpList, (data) => {
     const at = data.courses.findIndex((c) => c && c.id === id);
     if (!isApproved(data.courses[at])) return { error: "gone", status: 404 };
     course = data.courses[at] = { ...data.courses[at], status: "deleted", ...(reason ? { reason } : {}), downBy: mine ? "sender" : "admin", downAt: stamp(), ...(purge ? { purged: true } : { archived: archived.i }) };
@@ -2995,7 +2869,7 @@ async function deleteCourse(request, env, ctx) {
   });
   if (saved.error) return answer(saved.status, { error: saved.error });
   await logPrivately(env, course, sender, user, course.downAt, "delete");
-  await showCommunity(env, saved.text, null).catch((e) => console.error(`course delete: couldn't update the cached copy: ${(e && e.message) || e}`));
+  await showList(env, saved.text, null).catch((e) => console.error(`course delete: couldn't update the cached copy: ${(e && e.message) || e}`));
   ctx.waitUntil(startCourseWorkflow(env, course, "delete"));
   ctx.waitUntil(afterDelete(env, { ...course, discord: sender }, user, archived, removed, url.origin).catch((e) => console.error(`course ${id}: couldn't post that it's deleted: ${(e && e.message) || e}`)));
   return answer(200, { ok: true, course, ...(purge ? { removed } : { archived }) });
@@ -3051,14 +2925,13 @@ async function afterDelete(env, c, user, archived, removed, site) {
 
 /* ---------- Marking a course broken ----------
    Any course can be marked broken, say when a map update breaks its route, and marked fixed again once it works:
-   a community course by whoever sent it, or an admin, and Ballkour's own (1–15) by one of its makers (see "Private
-   data"), or an admin. Marking it broken needs a reason. While it's broken, it shows Broken (with the reason) on the site and its board's picture on Discord, and
-   it counts for no rating, the same as a course that's broken in the game repo's courses.json (Paraíso, 8), and
+   by whoever sent it (see "Private data"), or an admin. Marking it broken needs a reason. While it's broken, it shows Broken (with the reason) on the site and its board's picture on Discord, and
+   it counts for no rating, the same as a course whose own code is broken (its line's "broken": Paraíso, 8), and
    remakes too: the leaderboard bot reads the same file (BROKEN in its boards.mjs). Its runs and boards stay, and runs
    can still be sent for it, as one played before it broke can still come in.
    The marks are in leaderboards/broken.json on the data branch, one course a line, by number:
-     { "courses": { "16": { "reason", "at", "by": "sender", "maker" or "admin" }, … } }
-   Who did it is kept privately for a community course (see "Private data"); Ballkyrie posts each mark and fix in
+     { "courses": { "16": { "reason", "at", "by": "sender" or "admin" (or "maker", before December 2026) }, … } }
+   Who did it is kept privately (see "Private data"); Ballkyrie posts each mark and fix in
    COURSE_EDITS_CHANNEL with who did it, and an admin's mark or fix of someone else's course goes to its sender in a DM.
    withBroken gives each marked course in the game data its brokenMark ({ reason, at }). Saving it starts the
    leaderboard bot (it's under leaderboards/), which gives out the rating roles again. A course that's broken in
@@ -3114,44 +2987,35 @@ async function markBroken(request, env, ctx) {
   const info = courses.find((c) => c && c.n === n);
   if (!info || info.retired) return answer(404, { error: "gone" });
   if (info.broken && !info.remake) return answer(409, { error: "hand" });
-  // A community course: its sender, or an admin. Ballkour's own: one of its makers (see ownMakerIn), or an admin.
-  // Discord is asked right then, so taking the role away takes this away too.
+  // Its sender, or an admin. Discord is asked right then, so taking the role away takes this away too.
   let line = null, sender = "";
-  if (info.community) {
-    try {
-      const list = loadCommunity((await readData(env, await runsApi(env), COMMUNITY_FILE)).raw).courses;
-      line = list.find((c) => c && c.n === n) || null;
-      if (line && isApproved(line)) sender = senderIn(await privateCourses(env, true), line);
-    } catch (e) { console.error(`course ${n} broken: ${e.message}`); return answer(502, { error: "off" }); }
-    if (!isApproved(line)) return answer(404, { error: "gone" });
-  }
+  try {
+    const list = loadList((await readData(env, await runsApi(env), COURSES_FILE)).raw).courses;
+    line = list.find((c) => c && c.n === n) || null;
+    if (line && isApproved(line)) sender = senderIn(await privateCourses(env, true), line);
+  } catch (e) { console.error(`course ${n} broken: ${e.message}`); return answer(502, { error: "off" }); }
+  if (!isApproved(line)) return answer(404, { error: "gone" });
   const mine = !!sender && sender === user.id;
-  const maker = !info.community && !!(await privateCourses(env, true).then((p) => ownMakerIn(p, n, user.id)).catch(() => false));
-  const admin = !mine && !maker && (await isAdmin(env, user));
-  if (!mine && !maker && !admin) return answer(403, { error: "mine" });
+  const admin = !mine && (await isAdmin(env, user));
+  if (!mine && !admin) return answer(403, { error: "mine" });
   let mark = null;
   const saved = await editData(env, BROKEN_FILE, loadBroken, dumpBroken, (data) => {
     const had = data.courses[n];
     if (broken === !!had) return { error: "nothing", status: 400 };
-    if (broken) mark = data.courses[n] = { reason, at: stamp(), by: mine ? "sender" : maker ? "maker" : "admin" };
+    if (broken) mark = data.courses[n] = { reason, at: stamp(), by: mine ? "sender" : "admin" };
     else delete data.courses[n];
     const who = mine ? "its sender" : user.name;
     return { message: broken ? `chore(courses): mark course ${n} broken, from ballkour.com by ${who}` : `chore(courses): mark course ${n} fixed, from ballkour.com by ${who}` };
   });
   if (saved.error) return answer(saved.status, { error: saved.error });
-  if (line) await logPrivately(env, line, sender, user, mark ? mark.at : stamp(), broken ? "broken" : "fixed");
+  await logPrivately(env, line, sender, user, mark ? mark.at : stamp(), broken ? "broken" : "fixed");
   await showBroken(env, saved.text).catch((e) => console.error(`course ${n} broken: couldn't update the cached copy: ${(e && e.message) || e}`));
-  // Its Made by, for the Map Maker line: a community course's line, or Ballkour's own from own-courses.json
-  let made = line || {};
-  if (!info.community) {
-    try { made = ownLine(loadOwn((await readData(env, await runsApi(env), OWN_FILE)).raw).courses[n]); }
-    catch (e) { console.error(`course ${n} broken: couldn't read its makers: ${e.message}`); }
-  }
-  const c = { n, name: names[n] || (line && line.name) || "", flag: flags[n] || (line && line.flag) || "", discord: sender, author: made.author, makers: made.makers };
+  // Its Made by, for the Map Maker line
+  const c = { n, name: names[n] || line.name || "", flag: flags[n] || line.flag || "", discord: sender, author: line.author, makers: line.makers };
   ctx.waitUntil(afterBroken(env, c, mark, reason, user, admin, url.origin).catch((e) => console.error(`course ${n}: couldn't post that it's ${broken ? "broken" : "fixed"}: ${(e && e.message) || e}`)));
   return answer(200, { ok: true, n, mark: mark && { reason: mark.reason, at: mark.at } });
 }
-// The cached game data with the new broken.json, straight away, like showCommunity
+// The cached game data with the new broken.json, straight away, like showList
 async function showBroken(env, text) {
   const copy = text && (await latestCopy(env, "game"));
   if (!copy) return;
@@ -3190,324 +3054,20 @@ async function afterBroken(env, c, mark, reason, user, admin, site) {
   if (c.discord && c.discord !== user.id) await tellPlayer(env, c.discord, brokenPost(c, mark, reason, user, admin, site, true), `course ${c.n}`);
 }
 
-/* ---------- Changing Ballkour's own courses ----------
-   Admins can change Ballkour's own courses (1–15) on the site, and so can the makers listed for one in "own" (see
-   "Private data"), with the same form as a community course's Edit (see
-   "Changing a course" in index.html): their name, who made them, map (say once Overwatch drops the one it was on),
-   difficulty, description, video, and layout. The changes are in own-courses.json on the data branch, one course a
-   line, by number, with only what's set:
-     { "courses": { "9": { "name", "author" and "makers" (Made by, with the makers it tags, like a community course's),
-                           "map" and "flag" (its flag, for the leaderboard bot), "difficulty", "description", "video", "at",
-                           "export", "cps", "hints", "hinted", "shape", "elements" (its layout, once it's changed here),
-                           "edits": [{ "at", "by": "admin" or "maker", "changed", "reason", "archived", and "undo" or "redo": true }]
-                           (the last 50), "undo" and "redo" (see "Undoing a change") }, … } }
-   A name, Made by, or map is only kept while it's not the one in courses.json (baseNames, baseCredits: its credit,
-   or else its by, and baseMaps, in the game data), so picking that one again puts it back. Made by left blank says Anonymous, like a
-   community course's. Everyone it tags gets Map Maker on our
-   Discord, and every maker it tags a ping in its post, like a community course's. withOwn gives the game data's names the new name, so the
-   site and Ballkyrie's posts about runs say it, and a new map's flag in flags, each changed course in the course list
-   its own: { name, author, makers, map, difficulty, description, video } (what's set), for the page, and one with a
-   new layout its checkpoints and hints in info. The leaderboard bot reads the file too, for its board pictures (boards.mjs), and own-course.yml
-   renames the course's Discord role, forums, and Onboarding answer to match its name, Made by, and map's flag.
-   A new layout is an export, like a community course's (cleanExport, in community/exports/ on the data branch), and
-   it and a new map need a reason. own-course.yml in the game repo then writes it into the course's checkpoints.opy
-   and hints.opy, a new name or Made by into its file (COURSE_NAME and COURSE_AUTHOR, which the game shows), and a new
-   map into its courseSettings, and puts them on the
-   data branch, where Get code reads them first (isLive), so it has them in a few minutes, with no release. The game's
-   own copy, on main, stays as it was, and so do the codes made with it (1–5's Beta codes).
-   Its runs can be archived as its layout or map changes (see "Archiving a course's runs"), with the runs that are only in its
-   in-game top 10 (from before runs were sent from the website) too.
-   Ballkyrie posts each change in COURSE_EDITS_CHANNEL, like a community course's (editPost).
-     POST /api/courses/own   { n, name, author, makers, difficulty, description, video, map, log, elements, reason,
-                             archive }
-                             → { ok, n, own, steps, changed, archived } (own: what's set now, as withOwn gives it;
-                             steps: what Undo and Redo would change now, see "Undoing a change") or
-                             { error }: login, mine (not an admin), gone (not one of Ballkour's own), name, author,
-                             difficulty, description, video, map, log, big, reason (needed for a new layout or map), nothing (nothing
-                             changed), rate, off or bad */
-const OWN_FIELDS = ["name", "author", "map", "difficulty", "description", "video", "layout"];
-// What the page gets of each one's line (withOwn)
-const OWN_SHOWN = ["name", "author", "makers", "map", "difficulty", "description", "video"];
-// The changes to one of Ballkour's own that its files get, so own-course.yml writes them again
-const OWN_FILE_FIELDS = ["layout", "name", "author", "map"];
-const OWN_WORKFLOW = "own-course.yml";
-function loadOwn(raw) {
-  let data;
-  try { data = raw === null || raw === undefined ? {} : JSON.parse(raw); } catch (e) { throw new Error("it isn't valid JSON"); }
-  if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("it isn't a JSON object");
-  if (!data.courses || typeof data.courses !== "object" || Array.isArray(data.courses)) data.courses = {};
-  return data;
-}
-function dumpOwn(data) {
-  const ns = Object.keys(data.courses).sort((a, b) => Number(a) - Number(b));
-  return `{\n  "courses": {` + (ns.length ? "\n" + ns.map((n) => `    ${JSON.stringify(n)}: ${JSON.stringify(data.courses[n])}`).join(",\n") + "\n  " : "") + "}\n}\n";
-}
-// A line of own-courses.json, checked: what's set, and its layout's export and counts, if it has a new one
-function ownLine(x) {
-  const own = {};
-  if (!x || typeof x !== "object") return own;
-  if (typeof x.name === "string" && COURSE_NAME_OK.test(x.name)) own.name = x.name;
-  if (typeof x.author === "string" && COURSE_TEXT_OK.test(x.author)) own.author = x.author;
-  const makers = (Array.isArray(x.makers) ? x.makers : []).filter((m) => m && /^\d{17,20}$/.test(String(m.id)) && typeof m.name === "string" && m.name);
-  if (own.author && makers.length) own.makers = makers.map((m) => ({ id: String(m.id), name: m.name }));
-  if (typeof x.map === "string" && Object.hasOwn(MAP_FLAGS, x.map)) own.map = x.map;
-  if (typeof x.difficulty === "string" && x.difficulty && difficultyOk(x.difficulty)) own.difficulty = x.difficulty;
-  if (typeof x.description === "string" && x.description) own.description = x.description.slice(0, 200);
-  if (typeof x.video === "string" && cleanVideo(x.video)) own.video = cleanVideo(x.video);
-  if (typeof x.export === "string" && /^[0-9a-f]{32}$/.test(x.export) && Number.isInteger(x.cps) && x.cps > 0) {
-    Object.assign(own, { export: x.export, cps: x.cps, hints: Number.isInteger(x.hints) ? x.hints : 0 });
-    if (Number.isInteger(x.hinted)) own.hinted = Math.min(x.hinted, x.cps);
-  }
-  return own;
-}
-// What's set for each course in the game data's own-courses.json, by number (none when it can't be read)
-function ownOf(files) {
-  let data;
-  try { data = loadOwn(files && files[OWN_FILE]); } catch (e) { return {}; }
-  const out = {};
-  for (const [n, x] of Object.entries(data.courses)) {
-    const own = /^\d{1,9}$/.test(n) ? ownLine(x) : {};
-    if (Object.keys(own).length) out[n] = own;
-  }
-  return out;
-}
-// The game data with each of Ballkour's own courses' changes: its name in names and its map's flag in flags (or
-// courses.json's again, once it's put back), what's set in its line of the course list (own), a new layout's checkpoints and hints in info (or the
-// game's own again, from baseInfo, once it's put back), and what Undo and Redo would change (steps, see "Undoing a
-// change")
-function withOwn(d) {
-  const own = ownOf(d.files);
-  let lines = {};
-  try { lines = loadOwn(d.files && d.files[OWN_FILE]).courses; } catch (e) { lines = {}; }
-  if (!d.baseNames) d.baseNames = { ...(d.names || {}) };
-  if (!d.baseInfo) d.baseInfo = { ...(d.info || {}) };
-  if (!d.baseFlags) d.baseFlags = { ...(d.flags || {}) };
-  d.names = d.names || {};
-  d.flags = d.flags || {};
-  for (const c of Array.isArray(d.courses) ? d.courses : []) {
-    if (!c || c.community) continue;
-    const x = own[c.n];
-    if (x) c.own = Object.fromEntries(Object.entries(x).filter(([k]) => OWN_SHOWN.includes(k)));
-    else delete c.own;
-    if (c.own && !Object.keys(c.own).length) delete c.own;
-    if (x && x.name) d.names[c.n] = x.name;
-    else if (typeof d.baseNames[c.n] === "string") d.names[c.n] = d.baseNames[c.n];
-    if (x && x.map) d.flags[c.n] = MAP_FLAGS[x.map][0];
-    else if (d.baseFlags[c.n]) d.flags[c.n] = d.baseFlags[c.n];
-    d.info = d.info || {};
-    if (x && x.export) d.info[c.n] = { cps: x.cps, ...(Number.isInteger(x.hinted) ? { hinted: x.hinted } : {}) };
-    else if (d.baseInfo[c.n]) d.info[c.n] = d.baseInfo[c.n];
-    const steps = stepsShown(lines[c.n]);
-    if (steps) c.steps = steps;
-    else delete c.steps;
-  }
-  return d;
-}
-// One of Ballkour's own courses as the game data has it, for a change to it: { data, info (its line in the course
-// list), base (its name in courses.json), baseAuthor (who made it, as courses.json credits it), baseMap (its map in
-// courses.json, "" before courses.json had them), flag, counted (its
-// layout's counts, from the game's own files), slug }, or null when it isn't one of them. Throws when the game data
-// can't be read.
-async function ownCourse(env, ctx, n) {
-  const data = JSON.parse((await stored("game")) ?? (await game(env, ctx)));
-  const info = (Array.isArray(data.courses) ? data.courses : []).find((c) => c && c.n === n);
-  const base = data.baseNames && typeof data.baseNames[n] === "string" ? data.baseNames[n] : data.names && data.names[n];
-  if (!info || info.community || info.retired || typeof base !== "string" || !/^leaderboards\/[^/]+\.(opy|json)$/.test(info.file || "")) return null;
-  const flag = (data.flags && data.flags[n]) || "";
-  const baseMap = (data.baseMaps && data.baseMaps[n]) || "";
-  // From the game data, or from courses.json itself before the game data has them (a copy from before they were kept)
-  let baseAuthor = (data.baseCredits && data.baseCredits[n]) || "";
-  if (!baseAuthor) {
-    try {
-      const r = await fetch(`${GAME}/${codeBranch(env)}/tools/leaderboard-bot/courses.json`, { headers: githubHeaders(env), signal: AbortSignal.timeout(5000) });
-      const listed = r.ok ? (await r.json()).courses : [];
-      const line = (Array.isArray(listed) ? listed : []).find((c) => c && c.n === n);
-      baseAuthor = line ? String(line.credit || line.by || "") : "";
-    } catch (e) { console.error(`course ${n}: couldn't read who made it, ${(e && e.message) || e}`); }
-  }
-  const counted = (data.baseInfo && data.baseInfo[n]) || (data.info && data.info[n]) || {};
-  const slug = info.file.replace(/^leaderboards\//, "").replace(/\.[a-z]+$/, "");
-  return { data, info, base, baseAuthor, baseMap, flag, counted, slug };
-}
-// A layout's counts, for a change's post: a new one's from its export, or the game's own (counted from its files)
-const ownLayout = (x, counted) => (x.export ? { cps: x.cps, hints: x.hints, ...(Number.isInteger(x.elements) ? { elements: x.elements } : {}) }
-  : { cps: Number.isInteger(counted.cps) ? counted.cps : "?", hints: Number.isInteger(counted.hinted) ? counted.hinted : "?" });
-// One of Ballkour's own as its line in own-courses.json (raw) makes it, for a change's post (own: from ownCourse)
-function ownView(n, raw, own) {
-  const x = ownLine(raw);
-  const map = x.map || own.baseMap;
-  return { n, name: x.name || own.base, author: x.author || own.baseAuthor, makers: x.makers || [], map, ...(MAP_FLAGS[map] ? { flag: MAP_FLAGS[map][0] } : {}), difficulty: x.difficulty || "", description: x.description || "",
-    video: x.video || "", layout: x.export || "", ...ownLayout({ ...x, elements: raw && raw.elements }, own.counted) };
-}
-// What's different between two of those (OWN_FIELDS). Tagging someone or not changes Made by.
-function ownChanges(was, now) {
-  const tagsOf = (list) => JSON.stringify((Array.isArray(list) ? list : []).map((m) => [m.id, m.name]));
-  return OWN_FIELDS.filter((k) => String(was[k] || "") !== String(now[k] || "") || (k === "author" && tagsOf(was.makers) !== tagsOf(now.makers)));
-}
-async function changeOwn(request, env, ctx) {
-  if (request.method !== "POST") return answer(405, { error: "bad" });
-  const url = new URL(request.url);
-  if (request.headers.get("Origin") !== url.origin) return answer(403, { error: "bad" });
-  if (!loginOn(env)) return answer(503, { error: "off" });
-  const user = await readSession(request, env);
-  if (!user) return answer(401, { error: "login" });
-  if (env.SUBMIT_LIMIT && !(await env.SUBMIT_LIMIT.limit({ key: `course:${user.id}` })).success) return answer(429, { error: "rate" });
-  let body;
-  try {
-    const raw = await request.text();
-    body = raw.length <= MAX_EXPORT + 8192 ? JSON.parse(raw) : null;
-  } catch (e) { body = null; }
-  if (!body || typeof body !== "object") return answer(400, { error: "bad" });
-  const n = Number(body.n);
-  if (!Number.isInteger(n) || n < 1 || n > 999) return answer(400, { error: "bad" });
-  const name = oneLine(body.name, 26), difficulty = String(body.difficulty || ""), description = oneLine(body.description, 201);
-  const rawVideo = String(body.video ?? "").trim(), video = rawVideo ? cleanVideo(rawVideo) : "";
-  const map = String(body.map || ""), log = typeof body.log === "string" ? body.log : "";
-  // Made by as typed, with its @name tags, and without the "@"s; left empty, Anonymous, like a community course's
-  const rawAuthor = oneLine(body.author, 101), typedAuthor = oneLine(rawAuthor.replace(/@/g, ""), 101);
-  const elements = Number(body.elements), reason = oneLine(body.reason, 301), archive = body.archive === true;
-  if (!COURSE_NAME_OK.test(name)) return answer(400, { error: "name" });
-  if (typedAuthor && !COURSE_TEXT_OK.test(typedAuthor)) return answer(400, { error: "author" });
-  if (!difficultyOk(difficulty)) return answer(400, { error: "difficulty" });
-  if (description.length > 200) return answer(400, { error: "description" });
-  if (rawVideo && !video) return answer(400, { error: "video" });
-  if (reason.length > 300) return answer(400, { error: "reason" });
-  if (log.length > MAX_EXPORT) return answer(400, { error: "log" });
-  if ((map || log.trim()) && !Object.hasOwn(MAP_FLAGS, map)) return answer(400, { error: "map" });
-  if (log.trim() && Number.isInteger(elements) && elements > ELEMENT_LIMIT) return answer(400, { error: "big" });
-  // One of its makers' (see ownMakerIn), or an admin's: Discord is asked right then, so taking the role away takes
-  // this away too
-  const may = await canChangeOwn(env, user, n);
-  if (!may.ok) return answer(403, { error: "mine" });
-  let own;
-  try { own = await ownCourse(env, ctx, n); } catch (e) { console.error(`course ${n}: ${e.message}`); return answer(502, { error: "off" }); }
-  if (!own) return answer(404, { error: "gone" });
-  const { data, info, base, baseAuthor, baseMap, flag, counted, slug } = own;
-  const author = typedAuthor || "Anonymous";
-  if (!COURSE_TEXT_OK.test(author)) return answer(400, { error: "author" });
-  // The export's own lines, with the course's name and map (Ballkour's own keep their maker, see own-course.yml)
-  const ex = log.trim() ? await cleanExport(log, { name, author: "Ballkour", map }) : null;
-  if (log.trim() && !ex) return answer(400, { error: "log" });
-  const had = ownLine(loadOwn((data.files && data.files[OWN_FILE]) ?? null).courses[n]);
-  // The makers it tags: Discord is asked about the new ones (readMakers)
-  const { makers, known } = typedAuthor ? await readMakers(env, rawAuthor, body.makers, had.makers || []) : { makers: [], known: new Map() };
-  // Its map: the one picked, or else the one it's on (none sent: a page from before maps could change). Until the game
-  // data knows which it's on (baseMaps, from courses.json), it stays as it is.
-  const onMap = had.map || baseMap, newMap = onMap ? map || onMap : "", moved = newMap !== onMap;
-  if (((ex && ex.hash !== had.export) || moved) && !reason) return answer(400, { error: "reason" });
-  let headers;
-  if (ex && ex.hash !== had.export) {
-    try { headers = await runsApi(env); } catch (e) { console.error(`course ${n}: ${e.message}`); return answer(502, { error: "off" }); }
-    // The export first, so the file never names one that isn't there
-    const put = await fetch(`https://api.github.com/repos/${REPO}/contents/${COMMUNITY_EXPORTS}/${ex.hash}.txt`, {
-      method: "PUT",
-      headers: { ...headers, "Content-Type": "application/json" },
-      body: JSON.stringify({ message: `chore(courses): add the new export of course ${n}, sent from ballkour.com`, content: base64(utf8.encode(ex.text)), branch: dataBranch(env) }),
-      signal: AbortSignal.timeout(10000),
-    }).catch((e) => ({ ok: false, status: String((e && e.message) || e), text: async () => "" }));
-    if (!put.ok && put.status !== 422) { console.error(`course ${n}: couldn't save its new export, GitHub said ${put.status} ${(await put.text()).slice(0, 200)}`); return answer(502, { error: "off" }); }
-  }
-  // Its runs onto a legacy board first, when that's asked for with a new layout or map (see "Archiving a course's runs")
-  let archived = null;
-  if (archive && ((ex && ex.hash !== had.export) || moved)) {
-    if (!headers) {
-      try { headers = await runsApi(env); } catch (e) { console.error(`course ${n}: ${e.message}`); return answer(502, { error: "off" }); }
-    }
-    try { archived = await archiveRuns(env, headers, { n, name: data.names[n] || base, slug, file: info.file, own: true }, reason, user); } catch (e) { console.error(`course ${n}: couldn't archive its runs: ${(e && e.message) || e}`); return answer(502, { error: "off" }); }
-  }
-  let was = null, now = null, changed = [];
-  const saved = await editData(env, OWN_FILE, loadOwn, dumpOwn, (file) => {
-    const raw = file.courses[n] && typeof file.courses[n] === "object" ? file.courses[n] : {};
-    const before = ownLine(raw);
-    was = ownView(n, raw, own);
-    const layout = ex ? { export: ex.hash, cps: ex.cps, hints: ex.hints, hinted: ex.hinted, shape: ex.shape, ...(Number.isInteger(elements) && elements > 0 ? { elements } : {}) }
-      : before.export ? { export: before.export, cps: before.cps, hints: before.hints, hinted: before.hinted, shape: raw.shape, ...(Number.isInteger(raw.elements) ? { elements: raw.elements } : {}) } : {};
-    const onNow = before.map || baseMap, mapNow = onNow ? map || onNow : "";
-    now = { n, name, author, makers, map: mapNow, ...(MAP_FLAGS[mapNow] ? { flag: MAP_FLAGS[mapNow][0] } : {}), difficulty, description, video, layout: layout.export || "", ...ownLayout(layout, counted) };
-    changed = ownChanges(was, now);
-    if (!changed.length) return { error: "nothing", status: 400 };
-    const edit = { at: stamp(), by: may.admin ? "admin" : "maker", changed, ...(changed.includes("layout") || changed.includes("map") ? { reason } : {}), ...(archived ? { archived: archived.i } : {}) };
-    const line = { ...(name !== base ? { name } : {}), ...(author !== baseAuthor || makers.length ? { author } : {}), ...(makers.length ? { makers } : {}), ...(mapNow && mapNow !== baseMap ? { map: mapNow, flag: MAP_FLAGS[mapNow][0] } : {}),
-      ...(difficulty ? { difficulty } : {}), ...(description ? { description } : {}), ...(video ? { video } : {}),
-      ...Object.fromEntries(Object.entries(layout).filter(([, v]) => v !== undefined)) };
-    const edits = [...(Array.isArray(raw.edits) ? raw.edits : []), edit].slice(-50);
-    // What Undo puts back (see "Undoing a change"), and nothing left to redo
-    const undo = [...(Array.isArray(raw.undo) ? raw.undo : []), stepOf(raw, changed, edit.at, archived ? { i: archived.i } : null)].slice(-UNDO_STEPS);
-    file.courses[n] = { ...line, at: edit.at, edits, undo };
-    return { message: `chore(courses): change the ${changed.join(", ")} of course ${n} ${name}, from ballkour.com by ${user.name}` };
-  });
-  if (saved.error) return answer(saved.status, { error: saved.error });
-  await showOwn(env, saved.text).catch((e) => console.error(`course ${n}: couldn't update the cached copy: ${(e && e.message) || e}`));
-  // Its files again when the game shows what changed: its layout, name, Made by, or map
-  if (changed.some((k) => OWN_FILE_FIELDS.includes(k))) ctx.waitUntil(startOwnWorkflow(env, n));
-  ctx.waitUntil(postOwn(env, { flag, ...was }, { flag, ...now }, changed, user, may.admin, reason, url.origin, archived, known).catch((e) => console.error(`course ${n}: couldn't post its change: ${(e && e.message) || e}`)));
-  const set = ownOf({ [OWN_FILE]: saved.text })[n] || {};
-  return answer(200, { ok: true, n, own: set, steps: stepsShown(loadOwn(saved.text).courses[n]) || {}, changed, ...(archived ? { archived } : {}) });
-}
-// The cached game data with the new own-courses.json, straight away, like showBroken
-async function showOwn(env, text) {
-  const copy = text && (await latestCopy(env, "game"));
-  if (!copy) return;
-  const d = JSON.parse(copy);
-  d.files[OWN_FILE] = text;
-  await saveCopy(env, "game", 60, JSON.stringify(withOwn(d)));
-}
-// own-course.yml in the game repo writes a new layout into the course's files on the data branch. The test copy,
-// whose data is on its own branch, never starts it, like community-course.yml.
-async function startOwnWorkflow(env, n) {
-  if (dataBranch(env) !== "live-data") { console.log(`course ${n}: changed on ${dataBranch(env)}, so its files aren't written`); return; }
-  let headers;
-  try { headers = await runsApi(env); } catch (e) { console.error(`course ${n}: couldn't start ${OWN_WORKFLOW}: ${e.message}`); return; }
-  const r = await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/${OWN_WORKFLOW}/dispatches`, {
-    method: "POST",
-    headers: { ...headers, "Content-Type": "application/json" },
-    body: JSON.stringify({ ref: "main", inputs: { n: String(n) } }),
-    signal: AbortSignal.timeout(8000),
-  }).catch((e) => ({ status: String((e && e.message) || e), text: async () => "" }));
-  if (r.status !== 204) console.error(`course ${n}: couldn't start ${OWN_WORKFLOW}, GitHub said ${r.status} ${(await r.text()).slice(0, 200)}`);
-}
-// Map Maker for whoever it tags newly (known: their roles, from readMakers), and its post in COURSE_EDITS_CHANNEL: what
-// changed, from what to what, and who changed it (an admin, or one of its makers), with why the layout changed in a
-// quote at the top, and a ping for every maker it tags (toPing), like a community course's (editPost), and an undo or
-// redo's the same way (step)
-async function postOwn(env, was, c, changed, user, admin, reason, site, archived, known = new Map(), step = null) {
-  const tagged = newlyTagged(c, was), ping = toPing(c);
-  for (const id of tagged) await giveMapMaker(env, { ...c, id: `own course ${c.n}` }, id, known.get(id)).catch((e) => console.error(`course ${c.n}: couldn't give ${id} Map Maker: ${(e && e.message) || e}`));
-  if (!editsChannel(env) || !env.DISCORD_BOT_TOKEN) return;
-  const link = `${site}/courses/${c.n}`;
-  await postIn(env, editsChannel(env), {
-    ...pings(c, ping),
-    allowed_mentions: { parse: [], users: ping },
-    embeds: [{
-      title: step ? `Change to course ${c.n} ${step.how === "redo" ? "redone" : "undone"}: ${titleSafe(c.name)}` : `Course ${c.n} changed: ${titleSafe(c.name)}`,
-      url: link,
-      color: BLUE,
-      ...editWhy(changed, reason, step),
-      fields: [...editFields(was, c, changed),
-        ...(archived ? [{ name: "Runs archived", value: `${archived.runs} run${archived.runs === 1 ? "" : "s"} onto [legacy board ${archived.i}](${link}/leaderboard/legacy/${archived.i}), ${archived.from} to ${archived.to}. The board starts empty.`, inline: false }] : []),
-        ...(step && step.swapped ? [swapField(step.swapped, link)] : []),
-        { name: step ? (step.how === "redo" ? "Redone by" : "Undone by") : "Changed by", value: `<@${user.id}>${admin ? " (admin)" : ""}`, inline: true }],
-      timestamp: new Date().toISOString(),
-    }],
-    components: [{ type: 1, components: [{ type: 2, style: 5, label: "Open it", url: link }] }],
-  }, `course ${c.n}`);
-}
-
 /* ---------- Archiving a course's runs ----------
-   A change to a community course's layout (see editCourse), or to one of Ballkour's own's (see
-   changeOwn), can archive its runs: they were run on a course that isn't there any more, so they come off its boards
+   A change to a course's layout (see editCourse) can archive its runs: they were run on a course that isn't there any more, so they come off its boards
    onto a legacy board of its own, and its boards start empty. A course can be archived more than once, each time onto
    a new legacy board, numbered from 1. Each one shows under the course's Legacy tab with the days it covers, from the
-   day the course was published (one of Ballkour's own: its oldest run's day) or its last archive, to the day it was
+   day the course was published (1–15, which weren't: its oldest run's day) or its last archive, to the day it was
    archived, on the board and its picture, and counts in the Legacy rating as a board of its own, like the
    legacy boards from before 2026-04-29 (the page's legacyOf, and the leaderboard bot's loadCourses({ legacy: true })),
    which the Legacy roles on our Discord go by. It's all one commit on the data branch, like a change of name (see
    "Changing your name on the boards"), so the bot never sees half of it:
      runs.json      the course's runs, regular and assisted, go from "runs" to "archived", each with "archive": its
                     number. A run that was waiting for a check then goes there too once a moderator approves it (see
-                    review), as it was run on that layout. One of Ballkour's own's top-10 runs that are only in its
-                    in-game top 10, from before runs were sent from the website, go there too, with "board": true and
-                    no id (boardOnlyRuns).
+                    review), as it was run on that layout. Top-10 runs that are only in its in-game top 10, from
+                    before runs were sent from the website (1–15's), go there too, with "board": true and no id
+                    (boardOnlyRuns).
      history.json   the course's "archives" gets { "i" (its number), "from", "to" (days, YYYY-MM-DD), "at" (when),
                     "name" (the course's then), "reason", "boards" and "assisted" (the boards posted until then, which
                     come off the course's own) }
@@ -3520,11 +3080,11 @@ function archiveOf(history, n, sentAt) {
   const a = list.find((x) => x && typeof x.at === "string" && String(sentAt || "") < x.at);
   return a && Number.isInteger(a.i) ? a.i : 0;
 }
-// Archives course c's runs (its line in community/courses.json, as it is before the change) → { i, from, to }, or
-// throws. retired: for a deletion (see "Deleting a course"), marked retired.
-// One of Ballkour's own courses' runs that are only in its in-game top 10 (file: its text), from before runs were
-// sent from the website, for its archive (c.own, see "Changing Ballkour's own courses"): its regular top 10's rows
-// that aren't among its runs in runs.json (sent, or taken off), with their dates and videos. A remake's file is
+// Archives course c's runs (its line in the course list, as it is before the change) → { i, from, to }, or throws.
+// retired: for a deletion (see "Deleting a course"), marked retired.
+// A course's runs that are only in its in-game top 10 (file: its text), from before runs were sent from the website
+// (1–15's; every run on a course published since was sent), for its archive: its regular top 10's rows that aren't
+// among its runs in runs.json (sent, or taken off), with their dates and videos. A remake's file is
 // OverPy (lb[i] and lbRunInfo, as the leaderboard bot's game-boards.mjs writes them), Paraíso's (8) a JSON list.
 function boardOnlyRuns(path, file, runs, n) {
   const known = [...listIn(runs.runs, n), ...listIn(runs.removed, n), ...listIn(runs.pending, n)].filter((r) => r && r.mode !== ASSISTED);
@@ -3551,20 +3111,20 @@ function boardOnlyRuns(path, file, runs, n) {
 }
 async function archiveRuns(env, headers, c, reason, user, retired = false) {
   const [owner, repo] = REPO.split("/");
-  // Its in-game top 10: a community course's is <slug>.opy, and one of Ballkour's own its file in courses.json
-  const board = c.own ? c.file : `leaderboards/${c.slug}.opy`;
+  // Its in-game top 10
+  const board = boardOf(c);
   for (let attempt = 0; attempt < 3; attempt++) {
     const { head, files } = await boardFiles(env, headers, [board]);
     const runs = loadRuns(files[RUNS_FILE] ?? null), history = loadHistory(files[HISTORY_FILE] ?? "{}");
     const e = history[c.n] && typeof history[c.n] === "object" ? history[c.n] : (history[c.n] = { course: c.name });
     const archives = Array.isArray(e.archives) ? e.archives : (e.archives = []);
     const i = archives.length + 1, at = stamp(), to = at.slice(0, 10);
-    // One of Ballkour's own: its runs that are only in its in-game top 10 go on the archive too
-    const fromBoard = c.own ? boardOnlyRuns(board, files[board], runs, c.n) : [];
-    // Its days start where its last archive's ended, or when it was published, or for one of Ballkour's own, which
-    // wasn't, its oldest run's day
+    // Its runs that are only in its in-game top 10 go on the archive too
+    const fromBoard = boardOnlyRuns(board, files[board], runs, c.n);
+    // Its days start where its last archive's ended, or when it was published, or for one of 1–15, which weren't,
+    // its oldest run's day
     const oldest = [...listIn(runs.runs, c.n), ...fromBoard].map((r) => String(r.date || r.sentAt || "").slice(0, 10)).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort()[0];
-    const from = archives.length ? archives[archives.length - 1].to : String(c.sentAt || (c.own && oldest) || at).slice(0, 10);
+    const from = archives.length ? archives[archives.length - 1].to : String(c.sentAt || oldest || at).slice(0, 10);
     archives.push({ i, from, to, at, name: c.name, ...(reason ? { reason } : {}), ...(retired ? { retired: true } : {}),
       boards: Array.isArray(e.boards) ? e.boards : [], [ASSISTED]: Array.isArray(e[ASSISTED]) ? e[ASSISTED] : [] });
     e.boards = [];
@@ -3603,17 +3163,17 @@ async function archiveRuns(env, headers, c, reason, user, retired = false) {
 }
 
 /* ---------- Undoing a change ----------
-   Each change to a course (editCourse, changeOwn) can be undone, and an undone one redone, a step at a time, say when
-   the wrong layout went up: by whoever can change it (its sender and admins; on Ballkour's own, admins). Each change
-   keeps what it changed from in its course's line, community/courses.json's or own-courses.json's, in "undo" (the
-   last UNDO_STEPS):
+   Each change to a course (editCourse) can be undone, and an undone one redone, a step at a time, say when the wrong
+   layout went up: by whoever can change it (its sender and admins). Each change keeps what it changed from in its
+   course's line in courses.json, in "undo" (the last UNDO_STEPS):
      { "at", "changed" (its fields, as in "edits"), "was" (the keys of the line those fields are kept in, as they
        were: FIELD_KEYS, where one that wasn't there isn't either), "swap": { "i", "meta" } (when its runs were
        archived, see below) }
    Undo puts the last one's back, and moves it to "redo", with what it put back over, so Redo can put that back
    again; a new change empties "redo". As the lists only ever go back and forth a step at a time, each step's "was"
-   only has to say what its fields were. Each undo and redo is a change like the others: it's in "edits" (with "undo"
-   or "redo": true), it starts community-course.yml or own-course.yml again when the files change, and Ballkyrie posts
+   only has to say what its fields were. Undoing a new layout of one of 1–15 back to the one it was made with leaves
+   no export, and course.yml puts that layout back from original/ in its folder. Each undo and redo is a change like
+   the others: it's in "edits" (with "undo" or "redo": true), it starts course.yml again when the files change, and Ballkyrie posts
    it in COURSE_EDITS_CHANNEL.
    A change whose runs were archived (see "Archiving a course's runs") swaps them back as it's undone (swapArchive):
    its legacy board's runs go back on the course's boards, and the runs sent since the change go on that legacy board
@@ -3621,16 +3181,14 @@ async function archiveRuns(env, headers, c, reason, user, retired = false) {
    by mistake and undone straight away leaves nothing behind. Redo swaps them again (making the legacy board again, if
    it went).
      Each undo and redo needs a reason (up to 300 characters), which is kept in its "edits" entry and posted with it.
-     POST /api/courses/undo   { id (a community course's) or n (one of Ballkour's own), redo: true to redo, reason }
-                              → { ok, course (a community course's line), changed, swapped } or { ok, n, own, info,
-                              steps, changed, swapped } (one of Ballkour's own: what's set now, its counts, and what
-                              Undo and Redo would change now), or { error }: login, reason, gone, mine, step (nothing to undo
+     POST /api/courses/undo   { id, redo: true to redo, reason } → { ok, course (its line), changed, swapped } or
+                              { error }: login, reason, gone, mine, step (nothing to undo
                               or redo), moved (it changed since it was read), same (its layout is another course's now,
                               with its n), lost (its export isn't on the data branch any more), rate, off or bad
    swapped: { i, back (runs back on its boards), away (runs onto the legacy board), from, to, removed (the legacy board
    went) } */
 const UNDO_STEPS = 20;
-// Which keys of a course's line each field of a change is kept in (a community course's flag goes with its map)
+// Which keys of a course's line each field of a change is kept in (its flag goes with its map)
 const FIELD_KEYS = { name: ["name"], author: ["author", "makers"], map: ["map"], layout: ["export", "cps", "hints", "hinted", "shape", "elements"],
   difficulty: ["difficulty"], description: ["description"], video: ["video"] };
 const keysOf = (changed) => (Array.isArray(changed) ? changed : []).flatMap((k) => FIELD_KEYS[k] || []);
@@ -3643,32 +3201,9 @@ function putKept(x, changed, kept) {
 }
 // A step that puts line x's changed fields back (swap: the legacy board its runs swap with)
 const stepOf = (x, changed, at, swap) => ({ at, changed, was: keptOf(x, changed), ...(swap ? { swap } : {}) });
-// What the page needs of a list's last step (the same as stepOf in index.html makes of a community course's line):
-// its fields, the legacy board its runs swap with, and, for Undo's "Last change" line, when it was made, what its
-// fields were (the ones the form shows, and the names of the makers it tagged), and, from its entry in "edits" (the one made with it, at the same time), its
-// reason and whether it was a redo
-const STEP_SHOWN = ["name", "author", "map", "difficulty", "description", "video"];
-const stepShown = (list, edits) => {
-  const s = Array.isArray(list) && list.length ? list[list.length - 1] : null;
-  if (!s || !Array.isArray(s.changed)) return null;
-  const edit = (Array.isArray(edits) ? edits : []).filter((e) => e && e.at === s.at).pop();
-  const was = s.was && typeof s.was === "object" ? s.was : {};
-  return { changed: s.changed, ...(s.swap && Number.isInteger(s.swap.i) ? { swap: s.swap.i } : {}),
-    ...(typeof s.at === "string" ? { at: s.at } : {}),
-    was: { ...Object.fromEntries(STEP_SHOWN.filter((k) => typeof was[k] === "string").map((k) => [k, was[k]])),
-      // The makers it tagged, by name only, for the "@"s
-      ...(Array.isArray(was.makers) ? { makers: was.makers.map((m) => m && m.name).filter((x) => typeof x === "string") } : {}) },
-    ...(edit && typeof edit.reason === "string" && edit.reason ? { reason: edit.reason } : {}),
-    ...(edit && edit.redo ? { redone: true } : {}) };
-};
-const stepsShown = (line) => {
-  const edits = line && line.edits;
-  const undo = stepShown(line && line.undo, edits), redo = stepShown(line && line.redo, edits);
-  return undo || redo ? { ...(undo ? { undo } : {}), ...(redo ? { redo } : {}) } : null;
-};
 // Whether an export is still on the data branch (a deleted course's comes off, see "Deleting a course")
 async function exportThere(env, headers, hash) {
-  const r = await fetch(`https://api.github.com/repos/${REPO}/contents/${COMMUNITY_EXPORTS}/${hash}.txt?ref=${dataBranch(env)}`, {
+  const r = await fetch(`https://api.github.com/repos/${REPO}/contents/${EXPORTS_DIR}/${hash}.txt?ref=${dataBranch(env)}`, {
     method: "HEAD", headers, signal: AbortSignal.timeout(8000),
   });
   if (r.status === 404) return false;
@@ -3689,7 +3224,7 @@ function boardWith(board, slug, rows) {
     top.map((r, i) => `    lbRunInfo(${i + 1}, "${r.date || ""}", "${String(r.video || "").replace(/^https:\/\//, "")}")\n`).join("");
 }
 // Swaps course c's runs (c as for archiveRuns, with its name now) with its legacy board swap.i, all in one commit like
-// archiveRuns: its runs (and one of Ballkour's own's that are only in its in-game top 10) go there, and the runs
+// archiveRuns: its runs (and any that are only in its in-game top 10) go there, and the runs
 // there come back (those that were only in its in-game top 10 back into it), with the boards posted for each. The
 // legacy board gets the days from swap.meta's from (or else the day it was made) to today, and its name and reason
 // (or else c's name). Made again when it isn't there, and taken off when nothing's left on it and it's the course's
@@ -3697,7 +3232,7 @@ function boardWith(board, slug, rows) {
 // from, to, removed, before: the legacy board's { from, name, reason } before, or null when it wasn't there }, or throws
 async function swapArchive(env, headers, c, swap, user) {
   const [owner, repo] = REPO.split("/");
-  const board = c.own ? c.file : `leaderboards/${c.slug}.opy`;
+  const board = boardOf(c);
   const meta = swap.meta && typeof swap.meta === "object" ? swap.meta : {};
   for (let attempt = 0; attempt < 3; attempt++) {
     const { head, files } = await boardFiles(env, headers, [board]);
@@ -3712,7 +3247,7 @@ async function swapArchive(env, headers, c, swap, user) {
       const on = Number.isInteger(r.archive) ? r.archive : archiveOf(history, c.n, r.sentAt);
       r.archive = on === i ? 0 : on === 0 ? i : on;
     }
-    const fromBoard = c.own ? boardOnlyRuns(board, files[board], runs, c.n) : [];
+    const fromBoard = boardOnlyRuns(board, files[board], runs, c.n);
     const live = listIn(runs.runs, c.n), archived = listIn(runs.archived, c.n);
     const back = archived.filter((r) => r && r.archive === i);
     const away = [...live, ...fromBoard].map((r) => ({ ...r, archive: i }));
@@ -3780,17 +3315,16 @@ async function undoCourse(request, env, ctx) {
   if (!body || typeof body !== "object") return answer(400, { error: "bad" });
   const how = body.redo === true ? "redo" : "undo", reason = oneLine(body.reason, 301);
   if (!reason || reason.length > 300) return answer(400, { error: "reason" });
-  if (body.id !== undefined) return undoCommunity(env, ctx, url, user, String(body.id || ""), how, reason);
-  return undoOwn(env, ctx, url, user, Number(body.n), how, reason);
+  return undoStep(env, ctx, url, user, String(body.id || ""), how, reason);
 }
 // The other list: an undo goes to "redo", and a redo to "undo"
 const otherWay = (how) => (how === "undo" ? "redo" : "undo");
-async function undoCommunity(env, ctx, url, user, id, how, reason) {
+async function undoStep(env, ctx, url, user, id, how, reason) {
   if (!/^\d{1,9}$/.test(id)) return answer(400, { error: "bad" });
   let headers, list, priv;
   try {
     headers = await runsApi(env);
-    list = loadCommunity((await readData(env, headers, COMMUNITY_FILE)).raw).courses;
+    list = loadList((await readData(env, headers, COURSES_FILE)).raw).courses;
     priv = await privateCourses(env, true);
   } catch (e) { console.error(`course undo: ${e.message}`); return answer(502, { error: "off" }); }
   const before = list.find((c) => c && c.id === id);
@@ -3816,7 +3350,7 @@ async function undoCommunity(env, ctx, url, user, id, how, reason) {
   }
   const key = JSON.stringify(step);
   let course = null, done = [], files = false, editAt = "";
-  const saved = await editData(env, COMMUNITY_FILE, loadCommunity, dumpCommunity, (data) => {
+  const saved = await editData(env, COURSES_FILE, loadList, dumpList, (data) => {
     const at = data.courses.findIndex((c) => c && c.id === id);
     const c = data.courses[at];
     if (!isApproved(c)) return { error: "gone", status: 404 };
@@ -3843,71 +3377,13 @@ async function undoCommunity(env, ctx, url, user, id, how, reason) {
     return answer(saved.status, { error: saved.error });
   }
   await logPrivately(env, course, sender, user, editAt, how);
-  await showCommunity(env, saved.text, null).catch((e) => console.error(`course ${how}: couldn't update the cached copy: ${(e && e.message) || e}`));
+  await showList(env, saved.text, null).catch((e) => console.error(`course ${how}: couldn't update the cached copy: ${(e && e.message) || e}`));
   if (files) ctx.waitUntil(startCourseWorkflow(env, course, "update"));
   if (done.length || swapped) ctx.waitUntil(postEdit(env, { ...before, discord: sender }, { ...course, discord: sender }, done, user, admin, reason, url.origin, null, new Map(), { how, swapped }).catch((e) => console.error(`course ${id}: couldn't post its ${how}: ${(e && e.message) || e}`)));
   return answer(200, { ok: true, course, changed: done, ...(swapped ? { swapped } : {}) });
 }
-async function undoOwn(env, ctx, url, user, n, how, reason) {
-  if (!Number.isInteger(n) || n < 1 || n > 999) return answer(400, { error: "bad" });
-  const may = await canChangeOwn(env, user, n);
-  if (!may.ok) return answer(403, { error: "mine" });
-  let own, headers, raw;
-  try {
-    own = await ownCourse(env, ctx, n);
-    headers = await runsApi(env);
-    raw = loadOwn((await readData(env, headers, OWN_FILE)).raw).courses[n];
-  } catch (e) { console.error(`course ${n} ${how}: ${e.message}`); return answer(502, { error: "off" }); }
-  if (!own) return answer(404, { error: "gone" });
-  raw = raw && typeof raw === "object" ? raw : {};
-  const steps = Array.isArray(raw[how]) ? raw[how] : [];
-  const step = steps[steps.length - 1];
-  if (!step || !Array.isArray(step.changed)) return answer(400, { error: "step" });
-  const target = putKept({ ...raw }, step.changed, step.was);
-  if (target.export !== raw.export && /^[0-9a-f]{32}$/.test(target.export || "")) {
-    try { if (!(await exportThere(env, headers, target.export))) return answer(409, { error: "lost" }); } catch (e) { console.error(`course ${n}: ${e.message}`); return answer(502, { error: "off" }); }
-  }
-  const { data, info, base, flag, slug } = own;
-  const c = { n, name: data.names[n] || base, slug, file: info.file, own: true };
-  let swapped = null;
-  if (step.swap && Number.isInteger(step.swap.i)) {
-    try { swapped = await swapArchive(env, headers, c, step.swap, user); } catch (e) { console.error(`course ${n}: couldn't swap its runs: ${(e && e.message) || e}`); return answer(502, { error: "off" }); }
-  }
-  const key = JSON.stringify(step);
-  let was = null, now = null, done = [];
-  const saved = await editData(env, OWN_FILE, loadOwn, dumpOwn, (file) => {
-    const cur = file.courses[n] && typeof file.courses[n] === "object" ? file.courses[n] : {};
-    const from = Array.isArray(cur[how]) ? cur[how] : [];
-    if (!from.length || JSON.stringify(from[from.length - 1]) !== key) return { error: "moved", status: 409 };
-    const next = putKept({ ...cur }, step.changed, step.was);
-    if (MAP_FLAGS[next.map]) next.flag = MAP_FLAGS[next.map][0]; else delete next.flag;
-    was = ownView(n, cur, own);
-    now = ownView(n, next, own);
-    done = ownChanges(was, now);
-    const at = stamp();
-    const back = swapped ? { i: swapped.i, ...(swapped.before ? { meta: swapped.before } : {}) } : null;
-    next[how] = from.slice(0, -1);
-    if (!next[how].length) delete next[how];
-    next[otherWay(how)] = [...(Array.isArray(cur[otherWay(how)]) ? cur[otherWay(how)] : []), stepOf(cur, step.changed, at, back)].slice(-UNDO_STEPS);
-    next.edits = [...(Array.isArray(cur.edits) ? cur.edits : []), { at, by: may.admin ? "admin" : "maker", changed: done, reason, [how]: true, ...(swapped ? { archived: swapped.i } : {}) }].slice(-50);
-    next.at = at;
-    file.courses[n] = next;
-    return { message: `chore(courses): ${how} the change to the ${step.changed.join(", ")} of course ${n} ${now.name}, from ballkour.com by ${user.name}` };
-  });
-  if (saved.error) {
-    if (swapped) await swapArchive(env, headers, c, { i: swapped.i, ...(swapped.before ? { meta: swapped.before } : {}) }, user).catch((e) => console.error(`course ${n}: its runs were swapped with legacy board ${swapped.i}, but it wasn't saved, and they couldn't be swapped back: ${(e && e.message) || e}`));
-    return answer(saved.status, { error: saved.error });
-  }
-  await showOwn(env, saved.text).catch((e) => console.error(`course ${n}: couldn't update the cached copy: ${(e && e.message) || e}`));
-  if (done.some((k) => OWN_FILE_FIELDS.includes(k))) ctx.waitUntil(startOwnWorkflow(env, n));
-  if (done.length || swapped) ctx.waitUntil(postOwn(env, { flag, ...was }, { flag, ...now }, done, user, may.admin, reason, url.origin, null, new Map(), { how, swapped }).catch((e) => console.error(`course ${n}: couldn't post its ${how}: ${(e && e.message) || e}`)));
-  const line = loadOwn(saved.text).courses[n];
-  const x = ownOf({ [OWN_FILE]: saved.text })[n] || {};
-  const counts = x.export ? { cps: x.cps, ...(Number.isInteger(x.hinted) ? { hinted: x.hinted } : {}) } : own.counted;
-  return answer(200, { ok: true, n, own: x, info: counts, steps: stepsShown(line) || {}, changed: done, ...(swapped ? { swapped } : {}) });
-}
 
-// community-course.yml in the game repo adds a course's files (see above). The test copy, whose data is on its own
+// course.yml in the game repo adds a course's files (see above). The test copy, whose data is on its own
 // branch, never starts it: the workflow reads and writes live-data.
 // how: "update" after a change, "delete" after a deletion (see "Deleting a course"), or none to add it
 async function startCourseWorkflow(env, course, how = "") {
@@ -5243,26 +4719,19 @@ async function buildEngine(env) {
 }
 /* One of Ballkour's courses, for the home page's compiler (the host's settings, see editor/compile-worker.js): its own
    files, { main, files: { "src/courses/…" or "leaderboards/…": text } }, live (isLive: from the data branch first, so
-   its in-game top 10 has every run, and a community course is there as soon as it's added). A course with one has an
-   OverPy leaderboard file, which names its course file (#!mainFile): the file the leaderboard bot's courses.json lists,
-   or, for a course whose runs are in a .json file there (Paraíso, 8), the .opy beside it, or a community course's
-   (community/courses.json). From there, every #!include and __script__ that isn't the engine's (src/, outside
-   src/courses/), which /data/engine.json has. null for a course with none, or a community course whose files aren't
+   its in-game top 10 has every run, and a course is there as soon as it's added). Its in-game top 10 (boardOf, from
+   its line in the course list), or for a course whose runs are in a .json file (Paraíso, 8), the .opy beside it,
+   names its course file (#!mainFile). From there, every #!include and __script__ that isn't the engine's (src/,
+   outside src/courses/), which /data/engine.json has. null for a course that isn't on the list, or whose files aren't
    added yet. */
 async function buildCourse(env, n) {
-  const list = JSON.parse((await repoFiles(env, ["tools/leaderboard-bot/courses.json"]))["tools/leaderboard-bot/courses.json"]).courses;
-  let listed = list.find((c) => c.n === n);
-  if (!listed) {
-    const sent = await repoFiles(env, [COMMUNITY_FILE], dataBranch(env)).then((f) => f[COMMUNITY_FILE]).catch(() => null);
-    const c = communityOf({ [COMMUNITY_FILE]: sent }).courses.find((x) => isApproved(x) && x.n === n);
-    if (c) listed = { file: `leaderboards/${c.slug}.opy` };
-  }
-  const file = listed && /\.(opy|json)$/.test(listed.file || "") ? listed.file.replace(/\.json$/, ".opy") : "";
-  if (!file) return null;
+  const listed = await repoFiles(env, [COURSES_FILE], dataBranch(env)).then((f) => f[COURSES_FILE]);
+  const c = listOf({ [COURSES_FILE]: listed }).courses.find((x) => isApproved(x) && x.n === n);
+  if (!c) return null;
+  const file = boardOf(c).replace(/\.json$/, ".opy");
   let board;
   try { board = (await repoFiles(env, [file]))[file]; } catch (e) {
-    if (list.some((c) => c.n === n)) throw e;
-    return null; // a community course, before community-course.yml has added its files
+    return null; // before course.yml has added its files
   }
   const mainFile = /^#!mainFile "([^"]+)"/m.exec(board || "");
   if (!mainFile) return null;
@@ -5879,7 +5348,6 @@ async function handle(request, env, ctx) {
       if (path === "/api/courses/edit") return await editCourse(request, env, ctx);
       if (path === "/api/courses/delete") return await deleteCourse(request, env, ctx);
       if (path === "/api/courses/broken") return await markBroken(request, env, ctx);
-      if (path === "/api/courses/own") return await changeOwn(request, env, ctx);
       if (path === "/api/courses/undo") return await undoCourse(request, env, ctx);
       if (path === "/api/courses/export" && request.method === "GET") return await courseExport(request, env);
       if (path === "/api/members" && request.method === "GET") return await memberSearch(request, env);
@@ -5912,12 +5380,12 @@ async function handle(request, env, ctx) {
     const courseFile = /^\/data\/course\/(\d{1,3})\.json$/.exec(path);
     if (courseFile) {
       const n = Number(courseFile[1]);
-      // One that isn't there is asked about again after a minute, not ENGINE_TTL: a community course is on the list
-      // as soon as it's published, a minute or two before community-course.yml has added its files
+      // One that isn't there is asked about again after a minute, not ENGINE_TTL: a course is on the list as soon as
+      // it's published, a minute or two before course.yml has added its files
       const body = await cached(`course-${n}-${codeBranch(env)}`, ENGINE_TTL, ctx, async () => (await buildCourse(env, n)) || { body: "null", ttl: 60 });
       if (body !== "null") return json(body, ENGINE_TTL);
       const { courses } = await gameInfo(env, ctx);
-      const adding = courses.some((c) => c.n === n && c.community);
+      const adding = courses.some((c) => c.n === n && !c.retired);
       return adding ? answer(409, { error: "adding" }) : answer(404, { error: "That course can't be compiled here" });
     }
     if (path === "/editor" || path === "/editor/") return await editorPage(request, env);

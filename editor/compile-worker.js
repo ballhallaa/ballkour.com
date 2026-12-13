@@ -104,10 +104,10 @@ async function engine() {
   return data.files;
 }
 // One of Ballkour's courses: { main, files: { "src/courses/…" or "leaderboards/…": text } }, from the Worker too, live
-// (its in-game top 10 and a community course's files from the live-data branch, the rest from main)
+// (its in-game top 10 and its files from the live-data branch, the engine from main)
 async function officialCourse(n) {
   const r = await fetch(`/data/course/${encodeURIComponent(n)}.json`);
-  // A community course that was just approved, whose files aren't added yet (see "Community courses" in cloudflare/worker.js)
+  // A course that was just sent, whose files aren't added yet (see "Courses" in cloudflare/worker.js)
   if (r.status === 409) throw new Error("adding");
   if (!r.ok) throw new Error("engine");
   const data = await r.json();
@@ -270,7 +270,7 @@ async function compileRequest(msg) {
 
 /* ---------- A preview of a change ----------
    A course's files (officialCourse's) as its Edit form on the site would change them, the way the game repo's
-   tools/community_course.py own writes a change to one of Ballkour's own: a new export's checkpoints and hints in
+   tools/course.py update writes a change: a new export's checkpoints and hints in
    checkpoints.opy and hints.opy (and its bot spots' extension in the main file), and the form's name, Made by, and
    map in the main file (COURSE_NAME, COURSE_AUTHOR, and courseSettings, on the map's own mode, only where the map is
    another one). Its team and control point stay as the file has them. preview: { log?, name, author, map }. */
