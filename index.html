@@ -683,6 +683,7 @@ main:focus { outline: none; }
 .course-tags:not(:has(> :not(.course-edit))) > .course-edit { margin-top: 5px; }
 /* Mark broken's box under the form (see "Marking a course broken"), like Archive's; Mark fixed's is green */
 .sc-del.brk-fix, .sc-del.sc-sure-box { border-color: rgba(0, 230, 151, .45); }
+.sc-sure-box .field-label { color: var(--ink-2); }
 .lb-broken { padding-top: 12px; }
 .lb-broken .tag-broken { margin-right: 4px; }
 .course-desc { margin-top: 6px; }
@@ -3100,6 +3101,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "sc.redoWhat": "Changing again: {fields}",
   "sc.undoRuns": "Its runs from before the change come back from legacy board {i}, and any sent since go there in their place.",
   "sc.redoRuns": "Its runs go to legacy board {i} again, and the ones there come back.",
+  "sc.undoReason": "Why undo it? (needed, posted on our Discord)",
+  "sc.redoReason": "Why redo it? (needed, posted on our Discord)",
   "sc.undone": "Undone! {name} shows it now.",
   "sc.undoneFiles": "Undone! {name} shows it now, and Get code has it in a few minutes.",
   "sc.redone": "Redone! {name} shows it now.",
@@ -3132,6 +3135,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "sc.err.mine": "Only whoever sent this course, or an admin, can change it.",
   "sc.err.gone": "That course isn’t on the list anymore.",
   "sc.err.step": "There’s nothing to undo or redo anymore.",
+  "sc.err.stepReason": "Say why, in up to 300 characters.",
   "sc.err.moved": "The course changed since this page loaded. Reload the page and try again.",
   "sc.err.lost": "Its old layout isn’t kept anymore, so it can’t come back.",
   "sc.err.reason": "Say why the layout or map changed, in up to 300 characters.",
@@ -11402,7 +11406,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   /* Undo and Redo, beside Save changes while a course is changed (see "Undoing a change" in cloudflare/worker.js): a
      step at a time back through its saved changes, and forward again. Each asks first, in a box in Save changes' place
      like its own (scSureNow), which says what changes back (or again) and, when its runs were archived with the
-     change, that they swap with that legacy board, with Undo (or Redo) and Cancel. Once it's done, the form fills in
+     change, that they swap with that legacy board, with a reason (needed, and posted with it), and Undo (or Redo) and
+     Cancel. Once it's done, the form fills in
      with the course as it is now, ready for the next step. */
   // What Undo (how: "undo") or Redo ("redo") would change → { changed, swap (a legacy board's number) } or null: a
   // community course's line keeps its steps, and one of Ballkour's own's are in the course list (see applyOwn)
@@ -11433,13 +11438,16 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       `<p class="sc-del-q">${esc(t(`sc.${how}Ask`, { n: scEdit.n, flag: c.flag || "", name: c.name || scEdit.name }).replace(/\s+/g, " "))}</p>` +
       (fields.length ? `<span class="field-hint">${esc(t(`sc.${how}What`, { fields: list }))}</span>` : "") +
       (step.swap ? `<span class="field-hint">${esc(t(`sc.${how}Runs`, { i: step.swap }))}</span>` : "") +
+      `<label class="field-label" for="sc-step-reason">${esc(t(`sc.${how}Reason`))}</label>` +
+      `<textarea id="sc-step-reason" rows="2" maxlength="300" data-sc-step-reason></textarea>` +
+      `<p class="sc-del-err" role="alert" data-sc-step-err hidden></p>` +
       `<div class="sc-del-act"><button class="btn btn-sm btn-primary" type="button" data-sc-step="${how}">${icon(how)}<span>${esc(t(`sc.${how}`))}</span></button>` +
       `<button class="btn btn-sm" type="button" data-sc-sure-no>${esc(t("rev.cancel"))}</button></div></div>`;
     box.hidden = false;
     scf("send").closest(".sub-foot").hidden = true;
     scStatus.className = "sub-status field-wide";
     scStatus.textContent = "";
-    box.querySelector("[data-sc-step]").focus();
+    box.querySelector("[data-sc-step-reason]").focus();
   }
   scf("undo").addEventListener("click", () => scStepBox("undo"));
   scf("redo").addEventListener("click", () => scStepBox("redo"));
@@ -11447,6 +11455,15 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const go = e.target.closest("[data-sc-step]");
     if (!go || scBusy || !scEdit || !me) return;
     const how = go.dataset.scStep, editing = scEdit;
+    const area = scf("sure").querySelector("[data-sc-step-reason]"), reason = scLine(area && area.value);
+    if (!reason) {
+      const err = scf("sure").querySelector("[data-sc-step-err]");
+      err.textContent = t("sc.err.stepReason");
+      err.hidden = false;
+      area.setAttribute("aria-invalid", "true");
+      area.focus();
+      return;
+    }
     scBusy = true;
     go.disabled = true;
     scShow("wait", esc(t("sc.sending")));
@@ -11455,7 +11472,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       res = await fetch("/api/courses/undo", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...(editing.own ? { n: editing.n } : { id: editing.id }), ...(how === "redo" ? { redo: true } : {}) }),
+        body: JSON.stringify({ ...(editing.own ? { n: editing.n } : { id: editing.id }), ...(how === "redo" ? { redo: true } : {}), reason }),
       });
       out = await res.json().catch(() => ({}));
     } catch (err) { out = {}; }
@@ -11494,7 +11511,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     }
     if (out.error === "login") signedIn(null);
     const msg = out.error === "same" ? t("sc.err.sameApproved", { n: out.n || "" })
-      : t({ step: "sc.err.step", moved: "sc.err.moved", lost: "sc.err.lost" }[out.error] || SC_ERRORS[out.error] || "sc.err.off");
+      : t({ step: "sc.err.step", reason: "sc.err.stepReason", moved: "sc.err.moved", lost: "sc.err.lost" }[out.error] || SC_ERRORS[out.error] || "sc.err.off");
     scShow("err", esc(msg));
   });
   scForm.addEventListener("submit", async (e) => {
