@@ -1606,7 +1606,7 @@ a.tag-tier:focus-visible { outline-offset: 2px; }
 /* Undo and Redo, at the start of the row, while a course is changed */
 .sc-steps { display: flex; flex-wrap: wrap; gap: 8px; margin-right: auto; }
 .sc-steps[hidden] { display: none; }
-/* The change Undo last change undoes, over the row: when, each field from what to what, and its reason */
+/* What Undo last change and Redo would do, over the row: when, each field from what to what, and the reason */
 .sc-last { display: grid; gap: 4px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; font: 400 13px/1.45 var(--body); color: var(--ink-2); overflow-wrap: anywhere; }
 .sc-last[hidden] { display: none; }
 .sc-last-head { margin: 0; font: 600 13px/1.35 var(--body); color: var(--ink); }
@@ -1615,6 +1615,8 @@ a.tag-tier:focus-visible { outline-offset: 2px; }
 .sc-last-v { padding: 0 5px; border-radius: 5px; background: rgba(255, 255, 255, .06); color: var(--ink); }
 .sc-last-to { color: var(--ink-3); padding: 0 5px; }
 .sc-last-why { margin: 2px 0 0; }
+.sc-last-part { display: grid; gap: 4px; }
+.sc-last-part + .sc-last-part { margin-top: 6px; padding-top: 10px; border-top: 1px dashed var(--line); }
 /* Preview: the Get code dialog, for the course as the form would save it (see openCcPreview) */
 .cc-preview-tag { vertical-align: 4px; margin-left: 4px; font-style: normal; }
 /* Over the form (ballkour.com/runs): Runs to check for reviewers, then Submitted runs for everyone, under a line like
@@ -3119,6 +3121,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "sc.lastLayout": "a new one",
   "sc.lastNone": "none",
   "sc.lastWhy": "Why: {reason}",
+  "sc.undoneLast": "Undone {date}, Redo puts it back",
+  "sc.undoneUndated": "Undone, Redo puts it back",
+  "sc.undoneWhy": "Why it was undone: {reason}",
   "sc.redo": "Redo",
   "sc.undoAsk": "Undo the last change to course {n} {flag} {name}?",
   "sc.redoAsk": "Redo the change to course {n} {flag} {name}?",
@@ -11481,54 +11486,64 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       ...(edit && edit.redo ? { redone: true } : {}) };
   }
   function renderScSteps() {
-    const undo = scStepOf("undo"), redo = !!scStepOf("redo");
+    const undo = scStepOf("undo"), redo = scStepOf("redo");
     scf("undo").hidden = !undo;
     scf("redo").hidden = !redo;
     scf("steps").hidden = !undo && !redo;
-    renderScLast(undo);
+    renderScLast(undo, redo);
   }
   // A change's fields, as the form calls them
   const SC_STEP_LABELS = { name: "sc.name", author: "sc.author", map: "sc.map", layout: "sc.sureLayout", difficulty: "sc.diff", description: "sc.desc", video: "sc.video" };
-  /* Over Undo last change: the change it undoes, when it was made (or redone), each field it changed from what to
-     what, and the reason it was given (a new layout or map's, or a redo's). Its fields were step.was before it (where
-     one of Ballkour's own's that isn't there is its game's own, see applyOwn) and are the course's now. */
-  function renderScLast(step) {
+  /* Over Undo last change and Redo: what each would do. Undo's says the change it undoes, when it was made (or
+     redone), each field it changed from what to what, and the reason it was given (a new layout or map's, or a
+     redo's); Redo's says the change it puts back, when it was undone, each field from what it is now to what it was,
+     and why it was undone. Each shows only with its button. A step's fields were step.was before it (where one of
+     Ballkour's own's that isn't there is its game's own, see applyOwn) and are the course's now. */
+  function renderScLast(undo, redo) {
     const box = scf("last");
-    if (!step || !scEdit) { box.hidden = true; box.innerHTML = ""; return; }
+    if ((!undo && !redo) || !scEdit) { box.hidden = true; box.innerHTML = ""; return; }
     const c = course(scEdit.n) || {}, own = !!scEdit.own;
     const line = own ? { name: c.name, author: c.credit || c.by, makers: c.makers, map: c.map, difficulty: c.difficulty, description: c.description, video: c.video } : scEdit;
     const now = { ...line, makers: (Array.isArray(line.makers) ? line.makers : []).map((m) => m && m.name) };
     const base = own ? { name: c.baseName, author: c.baseCredit, map: c.baseMap } : {};
-    const was = step.was || {};
-    const before = (k) => (Object.hasOwn(was, k) ? was[k] : base[k] || "");
     // Made by as the form shows it: its names, with an "@" on each it tags (see scSetAuthor)
     const madeBy = (author, makers) => {
       const names = String(author || "").split(/\s*,\s*(?:&\s*)?|\s+&\s+/).map(scLine).filter(Boolean);
       const tagged = (Array.isArray(makers) ? makers : []).map(fold);
       return names.length ? names.map((n) => (tagged.includes(fold(n)) ? `@${n}` : n)).join(", ") : "Anonymous";
     };
-    const shown = (k, v, src) => {
-      if (k === "author") return madeBy(v, src.makers);
-      v = String(v || "");
+    const shown = (k, x) => {
+      if (k === "author") return madeBy(x.author, x.makers);
+      const v = String(x[k] || "");
       if (k === "map") return MAP_FLAGS[v] ? `${MAP_FLAGS[v][0]} ${MAP_FLAGS[v][1]}` : v || t("sc.lastNone");
       if (k === "difficulty") return diffText(v);
       if (!v) return t("sc.lastNone");
       return v.length > 80 ? `${v.slice(0, 79)}…` : v;
     };
-    const rows = step.changed.map((k) => {
-      const label = k === "layout" ? t("sc.sureLayout") : scLabel(SC_STEP_LABELS[k] || k);
-      const what = k === "layout" ? esc(t("sc.lastLayout"))
-        : `<span class="sc-last-v">${esc(shown(k, before(k), { makers: was.makers }))}</span><span class="sc-last-to">→</span><span class="sc-last-v">${esc(shown(k, now[k], now))}</span>`;
-      return `<li><span class="sc-last-k">${esc(label)}:</span> ${what}</li>`;
-    });
-    let date = "";
-    const at = Date.parse(step.at || "");
-    if (Number.isFinite(at)) {
-      try { date = new Intl.DateTimeFormat(htmlLang(), { dateStyle: "medium", timeStyle: "short" }).format(at); } catch (err) { date = new Date(at).toLocaleString(); }
-    }
-    box.innerHTML = `<p class="sc-last-head">${esc(date ? t(step.redone ? "sc.lastRedone" : "sc.last", { date }) : t("sc.lastUndated"))}</p>` +
-      `<ul class="sc-last-list">${rows.join("")}</ul>` +
-      (step.reason ? `<p class="sc-last-why">${esc(t("sc.lastWhy", { reason: step.reason }))}</p>` : "");
+    const when = (step) => {
+      const at = Date.parse(step.at || "");
+      if (!Number.isFinite(at)) return "";
+      try { return new Intl.DateTimeFormat(htmlLang(), { dateStyle: "medium", timeStyle: "short" }).format(at); } catch (err) { return new Date(at).toLocaleString(); }
+    };
+    const part = (step, how) => {
+      const was = step.was || {};
+      const then = { ...Object.fromEntries(SC_STEP_SHOWN.map((k) => [k, Object.hasOwn(was, k) ? was[k] : base[k] || ""])), makers: was.makers || [] };
+      // Undo goes from now back to then; Redo, from now back to how it was before the undo (then, too)
+      const [from, to] = how === "undo" ? [then, now] : [now, then];
+      const rows = step.changed.map((k) => {
+        const label = k === "layout" ? t("sc.sureLayout") : scLabel(SC_STEP_LABELS[k] || k);
+        const what = k === "layout" ? esc(t("sc.lastLayout"))
+          : `<span class="sc-last-v">${esc(shown(k, from))}</span><span class="sc-last-to">→</span><span class="sc-last-v">${esc(shown(k, to))}</span>`;
+        return `<li><span class="sc-last-k">${esc(label)}:</span> ${what}</li>`;
+      });
+      const date = when(step);
+      const head = how === "undo" ? (date ? t(step.redone ? "sc.lastRedone" : "sc.last", { date }) : t("sc.lastUndated"))
+        : (date ? t("sc.undoneLast", { date }) : t("sc.undoneUndated"));
+      return `<div class="sc-last-part"><p class="sc-last-head">${esc(head)}</p>` +
+        `<ul class="sc-last-list">${rows.join("")}</ul>` +
+        (step.reason ? `<p class="sc-last-why">${esc(t(how === "undo" ? "sc.lastWhy" : "sc.undoneWhy", { reason: step.reason }))}</p>` : "") + `</div>`;
+    };
+    box.innerHTML = (undo ? part(undo, "undo") : "") + (redo ? part(redo, "redo") : "");
     box.hidden = false;
   }
   function scStepBox(how) {
