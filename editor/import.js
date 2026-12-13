@@ -864,7 +864,7 @@ rule "Checkpoints":
     };
   }
 
-  const api = { latestExport, latestLobby, parseExport, parseCode, courseFiles, codeFiles, newCourseFiles, withBots, simplify, slug };
+  const api = { latestExport, latestLobby, parseExport, parseCode, courseFiles, codeFiles, newCourseFiles, withBots, simplify, slug, gamemodeSetting, defaultMode, opyString };
   // Node (the tests) by its own process object, as the worker has a module stand-in of its own for OverPy
   if (typeof process === "object" && process.versions && process.versions.node) module.exports = api;
   else root.BallkourImport = api;

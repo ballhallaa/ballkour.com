@@ -1597,6 +1597,8 @@ a.tag-tier:focus-visible { outline-offset: 2px; }
 /* Undo and Redo, at the start of the row, while a course is changed */
 .sc-steps { display: flex; flex-wrap: wrap; gap: 8px; margin-right: auto; }
 .sc-steps[hidden] { display: none; }
+/* Preview: the Get code dialog, for the course as the form would save it (see openCcPreview) */
+.cc-preview-tag { vertical-align: 4px; margin-left: 4px; font-style: normal; }
 /* Over the form (ballkour.com/runs): Runs to check for reviewers, then Submitted runs for everyone, under a line like
    the form's. It's hidden while neither is there. */
 .sub-sent { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 16px 18px; border-top: 1px solid var(--line); }
@@ -1919,7 +1921,7 @@ a.res-row:hover .res-label, a.res-row:focus-visible .res-label { color: var(--in
 .submit-alt .lr-sub { flex: 1 1 260px; margin: 0; }
 @media (max-width: 520px) {
   .sub-form { grid-template-columns: minmax(0, 1fr); }
-  .sub-send { width: 100%; }
+  .sub-send, .sc-preview { width: 100%; }
 }
 
 .link-row { display: flex; align-items: center; gap: 14px; padding: 14px 18px; color: var(--ink); text-decoration: none; transition: background-color .15s; }
@@ -2338,6 +2340,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
           </div>
           <div class="sub-foot field-wide">
             <span class="sc-steps" id="sc-steps" hidden><button class="btn btn-sm" type="button" id="sc-undo" hidden><svg class="icon" aria-hidden="true"><use href="#i-undo"/></svg><span data-i18n="sc.undo">Undo</span></button><button class="btn btn-sm" type="button" id="sc-redo" hidden><svg class="icon" aria-hidden="true"><use href="#i-redo"/></svg><span data-i18n="sc.redo">Redo</span></button></span>
+            <button class="btn btn-sm sc-preview" type="button" id="sc-preview" hidden><svg class="icon" aria-hidden="true"><use href="#i-eye"/></svg><span data-i18n="sc.previewChanges">Preview changes</span></button>
             <button class="btn btn-sm btn-primary sub-send" type="submit" id="sc-send"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg><span id="sc-send-new" data-i18n="sc.send">Publish course</span><span id="sc-send-edit" hidden data-i18n="sc.save">Save changes</span></button>
           </div>
           <div class="field field-wide" id="sc-sure" hidden></div>
@@ -2642,6 +2645,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "cc.editIntro": "The course with the editor in it, to change it in a custom game. When you’re done, use Export Course in the editor, then import its log at ballkour.com/editor to get a code for playing your version of the course.",
   "cc.editMine": "The course with the editor in it, to change it in a custom game. When you’re done, use Export Course in the editor, then press <b>Edit course</b> below and paste the log from <b>COPY TO CLIPBOARD ALL LOG</b> in the Workshop Inspector.",
   "cc.editCourse": "Edit course",
+  "cc.previewIntro": "The course as it plays once you save your changes, so you can try it first. Nothing’s saved yet, and only you have this code.",
   "cc.presets": "Presets",
   "cc.preset.none": "No preset",
   "cc.preset.new": "New preset…",
@@ -3078,6 +3082,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "sc.archive": "Move its runs to a legacy board",
   "sc.archiveHint": "Its boards start over, empty. Today’s runs stay on a legacy board of their own, with the days they were run, and still count for the Legacy rating. Best when the new layout plays differently.",
   "sc.save": "Save changes",
+  "sc.preview": "Preview",
+  "sc.previewChanges": "Preview changes",
   "sc.useMap": "Name it after the map: {map}",
   "sc.sureAsk": "Save changes to course {n} {flag} {name}?",
   "sc.sureWhat": "Changing: {fields}",
@@ -8525,6 +8531,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   let ccBack = null; // the address from before it opened, while it's open (see openCc)
   // Which code the dialog makes: "play" (with the host's settings) or "edit" (the editor's build, user, 2026-11-29)
   let ccFor = "play";
+  // A preview: the course as its Edit form would save it ({ log, name, author, map }, see openCcPreview), or null
+  let ccPreview = null;
   let ccWorker = null;
   const ccJob = { step: "", error: null, build: null };
 
@@ -8594,6 +8602,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (!ccCourse) return;
     const c = ccCourse;
     const busy = !!ccJob.step && ccJob.step !== "done";
+    // A preview is only ever to play, under its new name and map
+    const codeFor = ccPreview ? "play" : ccFor;
+    const flag = ccPreview && MAP_FLAGS[ccPreview.map] ? MAP_FLAGS[ccPreview.map][0] : c.flag;
     const box = (lines) => `<div class="cc-box">${lines.map((n) => `<label class="cc-check${n === HUD_LOCKED ? " locked" : ""}"${n === HUD_LOCKED ? ` title="${esc(t("cc.hud.locked"))}"` : ""}>` +
       `<input type="checkbox" data-cc-hud="${n}"${n === HUD_LOCKED || !host.hud.includes(n) ? " checked" : ""}${n === HUD_LOCKED ? " disabled" : ""}><span>${esc(t(`cc.hud.${n}`))}</span></label>`).join("")}</div>`;
     const colorField = (k, key, shaft) => pickHtml(`color${k}`, t(key), colorOptions(shaft), host.colors[k]);
@@ -8602,10 +8613,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     // Drawn again on every tick, pick, and compile step, so it stays scrolled where it was (closed, it reads 0, so it opens at the top)
     const was = cc.querySelector(".cc-body");
     const scroll = was ? was.scrollTop : 0;
-    cc.innerHTML = `<div class="pf-head"><h2 class="cc-title" id="cc-title">${c.n} <span class="flag" aria-hidden="true">${c.flag}</span> ${esc(c.name)}</h2>` +
+    cc.innerHTML = `<div class="pf-head"><h2 class="cc-title" id="cc-title">${c.n} <span class="flag" aria-hidden="true">${flag}</span> ${esc(ccPreview ? ccPreview.name : c.name)}` +
+      (ccPreview ? ` <span class="tag tag-run pending cc-preview-tag">${esc(t("sc.preview"))}</span>` : "") + `</h2>` +
       `<button class="pl-close" type="button" data-cc-close aria-label="${esc(t("pl.close"))}">${icon("x")}</button></div>` +
-      `<div class="cc-body">${pickHtml("for", t("cc.for"), ["play", "edit"].map((v) => ({ value: v, html: optLabel(t(`cc.for.${v}`)) })), ccFor)}` +
-      (ccFor === "edit" ? `${ccEditIntro()}</div>` : `<p class="cc-intro">${esc(t("cc.intro"))}</p>${presetsHtml()}` +
+      `<div class="cc-body">${ccPreview ? `<p class="cc-intro">${esc(t("cc.previewIntro"))}</p>` : pickHtml("for", t("cc.for"), ["play", "edit"].map((v) => ({ value: v, html: optLabel(t(`cc.for.${v}`)) })), ccFor)}` +
+      (codeFor === "edit" ? `${ccEditIntro()}</div>` : `<p class="cc-intro">${esc(t("cc.intro"))}</p>${presetsHtml()}` +
       `<fieldset class="cc-group"><legend>${esc(t("cc.start"))}</legend><div class="cc-grid">` +
       pickHtml("start", t("cc.startIn"), [0, 1, 2, 3, 4].map((v) => ({ value: v, html: optLabel(t(`cc.start.${v}`)) })), host.start) +
       pickHtml("language", t("cc.language"), [{ value: -1, html: optLabel(t("cc.language.game")) },
@@ -8617,9 +8629,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       `<fieldset class="cc-group"><legend>${esc(t("cc.hud"))}</legend><p class="cc-note">${esc(t("cc.hudSub"))}</p>` +
       `<div class="cc-hud"><div class="cc-top">${box(HUD_TOP)}</div>${HUD_BOXES.map((col) => `<div class="cc-col">${col.map(box).join("")}</div>`).join("")}</div></fieldset></div>`) +
       // Reset: every setting back to how it starts, with no preset (only for To play, which has settings)
-      `<div class="cc-foot"><div class="cc-actions">${ccFor === "play" ? `<button class="btn" type="button" data-cc-reset${busy || (!ccPreset && sameHost(host, HOST_DEFAULTS)) ? " disabled" : ""}>${esc(t("cc.reset"))}</button>` : ""}` +
+      `<div class="cc-foot"><div class="cc-actions">${codeFor === "play" ? `<button class="btn" type="button" data-cc-reset${busy || (!ccPreset && sameHost(host, HOST_DEFAULTS)) ? " disabled" : ""}>${esc(t("cc.reset"))}</button>` : ""}` +
       // To edit, for whoever can change the course: its Edit form, to paste the export in (see ccMayEdit)
-      (ccFor === "edit" && ccMayEdit(c) ? `<button class="btn" type="button" data-cc-edit>${icon("pencil")}<span>${esc(t("cc.editCourse"))}</span></button>` : "") +
+      (codeFor === "edit" && ccMayEdit(c) ? `<button class="btn" type="button" data-cc-edit>${icon("pencil")}<span>${esc(t("cc.editCourse"))}</span></button>` : "") +
       `<button class="btn btn-primary cc-make" type="button" data-cc-make${busy ? " disabled" : ""}>${esc(t("cc.make"))}</button></div>` +
       `<div class="cc-result" role="status" aria-live="polite">${ccResultHtml()}</div>` +
       // The editor page's credit (the same words), with OverPy's name and licence as links
@@ -8655,14 +8667,28 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   function openCc(n) {
     const c = course(n);
     if (!c || !compilable(c)) return;
-    if (ccCourse !== c) Object.assign(ccJob, { step: "", error: null, build: null });
+    if (ccCourse !== c || ccPreview) Object.assign(ccJob, { step: "", error: null, build: null });
     ccCourse = c;
+    ccPreview = null;
     ccPresetNote = "";
     renderCc();
     if (!cc.open) cc.showModal();
     // Its link while it's open (/courses/9/get-code), with the address from before put back as it closes
     if (ccBack === null) ccBack = location.pathname + location.search + location.hash;
     try { history.replaceState(history.state, "", getCodeUrl(c.n) + location.search); } catch (e) { /* address stays as it is */ }
+    if (me && !ccPresets) loadPresets();
+  }
+  /* Preview, under the Edit form: the same dialog, To play, for the course with the form's changes in it (a new export,
+     name, Made by, and map), before they're saved (see previewFiles in editor/compile-worker.js). The address stays the
+     form's, as there's no link to a change that isn't saved. */
+  function openCcPreview(c, preview) {
+    if (!c || !compilable(c) || (ccJob.step && ccJob.step !== "done")) return;
+    Object.assign(ccJob, { step: "", error: null, build: null });
+    ccCourse = c;
+    ccPreview = preview;
+    ccPresetNote = "";
+    renderCc();
+    if (!cc.open) cc.showModal();
     if (me && !ccPresets) loadPresets();
   }
   // Called once /api/me has answered (signedIn)
@@ -8718,7 +8744,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     }
     Object.assign(ccJob, { step: "engine", error: null, build: null });
     renderCc();
-    ccWorker.postMessage({ type: "compile", kind: "course", course: ccCourse.n, host: cleanHost(host), build: ccFor === "edit" ? "editor" : "play" });
+    ccWorker.postMessage({ type: "compile", kind: "course", course: ccCourse.n, host: cleanHost(host), build: ccFor === "edit" && !ccPreview ? "editor" : "play",
+      ...(ccPreview ? { preview: ccPreview } : {}) });
   }
   // The open drop-down: { key, btn, menu, opts, active, cols }, or null
   let ccMenu = null;
@@ -8824,7 +8851,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       cc.querySelector("[data-cc-make]").focus();
       return;
     }
-    if (e.target.closest("[data-cc-make]")) { if (ccFor === "edit") afterBeta(startCompile); else startCompile(); return; }
+    if (e.target.closest("[data-cc-make]")) { if (ccFor === "edit" && !ccPreview) afterBeta(startCompile); else startCompile(); return; }
     // Edit course: the dialog closes, and the course's Edit form opens with the export box ready to paste in
     if (e.target.closest("[data-cc-edit]")) {
       const c = ccCourse;
@@ -8844,7 +8871,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (e.target.closest("[data-cc-download]") && ccJob.build) {
       const a = document.createElement("a");
       a.href = URL.createObjectURL(new Blob([ccJob.build.text], { type: "text/plain" }));
-      a.download = `${ccCourse.n}-${String(ccCourse.name).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}${ccFor === "edit" ? " (editor)" : ""}.txt`;
+      a.download = `${ccCourse.n}-${String(ccPreview ? ccPreview.name : ccCourse.name).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}${ccPreview ? " (preview)" : ccFor === "edit" ? " (editor)" : ""}.txt`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 10000);
       return;
@@ -10676,6 +10703,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     return new TextDecoder("utf-8").decode(b);
   };
   let scReading = 0; // the newest log, so an older one finishing late doesn't win
+  let scLogRead = Promise.resolve(); // the newest log being read, which Preview waits for
   async function scUseLog(text) {
     const mine = ++scReading;
     scLog = null;
@@ -10711,12 +10739,12 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     p.innerHTML = scEx.error ? `${icon("help")}<span>${esc(t(scEx.error))}</span>`
       : `${icon("check")}<span>${esc(t("sc.found", { cps: scEx.cps.toLocaleString(htmlLang()), hints: scEx.hints.toLocaleString(htmlLang()), map: scEx.mapName || "?" }))}</span>`;
   }
-  scf("log").addEventListener("input", () => { scf("file").value = ""; scf("log").removeAttribute("aria-invalid"); scUseLog(scf("log").value); });
+  scf("log").addEventListener("input", () => { scf("file").value = ""; scf("log").removeAttribute("aria-invalid"); scLogRead = scUseLog(scf("log").value); });
   scf("file").addEventListener("change", async () => {
     const f = scf("file").files[0];
     if (!f) return;
     scf("log").value = "";
-    try { scUseLog(scDecode(await f.arrayBuffer())); } catch (e) { scEx = { error: "sc.err.read" }; renderScFound(); }
+    try { scLogRead = scUseLog(scDecode(await f.arrayBuffer())); } catch (e) { scEx = { error: "sc.err.read" }; renderScFound(); }
   });
   const logBox = scf("log").closest(".field");
   logBox.addEventListener("dragover", (e) => { e.preventDefault(); logBox.classList.add("over"); });
@@ -10727,7 +10755,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const f = e.dataTransfer.files[0];
     if (!f) return;
     scf("log").value = "";
-    try { scUseLog(scDecode(await f.arrayBuffer())); } catch (err) { scEx = { error: "sc.err.read" }; renderScFound(); }
+    try { scLogRead = scUseLog(scDecode(await f.arrayBuffer())); } catch (err) { scEx = { error: "sc.err.read" }; renderScFound(); }
   });
   /* Name it after the map: under Course name, once there's a map (picked, or one of Ballkour's own's), its name in
      English as the map list has it, which fills Course name in. Not while that's the name already, nor for a map whose
@@ -10986,6 +11014,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scf("ok-field").hidden = editing;
     scf("send-new").hidden = editing;
     scf("send-edit").hidden = !editing;
+    // Preview: for a course Get code can make (one whose files are in the game)
+    const on = editing ? course(scEdit.n) : null;
+    scf("preview").hidden = !on || !compilable(on);
     renderScReason();
     renderScDelForm();
     renderScSteps();
@@ -11273,6 +11304,25 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (back) back.focus();
   });
   scForm.addEventListener("input", (e) => { if (e.target.removeAttribute) e.target.removeAttribute("aria-invalid"); });
+
+  // Preview: the form's changes checked as Save changes checks them, then the course with them in the Get code dialog
+  scf("preview").addEventListener("click", async () => {
+    const editing = scEdit;
+    if (!editing || !me || scBusy) return;
+    scAddTyped();
+    await scLogRead;
+    if (scEdit !== editing) return;
+    const c = course(editing.n);
+    const name = scLine(scf("name").value), author = scAuthor(false), map = scMap || editing.map;
+    const bad = scf("log").value.trim() && !scLog ? "log" : !COURSE_NAME_OK.test(name) ? "name" : author && !COURSE_TEXT_OK.test(author) ? "author" : !MAP_FLAGS[map] ? "map" : "";
+    if (bad) return scShow("err", esc(t(bad === "log" && scEx && scEx.error ? scEx.error : `sc.err.${bad}`)), bad);
+    // A new export made on another map than the one picked would put its checkpoints in the air
+    const made = scLog && scEx && scEx.mapName ? await mapKeyAnyLang(scEx.mapName).catch(() => "") : "";
+    if (made && made !== map) return scShow("err", esc(t("sc.err.ownMap", { map: mapName(made), course: mapName(map) })), "log");
+    scStatus.className = "sub-status field-wide";
+    scStatus.textContent = "";
+    openCcPreview(c, { log: scLog || "", name, author: author || "Anonymous", map });
+  });
 
   function scShow(kind, html, field) {
     scStatus.className = `sub-status field-wide ${kind}`;
