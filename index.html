@@ -1606,6 +1606,17 @@ a.tag-tier:focus-visible { outline-offset: 2px; }
 /* Undo and Redo, at the start of the row, while a course is changed */
 .sc-steps { display: flex; flex-wrap: wrap; gap: 8px; margin-right: auto; }
 .sc-steps[hidden] { display: none; }
+/* What Undo last change and Redo would do, over the row: when, each field from what to what, and the reason */
+.sc-last { display: grid; gap: 4px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; font: 400 13px/1.45 var(--body); color: var(--ink-2); overflow-wrap: anywhere; }
+.sc-last[hidden] { display: none; }
+.sc-last-head { margin: 0; font: 600 13px/1.35 var(--body); color: var(--ink); }
+.sc-last-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
+.sc-last-k { color: var(--ink-3); }
+.sc-last-v { padding: 0 5px; border-radius: 5px; background: rgba(255, 255, 255, .06); color: var(--ink); }
+.sc-last-to { color: var(--ink-3); padding: 0 5px; }
+.sc-last-why { margin: 2px 0 0; }
+.sc-last-part { display: grid; gap: 4px; }
+.sc-last-part + .sc-last-part { margin-top: 6px; padding-top: 10px; border-top: 1px dashed var(--line); }
 /* Preview: the Get code dialog, for the course as the form would save it (see openCcPreview) */
 .cc-preview-tag { vertical-align: 4px; margin-left: 4px; font-style: normal; }
 /* Over the form (ballkour.com/runs): Runs to check for reviewers, then Submitted runs for everyone, under a line like
@@ -2347,8 +2358,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
           <div class="field field-wide" id="sc-ok-field">
             <label class="sub-check" for="sc-ok"><input id="sc-ok" type="checkbox" required><span data-i18n="sc.ok">I made this course, or its maker said I can send it</span></label>
           </div>
+          <div class="sc-last field-wide" id="sc-last" hidden></div>
           <div class="sub-foot field-wide">
-            <span class="sc-steps" id="sc-steps" hidden><button class="btn btn-sm" type="button" id="sc-undo" hidden><svg class="icon" aria-hidden="true"><use href="#i-undo"/></svg><span data-i18n="sc.undo">Undo</span></button><button class="btn btn-sm" type="button" id="sc-redo" hidden><svg class="icon" aria-hidden="true"><use href="#i-redo"/></svg><span data-i18n="sc.redo">Redo</span></button></span>
+            <span class="sc-steps" id="sc-steps" hidden><button class="btn btn-sm" type="button" id="sc-undo" hidden><svg class="icon" aria-hidden="true"><use href="#i-undo"/></svg><span data-i18n="sc.undoLast">Undo last change</span></button><button class="btn btn-sm" type="button" id="sc-redo" hidden><svg class="icon" aria-hidden="true"><use href="#i-redo"/></svg><span data-i18n="sc.redo">Redo</span></button></span>
             <button class="btn btn-sm sc-preview" type="button" id="sc-preview" hidden><svg class="icon" aria-hidden="true"><use href="#i-eye"/></svg><span data-i18n="sc.previewChanges">Preview changes</span></button>
             <button class="btn btn-sm btn-primary sub-send" type="submit" id="sc-send"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg><span id="sc-send-new" data-i18n="sc.send">Publish course</span><span id="sc-send-edit" hidden data-i18n="sc.save">Save changes</span></button>
           </div>
@@ -3102,6 +3114,16 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "sc.savedFiles": "Saved! {name} shows the changes now, and Get code has them in a few minutes.",
   "sc.savedArchived": "Saved! {name}’s runs are on a legacy board now, and Get code has the new layout in a few minutes.",
   "sc.undo": "Undo",
+  "sc.undoLast": "Undo last change",
+  "sc.last": "Last change, {date}",
+  "sc.lastRedone": "Last change, redone {date}",
+  "sc.lastUndated": "Last change",
+  "sc.lastLayout": "a new one",
+  "sc.lastNone": "none",
+  "sc.lastWhy": "Why: {reason}",
+  "sc.undoneLast": "Undone {date}, Redo puts it back",
+  "sc.undoneUndated": "Undone, Redo puts it back",
+  "sc.undoneWhy": "Why it was undone: {reason}",
   "sc.redo": "Redo",
   "sc.undoAsk": "Undo the last change to course {n} {flag} {name}?",
   "sc.redoAsk": "Redo the change to course {n} {flag} {name}?",
@@ -11445,22 +11467,85 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
      change, that they swap with that legacy board, with a reason (needed, and posted with it), and Undo (or Redo) and
      Cancel. Once it's done, the form fills in
      with the course as it is now, ready for the next step. */
-  // What Undo (how: "undo") or Redo ("redo") would change → { changed, swap (a legacy board's number) } or null: a
-  // community course's line keeps its steps, and one of Ballkour's own's are in the course list (see applyOwn)
+  // What Undo (how: "undo") or Redo ("redo") would change → { changed, swap (a legacy board's number), at, was (its
+  // fields before), reason, redone } or null, the same as stepShown in cloudflare/worker.js: a community course's
+  // line keeps its steps and "edits", and one of Ballkour's own's steps are in the course list (see applyOwn)
+  const SC_STEP_SHOWN = ["name", "author", "map", "difficulty", "description", "video"];
   function scStepOf(how) {
     if (!scEdit) return null;
     if (scEdit.own) { const c = course(scEdit.n); return (c && c.steps && c.steps[how]) || null; }
     const list = Array.isArray(scEdit[how]) ? scEdit[how] : [], s = list[list.length - 1];
-    return s && Array.isArray(s.changed) ? { changed: s.changed, ...(s.swap && Number.isInteger(s.swap.i) ? { swap: s.swap.i } : {}) } : null;
+    if (!s || !Array.isArray(s.changed)) return null;
+    const edit = (Array.isArray(scEdit.edits) ? scEdit.edits : []).filter((e) => e && e.at === s.at).pop();
+    const was = s.was && typeof s.was === "object" ? s.was : {};
+    return { changed: s.changed, ...(s.swap && Number.isInteger(s.swap.i) ? { swap: s.swap.i } : {}),
+      ...(typeof s.at === "string" ? { at: s.at } : {}),
+      was: { ...Object.fromEntries(SC_STEP_SHOWN.filter((k) => typeof was[k] === "string").map((k) => [k, was[k]])),
+        ...(Array.isArray(was.makers) ? { makers: was.makers.map((m) => m && m.name).filter((x) => typeof x === "string") } : {}) },
+      ...(edit && typeof edit.reason === "string" && edit.reason ? { reason: edit.reason } : {}),
+      ...(edit && edit.redo ? { redone: true } : {}) };
   }
   function renderScSteps() {
-    const undo = !!scStepOf("undo"), redo = !!scStepOf("redo");
+    const undo = scStepOf("undo"), redo = scStepOf("redo");
     scf("undo").hidden = !undo;
     scf("redo").hidden = !redo;
     scf("steps").hidden = !undo && !redo;
+    renderScLast(undo, redo);
   }
   // A change's fields, as the form calls them
   const SC_STEP_LABELS = { name: "sc.name", author: "sc.author", map: "sc.map", layout: "sc.sureLayout", difficulty: "sc.diff", description: "sc.desc", video: "sc.video" };
+  /* Over Undo last change and Redo: what each would do. Undo's says the change it undoes, when it was made (or
+     redone), each field it changed from what to what, and the reason it was given (a new layout or map's, or a
+     redo's); Redo's says the change it puts back, when it was undone, each field from what it is now to what it was,
+     and why it was undone. Each shows only with its button. A step's fields were step.was before it (where one of
+     Ballkour's own's that isn't there is its game's own, see applyOwn) and are the course's now. */
+  function renderScLast(undo, redo) {
+    const box = scf("last");
+    if ((!undo && !redo) || !scEdit) { box.hidden = true; box.innerHTML = ""; return; }
+    const c = course(scEdit.n) || {}, own = !!scEdit.own;
+    const line = own ? { name: c.name, author: c.credit || c.by, makers: c.makers, map: c.map, difficulty: c.difficulty, description: c.description, video: c.video } : scEdit;
+    const now = { ...line, makers: (Array.isArray(line.makers) ? line.makers : []).map((m) => m && m.name) };
+    const base = own ? { name: c.baseName, author: c.baseCredit, map: c.baseMap } : {};
+    // Made by as the form shows it: its names, with an "@" on each it tags (see scSetAuthor)
+    const madeBy = (author, makers) => {
+      const names = String(author || "").split(/\s*,\s*(?:&\s*)?|\s+&\s+/).map(scLine).filter(Boolean);
+      const tagged = (Array.isArray(makers) ? makers : []).map(fold);
+      return names.length ? names.map((n) => (tagged.includes(fold(n)) ? `@${n}` : n)).join(", ") : "Anonymous";
+    };
+    const shown = (k, x) => {
+      if (k === "author") return madeBy(x.author, x.makers);
+      const v = String(x[k] || "");
+      if (k === "map") return MAP_FLAGS[v] ? `${MAP_FLAGS[v][0]} ${MAP_FLAGS[v][1]}` : v || t("sc.lastNone");
+      if (k === "difficulty") return diffText(v);
+      if (!v) return t("sc.lastNone");
+      return v.length > 80 ? `${v.slice(0, 79)}…` : v;
+    };
+    const when = (step) => {
+      const at = Date.parse(step.at || "");
+      if (!Number.isFinite(at)) return "";
+      try { return new Intl.DateTimeFormat(htmlLang(), { dateStyle: "medium", timeStyle: "short" }).format(at); } catch (err) { return new Date(at).toLocaleString(); }
+    };
+    const part = (step, how) => {
+      const was = step.was || {};
+      const then = { ...Object.fromEntries(SC_STEP_SHOWN.map((k) => [k, Object.hasOwn(was, k) ? was[k] : base[k] || ""])), makers: was.makers || [] };
+      // Undo goes from now back to then; Redo, from now back to how it was before the undo (then, too)
+      const [from, to] = how === "undo" ? [then, now] : [now, then];
+      const rows = step.changed.map((k) => {
+        const label = k === "layout" ? t("sc.sureLayout") : scLabel(SC_STEP_LABELS[k] || k);
+        const what = k === "layout" ? esc(t("sc.lastLayout"))
+          : `<span class="sc-last-v">${esc(shown(k, from))}</span><span class="sc-last-to">→</span><span class="sc-last-v">${esc(shown(k, to))}</span>`;
+        return `<li><span class="sc-last-k">${esc(label)}:</span> ${what}</li>`;
+      });
+      const date = when(step);
+      const head = how === "undo" ? (date ? t(step.redone ? "sc.lastRedone" : "sc.last", { date }) : t("sc.lastUndated"))
+        : (date ? t("sc.undoneLast", { date }) : t("sc.undoneUndated"));
+      return `<div class="sc-last-part"><p class="sc-last-head">${esc(head)}</p>` +
+        `<ul class="sc-last-list">${rows.join("")}</ul>` +
+        (step.reason ? `<p class="sc-last-why">${esc(t(how === "undo" ? "sc.lastWhy" : "sc.undoneWhy", { reason: step.reason }))}</p>` : "") + `</div>`;
+    };
+    box.innerHTML = (undo ? part(undo, "undo") : "") + (redo ? part(redo, "redo") : "");
+    box.hidden = false;
+  }
   function scStepBox(how) {
     const step = scStepOf(how);
     if (!step || scBusy) return;

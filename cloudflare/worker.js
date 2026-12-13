@@ -3643,13 +3643,27 @@ function putKept(x, changed, kept) {
 }
 // A step that puts line x's changed fields back (swap: the legacy board its runs swap with)
 const stepOf = (x, changed, at, swap) => ({ at, changed, was: keptOf(x, changed), ...(swap ? { swap } : {}) });
-// What the page needs of a list's last step: its fields, and the legacy board its runs swap with
-const stepShown = (list) => {
+// What the page needs of a list's last step (the same as stepOf in index.html makes of a community course's line):
+// its fields, the legacy board its runs swap with, and, for Undo's "Last change" line, when it was made, what its
+// fields were (the ones the form shows, and the names of the makers it tagged), and, from its entry in "edits" (the one made with it, at the same time), its
+// reason and whether it was a redo
+const STEP_SHOWN = ["name", "author", "map", "difficulty", "description", "video"];
+const stepShown = (list, edits) => {
   const s = Array.isArray(list) && list.length ? list[list.length - 1] : null;
-  return s && Array.isArray(s.changed) ? { changed: s.changed, ...(s.swap && Number.isInteger(s.swap.i) ? { swap: s.swap.i } : {}) } : null;
+  if (!s || !Array.isArray(s.changed)) return null;
+  const edit = (Array.isArray(edits) ? edits : []).filter((e) => e && e.at === s.at).pop();
+  const was = s.was && typeof s.was === "object" ? s.was : {};
+  return { changed: s.changed, ...(s.swap && Number.isInteger(s.swap.i) ? { swap: s.swap.i } : {}),
+    ...(typeof s.at === "string" ? { at: s.at } : {}),
+    was: { ...Object.fromEntries(STEP_SHOWN.filter((k) => typeof was[k] === "string").map((k) => [k, was[k]])),
+      // The makers it tagged, by name only, for the "@"s
+      ...(Array.isArray(was.makers) ? { makers: was.makers.map((m) => m && m.name).filter((x) => typeof x === "string") } : {}) },
+    ...(edit && typeof edit.reason === "string" && edit.reason ? { reason: edit.reason } : {}),
+    ...(edit && edit.redo ? { redone: true } : {}) };
 };
 const stepsShown = (line) => {
-  const undo = stepShown(line && line.undo), redo = stepShown(line && line.redo);
+  const edits = line && line.edits;
+  const undo = stepShown(line && line.undo, edits), redo = stepShown(line && line.redo, edits);
   return undo || redo ? { ...(undo ? { undo } : {}), ...(redo ? { redo } : {}) } : null;
 };
 // Whether an export is still on the data branch (a deleted course's comes off, see "Deleting a course")
