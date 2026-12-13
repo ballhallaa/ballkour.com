@@ -4226,6 +4226,25 @@ async function toDiscord(env, path) {
   return new Response(null, { status: 302, headers: { Location: `https://discord.com/users/${id}`, "Cache-Control": "no-store" } });
 }
 
+/* ---------- Their roles on their profile ----------
+   A player's panel has a tag under their name for each of these roles they have on our Discord: Owner, Admin, Mod,
+   Course Maker, and Nitro Booster. TAG_ROLES (wrangler.toml) says which role ID is which tag, in the order they show.
+   The page names them (pl.tag.<tag>), so renaming a role on Discord changes nothing here. As the page never has the
+   ID, it asks with their ref. Their roles come from memberOf, so they're at most a minute old.
+     GET /api/tags/<ref>   → { tags: ["owner", …] }, in TAG_ROLES' order ([] when they aren't on our server) */
+const TAGS = ["owner", "admin", "mod", "maker", "booster"];
+// TAG_ROLES as [[tag, role ID], …], leaving out anything that isn't a tag above and a role ID
+const tagRoles = (env) => idList(env.TAG_ROLES).map((x) => x.split(":")).filter(([tag, role]) => TAGS.includes(tag) && /^\d{17,20}$/.test(role || ""));
+async function roleTags(env, path) {
+  const m = /^\/api\/tags\/([A-Za-z0-9_-]{27})\/?$/.exec(path);
+  const id = m && (await idOfRef(env, m[1]));
+  if (!id) return answer(404, { error: "id" });
+  const roles = tagRoles(env);
+  if (!roles.length || !env.DISCORD_BOT_TOKEN) return answer(200, { tags: [] });
+  const member = await memberOf(env, id, 60);
+  return answer(200, { tags: member ? roles.filter(([, role]) => member.roles.includes(role)).map(([tag]) => tag) : [] });
+}
+
 /* ---------- Changing your name on the boards ----------
    A signed-in player can change the in-game name on every run of theirs (Your name, in their own panel), for when they
    go by a new one in Overwatch: BALLMYBLOVED's runs all say BALLHALLAA from then on. It's every run with their Discord
@@ -5854,6 +5873,7 @@ async function handle(request, env, ctx) {
         const id = path.slice("/api/join-roles/".length);
         return /^\d{17,20}$/.test(id) ? await joinRoles(env, id) : answer(404, { error: "id" });
       }
+      if (path.startsWith("/api/tags/") && request.method === "GET") return await roleTags(env, path);
       if (path === "/api/run" && request.method === "GET") return await runInfo(request, env);
       if (path === "/api/comments" && request.method === "GET") return await comments(request, env, ctx);
       if (path === "/api/visits" && request.method === "GET") return await pageViews(env, ctx);
