@@ -3287,7 +3287,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "name.none": "You don’t have any runs to change the name on yet.",
   "name.saved": "Your runs say {name} now.",
   "run.up": "On the board",
-  "run.slower": "Not their best",
+  "run.slower": "Old best",
+  "run.slowerSent": "Slower",
   "run.pending": "Waiting for a check",
   "run.declined": "Turned down",
   "run.removed": "Taken off",
@@ -12356,7 +12357,36 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (!boards[k]) { const { top, rest } = standingsOf(c); boards[k] = top.concat(rest); }
     return boards[k].some((x) => playerKey(x) === playerKey(run) && x.time === run.time && x.miss === run.miss) ? "up" : "slower";
   }
-  const statusTag = (x) => `<span class="tag tag-run ${x.status}">${esc(t(`run.${x.status}`))}</span>`;
+  // A run that isn't its player's best ("slower") is an Old best: it was their best once, and they beat it later. Or,
+  // when a faster run of theirs on the board was sent before it ("early"), it's just Slower: it was never their best.
+  const statusTag = (x) => `<span class="tag tag-run ${x.status}">${esc(t(x.status === "slower" && x.early ? "run.slowerSent" : `run.${x.status}`))}</span>`;
+  // Whether run a was sent before run b (both as sentRuns has them): to the second when both were sent from the
+  // website, else by the day (see sentDay), so two on the same day (or one without a date) aren't. A faster run on the
+  // same day as one sent from the website, with only its day, can't be shown to come first, so that one is an Old best.
+  function sentBefore(a, b) {
+    const x = Date.parse(a.run.sentAt || ""), y = Date.parse(b.run.sentAt || "");
+    if (Number.isFinite(x) && Number.isFinite(y)) return x < y;
+    const da = sentDay(a), db = sentDay(b);
+    return !!da && !!db && da < db;
+  }
+  // Sets "early" on each "slower" run of list that a faster run of its player's on the same board was sent before
+  // (only runs on the board count: "up" or "slower"). Never on a run from before (group "past"): those all come from
+  // boards, which list each player's best once, so each was its player's best on a board.
+  function markEarly(list) {
+    const key = (x) => `${x.assisted ? "a" : ""}${x.n} ${playerKey(cleanRun(x.run))}`;
+    const theirs = new Map();
+    list.forEach((x) => {
+      if (x.status !== "up" && x.status !== "slower") return;
+      if (!theirs.has(key(x))) theirs.set(key(x), []);
+      theirs.get(key(x)).push(x);
+    });
+    list.forEach((x) => {
+      if (x.status !== "slower" || x.group === "past") return;
+      const run = cleanRun(x.run);
+      x.early = theirs.get(key(x)).some((y) => y !== x && byTime(cleanRun(y.run), run) < 0 && sentBefore(y, x));
+    });
+    return list;
+  }
   // When a run on a list of them (as sentRuns has it) was sent: the time for one sent from the website, the day for
   // one from before, so on the same day the runs sent from the website come first (ties keep their order). "" when it
   // has no date.
@@ -12377,7 +12407,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       });
     });
     out.push(...pastRuns(boards));
-    return out.sort((a, b) => sentWhen(b).localeCompare(sentWhen(a)));
+    return markEarly(out).sort((a, b) => sentWhen(b).localeCompare(sentWhen(a)));
   }
   function sentRun(id) {
     for (const group of RUN_GROUPS) {
@@ -12385,10 +12415,15 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       for (const k of Object.keys(g && typeof g === "object" ? g : {})) {
         const n = Number(k);
         const r = course(n) && Array.isArray(g[k]) ? g[k].find((x) => x && x.id === id) : null;
-        if (r && cleanRun(r)) return { run: r, n, group, status: runStatus(r, n, group), assisted: isAssistedRun(r) };
+        if (r && cleanRun(r)) return withEarly({ run: r, n, group, status: runStatus(r, n, group), assisted: isAssistedRun(r) });
       }
     }
-    return pastRuns().find((x) => x.run.id === id) || null;
+    return withEarly(pastRuns().find((x) => x.run.id === id) || null);
+  }
+  // One run, with "early" from the whole list when it isn't its player's best (see markEarly)
+  function withEarly(x) {
+    if (x && x.status === "slower") x.early = !!(sentRuns().find((y) => y.run.id === x.run.id) || {}).early;
+    return x;
   }
   /* The runs from before the website's form (sent in a Discord ticket), so they're listed and have a page too: every
      run on a board now, and on every board in history.json, once each (a run whose time was fixed later, with the same
