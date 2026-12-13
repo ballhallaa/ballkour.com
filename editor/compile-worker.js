@@ -15,9 +15,10 @@
        hostSettings), or just one of the three (only: "play", "editor" or "lobby")
      kind "new": { map, team, point, author }: a blank course on a map (a settings key from OverPy's mapKw), on a Control
        map's point (1 to 3), to edit
-     kind "course": { course, host, build? }: one of Ballkour's courses (its number), to play with the host's settings
+     kind "course": { course, host, build?, preview? }: one of Ballkour's courses (its number), to play with the host's settings
        (see hostSettings), or with build "editor" to edit it (the editor's own build, as tools/course_import.py
-       compile_builds makes it, without the host's settings, which only the lobby and runs use)
+       compile_builds makes it, without the host's settings, which only the lobby and runs use); with preview
+       ({ log?, name, author, map }), to play it as its Edit form would save it (see previewFiles)
    Messages out: { type: "step", step } as it goes ("engine", "overpy", "course", "play", "editor", "lobby"), then
    { type: "done", course, builds: { play?, editor?, lobby? }: { text, elements } } or { type: "error", error }, error being a
    key the page translates (ed.err.<error>) or a message from OverPy. */
@@ -216,7 +217,7 @@ function hostSettings(host) {
 // is blanked (kept, for OverPy's line numbers) and the hook run here instead, on each build. An editor build gets the
 // boop-practice bots, as every one does (tools/course_import.py compile_builds).
 const BUILD_TAGS = { play: "", editor: "+editor", lobby: "+lobby-finder" };
-async function compileBuilds(engineFiles, main, kinds, settings = {}) {
+async function compileBuilds(engineFiles, main, kinds, settings = {}, extraTag = "") {
   const folder = path.dirname(main) + "/", name = path.basename(main);
   // OverPy reads a course's translations beside it, as <course>.<language>.po
   for (const file of Object.keys(engineFiles)) {
@@ -229,7 +230,7 @@ async function compileBuilds(engineFiles, main, kinds, settings = {}) {
   const builds = {};
   for (const kind of kinds) {
     post({ type: "step", step: kind });
-    const tags = BUILD_TAGS[kind];
+    const tags = BUILD_TAGS[kind] + extraTag;
     disk.set("/src/VERSION", version.replace(/"([^"+]*)[^"]*"/, `"$1${tags}"`));
     if (settings[kind] || noSettings !== undefined) disk.set("/src/host-settings.opy", settings[kind] || noSettings);
     const result = await overpy.compile(kind === "editor" ? BallkourImport.withBots(source) : source, "en-US", folder, name);
@@ -247,9 +248,11 @@ async function compileRequest(msg) {
   disk.clear();
   for (const [file, text] of Object.entries(engineFiles)) disk.set(norm(file), text);
   if (official) {
+    if (msg.preview) previewFiles(official, msg.preview);
     for (const [file, text] of Object.entries(official.files)) disk.set(norm(file), text);
-    const editing = msg.build === "editor";
-    const builds = await compileBuilds(engineFiles, norm(official.main), [editing ? "editor" : "play"], editing ? {} : { play: hostSettings(msg.host) });
+    const editing = msg.build === "editor" && !msg.preview;
+    // A preview says so after the version in its description (v2026.12.12-beta.01+preview), as it's not saved yet
+    const builds = await compileBuilds(engineFiles, norm(official.main), [editing ? "editor" : "play"], editing ? {} : { play: hostSettings(msg.host) }, msg.preview ? "+preview" : "");
     return { course: { n: msg.course }, builds };
   }
   const gamemodes = overpy.customGameSettingsSchema.gamemodes.values;
@@ -263,6 +266,39 @@ async function compileRequest(msg) {
   const kinds = msg.kind === "new" ? ["editor"] : ["play", "editor", "lobby"].filter((kind) => !msg.only || kind === msg.only);
   const builds = await compileBuilds(engineFiles, `${folder}/${course.slug}.opy`, kinds, { lobby: hostSettings({ language: msg.language }) });
   return { course, builds };
+}
+
+/* ---------- A preview of a change ----------
+   A course's files (officialCourse's) as its Edit form on the site would change them, the way the game repo's
+   tools/community_course.py own writes a change to one of Ballkour's own: a new export's checkpoints and hints in
+   checkpoints.opy and hints.opy (and its bot spots' extension in the main file), and the form's name, Made by, and
+   map in the main file (COURSE_NAME, COURSE_AUTHOR, and courseSettings, on the map's own mode, only where the map is
+   another one). Its team and control point stay as the file has them. preview: { log?, name, author, map }. */
+const PREVIEW_SETTINGS = /^settings courseSettings\((.*)\)$/m;
+function previewFiles(official, preview) {
+  const files = official.files, main = official.main;
+  const folder = main.slice(0, main.lastIndexOf("/") + 1);
+  let text = files[main];
+  if (preview.log) {
+    const made = BallkourImport.courseFiles(String(preview.log), { mapKw: overpy.mapKw, gamemodes: overpy.customGameSettingsSchema.gamemodes.values });
+    const own = (file) => made.files[file].replace(/^#!mainFile .*$/m, `#!mainFile "${main.slice(folder.length)}"`);
+    files[`${folder}checkpoints.opy`] = own("checkpoints.opy");
+    files[`${folder}hints.opy`] = own("hints.opy");
+    text = BallkourImport.withBots(text, /^#!define BOTS 1$/m.test(made.files[`${made.slug}.opy`]));
+  }
+  const define = (macro, value) => { text = text.replace(new RegExp(`^#!define ${macro} .*$`, "m"), () => `#!define ${macro} ${BallkourImport.opyString(value)}`); };
+  if (preview.name) define("COURSE_NAME", preview.name);
+  if (preview.author) define("COURSE_AUTHOR", preview.author);
+  const settings = PREVIEW_SETTINGS.exec(text), map = String(preview.map || "");
+  if (settings && overpy.mapKw[map]) {
+    const named = /"enabledMaps": \[\{?"(\w+)"/.exec(settings[1]);
+    if (!named || named[1] !== map) {
+      const point = Number((/^#!define CONTROL_POINT (\d+)$/m.exec(text) || [])[1]) || 0;
+      const mode = BallkourImport.gamemodeSetting(map, BallkourImport.defaultMode(overpy.mapKw, map), point);
+      text = text.slice(0, settings.index) + `settings courseSettings(${mode})` + text.slice(settings.index + settings[0].length);
+    }
+  }
+  files[main] = text;
 }
 
 /* ---------- A course's Workshop code ----------
