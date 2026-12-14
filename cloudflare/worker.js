@@ -3473,9 +3473,12 @@ const EDIT_LABELS = { name: "Name", author: "Made by", map: "Map", layout: "Layo
 const editShown = (x, k) => (k === "map" ? (MAP_FLAGS[x.map] ? `${MAP_FLAGS[x.map][0]} ${MAP_FLAGS[x.map][1]}` : mdSafe(String(x.map || "")) || "?")
   : k === "difficulty" ? difficultyName(x.difficulty)
   : k === "video" ? (x.video ? `[Watch](${x.video})` : "None")
-  // Its counts come with an export, so a line without them has the layout it started with (its files' own)
+  // Its counts come with an export, so a line without them has the layout it started with (its files' own). 1–15's
+  // lines have cps and hinted from their files but no hints (recordings started), so hinted stands in for it there,
+  // and with neither, the hints are left out rather than shown as 0.
   : k === "layout" ? (!Number.isInteger(x.cps) ? "Its original layout"
-    : `${x.cps} checkpoints, ${Number.isInteger(x.hints) ? x.hints : 0} hints${x.elements ? `, ${x.elements.toLocaleString("en")} elements` : ""}`)
+    : [`${x.cps} checkpoints`, ...[x.hints, x.hinted].filter(Number.isInteger).slice(0, 1).map((h) => `${h} hints`),
+      ...(x.elements ? [`${x.elements.toLocaleString("en")} elements`] : [])].join(", "))
   // Where its lobby is: as its layout has it (until the lobby finder moved it), moved, or back above CP 0
   : k === "lobby" ? (!x.lobby ? "As its layout has it" : x.lobby.spot ? "Moved" : "The usual spot, above CP 0")
   : k === "author" ? madeBy(x) || "None"
