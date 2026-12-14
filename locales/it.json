@@ -155,6 +155,7 @@
   "cc.editMine": "Il percorso con l’editor, per modificarlo in una partita personalizzata. Quando hai finito, usa Esporta percorso nell’editor, poi premi <b>Modifica percorso</b> qui sotto e incolla il log da <b>COPY TO CLIPBOARD ALL LOG</b> nel Workshop Inspector.",
   "cc.editCourse": "Modifica percorso",
   "cc.previewIntro": "Il percorso come si giocherà una volta salvate le modifiche, così puoi provarlo prima. Non è ancora salvato niente, e questo codice ce l’hai solo tu.",
+  "cc.previewEdit": "Il percorso con le tue modifiche e l’editor, per continuare a modificarlo in una partita personalizzata. Non è ancora salvato niente, e questo codice ce l’hai solo tu. Quando hai finito, usa Esporta percorso nell’editor, poi incolla il log da <b>COPY TO CLIPBOARD ALL LOG</b> nel Workshop Inspector in <b>Esportazione</b>, nel modulo di modifica.",
   "cc.presets": "Preimpostazioni",
   "cc.preset.none": "Nessuna",
   "cc.preset.new": "Nuova preimpostazione…",

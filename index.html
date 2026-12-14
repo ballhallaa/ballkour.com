@@ -2697,6 +2697,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "cc.for.lobby": "To move the lobby",
   "cc.lobbyMine": "The lobby finder: host it, fly to where the lobby should go, and follow the controls at the top left. When it’s there, press <b>Edit course</b> below and paste the log from <b>COPY TO CLIPBOARD ALL LOG</b> in the Workshop Inspector.",
   "cc.previewIntro": "The course as it plays once you save your changes, so you can try it first. Nothing’s saved yet, and only you have this code.",
+  "cc.previewEdit": "The course with your changes and the editor in it, to keep changing it in a custom game. Nothing’s saved yet, and only you have this code. When you’re done, use Export Course in the editor, then paste the log from <b>COPY TO CLIPBOARD ALL LOG</b> in the Workshop Inspector into <b>Export</b> in the Edit form.",
   "cc.presets": "Presets",
   "cc.preset.none": "No preset",
   "cc.preset.new": "New preset…",
@@ -8566,8 +8567,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // Which code the dialog makes: "play" (with the host's settings), "edit" (the editor's build, user, 2026-11-29), or
   // "lobby" (the lobby finder, whose log moves the course's lobby in its Edit form, so only for who can change it)
   let ccFor = "play";
-  // The one it makes now: a preview is only ever to play, and To move the lobby is To play for anyone else
-  const ccCodeFor = () => (ccPreview || (ccFor === "lobby" && !ccMayEdit(ccCourse)) ? "play" : ccFor);
+  // The one it makes now: a preview is To play or To edit (user, 2026-12-14, to keep editing a course that's halfway
+  // changed), and To move the lobby is To play for anyone else
+  const ccCodeFor = () => (ccFor === "lobby" && (ccPreview || !ccMayEdit(ccCourse)) ? "play" : ccFor);
   // A preview: the course as its Edit form would save it ({ log, name, author, map }, see openCcPreview), or null
   let ccPreview = null;
   let ccWorker = null;
@@ -8638,7 +8640,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (!ccCourse) return;
     const c = ccCourse;
     const busy = !!ccJob.step && ccJob.step !== "done";
-    // A preview is only ever to play, under its new name and map
+    // A preview is under its new name and map, To play or To edit
     const codeFor = ccCodeFor();
     const flag = ccPreview && MAP_FLAGS[ccPreview.map] ? MAP_FLAGS[ccPreview.map][0] : c.flag;
     const box = (lines) => `<div class="cc-box">${lines.map((n) => `<label class="cc-check${n === HUD_LOCKED ? " locked" : ""}"${n === HUD_LOCKED ? ` title="${esc(t("cc.hud.locked"))}"` : ""}>` +
@@ -8652,8 +8654,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     cc.innerHTML = `<div class="pf-head"><h2 class="cc-title" id="cc-title">${c.n} <span class="flag" aria-hidden="true">${flag}</span> ${esc(ccPreview ? ccPreview.name : c.name)}` +
       (ccPreview ? ` <span class="tag tag-run pending cc-preview-tag">${esc(t("sc.preview"))}</span>` : "") + `</h2>` +
       `<button class="pl-close" type="button" data-cc-close aria-label="${esc(t("pl.close"))}">${icon("x")}</button></div>` +
-      `<div class="cc-body">${ccPreview ? `<p class="cc-intro">${esc(t("cc.previewIntro"))}</p>` : pickHtml("for", t("cc.for"), ["play", "edit", ...(ccMayEdit(c) ? ["lobby"] : [])].map((v) => ({ value: v, html: optLabel(t(`cc.for.${v}`)) })), codeFor)}` +
-      (codeFor === "edit" ? `${ccEditIntro()}</div>`
+      `<div class="cc-body">${pickHtml("for", t("cc.for"), ["play", "edit", ...(ccMayEdit(c) && !ccPreview ? ["lobby"] : [])].map((v) => ({ value: v, html: optLabel(t(`cc.for.${v}`)) })), codeFor)}` +
+      (ccPreview && codeFor === "play" ? `<p class="cc-intro">${esc(t("cc.previewIntro"))}</p>` : "") +
+      (codeFor === "edit" ? `${ccPreview ? `<p class="cc-intro">${safeHtml(t("cc.previewEdit"))}</p><img class="cc-shot" src="/assets/copy-all-log.webp" width="225" height="59" alt="" loading="lazy">` : ccEditIntro()}</div>`
       : codeFor === "lobby" ? `<p class="cc-intro">${safeHtml(t("cc.lobbyMine"))}</p><img class="cc-shot" src="/assets/copy-all-log.webp" width="225" height="59" alt="" loading="lazy"></div>` : `<p class="cc-intro">${esc(t("cc.intro"))}</p>${presetsHtml()}` +
       `<fieldset class="cc-group"><legend>${esc(t("cc.start"))}</legend><div class="cc-grid">` +
       pickHtml("start", t("cc.startIn"), [0, 1, 2, 3, 4].map((v) => ({ value: v, html: optLabel(t(`cc.start.${v}`)) })), host.start) +
@@ -8667,8 +8670,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       `<div class="cc-hud"><div class="cc-top">${box(HUD_TOP)}</div>${HUD_BOXES.map((col) => `<div class="cc-col">${col.map(box).join("")}</div>`).join("")}</div></fieldset></div>`) +
       // Reset: every setting back to how it starts, with no preset (only for To play, which has settings)
       `<div class="cc-foot"><div class="cc-actions">${codeFor === "play" ? `<button class="btn" type="button" data-cc-reset${busy || (!ccPreset && sameHost(host, HOST_DEFAULTS)) ? " disabled" : ""}>${esc(t("cc.reset"))}</button>` : ""}` +
-      // To edit and To move the lobby, for whoever can change the course: its Edit form, to paste the log in (see ccMayEdit)
-      (codeFor !== "play" && ccMayEdit(c) ? `<button class="btn" type="button" data-cc-edit>${icon("pencil")}<span>${esc(t("cc.editCourse"))}</span></button>` : "") +
+      // To edit and To move the lobby, for whoever can change the course: its Edit form, to paste the log in (see ccMayEdit);
+      // a preview's is open under the dialog already
+      (codeFor !== "play" && ccMayEdit(c) && !ccPreview ? `<button class="btn" type="button" data-cc-edit>${icon("pencil")}<span>${esc(t("cc.editCourse"))}</span></button>` : "") +
       `<button class="btn btn-primary cc-make" type="button" data-cc-make${busy ? " disabled" : ""}>${esc(t("cc.make"))}</button></div>` +
       `<div class="cc-result" role="status" aria-live="polite">${ccResultHtml()}</div>` +
       // The editor page's credit (the same words), with OverPy's name and licence as links
@@ -8717,8 +8721,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     try { history.replaceState(history.state, "", getCodeUrl(c.n) + location.search); } catch (e) { /* address stays as it is */ }
     if (me && !ccPresets) loadPresets();
   }
-  /* Preview, under the Edit form: the same dialog, To play, for the course with the form's changes in it (a new export,
-     name, Made by, and map), before they're saved (see previewFiles in editor/compile-worker.js). The address stays the
+  /* Preview, under the Edit form: the same dialog, To play or To edit, for the course with the form's changes in it (a
+     new export, name, Made by, and map), before they're saved (see previewFiles in editor/compile-worker.js). The address stays the
      form's, as there's no link to a change that isn't saved. */
   function openCcPreview(c, preview) {
     if (!c || !compilable(c) || (ccJob.step && ccJob.step !== "done")) return;
@@ -8915,7 +8919,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (e.target.closest("[data-cc-download]") && ccJob.build) {
       const a = document.createElement("a");
       a.href = URL.createObjectURL(new Blob([ccJob.build.text], { type: "text/plain" }));
-      a.download = `${ccCourse.n}-${String(ccPreview ? ccPreview.name : ccCourse.name).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}${ccPreview ? " (preview)" : { edit: " (editor)", lobby: " (lobby finder)" }[ccCodeFor()] || ""}.txt`;
+      a.download = `${ccCourse.n}-${String(ccPreview ? ccPreview.name : ccCourse.name).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}${ccPreview ? (ccCodeFor() === "edit" ? " (preview, editor)" : " (preview)") : { edit: " (editor)", lobby: " (lobby finder)" }[ccCodeFor()] || ""}.txt`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 10000);
       return;

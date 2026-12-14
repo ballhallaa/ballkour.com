@@ -155,6 +155,7 @@
   "cc.editMine": "El recorrido con el editor, para cambiarlo en una partida personalizada. Cuando termines, usa Exportar recorrido en el editor, luego pulsa <b>Editar recorrido</b> abajo y pega el registro de <b>COPY TO CLIPBOARD ALL LOG</b> en el Workshop Inspector.",
   "cc.editCourse": "Editar recorrido",
   "cc.previewIntro": "El recorrido tal como se jugará cuando guardes tus cambios, para que lo pruebes antes. Todavía no se ha guardado nada, y solo tú tienes este código.",
+  "cc.previewEdit": "El recorrido con tus cambios y el editor, para seguir cambiándolo en una partida personalizada. Todavía no se ha guardado nada, y solo tú tienes este código. Cuando termines, usa Exportar recorrido en el editor y pega el registro de <b>COPY TO CLIPBOARD ALL LOG</b> en el Workshop Inspector en <b>Exportación</b>, en el formulario de edición.",
   "cc.presets": "Ajustes guardados",
   "cc.preset.none": "Ninguno",
   "cc.preset.new": "Nuevo…",

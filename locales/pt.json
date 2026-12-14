@@ -155,6 +155,7 @@
   "cc.editMine": "O percurso com o editor, para mudá-lo numa partida personalizada. Quando terminar, use Exportar percurso no editor, depois aperte <b>Editar percurso</b> abaixo e cole o log de <b>COPY TO CLIPBOARD ALL LOG</b> no Workshop Inspector.",
   "cc.editCourse": "Editar percurso",
   "cc.previewIntro": "O percurso do jeito que vai ficar quando você salvar as mudanças, pra você testar antes. Nada foi salvo ainda, e só você tem esse código.",
+  "cc.previewEdit": "O percurso com as suas mudanças e o editor, para continuar mudando numa partida personalizada. Nada foi salvo ainda, e só você tem esse código. Quando terminar, use Exportar percurso no editor, depois cole o log de <b>COPY TO CLIPBOARD ALL LOG</b> no Workshop Inspector em <b>Exportação</b>, no formulário de edição.",
   "cc.presets": "Predefinições",
   "cc.preset.none": "Nenhuma",
   "cc.preset.new": "Nova predefinição…",

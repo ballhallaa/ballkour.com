@@ -155,6 +155,7 @@
   "cc.editMine": "Düzenleyicili parkur; özel oyunda değiştirmek için. Bitirince düzenleyicide Parkuru dışa aktar'ı kullan, sonra aşağıdaki <b>Parkuru düzenle</b>'ye bas ve Workshop Inspector'daki <b>COPY TO CLIPBOARD ALL LOG</b> ile kopyaladığın günlüğü yapıştır.",
   "cc.editCourse": "Parkuru düzenle",
   "cc.previewIntro": "Değişikliklerini kaydettiğinde parkurun nasıl oynanacağı, önce deneyebilmen için. Henüz hiçbir şey kaydedilmedi ve bu kod sadece sende.",
+  "cc.previewEdit": "Değişikliklerin ve düzenleyiciyle parkur; özel oyunda değiştirmeye devam etmek için. Henüz hiçbir şey kaydedilmedi ve bu kod sadece sende. Bitirince düzenleyicide Parkuru dışa aktar'ı kullan, sonra Workshop Inspector'daki <b>COPY TO CLIPBOARD ALL LOG</b> ile kopyaladığın günlüğü düzenleme formundaki <b>Dışa aktarım</b>'a yapıştır.",
   "cc.presets": "Ön ayarlar",
   "cc.preset.none": "Ön ayar yok",
   "cc.preset.new": "Yeni ön ayar…",
