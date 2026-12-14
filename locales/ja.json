@@ -155,6 +155,7 @@
   "cc.editMine": "エディター入りのコース。カスタムゲームで変更できます。終わったらエディターでコースをエクスポートし、下の<b>コースを編集</b>を押して、Workshop Inspectorの<b>COPY TO CLIPBOARD ALL LOG</b>でコピーしたログを貼り付けてください。",
   "cc.editCourse": "コースを編集",
   "cc.previewIntro": "変更を保存した後のコースを、先に試せます。まだ何も保存されておらず、このコードを持っているのはあなただけです。",
+  "cc.previewEdit": "変更とエディター入りのコース。カスタムゲームで続けて変更できます。まだ何も保存されておらず、このコードを持っているのはあなただけです。終わったらエディターでコースをエクスポートし、Workshop Inspectorの<b>COPY TO CLIPBOARD ALL LOG</b>でコピーしたログを、編集フォームの<b>エクスポート</b>に貼り付けてください。",
   "cc.presets": "プリセット",
   "cc.preset.none": "プリセットなし",
   "cc.preset.new": "新しいプリセット…",

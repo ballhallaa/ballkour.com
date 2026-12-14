@@ -155,6 +155,7 @@
   "cc.editMine": "Le parcours avec l’éditeur, pour le modifier dans une partie personnalisée. Une fois fini, utilise Exporter le parcours dans l’éditeur, puis appuie sur <b>Modifier le parcours</b> ci-dessous et colle le journal de <b>COPY TO CLIPBOARD ALL LOG</b> dans le Workshop Inspector.",
   "cc.editCourse": "Modifier le parcours",
   "cc.previewIntro": "Le parcours tel qu’il se jouera une fois tes modifications enregistrées, pour que tu puisses l’essayer avant. Rien n’est encore enregistré, et toi seul as ce code.",
+  "cc.previewEdit": "Le parcours avec tes modifications et l’éditeur, pour continuer à le modifier dans une partie personnalisée. Rien n’est encore enregistré, et toi seul as ce code. Une fois fini, utilise Exporter le parcours dans l’éditeur, puis colle le journal de <b>COPY TO CLIPBOARD ALL LOG</b> dans le Workshop Inspector dans <b>Export</b>, dans le formulaire de modification.",
   "cc.presets": "Préréglages",
   "cc.preset.none": "Aucun préréglage",
   "cc.preset.new": "Nouveau préréglage…",

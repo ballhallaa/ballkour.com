@@ -155,6 +155,7 @@
   "cc.editMine": "Die Strecke mit dem Editor, um sie in einem benutzerdefinierten Spiel zu ändern. Wenn du fertig bist, nutze im Editor „Kurs exportieren“, drücke dann unten auf <b>Strecke bearbeiten</b> und füge das Log aus <b>COPY TO CLIPBOARD ALL LOG</b> im Workshop Inspector ein.",
   "cc.editCourse": "Strecke bearbeiten",
   "cc.previewIntro": "Die Strecke so, wie sie sich spielt, sobald du deine Änderungen speicherst, damit du sie vorher ausprobieren kannst. Noch ist nichts gespeichert, und nur du hast diesen Code.",
+  "cc.previewEdit": "Die Strecke mit deinen Änderungen und dem Editor, um sie in einem benutzerdefinierten Spiel weiter zu ändern. Noch ist nichts gespeichert, und nur du hast diesen Code. Wenn du fertig bist, nutze im Editor „Kurs exportieren“ und füge das Log aus <b>COPY TO CLIPBOARD ALL LOG</b> im Workshop Inspector im Bearbeitungsformular unter <b>Export</b> ein.",
   "cc.presets": "Vorlagen",
   "cc.preset.none": "Keine Vorlage",
   "cc.preset.new": "Neue Vorlage…",

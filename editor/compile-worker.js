@@ -19,7 +19,7 @@
        (see hostSettings), or with build "editor" to edit it (the editor's own build, as tools/course_import.py
        compile_builds makes it, without the host's settings, which only the lobby and runs use), or with build "lobby"
        to find where its lobby goes (the lobby finder, in the host's language), whose log moves it in its Edit form; with preview
-       ({ log?, name, author, map }), to play it as its Edit form would save it (see previewFiles)
+       ({ log?, name, author, map }), to play it (or with build "editor", to edit it) as its Edit form would save it (see previewFiles)
    Messages out: { type: "step", step } as it goes ("engine", "overpy", "course", "play", "editor", "lobby"), then
    { type: "done", course, builds: { play?, editor?, lobby? }: { text, elements } } or { type: "error", error }, error being a
    key the page translates (ed.err.<error>) or a message from OverPy. */
@@ -251,7 +251,7 @@ async function compileRequest(msg) {
   if (official) {
     if (msg.preview) previewFiles(official, msg.preview);
     for (const [file, text] of Object.entries(official.files)) disk.set(norm(file), text);
-    const kind = msg.preview ? "play" : msg.build === "editor" || msg.build === "lobby" ? msg.build : "play";
+    const kind = msg.build === "editor" || (msg.build === "lobby" && !msg.preview) ? msg.build : "play";
     const settings = kind === "play" ? { play: hostSettings(msg.host) } : kind === "lobby" ? { lobby: hostSettings({ language: (msg.host || {}).language }) } : {};
     // A preview says so after the version in its description (v2026.12.12-beta.01+preview), as it's not saved yet
     const builds = await compileBuilds(engineFiles, norm(official.main), [kind], settings, msg.preview ? "+preview" : "");

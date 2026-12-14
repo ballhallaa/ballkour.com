@@ -155,6 +155,7 @@
   "cc.editMine": "带编辑器的关卡，可在自定义游戏中修改。完成后在编辑器中导出关卡，再点击下方的<b>编辑关卡</b>，粘贴用 Workshop Inspector 的 <b>COPY TO CLIPBOARD ALL LOG</b> 复制的日志。",
   "cc.editCourse": "编辑关卡",
   "cc.previewIntro": "保存修改后的关卡，可以先试玩。现在还什么都没保存，这个代码只有你有。",
+  "cc.previewEdit": "带有你的修改和编辑器的关卡，可在自定义游戏中继续修改。现在还什么都没保存，这个代码只有你有。完成后在编辑器中导出关卡，再把用 Workshop Inspector 的 <b>COPY TO CLIPBOARD ALL LOG</b> 复制的日志粘贴到编辑表单的<b>导出</b>中。",
   "cc.presets": "预设",
   "cc.preset.none": "不用预设",
   "cc.preset.new": "新预设…",

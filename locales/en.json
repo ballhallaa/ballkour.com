@@ -143,6 +143,7 @@
   "cc.for.lobby": "To move the lobby",
   "cc.lobbyMine": "The lobby finder: host it, fly to where the lobby should go, and follow the controls at the top left. When it’s there, press <b>Edit course</b> below and paste the log from <b>COPY TO CLIPBOARD ALL LOG</b> in the Workshop Inspector.",
   "cc.previewIntro": "The course as it plays once you save your changes, so you can try it first. Nothing’s saved yet, and only you have this code.",
+  "cc.previewEdit": "The course with your changes and the editor in it, to keep changing it in a custom game. Nothing’s saved yet, and only you have this code. When you’re done, use Export Course in the editor, then paste the log from <b>COPY TO CLIPBOARD ALL LOG</b> in the Workshop Inspector into <b>Export</b> in the Edit form.",
   "cc.presets": "Presets",
   "cc.preset.none": "No preset",
   "cc.preset.new": "New preset…",

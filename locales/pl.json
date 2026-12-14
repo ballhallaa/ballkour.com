@@ -155,6 +155,7 @@
   "cc.editMine": "Trasa z edytorem, do zmieniania w grze niestandardowej. Gdy skończysz, użyj w edytorze Eksportu trasy, potem naciśnij poniżej <b>Edytuj trasę</b> i wklej log z <b>COPY TO CLIPBOARD ALL LOG</b> w Workshop Inspector.",
   "cc.editCourse": "Edytuj trasę",
   "cc.previewIntro": "Trasa taka, jaka będzie po zapisaniu zmian, żebyś mógł ją najpierw wypróbować. Nic jeszcze nie jest zapisane i tylko ty masz ten kod.",
+  "cc.previewEdit": "Trasa z twoimi zmianami i edytorem, do dalszego zmieniania w grze niestandardowej. Nic jeszcze nie jest zapisane i tylko ty masz ten kod. Gdy skończysz, użyj w edytorze Eksportu trasy, potem wklej log z <b>COPY TO CLIPBOARD ALL LOG</b> w Workshop Inspector w polu <b>Eksport</b> w formularzu edycji.",
   "cc.presets": "Zestawy ustawień",
   "cc.preset.none": "Bez zestawu",
   "cc.preset.new": "Nowy zestaw…",
