@@ -2765,7 +2765,8 @@ async function editCourse(request, env, ctx) {
   const wanted = { name, author, map, difficulty, description, video };
   const tagsOf = (list) => JSON.stringify((Array.isArray(list) ? list : []).map((m) => [m.id, m.name]));
   const changesOf = (c) => {
-    const changed = EDIT_FIELDS.filter((k) => k !== "layout" && String(c[k] || "") !== wanted[k]);
+    // Layout and lobby aren't in wanted: they're asked about under it
+    const changed = EDIT_FIELDS.filter((k) => k !== "layout" && k !== "lobby" && String(c[k] || "") !== wanted[k]);
     if (!changed.includes("author") && tagsOf(c.makers) !== tagsOf(makers)) changed.push("author");
     const layout = ex && ex.hash !== c.export;
     if (layout) changed.push("layout");
