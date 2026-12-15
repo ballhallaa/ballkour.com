@@ -2211,20 +2211,24 @@ async function reviewClaim(request, env, ctx) {
                                 its n), wait (one every COURSE_WAIT seconds, with seconds), rate (MAX_A_DAY of theirs
                                 today already), off or bad
      POST /api/courses/edit     { id, name, author, makers, map, difficulty, description, video, log, elements, reason,
-                                archive, lobby } (archive: true to archive its runs with a new layout, see
+                                archive, lobby, broken, brokenReason } (archive: true to archive its runs with a new layout, see
                                 "Archiving a course's runs"; lobby: where the lobby finder set its lobby, see
-                                cleanLobby; with a new layout's log too, it goes over that layout's own lobby). map has to be the course's own: it can't change.
+                                cleanLobby; with a new layout's log too, it goes over that layout's own lobby; broken: true
+                                to mark it broken, with brokenReason, or false to mark it fixed, see "Marking a course
+                                broken"). map has to be the course's own: it can't change.
                                 → { ok, course } or { error }: login, gone (no such course), mine (not theirs, and
                                 they're not an admin), nothing (nothing changed), reason (a new layout needs one,
-                                up to 300 characters), the same as /api/courses/submit's, rate, off or bad. log is a
-                                new export, or "" to keep the layout. With archive, the answer has archived:
-                                { i, from, to, runs }.
+                                up to 300 characters), brokenReason (marking it broken needs one, up to 300
+                                characters), hand (broken in courses.json), the same as /api/courses/submit's, rate,
+                                off or bad. log is a new export, or "" to keep the layout. With archive, the answer
+                                has archived: { i, from, to, runs }. Marked broken or fixed, it has broken (true or
+                                false) and mark ({ reason, at }, or null); or, when the rest was saved but that
+                                couldn't be, brokenError.
      POST /api/courses/delete     { id, reason, purge } → { ok, course, archived: { i, from, to, runs } } (or, with
                                 purge, removed: its number of runs taken off) or { error }: login, gone (no such
                                 published course), mine (not theirs, and they're not an admin; purge: they're not an
                                 admin), reason (needed when it isn't theirs, up to 300 characters), rate, off or bad
                                 (see "Deleting a course")
-     POST /api/courses/broken     { n, broken, reason } → { ok, n, mark } or { error } (see "Marking a course broken")
      POST /api/courses/undo       { id, redo } → { ok, course, changed, swapped } or { error } (see "Undoing a change")
      GET  /api/members?q=<text>   { members: [{ id, name, user, avatar }] }: up to 8 people on our server whose username or
                                 server nickname starts with it, for tagging makers (see readMakers), each name as
@@ -2732,6 +2736,9 @@ async function editCourse(request, env, ctx) {
   const rawVideo = String(body.video ?? "").trim(), video = rawVideo ? cleanVideo(rawVideo) : "";
   const elements = Number(body.elements), reason = oneLine(body.reason, 301), archive = body.archive === true;
   const log = typeof body.log === "string" ? body.log : "";
+  // Marked broken (true) or fixed (false) with the rest, or left as it is (see "Marking a course broken")
+  const broken = typeof body.broken === "boolean" ? body.broken : null, brokenReason = oneLine(body.brokenReason, 301);
+  if (brokenReason.length > 300) return answer(400, { error: "brokenReason" });
   if (log.length > MAX_EXPORT) return answer(400, { error: "log" });
   // A new lobby, on its own or with a new layout (whose export has its own lobby, which this goes over)
   const lobby = body.lobby === undefined || body.lobby === null ? null : cleanLobby(body.lobby);
@@ -2775,8 +2782,17 @@ async function editCourse(request, env, ctx) {
     return EDIT_FIELDS.filter((k) => changed.includes(k));
   };
   const changed = changesOf(before);
-  if (!changed.length) return answer(400, { error: "nothing" });
+  // Whether it's marked broken or fixed too: only when that's not how it is already. A course that's broken in
+  // courses.json (8) is only fixed there.
+  let breaking = false;
+  if (broken !== null) {
+    const info = (await gameInfo(env, ctx)).courses.find((c) => c && c.n === before.n);
+    if (info && info.broken && !info.remake) return answer(409, { error: "hand" });
+    try { breaking = broken !== !!loadBroken((await readData(env, headers, BROKEN_FILE)).raw).courses[before.n]; } catch (e) { console.error(`course edit: broken.json: ${e.message}`); return answer(502, { error: "off" }); }
+  }
+  if (!changed.length && !breaking) return answer(400, { error: "nothing" });
   if ((changed.includes("layout") || changed.includes("map")) && !reason) return answer(400, { error: "reason" });
+  if (breaking && broken && !brokenReason) return answer(400, { error: "brokenReason" });
   if (ex && changed.includes("layout")) {
     const same = list.find((c) => c && c.id !== id && c.shape === ex.shape && c.status !== "declined" && c.status !== "deleted");
     if (same) return answer(409, { error: "same", status: same.status, n: same.n });
@@ -2795,8 +2811,11 @@ async function editCourse(request, env, ctx) {
   if (archive && (changed.includes("layout") || changed.includes("map"))) {
     try { archived = await archiveRuns(env, headers, before, reason, mine ? { ...user, name: "its sender" } : user); } catch (e) { console.error(`course ${id}: couldn't archive its runs: ${(e && e.message) || e}`); return answer(502, { error: "off" }); }
   }
-  let course = null, done = [], files = false, editAt = "";
-  const saved = await editData(env, COURSES_FILE, loadList, dumpList, (data) => {
+  // Only marked broken or fixed: courses.json stays as it is, and the answer has its line as it is (without a sender
+  // from before, like a change's)
+  let course = { ...before }, done = [], files = false, editAt = "";
+  delete course.discord;
+  const saved = !changed.length ? { error: "nothing" } : await editData(env, COURSES_FILE, loadList, dumpList, (data) => {
     const at = data.courses.findIndex((c) => c && c.id === id);
     const c = data.courses[at];
     if (!isApproved(c)) return { error: "gone", status: 404 };
@@ -2822,12 +2841,32 @@ async function editCourse(request, env, ctx) {
     delete course.redo;
     return { message: `chore(courses): change the ${done.join(", ")} of course ${course.n} ${course.name}, from ballkour.com by ${mine ? "its sender" : user.name}` };
   });
-  if (saved.error) return answer(saved.status, { error: saved.error });
-  await logPrivately(env, course, sender, user, editAt, "edit");
-  await showList(env, saved.text, null).catch((e) => console.error(`course edit: couldn't update the cached copy: ${(e && e.message) || e}`));
-  if (files) ctx.waitUntil(startCourseWorkflow(env, course, "update"));
-  ctx.waitUntil(postEdit(env, { ...before, discord: sender }, { ...course, discord: sender }, done, user, admin, reason, url.origin, archived, known).catch((e) => console.error(`course ${id}: couldn't post its change: ${(e && e.message) || e}`)));
-  return answer(200, { ok: true, course, changed: done, ...(archived ? { archived } : {}) });
+  // Nothing else to change (someone else saved the same just now) is fine when it's marked broken or fixed with it
+  const edited = !saved.error;
+  if (!edited && !(saved.error === "nothing" && breaking)) return answer(saved.status, { error: saved.error });
+  if (edited) {
+    await logPrivately(env, course, sender, user, editAt, "edit");
+    await showList(env, saved.text, null).catch((e) => console.error(`course edit: couldn't update the cached copy: ${(e && e.message) || e}`));
+    if (files) ctx.waitUntil(startCourseWorkflow(env, course, "update"));
+  }
+  // Then broken or fixed. When that can't be saved after the rest was, the answer says so (brokenError).
+  let broke = null, brokenError = "";
+  if (breaking) {
+    const b = await saveBroken(env, course, broken, brokenReason, user, mine);
+    if (b.error && !edited) return answer(b.status, { error: b.error });
+    if (b.error) brokenError = b.error;
+    else {
+      broke = b;
+      if (!b.same) await logPrivately(env, course, sender, user, b.mark ? b.mark.at : stamp(), broken ? "broken" : "fixed");
+    }
+  }
+  // Posted only when this did it (not when it was that way already)
+  const marked = broke && !broke.same ? { mark: broke.mark } : null;
+  const c = { ...course, discord: sender };
+  if (edited) ctx.waitUntil(postEdit(env, { ...before, discord: sender }, c, done, user, admin, reason, url.origin, archived, known, null, marked).catch((e) => console.error(`course ${id}: couldn't post its change: ${(e && e.message) || e}`)));
+  if (marked) ctx.waitUntil(afterBroken(env, c, marked.mark, brokenReason, user, admin, url.origin, edited).catch((e) => console.error(`course ${id}: couldn't post that it's ${broken ? "broken" : "fixed"}: ${(e && e.message) || e}`)));
+  return answer(200, { ok: true, course, changed: done, ...(archived ? { archived } : {}),
+    ...(broke ? { broken: !!broke.mark, mark: broke.mark && { reason: broke.mark.reason, at: String(broke.mark.at || "") } } : {}), ...(brokenError ? { brokenError } : {}) });
 }
 
 /* ---------- Deleting a course ----------
@@ -2950,22 +2989,19 @@ async function afterDelete(env, c, user, archived, removed, site) {
 
 /* ---------- Marking a course broken ----------
    Any course can be marked broken, say when a map update breaks its route, and marked fixed again once it works:
-   by whoever sent it (see "Private data"), or an admin. Marking it broken needs a reason. While it's broken, it shows Broken (with the reason) on the site and its board's picture on Discord, and
+   by whoever sent it (see "Private data"), or an admin, in the Edit form, on its own or with other changes
+   (/api/courses/edit's broken and brokenReason). Marking it broken needs a reason. While it's broken, it shows Broken (with the reason) on the site and its board's picture on Discord, and
    it counts for no rating, the same as a course whose own code is broken (its line's "broken": Paraíso, 8), and
    remakes too: the leaderboard bot reads the same file (BROKEN in its boards.mjs). Its runs and boards stay, and runs
    can still be sent for it, as one played before it broke can still come in.
    The marks are in leaderboards/broken.json on the data branch, one course a line, by number:
      { "courses": { "16": { "reason", "at", "by": "sender" or "admin" (or "maker", before December 2026) }, … } }
    Who did it is kept privately (see "Private data"); Ballkyrie posts each mark and fix in
-   COURSE_EDITS_CHANNEL with who did it, and an admin's mark or fix of someone else's course goes to its sender in a DM.
+   COURSE_EDITS_CHANNEL with who did it (in the change's own post, when it came with other changes, see editPost),
+   and an admin's mark or fix of someone else's course goes to its sender in a DM. It's no step for Undo.
    withBroken gives each marked course in the game data its brokenMark ({ reason, at }). Saving it starts the
    leaderboard bot (it's under leaderboards/), which gives out the rating roles again. A course that's broken in
-   courses.json is only fixed there, so it can't be marked here.
-     POST /api/courses/broken   { n, broken: true or false, reason } → { ok, n, mark } (mark: { reason, at }, or null
-                                once it's fixed) or { error }: login, gone (no such course, or a deleted one), mine
-                                (not theirs, and they're not an admin; on 1–15, not one of its makers or an admin), hand (broken in
-                                courses.json), nothing (it's broken already, or isn't), reason (needed to mark it
-                                broken, up to 300 characters), rate, off or bad */
+   courses.json is only fixed there, so it can't be marked here (error "hand"). */
 function loadBroken(raw) {
   let data;
   try { data = raw === null || raw === undefined ? {} : JSON.parse(raw); } catch (e) { throw new Error("it isn't valid JSON"); }
@@ -2993,52 +3029,22 @@ function withBroken(d) {
   }
   return d;
 }
-async function markBroken(request, env, ctx) {
-  if (request.method !== "POST") return answer(405, { error: "bad" });
-  const url = new URL(request.url);
-  if (request.headers.get("Origin") !== url.origin) return answer(403, { error: "bad" });
-  if (!loginOn(env)) return answer(503, { error: "off" });
-  const user = await readSession(request, env);
-  if (!user) return answer(401, { error: "login" });
-  if (env.SUBMIT_LIMIT && !(await env.SUBMIT_LIMIT.limit({ key: `course:${user.id}` })).success) return answer(429, { error: "rate" });
-  let body;
-  try { body = JSON.parse(await request.text()); } catch (e) { body = null; }
-  if (!body || typeof body !== "object" || typeof body.broken !== "boolean") return answer(400, { error: "bad" });
-  const n = Number(body.n), broken = body.broken, reason = oneLine(body.reason, 301);
-  if (!Number.isInteger(n) || n < 1 || n > 999) return answer(400, { error: "bad" });
-  if (broken && !reason) return answer(400, { error: "reason" });
-  if (reason.length > 300) return answer(400, { error: "reason" });
-  const { names, flags, courses } = await gameInfo(env, ctx);
-  const info = courses.find((c) => c && c.n === n);
-  if (!info || info.retired) return answer(404, { error: "gone" });
-  if (info.broken && !info.remake) return answer(409, { error: "hand" });
-  // Its sender, or an admin. Discord is asked right then, so taking the role away takes this away too.
-  let line = null, sender = "";
-  try {
-    const list = loadList((await readData(env, await runsApi(env), COURSES_FILE)).raw).courses;
-    line = list.find((c) => c && c.n === n) || null;
-    if (line && isApproved(line)) sender = senderIn(await privateCourses(env, true), line);
-  } catch (e) { console.error(`course ${n} broken: ${e.message}`); return answer(502, { error: "off" }); }
-  if (!isApproved(line)) return answer(404, { error: "gone" });
-  const mine = !!sender && sender === user.id;
-  const admin = !mine && (await isAdmin(env, user));
-  if (!mine && !admin) return answer(403, { error: "mine" });
+// Marks course c (its line) broken, with reason, or fixed, in broken.json, for editCourse → { mark } (mark: its mark,
+// or null once it's fixed; same: it was that way already, as someone else just did it) or { error, status }
+async function saveBroken(env, c, broken, reason, user, mine) {
   let mark = null;
   const saved = await editData(env, BROKEN_FILE, loadBroken, dumpBroken, (data) => {
-    const had = data.courses[n];
-    if (broken === !!had) return { error: "nothing", status: 400 };
-    if (broken) mark = data.courses[n] = { reason, at: stamp(), by: mine ? "sender" : "admin" };
-    else delete data.courses[n];
+    const had = data.courses[c.n];
+    if (broken === !!had) { mark = had || null; return { skip: true }; }
+    if (broken) mark = data.courses[c.n] = { reason, at: stamp(), by: mine ? "sender" : "admin" };
+    else delete data.courses[c.n];
     const who = mine ? "its sender" : user.name;
-    return { message: broken ? `chore(courses): mark course ${n} broken, from ballkour.com by ${who}` : `chore(courses): mark course ${n} fixed, from ballkour.com by ${who}` };
+    return { message: `chore(courses): mark course ${c.n} ${broken ? "broken" : "fixed"}, from ballkour.com by ${who}` };
   });
-  if (saved.error) return answer(saved.status, { error: saved.error });
-  await logPrivately(env, line, sender, user, mark ? mark.at : stamp(), broken ? "broken" : "fixed");
-  await showBroken(env, saved.text).catch((e) => console.error(`course ${n} broken: couldn't update the cached copy: ${(e && e.message) || e}`));
-  // Its Made by, for the Map Maker line
-  const c = { n, name: names[n] || line.name || "", flag: flags[n] || line.flag || "", discord: sender, author: line.author, makers: line.makers };
-  ctx.waitUntil(afterBroken(env, c, mark, reason, user, admin, url.origin).catch((e) => console.error(`course ${n}: couldn't post that it's ${broken ? "broken" : "fixed"}: ${(e && e.message) || e}`)));
-  return answer(200, { ok: true, n, mark: mark && { reason: mark.reason, at: mark.at } });
+  if (saved.error) return saved;
+  if (saved.skip) return { mark, same: true };
+  await showBroken(env, saved.text).catch((e) => console.error(`course ${c.n} broken: couldn't update the cached copy: ${(e && e.message) || e}`));
+  return { mark };
 }
 // The cached game data with the new broken.json, straight away, like showList
 async function showBroken(env, text) {
@@ -3074,8 +3080,9 @@ function brokenPost(c, mark, reason, user, admin, site, mine) {
     components: [{ type: 1, components: [{ type: 2, style: 5, label: "Open course", url: link }] }],
   };
 }
-async function afterBroken(env, c, mark, reason, user, admin, site) {
-  if (editsChannel(env) && env.DISCORD_BOT_TOKEN) await postIn(env, editsChannel(env), brokenPost(c, mark, reason, user, admin, site, false), `course ${c.n}`);
+// edited: it came with other changes, whose post says it (see editPost), so only the DM is sent
+async function afterBroken(env, c, mark, reason, user, admin, site, edited = false) {
+  if (!edited && editsChannel(env) && env.DISCORD_BOT_TOKEN) await postIn(env, editsChannel(env), brokenPost(c, mark, reason, user, admin, site, false), `course ${c.n}`);
   if (c.discord && c.discord !== user.id) await tellPlayer(env, c.discord, brokenPost(c, mark, reason, user, admin, site, true), `course ${c.n}`);
 }
 
@@ -3486,13 +3493,19 @@ const editShown = (x, k) => (k === "map" ? (MAP_FLAGS[x.map] ? `${MAP_FLAGS[x.ma
   : mdSafe(String(x[k] || "")) || "None");
 // What changed, from what to what, a field each
 const editFields = (was, c, changed) => changed.map((k) => ({ name: EDIT_LABELS[k], value: `${editShown(was, k)} → **${editShown(c, k)}**`.slice(0, 1024), inline: k !== "description" && k !== "layout" }));
-// Why it changed, in a quote of its own at the top: for a new layout or map, and for every undo and redo
-const editWhy = (changed, reason, step) => (!reason ? {}
-  : step ? { description: `**Why it was ${step.how === "redo" ? "redone" : "undone"}**\n>>> ${mdSafe(reason)}` }
-  : changed.includes("layout") || changed.includes("map") ? { description: `**Why the ${changed.includes("layout") ? "layout" : "map"} changed**\n>>> ${mdSafe(reason)}` }
-  : {});
-// step: { how: "undo" or "redo", swapped } for an undo or redo (see "Undoing a change")
-function editPost(was, c, changed, user, admin, reason, site, archived, step = null) {
+// Why it changed, in a quote of its own at the top: for a new layout or map, and for every undo and redo; and why it's
+// broken, when it's marked broken with the change (broke). With both, each is a quote of its own, a line each.
+const editWhy = (changed, reason, step, broke) => {
+  const whys = [
+    reason && step && [`Why it was ${step.how === "redo" ? "redone" : "undone"}`, reason],
+    reason && !step && (changed.includes("layout") || changed.includes("map")) && [`Why the ${changed.includes("layout") ? "layout" : "map"} changed`, reason],
+    broke && broke.mark && ["Why it's broken", broke.mark.reason],
+  ].filter(Boolean);
+  return whys.length ? { description: whys.map(([head, why]) => `**${head}**\n${whys.length > 1 ? ">" : ">>>"} ${mdSafe(why)}`).join("\n") } : {};
+};
+// step: { how: "undo" or "redo", swapped } for an undo or redo (see "Undoing a change"); broke: { mark } when it's
+// marked broken (mark: its mark) or fixed (mark: null) with the change, in red or green then, like brokenPost
+function editPost(was, c, changed, user, admin, reason, site, archived, step = null, broke = null) {
   const link = `${site}/courses/${c.n}`;
   const ping = toPing(c);
   const fields = editFields(was, c, changed);
@@ -3500,11 +3513,14 @@ function editPost(was, c, changed, user, admin, reason, site, archived, step = n
     ...pings(c, ping),
     allowed_mentions: { parse: [], users: ping },
     embeds: [{
-      title: step ? `Change to course ${c.n} ${step.how === "redo" ? "redone" : "undone"}: ${titleSafe(c.name)}` : `Course ${c.n} changed: ${titleSafe(c.name)}`,
+      title: step ? `Change to course ${c.n} ${step.how === "redo" ? "redone" : "undone"}: ${titleSafe(c.name)}`
+        : `Course ${c.n} changed${broke ? ` and marked ${broke.mark ? "broken" : "fixed"}` : ""}: ${titleSafe(c.name)}`,
       url: link,
-      color: BLUE,
-      ...editWhy(changed, reason, step),
+      color: !broke ? BLUE : broke.mark ? RED : GREEN,
+      ...editWhy(changed, reason, step, broke),
       fields: [...fields,
+        ...(broke ? [{ name: broke.mark ? "Marked broken" : "Marked fixed", value: broke.mark ? "It doesn't count for the ratings while it's broken. Its runs stay, and runs can still be sent for it."
+          : "It counts for the ratings again.", inline: false }] : []),
         ...(archived ? [{ name: "Runs archived", value: `${archived.runs} run${archived.runs === 1 ? "" : "s"} onto [legacy board ${archived.i}](${link}/leaderboard/legacy/${archived.i}), ${archived.from} to ${archived.to}. The board starts empty.`, inline: false }] : []),
         ...(step && step.swapped ? [swapField(step.swapped, link)] : []),
         { name: step ? (step.how === "redo" ? "Redone by" : "Undone by") : "Changed by", value: byWho(c, user, admin), inline: true }],
@@ -3513,10 +3529,10 @@ function editPost(was, c, changed, user, admin, reason, site, archived, step = n
     components: [{ type: 1, components: [{ type: 2, style: 5, label: "Open course", url: link }] }],
   };
 }
-async function postEdit(env, was, c, changed, user, admin, reason, site, archived, known, step = null) {
+async function postEdit(env, was, c, changed, user, admin, reason, site, archived, known, step = null, broke = null) {
   // Map Maker for whoever it tags newly, its sender too
   for (const id of newlyTagged(c, was)) await giveMapMaker(env, c, id, known && known.get(id)).catch((e) => console.error(`course ${c.id}: couldn't give ${id} Map Maker: ${(e && e.message) || e}`));
-  if (editsChannel(env) && env.DISCORD_BOT_TOKEN) await postIn(env, editsChannel(env), editPost(was, c, changed, user, admin, reason, site, archived, step), `course ${c.id}`);
+  if (editsChannel(env) && env.DISCORD_BOT_TOKEN) await postIn(env, editsChannel(env), editPost(was, c, changed, user, admin, reason, site, archived, step, broke), `course ${c.id}`);
 }
 // The Map Maker role on our Discord, for the makers a course tags (its sender too, if they tag themselves): MAP_MAKER_ROLE (wrangler.toml),
 // which the test copy leaves out, so it never gives it. Ballkyrie needs Manage Roles, with its own role above Map Maker
@@ -5382,7 +5398,6 @@ async function handle(request, env, ctx) {
       if (path === "/api/courses/submit") return await submitCourse(request, env, ctx);
       if (path === "/api/courses/edit") return await editCourse(request, env, ctx);
       if (path === "/api/courses/delete") return await deleteCourse(request, env, ctx);
-      if (path === "/api/courses/broken") return await markBroken(request, env, ctx);
       if (path === "/api/courses/undo") return await undoCourse(request, env, ctx);
       if (path === "/api/courses/export" && request.method === "GET") return await courseExport(request, env);
       if (path === "/api/members" && request.method === "GET") return await memberSearch(request, env);
