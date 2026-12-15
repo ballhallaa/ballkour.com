@@ -681,8 +681,8 @@ main:focus { outline: none; }
    room while they're hidden */
 .course-meta.course-tags:not(:has(> :not(.course-edit))) { margin-top: 0; }
 .course-tags:not(:has(> :not(.course-edit))) > .course-edit { margin-top: 5px; }
-/* Mark broken's box under the form (see "Marking a course broken"), like Archive's; Mark fixed's is green */
-.sc-del.brk-fix, .sc-del.sc-sure-box { border-color: rgba(0, 230, 151, .45); }
+/* Save changes' box, which asks first (see scSureNow), in green */
+.sc-del.sc-sure-box { border-color: rgba(0, 230, 151, .45); }
 .sc-sure-box .field-label { color: var(--ink-2); }
 .lb-broken { padding-top: 12px; }
 .lb-broken .tag-broken { margin-right: 4px; }
@@ -2365,6 +2365,17 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
             <input id="sc-video" type="url" inputmode="url" placeholder="https://youtu.be/…" maxlength="300" autocomplete="off" spellcheck="false" aria-describedby="sc-video-hint">
             <span class="field-hint" id="sc-video-hint" data-i18n="sc.videoHint">Optional: shows it can be beaten, and lets players see it first</span>
           </div>
+          <!-- Broken, while a course is changed: marked broken or fixed with the rest (see renderScBroken) -->
+          <div class="field field-wide" id="sc-broken-field" hidden>
+            <label class="sub-check" for="sc-broken"><input id="sc-broken" type="checkbox" aria-describedby="sc-broken-hint sc-broken-now"><span data-i18n="sc.broken">It’s broken</span></label>
+            <span class="field-hint" id="sc-broken-hint" data-i18n="sc.brokenHint">While it’s broken, it doesn’t count for the ratings. Its boards and runs stay, and runs can still be submitted for it. Untick it once it’s fixed.</span>
+            <span class="field-hint" id="sc-broken-now" hidden></span>
+          </div>
+          <div class="field field-wide" id="sc-broken-reason-field" hidden>
+            <span class="sc-desc-head"><label class="field-label" for="sc-broken-reason" data-i18n="sc.brokenReason">Why it’s broken</label><span class="sc-count" id="sc-broken-reason-count" aria-hidden="true">0/300</span></span>
+            <textarea id="sc-broken-reason" rows="2" maxlength="300" aria-describedby="sc-broken-reason-hint"></textarea>
+            <span class="field-hint" id="sc-broken-reason-hint" data-i18n="sc.brokenReasonHint">Needed. It’s shown on the site and posted on our Discord.</span>
+          </div>
           <div class="field field-wide" id="sc-reason-field" hidden>
             <span class="sc-desc-head"><label class="field-label" for="sc-reason" data-i18n="sc.reason">Why it changed</label><span class="sc-count" id="sc-reason-count" aria-hidden="true">0/300</span></span>
             <textarea id="sc-reason" rows="2" maxlength="300" aria-describedby="sc-reason-hint"></textarea>
@@ -2809,18 +2820,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "code.copy": "Copy {code} ({course}, {kind})",
   "code.brokenTitle": "Route broken by Overwatch’s August 2026 map updates",
   "code.brokenWhy": "Reason: {reason}",
-  "brk.mark": "Mark broken",
-  "brk.markLabel": "Mark {name} broken",
-  "brk.fix": "Mark fixed",
-  "brk.fixLabel": "Mark {name} fixed",
-  "brk.ask": "Mark course {n} {flag} {name} broken?",
-  "brk.hint": "Its boards and runs stay, and runs can still be submitted for it, but it doesn’t count for the ratings until it’s marked fixed. It’s posted on our Discord.",
-  "brk.reason": "Why is it broken? (needed, shown on the site and posted on our Discord)",
-  "brk.fixAsk": "Mark course {n} {flag} {name} fixed?",
-  "brk.fixHint": "It counts for the ratings again. It’s posted on our Discord.",
   "brk.err.reason": "Say why it’s broken, in up to 300 characters.",
   "brk.err.hand": "This course is marked broken in the game’s files, so it can only be fixed there.",
-  "brk.err.nothing": "It’s already marked that way. Reload the page to see it.",
   "code.retired": "Retired",
   "code.retiredTitle": "Archived, so it’s out of the game and there’s no code for it. Its boards stay, and its runs count for the Legacy rating.",
   "copy.done": "Copied {code}",
@@ -3147,9 +3148,14 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "sc.sureLayout": "Layout",
   "sc.sureLobby": "Lobby",
   "sc.sureArchive": "Its runs move to a legacy board, and its boards start over.",
+  "sc.sureBroken": "It’s marked broken, so it stops counting for the ratings.",
+  "sc.sureFixed": "It’s marked fixed, so it counts for the ratings again.",
+  "sc.brokenNow": "Marked broken: {reason}",
   "sc.saved": "Saved! {name} shows the changes now.",
   "sc.savedFiles": "Saved! {name} shows the changes now, and Get code has them in a few minutes.",
   "sc.savedArchived": "Saved! {name}’s runs are on a legacy board now, and Get code has the new layout in a few minutes.",
+  "sc.savedBroken": "Saved! {name} is marked broken now.",
+  "sc.savedFixed": "Saved! {name} is marked fixed now, and counts for the ratings again.",
   "sc.undo": "Undo",
   "sc.last": "Last change, {date}",
   "sc.lastRedone": "Last change, redone {date}",
@@ -3211,6 +3217,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "sc.err.moved": "The course changed since this page loaded. Reload the page and try again.",
   "sc.err.lost": "Its old layout isn’t kept anymore, so it can’t come back.",
   "sc.err.reason": "Say why the layout or map changed, in up to 300 characters.",
+  "sc.err.brokenAfter": "The other changes are saved, but it couldn’t be marked broken or fixed just now. Try again.",
   "sc.del": "Archive",
   "sc.delLabel": "Archive {name}",
   "sc.delAsk": "Archive course {n} {map} ({name})?",
@@ -3640,28 +3647,12 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     ? `${t("diff.progressive")}: ${t("diff.range", { from: t(`diff.${k.split("-")[0]}`), to: t(`diff.${k.split("-")[1]}`) })}`
     : t(`diff.${k}`));
   /* ---------- Marking a course broken ----------
-     Mark broken, under the form while a course is changed (by Archive and Delete, see renderScDelForm): for whoever
-     sent the course, and for admins on every course, who are the ones with Edit
-     (see "Marking a course broken" in cloudflare/worker.js). It opens a box in its place with what it does and why
-     it's broken, which it needs. A course marked broken has Mark fixed there instead, whose box only asks. A course that's broken in the game repo's courses.json (8) is only
-     fixed there, so it has neither, and neither has a retired one. brk is the course whose box is open (n), what's
-     typed in it, and what went wrong. */
-  let brk = { n: 0, reason: "", err: "", busy: false };
+     It's broken, in the Edit form (see renderScBroken): for whoever sent the course, and for admins on every course,
+     who are the ones with Edit (see "Marking a course broken" in cloudflare/worker.js). Ticking it marks it broken as
+     the form's saved, with why, which it needs; unticking it on one that's marked broken marks it fixed. A course
+     that's broken in the game repo's courses.json (8) is only fixed there, so it hasn't the box, and neither has a
+     retired one. */
   const brkCan = (c) => !c.retired && !(c.broken && !c.brokenMark);
-  const brkButton = (c) => `<button class="btn btn-sm sc-del-go" type="button" data-brk="${c.n}" aria-expanded="${brk.n === c.n}" ` +
-    `aria-label="${esc(t(c.brokenMark ? "brk.fixLabel" : "brk.markLabel", { name: c.name }))}">${icon(c.brokenMark ? "check" : "x")}<span>${esc(t(c.brokenMark ? "brk.fix" : "brk.mark"))}</span></button>`;
-  function brkBoxHtml(c) {
-    const fix = !!c.brokenMark, what = { n: c.n, flag: c.flag, name: c.name };
-    return `<div class="sc-del brk${fix ? " brk-fix" : ""}" data-brk-box="${c.n}">` +
-      `<p class="sc-del-q">${esc(t(fix ? "brk.fixAsk" : "brk.ask", what))}</p>` +
-      `<span class="field-hint">${esc(t(fix ? "brk.fixHint" : "brk.hint"))}</span>` +
-      (fix ? "" : `<label class="field-label" for="brk-reason-${c.n}">${esc(t("brk.reason"))}</label>` +
-        `<textarea id="brk-reason-${c.n}" rows="2" maxlength="300" data-brk-reason>${esc(brk.reason)}</textarea>`) +
-      (brk.err ? `<p class="sc-del-err" role="alert">${esc(brk.err)}</p>` : "") +
-      `<div class="sc-del-act"><button class="btn btn-sm${fix ? "" : " sc-del-yes"}" type="button" data-brk-yes${brk.busy ? " disabled" : ""}>` +
-        `${icon(fix ? "check" : "x")}<span>${esc(t(fix ? "brk.fix" : "brk.mark"))}</span></button>` +
-      `<button class="btn btn-sm" type="button" data-brk-no>${esc(t("rev.cancel"))}</button></div></div>`;
-  }
   /* Under a course's name, a line each, so a long name or map never jumbles them: who made it ("Made by: Spiz &
      ballhallaa", as the game credits them); the map it's on, its checkpoints and how many have a hint (a dot between
      each); its difficulty, video, and Edit; then its description. */
@@ -10854,11 +10845,13 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scf("author-count").textContent = `${scAuthor(false).length}/100`;
     scf("desc-count").textContent = `${scf("desc").value.length}/200`;
     scf("reason-count").textContent = `${scf("reason").value.length}/300`;
+    scf("broken-reason-count").textContent = `${scf("broken-reason").value.length}/300`;
   };
   scf("name").addEventListener("input", scCount);
   scf("author").addEventListener("input", scCount);
   scf("desc").addEventListener("input", scCount);
   scf("reason").addEventListener("input", scCount);
+  scf("broken-reason").addEventListener("input", scCount);
 
   /* Made by: each maker in a box of their own (scChips), with a × to take them out, and the course's Made by is them
      joined the way it says them: "A", "A & B", "A, B, & C" (scAuthor). What's typed after the boxes becomes the next one
@@ -11056,7 +11049,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
      anyone's. Edit, on their own list under the form or under the course's name, fills the form in with it. The
      export can be left empty to keep its layout; a new one, or another map, needs a reason, which its post on our
      Discord shows. It keeps its number. */
-  // Edit (and Mark broken) shows for whoever sent the course, and on every one of them for admins (as
+  // Edit shows for whoever sent the course, and on every one of them for admins (as
   // button.course-edit, so it outweighs the .course-edit rule that hides it). Theirs are the ones /api/me lists (the
   // course lines have no Discord IDs since December 2026, see "Private data" in cloudflare/worker.js), the ones they
   // sent since the page opened, and any line from before that still has its sender (data-owner).
@@ -11074,6 +11067,26 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scf("reason-field").hidden = !scNeedsReason();
     scf("archive-field").hidden = !scNeedsReason();
   }
+  /* It's broken (see "Marking a course broken"): ticked when the course is marked broken, with why under it. Ticking
+     it on one that isn't asks why (needed); unticking it on one that is marks it fixed, as the form's saved.
+     scBrokenNow: what the form would do → true (mark it broken), false (mark it fixed), or null (neither). */
+  const scBrokenOf = () => { const c = scEdit && me && course(scEdit.n); return c && brkCan(c) ? c : null; };
+  function scBrokenNow() {
+    const c = scBrokenOf();
+    return !c || scf("broken").checked === !!c.brokenMark ? null : scf("broken").checked;
+  }
+  function renderScBroken() {
+    const c = scBrokenOf();
+    scf("broken-field").hidden = !c;
+    const why = c && c.brokenMark && scf("broken").checked ? c.brokenMark.reason : "";
+    scf("broken-now").hidden = !why;
+    scf("broken-now").textContent = why ? t("sc.brokenNow", { reason: why }) : "";
+    scf("broken-reason-field").hidden = scBrokenNow() !== true;
+  }
+  scf("broken").addEventListener("change", () => {
+    renderScBroken();
+    if (scBrokenNow() === true) scf("broken-reason").focus();
+  });
   function renderScEditing() {
     const editing = !!scEdit;
     // A box asking about other changes, or none, goes (see scSureNow)
@@ -11089,6 +11102,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const on = editing ? course(scEdit.n) : null;
     scf("preview").hidden = !on || !compilable(on);
     renderScReason();
+    renderScBroken();
     renderScDelForm();
     renderScSteps();
   }
@@ -11124,22 +11138,16 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         `<span>${esc(left ? t(scDelKey("sc.delWait"), { s: left }) : t(scDelKey("sc.delYes")))}</span></button>` +
       `<button class="btn btn-sm" type="button" data-sc-del-no>${esc(t("rev.cancel"))}</button></div></div>`;
   }
-  /* Under the form, while a course is changed: Mark broken (or Mark fixed, see "Marking a course broken"), and on a
-     Archive and Delete beside it. Each opens its box in place of the row. */
+  // Under the form, while a course is changed: Archive, and Delete beside it. Each opens its box in place of the row.
   function renderScDelForm() {
     const box = scf("del-form");
-    const c = scEdit && course(scEdit.n);
     const del = !!scEdit && !!me && (me.admin || sentByMe(scEdit));
-    const mark = !!c && !!me && brkCan(c);
-    if (!mark || brk.n !== c.n) brk = { n: 0, reason: "", err: "", busy: false };
-    box.hidden = !del && !mark;
+    box.hidden = !del;
     if (box.hidden) { box.innerHTML = ""; return; }
-    const had = document.activeElement && box.contains(document.activeElement) && document.activeElement.matches("textarea");
-    const focused = had ? (document.activeElement.matches("[data-brk-reason]") ? "[data-brk-reason]" : "[data-sc-del-reason]") : "";
-    box.innerHTML = del && scDel.id === scEdit.id && scDel.where === "form" ? scDelBoxHtml(scEdit, "form")
-      : brk.n ? brkBoxHtml(c)
-      : `<div class="sc-del-act">${mark ? brkButton(c) : ""}${del ? scDelGoHtml(scEdit, "form") : ""}</div>`;
-    const back = focused && box.querySelector(focused);
+    const had = document.activeElement && box.contains(document.activeElement) && document.activeElement.matches("[data-sc-del-reason]");
+    box.innerHTML = scDel.id === scEdit.id && scDel.where === "form" ? scDelBoxHtml(scEdit, "form")
+      : `<div class="sc-del-act">${scDelGoHtml(scEdit, "form")}</div>`;
+    const back = had && box.querySelector("[data-sc-del-reason]");
     if (back) back.focus();
   }
   function renderScDel() {
@@ -11170,7 +11178,6 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (go) {
       const was = scDel.where;
       scDel = { id: go.dataset.scDel, where: go.dataset.scDelWhere, purge: "scDelPurge" in go.dataset, ready: Date.now() + SC_DEL_WAIT, reason: "", err: "" };
-      if (!brk.busy) brk = { n: 0, reason: "", err: "", busy: false };
       // Only one box at a time
       if (was && was !== scDel.where) { if (was === "form") renderScDelForm(); else renderScMine(); }
       renderScDel();
@@ -11232,74 +11239,12 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scDel.reason = area.value;
     area.removeAttribute("aria-invalid");
   });
-  /* Mark broken and Mark fixed (see "Marking a course broken" above): the box opens under the form, in place of the
-     buttons, and its button sends it. Once it's saved, the course says Broken (or not) everywhere, and the ratings leave it out (or
-     count it again), straight away. */
-  const brkFocus = (sel) => { const el = document.querySelector(sel); if (el) el.focus({ preventScroll: true }); };
-  document.addEventListener("click", async (e) => {
-    const go = e.target.closest("[data-brk]");
-    if (go) {
-      const n = Number(go.dataset.brk);
-      brk = { n: brk.n === n ? 0 : n, reason: "", err: "", busy: false };
-      if (scDel.where === "form") { scDel = { id: "", where: "", purge: false, ready: 0, reason: "", err: "" }; clearInterval(scDelTimer); }
-      renderScDelForm();
-      brkFocus(brk.n ? `[data-brk-box="${n}"] [data-brk-reason], [data-brk-box="${n}"] [data-brk-yes]` : `[data-brk="${n}"]`);
-      return;
-    }
-    if (e.target.closest("[data-brk-no]")) {
-      const n = brk.n;
-      brk = { n: 0, reason: "", err: "", busy: false };
-      renderScDelForm();
-      brkFocus(`[data-brk="${n}"]`);
-      return;
-    }
-    const yes = e.target.closest("[data-brk-yes]");
-    if (!yes || yes.disabled || brk.busy) return;
-    const c = course(brk.n);
-    if (!c || !me) return;
-    const fix = !!c.brokenMark, reason = scLine(brk.reason);
-    if (!fix && !reason) {
-      brk.err = t("brk.err.reason");
-      renderScDelForm();
-      const area = document.querySelector(`[data-brk-box="${c.n}"] [data-brk-reason]`);
-      if (area) { area.setAttribute("aria-invalid", "true"); area.focus(); }
-      return;
-    }
-    brk.busy = true;
-    yes.disabled = true;
-    let res = null, out = {};
-    try {
-      res = await fetch("/api/courses/broken", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ n: c.n, broken: !fix, reason: fix ? "" : reason }) });
-      out = await res.json().catch(() => ({}));
-    } catch (err) { out = {}; }
-    brk.busy = false;
-    if (res && res.ok && out.ok) {
-      // Broken now, whatever it is (a remake too), or not, as a course that's broken in courses.json can't be marked
-      if (out.mark && typeof out.mark.reason === "string") { c.brokenMark = { reason: out.mark.reason, at: String(out.mark.at || "") }; c.broken = true; }
-      else { delete c.brokenMark; c.broken = false; }
-      brk = { n: 0, reason: "", err: "", busy: false };
-      renderCourses();
-      renderSubmit();
-      renderScDelForm();
-      brkFocus(`[data-brk="${c.n}"]`);
-      return;
-    }
-    if (out.error === "login") signedIn(null);
-    brk.err = t({ mine: "sc.err.mine", reason: "brk.err.reason", gone: "sc.err.gone", hand: "brk.err.hand", nothing: "brk.err.nothing", login: "sc.err.login", rate: "sc.err.rate" }[out.error] || "sc.err.off");
-    renderScDelForm();
-    brkFocus(`[data-brk-box="${c.n}"] [data-brk-yes]`);
-  });
-  document.addEventListener("input", (e) => {
-    const area = e.target.closest("[data-brk-reason]");
-    if (!area) return;
-    brk.reason = area.value;
-    area.removeAttribute("aria-invalid");
-  });
   // The form back to empty, for a new course
   function scClear() {
     scf("log").value = "";
     scf("file").value = "";
-    ["name", "author", "desc", "video", "reason"].forEach((k) => { scf(k).value = ""; scf(k).removeAttribute("aria-invalid"); });
+    ["name", "author", "desc", "video", "reason", "broken-reason"].forEach((k) => { scf(k).value = ""; scf(k).removeAttribute("aria-invalid"); });
+    scf("broken").checked = false;
     scSetAuthor("");
     scTagShow([]);
     scf("ok").checked = false;
@@ -11327,6 +11272,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scf("video").value = c.video || "";
     scMap = MAP_FLAGS[c.map] ? c.map : "";
     scDiff = c.difficulty || "";
+    scf("broken").checked = !!(course(c.n) || {}).brokenMark;
     scStatus.className = "sub-status field-wide";
     scStatus.textContent = "";
     renderScPicks();
@@ -11378,8 +11324,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   }
   // What the Worker's errors mean (see /api/courses/submit)
   const SC_ERRORS = { log: "sc.err.log", name: "sc.err.name", author: "sc.err.author", map: "sc.err.map", description: "sc.err.desc", video: "sc.err.video", big: "sc.err.big", rate: "sc.err.rate", login: "sc.err.login",
-    nothing: "sc.err.nothing", mine: "sc.err.mine", gone: "sc.err.gone", reason: "sc.err.reason" };
-  const SC_FIELDS = { log: "log", name: "name", author: "author", map: "map", description: "desc", video: "video", reason: "reason" };
+    nothing: "sc.err.nothing", mine: "sc.err.mine", gone: "sc.err.gone", reason: "sc.err.reason", brokenReason: "brk.err.reason", hand: "brk.err.hand" };
+  const SC_FIELDS = { log: "log", name: "name", author: "author", map: "map", description: "desc", video: "video", reason: "reason", brokenReason: "broken-reason" };
   /* Save changes asks first: a box in place of the button says which fields change (and that the runs move to a
      legacy board, when they do), with Save changes and Cancel. Its Save changes sends the form again, which goes on
      past here only if what changes is still what the box said. Nothing changed: "Nothing's changed yet" straight
@@ -11413,11 +11359,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   }
   // Whether to send it now: yes once the box's Save changes is pressed for these same changes, or else the box
   function scSureNow(editing, now) {
-    const changed = scChanged(editing, now), archive = !!now.log && scf("archive").checked;
-    const key = JSON.stringify([changed, archive]);
+    const changed = scChanged(editing, now), archive = !!now.log && scf("archive").checked, broken = now.broken;
+    const key = JSON.stringify([changed, archive, broken]);
     if (scSure && scSure === key) { scSure = ""; hideScSure(); return true; }
     scSure = "";
-    if (!changed.length) { hideScSure(); scShow("err", esc(t("sc.err.nothing"))); return false; }
+    if (!changed.length && broken === null) { hideScSure(); scShow("err", esc(t("sc.err.nothing"))); return false; }
     const c = course(editing.n) || {};
     const fields = changed.map((k) => (k === "sc.sureLayout" || k === "sc.sureLobby" ? t(k) : scLabel(k)));
     let list;
@@ -11426,8 +11372,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     box.dataset.key = key;
     box.innerHTML = `<div class="sc-del sc-sure-box">` +
       `<p class="sc-del-q">${esc(t("sc.sureAsk", { n: editing.n, flag: c.flag || "", name: c.name || editing.name }).replace(/\s+/g, " "))}</p>` +
-      `<span class="field-hint">${esc(t("sc.sureWhat", { fields: list }))}</span>` +
+      (changed.length ? `<span class="field-hint">${esc(t("sc.sureWhat", { fields: list }))}</span>` : "") +
       (archive ? `<span class="field-hint">${esc(t("sc.sureArchive"))}</span>` : "") +
+      (broken !== null ? `<span class="field-hint">${esc(t(broken ? "sc.sureBroken" : "sc.sureFixed"))}</span>` : "") +
       `<div class="sc-del-act"><button class="btn btn-sm btn-primary" type="button" data-sc-sure-yes>${icon("upload")}<span>${esc(t("sc.save"))}</span></button>` +
       `<button class="btn btn-sm" type="button" data-sc-sure-no>${esc(t("rev.cancel"))}</button></div></div>`;
     box.hidden = false;
@@ -11667,14 +11614,16 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const name = scLine(scf("name").value), typed = scAuthor(), author = scAuthor(false), desc = scLine(scf("desc").value);
     const rawVideo = scf("video").value.trim(), video = rawVideo ? cleanVideo(rawVideo) : "";
     const editing = scEdit, reason = scLine(scf("reason").value);
+    // Marked broken (true) or fixed (false) with the rest, or neither (null)
+    const broken = editing ? scBrokenNow() : null, brokenReason = scLine(scf("broken-reason").value);
     const bad = !scLog && !editing ? "log" : !COURSE_NAME_OK.test(name) ? "name" : author && !COURSE_TEXT_OK.test(author) ? "author"
       : !scMap ? "map" : desc.length > 200 ? "desc" : rawVideo && !video ? "video" : !editing && !scf("ok").checked ? "ok"
-      : editing && scNeedsReason() && !reason ? "reason" : "";
-    if (bad) return scShow("err", esc(t(`sc.err.${bad}`)), bad);
+      : editing && scNeedsReason() && !reason ? "reason" : broken && !brokenReason ? "brokenReason" : "";
+    if (bad) return scShow("err", esc(t(SC_ERRORS[bad] || `sc.err.${bad}`)), SC_FIELDS[bad] || bad);
     // A new export made on another map than the one picked would put its checkpoints in the air
     const made = editing && scLog && scEx && scEx.mapName ? await mapKeyAnyLang(scEx.mapName).catch(() => "") : "";
     if (made && made !== scMap) return scShow("err", esc(t("sc.err.ownMap", { map: mapName(made), course: mapName(scMap) })), "log");
-    if (editing && !scSureNow(editing, { name, author, makers: scTagged(), map: scMap, difficulty: scDiff, description: desc, video, log: scLog, lobby: scLobby })) return;
+    if (editing && !scSureNow(editing, { name, author, makers: scTagged(), map: scMap, difficulty: scDiff, description: desc, video, log: scLog, lobby: scLobby, broken })) return;
     scBusy = true;
     scf("send").disabled = true;
     const done = () => { scBusy = false; scf("send").disabled = false; };
@@ -11695,7 +11644,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       res = await fetch(editing ? "/api/courses/edit" : "/api/courses/submit", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(editing ? { id: editing.id, ...fields, reason, ...(scNeedsReason() && scf("archive").checked ? { archive: true } : {}), ...(scLobby ? { lobby: scLobby } : {}) } : fields),
+        body: JSON.stringify(editing ? { id: editing.id, ...fields, reason, ...(scNeedsReason() && scf("archive").checked ? { archive: true } : {}), ...(scLobby ? { lobby: scLobby } : {}),
+          ...(broken !== null ? { broken, ...(broken ? { brokenReason } : {}) } : {}) } : fields),
       });
       out = await res.json().catch(() => ({}));
     } catch (err) { out = {}; }
@@ -11707,6 +11657,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       // The course on the list, as it is now
       const on = course(c.n);
       if (on) Object.assign(on, courseOf({ n: c.n, file: on.file }, c, null), { runs: on.runs });
+      // Broken now, whatever it is (a remake too), or not, as a course that's broken in courses.json can't be marked
+      if (on && typeof out.broken === "boolean") {
+        if (out.broken && out.mark && typeof out.mark.reason === "string") { on.brokenMark = { reason: out.mark.reason, at: String(out.mark.at || "") }; on.broken = true; }
+        else { delete on.brokenMark; on.broken = false; }
+      }
       scClear();
       renderScMine();
       renderCourses();
@@ -11719,7 +11674,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         on.runs = [];
         reloadRuns(c.n);
       }
-      return scShow("ok", esc(t(out.archived ? "sc.savedArchived" : files ? "sc.savedFiles" : "sc.saved", { name: c.name })));
+      // The rest saved, but not broken or fixed
+      if (out.brokenError) return scShow("err", esc(t("sc.err.brokenAfter")));
+      const only = !(out.changed || []).length && typeof out.broken === "boolean";
+      return scShow("ok", esc(t(only ? (out.broken ? "sc.savedBroken" : "sc.savedFixed") : out.archived ? "sc.savedArchived" : files ? "sc.savedFiles" : "sc.saved", { name: c.name })));
     }
     if (res && res.ok && out.ok && out.course) {
       scSent = scSent.filter((c) => c.id !== out.course.id).concat(out.course);
