@@ -592,8 +592,7 @@ main:focus { outline: none; }
 .tag-diff.prog .expert { color: var(--violet); }
 .tag-diff.prog .to { color: var(--ink-3); }
 /* A menu path ("Play → More → Custom Games → Create") shows as one bar, its last stop in mint (see renderPaths()).
-   A step with data-path-icon shows the game's button pictures before the stops, one name a stop ("settings
-   paste-settings": the gear before Settings, the Paste settings button before Paste settings) */
+   A step with data-path-icon shows that button's picture before the last stop, like the game's Paste settings button */
 /* Chips in running text (menu paths, the example code, keycaps, the hint colors) share one look and one height
    (24px), so they line up with each other and with the text around them */
 .path, .steps code, .faq-intro kbd, .qa-a kbd, .qa-legend .fg {
@@ -2164,8 +2163,6 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     <symbol id="i-upload" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></g></symbol>
     <symbol id="i-voice" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></g></symbol>
     <symbol id="i-notes" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 13H8"/><path d="M16 17H8"/><path d="M16 13h-2"/></g></symbol>
-    <!-- The game's Settings gear -->
-    <symbol id="i-settings" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M8.78 3.70 L8.99 1.11A11.3 11.3 0 0 1 15.01 1.11L15.22 3.70A8.9 8.9 0 0 1 17.58 5.06L19.92 3.94A11.3 11.3 0 0 1 22.94 9.16L20.80 10.64A8.9 8.9 0 0 1 20.80 13.36L22.94 14.84A11.3 11.3 0 0 1 19.92 20.06L17.58 18.94A8.9 8.9 0 0 1 15.22 20.30L15.01 22.89A11.3 11.3 0 0 1 8.99 22.89L8.78 20.30A8.9 8.9 0 0 1 6.42 18.94L4.08 20.06A11.3 11.3 0 0 1 1.06 14.84L3.20 13.36A8.9 8.9 0 0 1 3.20 10.64L1.06 9.16A11.3 11.3 0 0 1 4.08 3.94L6.42 5.06A8.9 8.9 0 0 1 8.78 3.70ZM8.5 12a3.5 3.5 0 1 0 7.0 0a3.5 3.5 0 1 0 -7.0 0Z"/></symbol>
     <!-- The game's Paste settings button (orange, a page with a plus over a second page) -->
     <symbol id="i-paste-settings" viewBox="0 0 60 60"><rect width="60" height="60" rx="3" fill="#e65f20"/><path fill="#fff" fill-rule="evenodd" d="M14 11.5h23.5v28H14z M23.75 19h4v4.5h4.25v4h-4.25v4.5h-4v-4.5H19.5v-4h4.25z"/><path fill="#fff" d="M41.5 20.5h5v28h-23v-5h18z"/></symbol>
     <symbol id="i-chev" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></symbol>
@@ -2267,7 +2264,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       </div>
       <ol class="steps">
         <li><span data-i18n-html="steps.goto">In Overwatch, go to <b>Play → More → Custom Games → Create</b>.</span></li>
-        <li data-path-icon="settings paste-settings"><span data-i18n-html="steps.get">Press <b>Get code</b> on a course below, copy its code, then paste it in-game with <b>Settings → Paste settings</b>.</span></li>
+        <li data-path-icon="paste-settings"><span data-i18n-html="steps.get">Press <b>Get code</b> on a course below, copy its code, then paste it in-game with <b>Settings → Paste settings</b>.</span></li>
         <li><span><span data-i18n="steps.start">Start the match.</span><span class="step-aside" data-i18n="steps.luck">Good luck!</span></span></li>
       </ol>
       <!-- Make your own course: the editor's page (start a course on any map, or import one, and turn it into
@@ -8007,12 +8004,12 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     $$(".steps b, .cc-paste b", root).forEach((b) => {
       const stops = b.textContent.split("→").map((s) => s.trim()).filter(Boolean);
       if (stops.length < 2) return;
-      const icos = (b.closest("[data-path-icon]")?.dataset.pathIcon || "").split(" ");
+      const ico = b.closest("[data-path-icon]")?.dataset.pathIcon;
       const bar = document.createElement("span");
       bar.className = "path";
       bar.innerHTML = stops.map((s, i) => `<span class="path-stop">` +
         (i ? icon("chev", "icon sep") + `<span class="sr-only"> → </span>` : "") +
-        (icos[i] ? icon(icos[i], "icon path-ico") : "") +
+        (ico && i === stops.length - 1 ? icon(ico, "icon path-ico") : "") +
         `<span${i === stops.length - 1 ? ' class="path-end"' : ""}>${esc(s)}</span></span>`).join("");
       const after = b.nextSibling;
       if (after && after.nodeType === Node.TEXT_NODE && /^[\s.。．]*$/.test(after.nodeValue)) after.remove();
@@ -8621,7 +8618,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     else if (j.step) status = `<p class="cc-status">${esc(t(j.step === "done" ? "cc.ready" : `cc.step.${j.step}`))}</p>`;
     if (!j.build) return status;
     const tooBig = j.build.elements > 32768;
-    return status + `<p class="cc-paste" data-path-icon="settings paste-settings">${safeHtml(t("cc.paste"))}</p>` +
+    return status + `<p class="cc-paste" data-path-icon="paste-settings">${safeHtml(t("cc.paste"))}</p>` +
       `<div class="cc-build"><span class="cc-meta${tooBig ? " too-big" : ""}">${esc(t("cc.elements", { count: j.build.elements.toLocaleString(htmlLang()) }))}</span>` +
       `<button class="btn btn-primary" type="button" data-cc-copy>${icon("copy")}<span>${esc(t("cc.copy"))}</span></button>` +
       `<button class="btn" type="button" data-cc-download>${esc(t("cc.download"))}</button></div>`;
