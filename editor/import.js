@@ -864,7 +864,63 @@ rule "Checkpoints":
     };
   }
 
-  const api = { latestExport, latestLobby, parseExport, parseCode, courseFiles, codeFiles, newCourseFiles, withBots, simplify, slug, gamemodeSetting, defaultMode, opyString };
+  /* Text hints, which a course's maker writes in its Edit form on the site, a checkpoint each (the course's line's
+     "hintTexts", see cleanHintTexts in cloudflare/worker.js): the game shows one at the top of the screen while hints
+     are on, as a HUD text, which doesn't wrap, so its lines are broken here, at HINT_LINE characters (the game repo's
+     tools/course.py hint_lines and write_hint_texts, kept in step). */
+  const HINT_LINE = 70;
+  const HINTS_PER_RULE = 25;
+  const HINTS_INCLUDE = '#!include "hints.opy"\n';
+  const HINT_TEXTS_INCLUDE = '#!include "hint-texts.opy"\n';
+  // A hint's text as the game shows it: each of its lines' words, broken into lines of up to HINT_LINE characters, with
+  // no blank lines (they make the text taller)
+  function hintLines(text) {
+    const lines = [];
+    for (const line of String(text || "").split("\n")) {
+      let row = "";
+      for (const word of line.split(/\s+/).filter(Boolean)) {
+        if (row && row.length + 1 + word.length > HINT_LINE) { lines.push(row); row = word; } else row = row ? `${row} ${word}` : word;
+      }
+      if (row) lines.push(row);
+    }
+    return lines;
+  }
+  // The course's main file (its text) and its hint-texts.opy (or null for none), with these hints ([{ cp, text }]):
+  // the main file includes it after hints.opy, or not at all without any
+  function withHintTexts(mainText, mainName, hints) {
+    const sorted = [...(hints || [])].sort((a, b) => a.cp - b.cp);
+    const text = String(mainText).split(HINT_TEXTS_INCLUDE).join("");
+    if (!sorted.length) return { main: text, file: null };
+    const rules = [];
+    for (let start = 0; start < sorted.length; start += HINTS_PER_RULE) {
+      const block = sorted.slice(start, start + HINTS_PER_RULE);
+      const to = (k) => (start === 0 ? `hintTexts[${k}] = ` : `hintTexts[${k}] = hintTexts[${k}].concat(`), end = start === 0 ? "" : ")";
+      rules.push(`rule "Hint Texts (CPs ${block[0].cp}-${block[block.length - 1].cp})":\n` +
+        (start === 0 ? "    # Written by tools/course.py from the course's Edit form on ballkour.com,\n" +
+          "    # where its maker changes them. hintTexts[0]: the CPs with a text hint, and\n" +
+          "    # hintTexts[1]: each one's text, its lines broken at 70 characters.\n" : "") +
+        `    ${to(0)}[${block.map((h) => h.cp).join(", ")}]${end}\n` +
+        `    ${to(1)}[\n${block.map((h) => `        "${hintLines(h.text).map((l) => opyString(l).slice(1, -1)).join("\\n")}",\n`).join("")}    ]${end}\n`);
+    }
+    return { main: text.replace(HINTS_INCLUDE, HINTS_INCLUDE + HINT_TEXTS_INCLUDE), file: `#!mainFile "${mainName}"\n\n\n${rules.join("\n\n")}` };
+  }
+
+  // Where each checkpoint is ([x, y, z], to 2 decimals, the last one's too), from a course's checkpoints.opy as the
+  // game repo has it (its "cps = hintPack([...])": each checkpoint's location, abilities and orb, the last one's
+  // location), or null when it has none. The page's Edit form keeps where each text hint's checkpoint is with it, so
+  // a new layout can move it to the checkpoint at the same spot (see scMoveHints in index.html).
+  function cpLocs(text) {
+    const at = /^\s*cps = hintPack\(/m.exec(String(text || ""));
+    if (!at) return null;
+    const rest = text.slice(at.index + at[0].length);
+    const end = rest.search(/^\s*\)\s*$/m);
+    const num = "(-?\\d+(?:\\.\\d+)?)";
+    const vects = [...(end < 0 ? rest : rest.slice(0, end)).matchAll(new RegExp(`vect\\(\\s*${num}\\s*,\\s*${num}\\s*,\\s*${num}\\s*\\)`, "g"))]
+      .map((m) => [1, 2, 3].map((k) => Math.round(Number(m[k]) * 100) / 100));
+    const lastCp = Math.floor((vects.length - 1) / 3);
+    return lastCp < 1 ? null : Array.from({ length: lastCp + 1 }, (_, i) => vects[i * 3]);
+  }
+  const api = { latestExport, latestLobby, parseExport, parseCode, courseFiles, codeFiles, newCourseFiles, withBots, simplify, slug, gamemodeSetting, defaultMode, opyString, hintLines, withHintTexts, cpLocs };
   // Node (the tests) by its own process object, as the worker has a module stand-in of its own for OverPy
   if (typeof process === "object" && process.versions && process.versions.node) module.exports = api;
   else root.BallkourImport = api;

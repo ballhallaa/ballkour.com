@@ -2211,15 +2211,17 @@ async function reviewClaim(request, env, ctx) {
                                 its n), wait (one every COURSE_WAIT seconds, with seconds), rate (MAX_A_DAY of theirs
                                 today already), off or bad
      POST /api/courses/edit     { id, name, author, makers, map, difficulty, description, video, log, elements, reason,
-                                archive, lobby, broken, brokenReason } (archive: true to archive its runs with a new layout, see
+                                archive, lobby, hintTexts, broken, brokenReason } (archive: true to archive its runs with a new layout, see
                                 "Archiving a course's runs"; lobby: where the lobby finder set its lobby, see
-                                cleanLobby; with a new layout's log too, it goes over that layout's own lobby; broken: true
+                                cleanLobby; with a new layout's log too, it goes over that layout's own lobby;
+                                hintTexts: all its text hints, see cleanHintTexts; broken: true
                                 to mark it broken, with brokenReason, or false to mark it fixed, see "Marking a course
                                 broken"). map has to be the course's own: it can't change.
                                 → { ok, course } or { error }: login, gone (no such course), mine (not theirs, and
                                 they're not an admin), nothing (nothing changed), reason (a new layout needs one,
                                 up to 300 characters), brokenReason (marking it broken needs one, up to 300
-                                characters), hand (broken in courses.json), the same as /api/courses/submit's, rate,
+                                characters), hintTexts (one isn't for a CP of its layout, two are for one CP, or
+                                a text breaks the rules), hand (broken in courses.json), the same as /api/courses/submit's, rate,
                                 off or bad. log is a new export, or "" to keep the layout. With archive, the answer
                                 has archived: { i, from, to, runs }. Marked broken or fixed, it has broken (true or
                                 false) and mark ({ reason, at }, or null); or, when the rest was saved but that
@@ -2237,9 +2239,9 @@ async function reviewClaim(request, env, ctx) {
                                 moderator turned down for its sender and reviewers (none for a deleted one)
    Whoever sent a course can change anything about it (1–15: whoever the private data says sent it, see "Private
    data"), and so can admins (ADMIN_ROLES in wrangler.toml), anyone's:
-   its name, maker, map (say once Overwatch drops the one it was on), difficulty, description and video, and its
-   layout, with a new export (made on its map). A new layout or map needs a reason, which its post says. It keeps its number and folder (the name it was sent with), so its links and
-   files stay where they are. A change to the name, maker, map or layout starts course.yml again, with update, which
+   its name, maker, map (say once Overwatch drops the one it was on), difficulty, description, video and text hints,
+   and its layout, with a new export (made on its map). A new layout or map needs a reason, which its post says. It keeps its number and folder (the name it was sent with), so its links and
+   files stay where they are. A change to the name, maker, map, layout, lobby or text hints starts course.yml again, with update, which
    writes its files again in place and renames its role, forums and Onboarding answer; its board stays as it is.
    The description, difficulty and video are only in courses.json, so they change on the site straight
    away. Each change is kept on the course's line ("edits", the last 50), and Ballkyrie posts it in
@@ -2259,7 +2261,7 @@ async function reviewClaim(request, env, ctx) {
        "hints" (recordings started), "hinted" (checkpoints with a whole one, since December 2026), "elements", "export"
        (its file's hash), "shape" (its numbers' hash, for sending it twice), "lobby" (where its lobby is, once it was
        moved with the lobby finder: { "spot": [x, y, z] or null for the usual one, "angle", "tilt" }, see cleanLobby; a
-       new layout takes it off, as its export has its own), "n" and
+       new layout takes it off, as its export has its own), "hintTexts" (its text hints, see cleanHintTexts), "n" and
        "slug" (its number and folder, <n>-<name>), "flag" (its map's, for the leaderboard bot), and on the ones a
        moderator checked, "checkedBy", "checkedAt", and on a turned-down one, "reason", and once it's changed,
        "edits": [{ "at", "by" ("sender" or "admin"), "changed" (EDIT_FIELDS), "reason", "archived", and "undo" or
@@ -2698,11 +2700,11 @@ async function courseExport(request, env) {
   return answer(200, { log: await r.text() });
 }
 
-// What a change can be to (see editCourse), in the order its post says them. layout is a new export, and lobby where
-// the lobby finder set its lobby.
-const EDIT_FIELDS = ["name", "author", "map", "layout", "lobby", "difficulty", "description", "video"];
+// What a change can be to (see editCourse), in the order its post says them. layout is a new export, lobby where
+// the lobby finder set its lobby, and hintTexts its text hints.
+const EDIT_FIELDS = ["name", "author", "map", "layout", "lobby", "hintTexts", "difficulty", "description", "video"];
 // The ones in the course's files, which course.yml writes again
-const FILE_FIELDS = ["name", "author", "map", "layout", "lobby"];
+const FILE_FIELDS = ["name", "author", "map", "layout", "lobby", "hintTexts"];
 // Where the lobby finder (the game's src/engine/lobby-finder.opy) set a course's lobby, as the page reads it from the
 // finder's log (editor/import.js latestLobby): { spot: [x, y, z], or null for the usual one above CP 0, angle (where
 // it faces), tilt (how far down it looks) } → the same, to 2 decimals, or null when it isn't one. course.yml writes it
@@ -2715,6 +2717,38 @@ function cleanLobby(x) {
   if (spot === undefined || (spot && spot.includes(null)) || angle === null || tilt === null) return null;
   return { spot, angle, tilt };
 }
+/* Text hints: its maker writes a hint for any of its checkpoints in its Edit form, which the game shows at the top of
+   the screen while hints are on, for as long as a player is on that checkpoint (the game's Run: Load HUD). Its line
+   keeps them, "hintTexts": [{ "cp", "text" }] by cp: the checkpoint it's on (0 the first, up to the one before the
+   last, as a hint is for the jump from it), and its text (its lines, a space between words, without blank ones).
+   With a new layout, the page moves each to the checkpoint in the same spot before it's sent (see scMoveHints in
+   index.html); sent without them, a new layout keeps the ones it has checkpoints for. course.yml writes them into the
+   course's hint-texts.opy (the game repo's tools/course.py hints_of, which checks them the same way, then breaks
+   their lines at 70 characters, as a HUD text doesn't wrap). The same characters as a course's name (COURSE_TEXT_OK),
+   so nothing in them can be read as OverPy, and line breaks. */
+const HINT_TEXTS_MOST = 100;
+const HINT_MOST = 200; // characters, its line breaks counted
+const HINT_WORD = 30; // characters in one word, which the game never breaks, so it stays on the screen
+const HINT_OK = /^(?=.*[\p{L}\p{N}])[\p{L}\p{M}\p{N} .,:;!?'’&()+/-]+$/u;
+// A hint's text as it's kept: each line's words a space apart, with no blank lines
+const hintTextOf = (v) => String(v ?? "").replace(/\r\n?/g, "\n").split("\n")
+  .map((l) => l.replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g, " ").replace(/\s+/g, " ").trim()).filter(Boolean).join("\n");
+const hintOk = (text) => !!text && text.length <= HINT_MOST && HINT_OK.test(text.replace(/\n/g, " ")) && text.split(/\s+/).every((w) => w.length <= HINT_WORD);
+// A form's text hints, for a course with cps checkpoints before its last (or not known: its files check them) → the
+// same, by checkpoint, or null when one isn't a hint it can have (on a checkpoint it hasn't, a second on one, or a
+// text it can't have)
+function cleanHintTexts(x, cps) {
+  if (!Array.isArray(x) || x.length > HINT_TEXTS_MOST) return null;
+  const most = Number.isInteger(cps) ? cps : 999, out = [];
+  for (const h of x) {
+    const cp = h && h.cp, text = hintTextOf(h && h.text);
+    if (!Number.isInteger(cp) || cp < 0 || cp >= most || out.some((o) => o.cp === cp) || !hintOk(text)) return null;
+    out.push({ cp, text });
+  }
+  return out.sort((a, b) => a.cp - b.cp);
+}
+// Its text hints, to tell whether they changed
+const hintsKey = (c) => JSON.stringify((c && Array.isArray(c.hintTexts) ? c.hintTexts : []).map((h) => [h.cp, h.text]));
 async function editCourse(request, env, ctx) {
   if (request.method !== "POST") return answer(405, { error: "bad" });
   const url = new URL(request.url);
@@ -2767,18 +2801,25 @@ async function editCourse(request, env, ctx) {
   const sender = senderIn(priv, before), mine = sender === user.id;
   const admin = !mine && (await isAdmin(env, user));
   if (!mine && !admin) return answer(403, { error: "mine" });
+  // Its text hints, as the form has them (on the new layout's checkpoints, with one), or as they are when it sends none
+  let hintTexts = null;
+  if (body.hintTexts !== undefined) {
+    hintTexts = cleanHintTexts(body.hintTexts, ex ? ex.cps : before.cps);
+    if (!hintTexts) return answer(400, { error: "hintTexts" });
+  }
   const { makers, known } = await readMakers(env, rawAuthor, body.makers, Array.isArray(before.makers) ? before.makers : []);
   // What it changes, against the course as it is now (asked again as it's saved). Tagging someone or not changes Made by.
   const wanted = { name, author, map, difficulty, description, video };
   const tagsOf = (list) => JSON.stringify((Array.isArray(list) ? list : []).map((m) => [m.id, m.name]));
   const changesOf = (c) => {
-    // Layout and lobby aren't in wanted: they're asked about under it
-    const changed = EDIT_FIELDS.filter((k) => k !== "layout" && k !== "lobby" && String(c[k] || "") !== wanted[k]);
+    // Layout, lobby and text hints aren't in wanted: they're asked about under it
+    const changed = EDIT_FIELDS.filter((k) => k !== "layout" && k !== "lobby" && k !== "hintTexts" && String(c[k] || "") !== wanted[k]);
     if (!changed.includes("author") && tagsOf(c.makers) !== tagsOf(makers)) changed.push("author");
     const layout = ex && ex.hash !== c.export;
     if (layout) changed.push("layout");
     // A new layout takes the moved lobby off, so a lobby sent with it is always a change
     if (lobby && JSON.stringify(lobby) !== JSON.stringify(layout ? null : c.lobby || null)) changed.push("lobby");
+    if (hintTexts && hintsKey({ hintTexts }) !== hintsKey(c)) changed.push("hintTexts");
     return EDIT_FIELDS.filter((k) => changed.includes(k));
   };
   const changed = changesOf(before);
@@ -2832,6 +2873,12 @@ async function editCourse(request, env, ctx) {
     };
     // A new layout's export has its own lobby, unless the lobby finder's came with it
     if (done.includes("layout") && !done.includes("lobby")) delete course.lobby;
+    // Its text hints, when they changed, or with a new layout (on its checkpoints). Sent without any, a new layout
+    // keeps the ones it has checkpoints for.
+    const hints = hintTexts && (done.includes("hintTexts") || done.includes("layout")) ? hintTexts
+      : done.includes("layout") && Array.isArray(c.hintTexts) ? c.hintTexts.filter((h) => h.cp < ex.cps) : null;
+    if (hints && hints.length) course.hintTexts = hints;
+    else if (hints) delete course.hintTexts;
     editAt = edit.at;
     delete course.discord;
     for (const [k, v] of [["description", description], ["video", video]]) { if (v) course[k] = v; else delete course[k]; }
@@ -3221,9 +3268,9 @@ async function archiveRuns(env, headers, c, reason, user, retired = false) {
    went) } */
 const UNDO_STEPS = 20;
 // Which keys of a course's line each field of a change is kept in (its flag goes with its map)
-// (a new layout takes its moved lobby off, so undoing it puts that back too)
-const FIELD_KEYS = { name: ["name"], author: ["author", "makers"], map: ["map"], layout: ["export", "cps", "hints", "hinted", "shape", "elements", "lobby"],
-  lobby: ["lobby"], difficulty: ["difficulty"], description: ["description"], video: ["video"] };
+// (a new layout takes its moved lobby off, and moves its text hints to its checkpoints, so undoing it puts those back too)
+const FIELD_KEYS = { name: ["name"], author: ["author", "makers"], map: ["map"], layout: ["export", "cps", "hints", "hinted", "shape", "elements", "lobby", "hintTexts"],
+  lobby: ["lobby"], hintTexts: ["hintTexts"], difficulty: ["difficulty"], description: ["description"], video: ["video"] };
 const keysOf = (changed) => [...new Set((Array.isArray(changed) ? changed : []).flatMap((k) => FIELD_KEYS[k] || []))];
 // Line x's keys for those fields, as they are
 const keptOf = (x, changed) => Object.fromEntries(keysOf(changed).filter((k) => x && x[k] !== undefined).map((k) => [k, structuredClone(x[k])]));
@@ -3394,6 +3441,7 @@ async function undoStep(env, ctx, url, user, id, how, reason) {
     const tagsOf = (x) => JSON.stringify((Array.isArray(x) ? x : []).map((m) => [m.id, m.name]));
     done = EDIT_FIELDS.filter((k) => (k === "layout" ? c.export !== next.export
       : k === "lobby" ? JSON.stringify(c.lobby || null) !== JSON.stringify(next.lobby || null) && (c.export === next.export || step.changed.includes("lobby"))
+      : k === "hintTexts" ? hintsKey(c) !== hintsKey(next)
       : String(c[k] || "") !== String(next[k] || "")) || (k === "author" && tagsOf(c.makers) !== tagsOf(next.makers)));
     files = done.some((k) => FILE_FIELDS.includes(k) && (k !== "author" || c.author !== next.author));
     editAt = stamp();
@@ -3476,7 +3524,7 @@ function coursePost(c, site) {
 const editsChannel = (env) => env.COURSE_EDITS_CHANNEL || env.COURSES_CHANNEL;
 // A change to a course, in COURSE_EDITS_CHANNEL: what changed, from what to what, and for a new layout or map, why, in a
 // quote of its own at the top. An admin's change to someone else's course says so.
-const EDIT_LABELS = { name: "Name", author: "Made by", map: "Map", layout: "Layout", lobby: "Lobby", difficulty: "Difficulty", description: "Description", video: "Video" };
+const EDIT_LABELS = { name: "Name", author: "Made by", map: "Map", layout: "Layout", lobby: "Lobby", hintTexts: "Text hints", difficulty: "Difficulty", description: "Description", video: "Video" };
 // A course's k (one of EDIT_FIELDS), as a change's post says it
 const editShown = (x, k) => (k === "map" ? (MAP_FLAGS[x.map] ? `${MAP_FLAGS[x.map][0]} ${MAP_FLAGS[x.map][1]}` : mdSafe(String(x.map || "")) || "?")
   : k === "difficulty" ? difficultyName(x.difficulty)
@@ -3491,8 +3539,16 @@ const editShown = (x, k) => (k === "map" ? (MAP_FLAGS[x.map] ? `${MAP_FLAGS[x.ma
   : k === "lobby" ? (!x.lobby ? "As its layout has it" : x.lobby.spot ? "Moved" : "The usual spot, above CP 0")
   : k === "author" ? madeBy(x) || "None"
   : mdSafe(String(x[k] || "")) || "None");
+// Its text hints' changes, a checkpoint a line: one taken off (−), one added (+), and one whose text changed (from → to)
+function hintChanges(was, c) {
+  const of = (x) => new Map((Array.isArray(x.hintTexts) ? x.hintTexts : []).map((h) => [h.cp, String(h.text).replace(/\n/g, " ")]));
+  const a = of(was), b = of(c);
+  return [...new Set([...a.keys(), ...b.keys()])].sort((x, y) => x - y).flatMap((cp) => !b.has(cp) ? [`− CP ${cp}: ${mdSafe(a.get(cp))}`]
+    : !a.has(cp) ? [`+ CP ${cp}: **${mdSafe(b.get(cp))}**`] : a.get(cp) !== b.get(cp) ? [`CP ${cp}: ${mdSafe(a.get(cp))} → **${mdSafe(b.get(cp))}**`] : []).join("\n") || "None";
+}
 // What changed, from what to what, a field each
-const editFields = (was, c, changed) => changed.map((k) => ({ name: EDIT_LABELS[k], value: `${editShown(was, k)} → **${editShown(c, k)}**`.slice(0, 1024), inline: k !== "description" && k !== "layout" }));
+const editFields = (was, c, changed) => changed.map((k) => ({ name: EDIT_LABELS[k],
+  value: (k === "hintTexts" ? hintChanges(was, c) : `${editShown(was, k)} → **${editShown(c, k)}**`).slice(0, 1024), inline: !["description", "layout", "hintTexts"].includes(k) }));
 // Why it changed, in a quote of its own at the top: for a new layout or map, and for every undo and redo; and why it's
 // broken, when it's marked broken with the change (broke). With both, each is a quote of its own, a line each.
 const editWhy = (changed, reason, step, broke) => {

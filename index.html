@@ -544,6 +544,28 @@ main:focus { outline: none; }
 .sc-found.err { color: var(--coral); }
 .sc-desc-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
 .sc-count { font: 400 12px/1 var(--mono); color: var(--ink-3); }
+/* Text hints: a row each, its checkpoint's number and Remove over its text, and a note under it when a new layout
+   moved it, or couldn't */
+.sc-hints-toggle { display: flex; align-items: center; gap: 8px; width: fit-content; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.sc-hints-toggle .chev { width: 14px; height: 14px; color: var(--ink-2); transition: transform .2s ease; }
+.sc-hints-toggle[aria-expanded="true"] .chev { transform: rotate(180deg); }
+.sc-hints-toggle:focus-visible { outline: 2px solid var(--volt); outline-offset: 3px; border-radius: 4px; }
+.sc-hints-body { display: flex; flex-direction: column; gap: 10px; }
+.sc-hints-body[hidden] { display: none; }
+.sc-hints { display: flex; flex-direction: column; gap: 10px; }
+.sc-hints:empty { display: none; }
+.sc-hint { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: rgba(0, 0, 0, .15); }
+.sc-hint-head { display: flex; align-items: center; gap: 8px 10px; }
+.sc-hint-head label { font: 600 13px/1 var(--body); color: var(--ink-2); }
+.sub-form .sc-hint-head input:not([type="checkbox"]) { width: 84px; height: 34px; padding: 0 10px; }
+.sc-hint-head .sc-count { margin-left: auto; }
+.sc-hint-del { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; padding: 0; border: 1px solid var(--line-hi); border-radius: 8px; background: none; color: var(--ink-2); cursor: pointer; }
+.sc-hint-del .icon { width: 13px; height: 13px; }
+@media (hover: hover) { .sc-hint-del:hover { color: var(--coral); border-color: rgba(255, 106, 79, .45); } }
+.sc-hint-del:focus-visible { outline: 2px solid var(--volt); outline-offset: 1px; }
+.sc-form .sc-hint textarea { min-height: 56px; font: 500 15px/1.4 var(--body); }
+.sc-hint-note { margin: 0; font: 500 13px/1.4 var(--body); color: var(--ink-2); }
+.sc-hint-note.err { color: var(--coral); }
 /* The difficulty picker: each one as its tag, the Progressive pairs under a heading across both columns, with a bit
    less room around them so Medium → Expert fits a column */
 .sc-diff-menu .menu-group { grid-column: 1 / -1; }
@@ -2325,6 +2347,22 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
             </div>
             <span class="field-hint" data-i18n="sc.lobbyHint">Hosts the course’s lobby finder. Put the lobby where you want it, then paste that game’s log in Export above. Changing the layout too? Paste both logs there, one after the other, and both change at once.</span>
           </div>
+          <!-- Changing a course: its text hints, a row each (a checkpoint and its text, see scHints), under a button
+               with how many there are that shows or hides them (user, 2026-12-18, for a course with a lot of them) -->
+          <div class="field field-wide" id="sc-hints-field" hidden>
+            <button class="sc-hints-toggle" type="button" id="sc-hints-toggle" aria-expanded="true" aria-controls="sc-hints-body">
+              <span class="field-label" id="sc-hints-label" data-i18n="sc.hintTexts">Text hints</span>
+              <span class="sc-count" id="sc-hints-count"></span>
+              <svg class="icon chev" aria-hidden="true"><use href="#i-chev"/></svg>
+            </button>
+            <div class="sc-hints-body" id="sc-hints-body">
+              <div class="sc-hints" id="sc-hints" role="group" aria-labelledby="sc-hints-label"></div>
+              <div class="sc-file-row">
+                <button class="btn btn-sm" type="button" id="sc-hint-add"><svg class="icon" aria-hidden="true"><use href="#i-bulb"/></svg><span data-i18n="sc.hintAdd">Add a hint</span></button>
+              </div>
+              <span class="field-hint" data-i18n="sc.hintTextsHint">Each one shows at the top of the screen on its checkpoint, while hints are on, in lines of up to 70 characters. A new layout of the same course moves each hint to the checkpoint in the same spot (e.g. deleting CP 4 moves CP 5’s hint to CP 4).</span>
+            </div>
+          </div>
           <div class="field">
             <span class="sc-desc-head"><label class="field-label" for="sc-name" data-i18n="sc.name">Course name</label><span class="sc-count" id="sc-name-count" aria-hidden="true">0/25</span></span>
             <input id="sc-name" maxlength="25" autocomplete="off" spellcheck="false" required>
@@ -3137,6 +3175,15 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "sc.lobby": "Lobby",
   "sc.lobbyMove": "Move the lobby",
   "sc.lobbyHint": "Hosts the course’s lobby finder. Put the lobby where you want it, then paste that game’s log in Export above. Changing the layout too? Paste both logs there, one after the other, and both change at once.",
+  "sc.hintTexts": "Text hints",
+  "sc.hintAdd": "Add a hint",
+  "sc.hintTextsHint": "Each one shows at the top of the screen on its checkpoint, while hints are on, in lines of up to 70 characters. A new layout of the same course moves each hint to the checkpoint in the same spot (e.g. deleting CP 4 moves CP 5’s hint to CP 4).",
+  "sc.hintCp": "Checkpoint",
+  "sc.hintText": "Hint text",
+  "sc.hintRemove": "Remove this hint",
+  "sc.hintMoved": "Moved from CP {from}, to the checkpoint in the same spot",
+  "sc.hintGone": "No checkpoint in this layout is where CP {from} was. Give it one, or remove it.",
+  "sc.hintUnknown": "Couldn’t read where the course’s checkpoints are, so it’s still on CP {from}. Check that’s the right one.",
   "sc.foundLobby": "Lobby finder found: Save changes moves the course’s lobby where you set it",
   "sc.foundLobbyUsual": "Lobby finder found: Save changes puts the course’s lobby back in the usual spot, above the first checkpoint",
   "sc.reason": "Why it changed",
@@ -3170,6 +3217,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "sc.stepLobbyLayout": "As its layout has it",
   "sc.stepLobbyAt": "Moved to {spot}",
   "sc.stepLobbyUsual": "The usual spot, above the first checkpoint",
+  "sc.stepHint": "CP {cp}: {text}",
   "sc.lastNone": "none",
   "sc.lastWhy": "Why: {reason}",
   "sc.undoneLast": "Undone {date}, Redo puts it back",
@@ -3198,6 +3246,15 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "sc.err.log": "There’s no finished Export Course in that log. In the editor, pick Export Course and wait for “Course exported”, then copy or pick the log again.",
   "sc.err.incomplete": "That export isn’t complete. Export the course again and use the new log.",
   "sc.err.lobbyOther": "That lobby was set on another course. Host this course’s lobby finder with Move the lobby, and paste its log.",
+  "sc.err.hintCp": "Each hint needs a checkpoint, from 0 to {last}.",
+  "sc.err.hintCpAny": "Each hint needs a checkpoint.",
+  "sc.err.hintGone": "No checkpoint in this layout is where CP {from} was. Give its hint one, or remove it.",
+  "sc.err.hintTwice": "Two hints are on CP {cp}. Each checkpoint can have one.",
+  "sc.err.hintEmpty": "The hint on CP {cp} is empty. Write it, or remove it.",
+  "sc.err.hintLong": "The hint on CP {cp} is over {most} characters.",
+  "sc.err.hintChars": "The hint on CP {cp} has a character hints can’t have. They can have letters, numbers, spaces, and . , : ; ! ? ’ & ( ) + / -",
+  "sc.err.hintWord": "The hint on CP {cp} has a word over {word} characters, which wouldn’t fit on the screen.",
+  "sc.err.hintTexts": "A text hint couldn’t be saved. Check each one’s checkpoint and text.",
   "sc.err.read": "Couldn’t read that file.",
   "sc.err.name": "Give the course a name: up to 25 letters, numbers, spaces, and simple punctuation (no quotes, #, or underscores).",
   "sc.err.author": "Names can be up to 100 letters, numbers, spaces, and simple punctuation (no quotes, #, or underscores).",
@@ -10678,8 +10735,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     s.onerror = () => { scImport = null; no(new Error("import")); };
     document.head.append(s);
   }));
-  // The compiler, its own one (Get code's answers to its own dialog), one job at a time: a play build of an export
-  // → { text, elements }, or it fails with the worker's { error, detail }
+  // The compiler, its own one (Get code's answers to its own dialog), one job at a time: a play build of an export,
+  // or of a course as its Edit form would save it → { text, elements }, or it fails with the worker's { error, detail }
   let scWorker = null;
   const scJobs = [];
   let scMapsAsked = false, scMapsDone;
@@ -10703,11 +10760,14 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scWorker.onerror = () => { const job = scJobs.shift(); if (job) job.no({ error: "engine" }); scNextJob(); };
     return scWorker;
   }
-  const scNextJob = () => { const j = scJobs[0]; if (j) scWorker.postMessage({ type: "compile", kind: "import", log: j.log, author: j.author, only: "play" }); };
-  function compileExport(log, author) {
+  const scNextJob = () => { const j = scJobs[0]; if (j) scWorker.postMessage(j.msg); };
+  function scCompile(msg) {
     scWorkerOn();
-    return new Promise((ok, no) => { scJobs.push({ log, author, ok, no }); if (scJobs.length === 1) scNextJob(); });
+    return new Promise((ok, no) => { scJobs.push({ msg, ok, no }); if (scJobs.length === 1) scNextJob(); });
   }
+  const compileExport = (log, author) => scCompile({ type: "compile", kind: "import", log, author, only: "play" });
+  // Course n as its Edit form would save it (see openCcPreview's preview)
+  const compileChange = (n, preview) => scCompile({ type: "compile", kind: "course", course: n, build: "play", preview });
   // The map an export names, in English, or else in any language OverPy knows (asked of the compiler, once)
   const mapKeyOf = (name) => { const n = String(name || "").toLowerCase(); return Object.keys(MAP_FLAGS).find((k) => MAP_FLAGS[k][1].toLowerCase() === n) || ""; };
   async function mapKeyAnyLang(name) {
@@ -10780,7 +10840,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     try {
       const ex = lib.parseExport(lines);
       scLog = lines.map(([k, r]) => `editor export ${k}${r ? ` ${r}` : ""}`).join("\n") + "\n";
-      scEx = { name: ex.name, author: ex.author, mapName: ex.map, cps: ex.cps.length - 1, hints: ex.hints.length };
+      scEx = { name: ex.name, author: ex.author, mapName: ex.map, cps: ex.cps.length - 1, hints: ex.hints.length,
+        locs: ex.cps.map((c) => c.loc), layout: ++scLayoutN };
+      scExportLocs.set(scEx.layout, scEx.locs);
     } catch (e) { scEx = { error: "sc.err.incomplete" }; renderScFound(); return; }
     // The lobby finder's log for this course pasted with it (one after the other): its lobby moves too. Another
     // course's is left out, as the editor's own lobby finder logs its lines in the same log as its export.
@@ -10801,6 +10863,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   }
   function renderScFound() {
     renderScReason();
+    scMoveHints();
     const p = scf("found");
     p.hidden = !scEx;
     if (!scEx) return;
@@ -10810,6 +10873,177 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         scEx.cps !== undefined && esc(t("sc.found", { cps: scEx.cps.toLocaleString(htmlLang()), hints: scEx.hints.toLocaleString(htmlLang()), map: scEx.mapName || "?" })),
         scEx.lobby && esc(t(scEx.usual ? "sc.foundLobbyUsual" : "sc.foundLobby")),
       ].filter(Boolean).join("<br>")}</span>`;
+  }
+  /* ---------- Text hints ----------
+     A course's text hints (see "Text hints" in cloudflare/worker.js), a row each in its Edit form: a checkpoint's
+     number and its text. A row keeps the number its maker gave it (cp0), on the layout it was on then (layout0: "" for
+     the course's own, or a new export's number, scLayoutN). On another layout (an export pasted, or taken away),
+     scMoveHints puts it on the checkpoint in the same spot, so a checkpoint taken out before it doesn't leave it on
+     the wrong one. One it can't move stays on its
+     number, marked: "gone" (no checkpoint is in that spot now), which its maker fixes or removes before saving, or
+     "unknown" (the course's files couldn't be read), to check. The course's own layout is read from its
+     checkpoints.opy (import.js cpLocs), as courses from before December 2026 have no export. */
+  const SC_HINTS_MOST = 100, SC_HINT_MOST = 200, SC_HINT_WORD = 30;
+  const SC_HINT_NEAR = 0.5; // metres: a checkpoint this close is in the same spot
+  const SC_HINT_OK = /^(?=.*[\p{L}\p{N}])[\p{L}\p{M}\p{N} .,:;!?'’&()+/-]+$/u;
+  // A hint's text as it's kept (the Worker's hintTextOf): each line's words a space apart, with no blank lines
+  const scHintText = (v) => String(v ?? "").replace(/\r\n?/g, "\n").split("\n")
+    .map((l) => l.replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g, " ").replace(/\s+/g, " ").trim()).filter(Boolean).join("\n");
+  // [{ cp, cp0, layout0, text, note }]: cp is where it goes on the layout it'd be saved with (NaN while its
+  // number is empty), note "", "moved", "gone" or "unknown"
+  let scHints = [];
+  let scHintsOpen = true; // whether the rows show (a course with more than SC_HINTS_SHUT starts with them hidden)
+  const SC_HINTS_SHUT = 5;
+  let scCurLocs = null; // where each checkpoint is on the course's own layout, once read
+  let scLayoutN = 0; // each export read is a layout of its own
+  const scExportLocs = new Map(); // and where each one's checkpoints are, by its number
+  const scHintLayout = () => (scEx && scEx.locs ? scEx.layout : "");
+  const scHintLocs = () => (scEx && scEx.locs ? scEx.locs : scCurLocs);
+  // How many checkpoints a hint can be on (all but the last), or null when it isn't known
+  const scHintMax = () => (scEx && scEx.locs ? scEx.cps : scCurLocs ? scCurLocs.length - 1 : scEdit && Number.isInteger(scEdit.cps) ? scEdit.cps : null);
+  // The course's own hints in the form, and its own layout read from its files
+  function scHintsStart(c) {
+    scHints = (Array.isArray(c.hintTexts) ? c.hintTexts : []).map((h) => ({ cp: h.cp, cp0: h.cp, layout0: "", text: String(h.text || ""), note: "" }));
+    scHintsOpen = scHints.length <= SC_HINTS_SHUT;
+    scCurLocs = null;
+    renderScHints();
+    const on = course(c.n), editing = c;
+    if (!on || !compilable(on)) return;
+    Promise.all([fetch(`/data/course/${encodeURIComponent(c.n)}.json`).then((r) => (r.ok ? r.json() : null)), loadImport()]).then(([d, lib]) => {
+      const file = d && d.files && Object.keys(d.files).find((f) => /(^|\/)checkpoints\.opy$/.test(f));
+      const locs = file ? lib.cpLocs(d.files[file]) : null;
+      if (!locs || scEdit !== editing) return;
+      scCurLocs = locs;
+      scMoveHints();
+    }).catch(() => {});
+  }
+  // Where each checkpoint is on a layout: the course's own (""), or an export's read here
+  const scLocsOf = (layout) => (layout === "" ? scCurLocs : scExportLocs.get(layout) || null);
+  const scSameSpot = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) < SC_HINT_NEAR;
+  // Layout a's checkpoints on layout b's, in order: a's index → b's, or -1 for one that isn't in b. The most of them
+  // in the same spots, in the same order, as a course can come back to a spot it's been (Blizzard World's CP 5 and
+  // 72), where the nearest one alone would put a hint on the wrong one.
+  function scAlign(a, b) {
+    const n = a.length, m = b.length, kept = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+    for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) kept[i][j] = scSameSpot(a[i], b[j]) ? kept[i + 1][j + 1] + 1 : Math.max(kept[i + 1][j], kept[i][j + 1]);
+    const to = new Array(n).fill(-1);
+    for (let i = 0, j = 0; i < n && j < m;) {
+      if (scSameSpot(a[i], b[j]) && kept[i][j] === kept[i + 1][j + 1] + 1) to[i++] = j++;
+      else if (kept[i + 1][j] >= kept[i][j + 1]) i++;
+      else j++;
+    }
+    return to;
+  }
+  // Each row on the layout it'd be saved with
+  function scMoveHints() {
+    const layout = scHintLayout(), locs = scHintLocs(), max = scHintMax(), aligned = new Map();
+    for (const h of scHints) {
+      Object.assign(h, { cp: h.cp0, note: "" });
+      if (h.layout0 === layout || !Number.isInteger(h.cp0)) continue;
+      // Without both layouts (the course's files couldn't be read), it isn't moved: its spot alone can be another
+      // checkpoint's too
+      const from = scLocsOf(h.layout0);
+      if (!from || !locs || !from[h.cp0]) { h.note = "unknown"; continue; }
+      if (!aligned.has(h.layout0)) aligned.set(h.layout0, scAlign(from, locs));
+      const to = aligned.get(h.layout0)[h.cp0];
+      if (to < 0 || (max !== null && to >= max)) h.note = "gone";
+      else if (to !== h.cp0) Object.assign(h, { cp: to, note: "moved" });
+    }
+    if (scHints.some((h) => h.note)) scHintsOpen = true;
+    renderScHints();
+  }
+  function scHintNote(h) {
+    if (!h.note) return "";
+    const key = { moved: "sc.hintMoved", gone: "sc.hintGone", unknown: "sc.hintUnknown" }[h.note];
+    return `<p class="sc-hint-note${h.note === "moved" ? "" : " err"}" data-sc-hint-note>${esc(t(key, { from: h.cp0 }))}</p>`;
+  }
+  function renderScHints() {
+    const box = scf("hints"), max = scHintMax();
+    // A row being typed in keeps its caret
+    const act = document.activeElement, keep = act && box.contains(act) ? { id: act.id, from: act.selectionStart, to: act.selectionEnd } : null;
+    box.innerHTML = scHints.map((h, i) => `<div class="sc-hint" data-sc-hint="${i}">` +
+      `<div class="sc-hint-head"><label for="sc-hint-cp-${i}">${esc(t("sc.hintCp"))}</label>` +
+      `<input id="sc-hint-cp-${i}" type="number" inputmode="numeric" min="0"${max ? ` max="${max - 1}"` : ""} step="1" value="${Number.isInteger(h.cp) ? h.cp : ""}" data-sc-hint-cp>` +
+      `<span class="sc-count" aria-hidden="true" data-sc-hint-count>${h.text.length}/${SC_HINT_MOST}</span>` +
+      `<button class="sc-hint-del" type="button" data-sc-hint-del aria-label="${esc(t("sc.hintRemove"))}">${icon("x")}</button></div>` +
+      `<textarea id="sc-hint-text-${i}" rows="2" maxlength="${SC_HINT_MOST}" spellcheck="true" aria-label="${esc(t("sc.hintText"))}" data-sc-hint-text>${esc(h.text)}</textarea>` +
+      scHintNote(h) + `</div>`).join("");
+    scf("hint-add").disabled = scHints.length >= SC_HINTS_MOST;
+    scf("hints-body").hidden = !scHintsOpen;
+    scf("hints-toggle").setAttribute("aria-expanded", String(scHintsOpen));
+    scf("hints-count").textContent = `${scHints.length}/${SC_HINTS_MOST}`;
+    if (keep && keep.id && document.getElementById(keep.id)) {
+      const el = document.getElementById(keep.id);
+      el.focus({ preventScroll: true });
+      try { if (keep.from !== null) el.setSelectionRange(keep.from, keep.to); } catch (e) { /* a number input has no caret to set */ }
+    }
+  }
+  const scHintAt = (el) => { const row = el.closest("[data-sc-hint]"); return row ? { row, h: scHints[Number(row.dataset.scHint)] } : null; };
+  scf("hints").addEventListener("input", (e) => {
+    const at = scHintAt(e.target);
+    if (!at || !at.h) return;
+    const { row, h } = at;
+    if (e.target.matches("[data-sc-hint-cp]")) {
+      // A number typed in is on the layout it'd be saved with
+      const v = e.target.value.trim() === "" ? NaN : Number(e.target.value);
+      Object.assign(h, { cp: v, cp0: v, layout0: scHintLayout(), note: "" });
+      const note = row.querySelector("[data-sc-hint-note]");
+      if (note) note.remove();
+    } else if (e.target.matches("[data-sc-hint-text]")) {
+      h.text = e.target.value;
+      row.querySelector("[data-sc-hint-count]").textContent = `${h.text.length}/${SC_HINT_MOST}`;
+    }
+  });
+  scf("hints").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-sc-hint-del]");
+    const at = b && scHintAt(b);
+    if (!at) return;
+    const i = scHints.indexOf(at.h);
+    scHints.splice(i, 1);
+    renderScHints();
+    const next = $(`#sc-hint-cp-${Math.min(i, scHints.length - 1)}`) || scf("hint-add");
+    next.focus();
+  });
+  scf("hints-toggle").addEventListener("click", () => { scHintsOpen = !scHintsOpen; renderScHints(); });
+  scf("hint-add").addEventListener("click", () => {
+    if (scHints.length >= SC_HINTS_MOST) return;
+    // The checkpoint after the last one with a hint, as hints often go in order
+    const taken = scHints.map((h) => h.cp).filter(Number.isInteger), max = scHintMax();
+    const next = taken.length ? Math.max(...taken) + 1 : 0;
+    const cp = max === null || next < max ? next : NaN;
+    scHints.push({ cp, cp0: cp, layout0: scHintLayout(), text: "", note: "" });
+    renderScHints();
+    $(`#sc-hint-text-${scHints.length - 1}`).focus();
+  });
+  // The hints as they'd be saved, by checkpoint
+  const scHintsOut = () => scHints.map((h) => ({ cp: h.cp, text: scHintText(h.text) })).sort((a, b) => a.cp - b.cp);
+  const scHintsKey = (list) => JSON.stringify((Array.isArray(list) ? list : []).map((h) => [h.cp, h.text]));
+  // Whether the form's hints aren't the course's own
+  const scHintsChanged = () => !!scEdit && !scf("hints-field").hidden && scHintsKey(scHintsOut()) !== scHintsKey(scEdit.hintTexts);
+  // Whether to send them: when they changed, and with a new layout (on its checkpoints)
+  const scHintsSent = () => !!scEdit && !scf("hints-field").hidden && (scHintsChanged() || (!!scLog && scHints.length > 0));
+  // The first row that can't be saved: { field (its element's id, after "sc-"), msg }, or null
+  function scHintsBad() {
+    const bad = scHintsFirstBad();
+    if (bad && !scHintsOpen) { scHintsOpen = true; renderScHints(); }
+    return bad;
+  }
+  function scHintsFirstBad() {
+    if (!scEdit || scf("hints-field").hidden) return null;
+    const max = scHintMax(), seen = new Set();
+    for (const [i, h] of scHints.entries()) {
+      const cpBad = (key, vars = {}) => ({ field: `hint-cp-${i}`, msg: t(key, vars) });
+      if (!Number.isInteger(h.cp) || h.cp < 0 || (max !== null && h.cp >= max)) return cpBad(max !== null ? "sc.err.hintCp" : "sc.err.hintCpAny", { last: max - 1 });
+      if (h.note === "gone") return cpBad("sc.err.hintGone", { from: h.cp0 });
+      if (seen.has(h.cp)) return cpBad("sc.err.hintTwice", { cp: h.cp });
+      seen.add(h.cp);
+      const text = scHintText(h.text), textBad = (key) => ({ field: `hint-text-${i}`, msg: t(key, { cp: h.cp, most: SC_HINT_MOST, word: SC_HINT_WORD }) });
+      if (!text) return textBad("sc.err.hintEmpty");
+      if (text.length > SC_HINT_MOST) return textBad("sc.err.hintLong");
+      if (!SC_HINT_OK.test(text.replace(/\n/g, " "))) return textBad("sc.err.hintChars");
+      if (text.split(/\s+/).some((w) => w.length > SC_HINT_WORD)) return textBad("sc.err.hintWord");
+    }
+    return null;
   }
   scf("lobby").addEventListener("click", () => { if (scEdit) openCc(scEdit.n, "lobby"); });
   scf("log").addEventListener("input", () => { scf("file").value = ""; scf("log").removeAttribute("aria-invalid"); scLogRead = scUseLog(scf("log").value); });
@@ -11102,6 +11336,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (editing) scf("editing-text").textContent = t("sc.editing", { n: scEdit.n, name: scEdit.name });
     scf("log-keep").hidden = !editing;
     scf("lobby-field").hidden = !editing || !compilable(course(scEdit.n) || {});
+    // Text hints: for one whose files are in the game, as they go in its files
+    scf("hints-field").hidden = scf("lobby-field").hidden;
     scf("ok-field").hidden = editing;
     scf("send-new").hidden = editing;
     scf("send-edit").hidden = !editing;
@@ -11262,6 +11498,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scMap = "";
     scDiff = "";
     scEdit = null;
+    scHints = [];
+    scCurLocs = null;
+    scExportLocs.clear();
     renderScFound();
     renderScPicks();
     scCount();
@@ -11279,6 +11518,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scf("video").value = c.video || "";
     scMap = MAP_FLAGS[c.map] ? c.map : "";
     scDiff = c.difficulty || "";
+    scHintsStart(c);
     scf("broken").checked = !!(course(c.n) || {}).brokenMark;
     scStatus.className = "sub-status field-wide";
     scStatus.textContent = "";
@@ -11316,9 +11556,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     // A new export made on another map than the one picked would put its checkpoints in the air
     const made = scLog && scEx && scEx.mapName ? await mapKeyAnyLang(scEx.mapName).catch(() => "") : "";
     if (made && made !== map) return scShow("err", esc(t("sc.err.ownMap", { map: mapName(made), course: mapName(map) })), "log");
+    const hintBad = scHintsBad();
+    if (hintBad) return scShow("err", esc(hintBad.msg), hintBad.field);
     scStatus.className = "sub-status field-wide";
     scStatus.textContent = "";
-    openCcPreview(c, { log: scLog || "", name, author: author || "Anonymous", map });
+    openCcPreview(c, { log: scLog || "", name, author: author || "Anonymous", map, ...(!scf("hints-field").hidden ? { hintTexts: scHintsOut() } : {}) });
   });
 
   function scShow(kind, html, field) {
@@ -11331,7 +11573,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   }
   // What the Worker's errors mean (see /api/courses/submit)
   const SC_ERRORS = { log: "sc.err.log", name: "sc.err.name", author: "sc.err.author", map: "sc.err.map", description: "sc.err.desc", video: "sc.err.video", big: "sc.err.big", rate: "sc.err.rate", login: "sc.err.login",
-    nothing: "sc.err.nothing", mine: "sc.err.mine", gone: "sc.err.gone", reason: "sc.err.reason", brokenReason: "brk.err.reason", hand: "brk.err.hand" };
+    nothing: "sc.err.nothing", mine: "sc.err.mine", gone: "sc.err.gone", reason: "sc.err.reason", brokenReason: "brk.err.reason", hand: "brk.err.hand", hintTexts: "sc.err.hintTexts" };
   const SC_FIELDS = { log: "log", name: "name", author: "author", map: "map", description: "desc", video: "video", reason: "reason", brokenReason: "broken-reason" };
   /* Save changes asks first: a box in place of the button says which fields change (and that the runs move to a
      legacy board, when they do), with Save changes and Cancel. Its Save changes sends the form again, which goes on
@@ -11352,6 +11594,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       !same(now.video, was.video) && "sc.video",
       !!now.log && "sc.sureLayout",
       !!now.lobby && "sc.sureLobby",
+      !!now.hints && "sc.hintTexts",
     ].filter(Boolean);
   }
   // The form's buttons, Undo and Redo with them, hide while a box asks something
@@ -11420,7 +11663,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       was: { ...Object.fromEntries(SC_STEP_SHOWN.filter((k) => typeof was[k] === "string").map((k) => [k, was[k]])),
         ...(Array.isArray(was.makers) ? { makers: was.makers.map((m) => m && m.name).filter((x) => typeof x === "string") } : {}),
         ...Object.fromEntries(["cps", "hints"].filter((k) => Number.isInteger(was[k])).map((k) => [k, was[k]])),
-        ...(was.lobby && typeof was.lobby === "object" ? { lobby: was.lobby } : {}) },
+        ...(was.lobby && typeof was.lobby === "object" ? { lobby: was.lobby } : {}),
+        ...(Array.isArray(was.hintTexts) ? { hintTexts: was.hintTexts } : {}) },
       ...(edit && typeof edit.reason === "string" && edit.reason ? { reason: edit.reason } : {}),
       ...(edit && edit.redo ? { redone: true } : {}) };
   }
@@ -11429,7 +11673,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     renderScLast(undo, redo);
   }
   // A change's fields, as the form calls them
-  const SC_STEP_LABELS = { name: "sc.name", author: "sc.author", map: "sc.map", layout: "sc.sureLayout", lobby: "sc.sureLobby", difficulty: "sc.diff", description: "sc.desc", video: "sc.video" };
+  const SC_STEP_LABELS = { name: "sc.name", author: "sc.author", map: "sc.map", layout: "sc.sureLayout", lobby: "sc.sureLobby", hintTexts: "sc.hintTexts", difficulty: "sc.diff", description: "sc.desc", video: "sc.video" };
   // A field's name, as the form calls it (layout and lobby aren't the form's own fields)
   const scFieldName = (k) => (k === "layout" || k === "lobby" ? t(SC_STEP_LABELS[k]) : scLabel(SC_STEP_LABELS[k] || k));
   /* Over Undo and Redo: what each would do. Undo's says the change it undoes, when it was made (or
@@ -11466,6 +11710,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         return !l || typeof l !== "object" ? t("sc.stepLobbyLayout") : Array.isArray(l.spot)
           ? t("sc.stepLobbyAt", { spot: l.spot.map((v) => Number(v).toLocaleString(htmlLang())).join(", ") }) : t("sc.stepLobbyUsual");
       }
+      // Its hints, a checkpoint at a time
+      if (k === "hintTexts") return (Array.isArray(x.hintTexts) ? x.hintTexts : []).map((h) => t("sc.stepHint", { cp: h.cp, text: String(h.text).replace(/\n/g, " ") })).join(" · ");
       const v = String(x[k] || "");
       if (k === "map") return MAP_FLAGS[v] ? `${MAP_FLAGS[v][0]} ${MAP_FLAGS[v][1]}` : v || t("sc.lastNone");
       if (k === "difficulty") return diffText(v);
@@ -11479,7 +11725,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const part = (step, how) => {
       const was = step.was || {};
       const then = { ...Object.fromEntries(SC_STEP_SHOWN.map((k) => [k, Object.hasOwn(was, k) ? was[k] : ""])), makers: was.makers || [],
-        cps: was.cps, hints: was.hints, lobby: was.lobby || null };
+        cps: was.cps, hints: was.hints, lobby: was.lobby || null, hintTexts: was.hintTexts || [] };
       // Undo goes from now back to then; Redo, from now back to how it was before the undo (then, too)
       const [from, to] = how === "undo" ? [then, now] : [now, then];
       const rows = step.changed.map((k) => {
@@ -11601,7 +11847,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       renderSubmit();
       // The form with the course as it is now, for the next step
       scStartEdit(editing.id);
-      const files = (out.changed || []).some((k) => ["name", "author", "map", "layout", "lobby"].includes(k));
+      const files = (out.changed || []).some((k) => ["name", "author", "map", "layout", "lobby", "hintTexts"].includes(k));
       scShow("ok", esc(t(`sc.${how === "redo" ? "redone" : "undone"}${files ? "Files" : ""}`)));
       const next = [scf(how), scf(how === "undo" ? "redo" : "undo")].find((b) => !b.hidden);
       if (next) next.focus({ preventScroll: true });
@@ -11627,18 +11873,25 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       : !scMap ? "map" : desc.length > 200 ? "desc" : rawVideo && !video ? "video" : !editing && !scf("ok").checked ? "ok"
       : editing && scNeedsReason() && !reason ? "reason" : broken && !brokenReason ? "brokenReason" : "";
     if (bad) return scShow("err", esc(t(SC_ERRORS[bad] || `sc.err.${bad}`)), SC_FIELDS[bad] || bad);
+    const hintBad = scHintsBad();
+    if (hintBad) return scShow("err", esc(hintBad.msg), hintBad.field);
     // A new export made on another map than the one picked would put its checkpoints in the air
     const made = editing && scLog && scEx && scEx.mapName ? await mapKeyAnyLang(scEx.mapName).catch(() => "") : "";
     if (made && made !== scMap) return scShow("err", esc(t("sc.err.ownMap", { map: mapName(made), course: mapName(scMap) })), "log");
-    if (editing && !scSureNow(editing, { name, author, makers: scTagged(), map: scMap, difficulty: scDiff, description: desc, video, log: scLog, lobby: scLobby, broken })) return;
+    if (editing && !scSureNow(editing, { name, author, makers: scTagged(), map: scMap, difficulty: scDiff, description: desc, video, log: scLog, lobby: scLobby, hints: scHintsChanged(), broken })) return;
     scBusy = true;
     scf("send").disabled = true;
     const done = () => { scBusy = false; scf("send").disabled = false; };
-    // A new export is compiled first (a change that keeps the layout has none)
+    // A new export is compiled first (a change that keeps the layout has none), and with text hints, the course as
+    // it'd be saved, as they go in its files
     let build = null;
-    if (scLog) {
+    const hintTexts = scHintsSent() ? scHintsOut() : null;
+    if (scLog || (hintTexts && hintTexts.length)) {
       scShow("wait", esc(t("sc.checking")));
-      try { build = await compileExport(scLog, author || "Anonymous"); } catch (m) {
+      try {
+        build = hintTexts && hintTexts.length ? await compileChange(editing.n, { log: scLog || "", name, author: author || "Anonymous", map: scMap, hintTexts })
+          : await compileExport(scLog, author || "Anonymous");
+      } catch (m) {
         done();
         return scShow("err", esc(t(m && m.error === "overpy" ? "sc.err.overpy" : "sc.err.engine")) + (m && m.detail ? `<pre class="cc-detail">${esc(m.detail)}</pre>` : ""));
       }
@@ -11646,13 +11899,13 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     }
     scShow("wait", esc(t("sc.sending")));
     let res = null, out = {};
-    const fields = { log: scLog || "", name, author: typed, makers: scTagged(), map: scMap, difficulty: scDiff, description: desc, video, ...(build ? { elements: build.elements } : {}) };
+    const fields = { log: scLog || "", name, author: typed, makers: scTagged(), map: scMap, difficulty: scDiff, description: desc, video, ...(build && scLog ? { elements: build.elements } : {}) };
     try {
       res = await fetch(editing ? "/api/courses/edit" : "/api/courses/submit", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(editing ? { id: editing.id, ...fields, reason, ...(scNeedsReason() && scf("archive").checked ? { archive: true } : {}), ...(scLobby ? { lobby: scLobby } : {}),
-          ...(broken !== null ? { broken, ...(broken ? { brokenReason } : {}) } : {}) } : fields),
+          ...(hintTexts ? { hintTexts } : {}), ...(broken !== null ? { broken, ...(broken ? { brokenReason } : {}) } : {}) } : fields),
       });
       out = await res.json().catch(() => ({}));
     } catch (err) { out = {}; }
@@ -11674,7 +11927,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       renderCourses();
       renderSubmit();
       // Tagging someone, or not, changes Made by but not the course's files
-      const files = (out.changed || []).some((k) => ["name", "map", "layout", "lobby"].includes(k)) || c.author !== editing.author;
+      const files = (out.changed || []).some((k) => ["name", "map", "layout", "lobby", "hintTexts"].includes(k)) || c.author !== editing.author;
       // Its runs are on a legacy board now (see archiveTwin), and its in-game board is empty: the boards from the
       // Worker's copy, which has them already
       if (out.archived && on) {
