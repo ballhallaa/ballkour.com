@@ -19,7 +19,7 @@
        (see hostSettings), or with build "editor" to edit it (the editor's own build, as tools/course_import.py
        compile_builds makes it, without the host's settings, which only the lobby and runs use), or with build "lobby"
        to find where its lobby goes (the lobby finder, in the host's language), whose log moves it in its Edit form; with preview
-       ({ log?, name, author, map }), to play it (or with build "editor", to edit it) as its Edit form would save it (see previewFiles)
+       ({ log?, name, author, map, hintTexts? }), to play it (or with build "editor", to edit it) as its Edit form would save it (see previewFiles)
    Messages out: { type: "step", step } as it goes ("engine", "overpy", "course", "play", "editor", "lobby"), then
    { type: "done", course, builds: { play?, editor?, lobby? }: { text, elements } } or { type: "error", error }, error being a
    key the page translates (ed.err.<error>) or a message from OverPy. */
@@ -275,7 +275,8 @@ async function compileRequest(msg) {
    tools/course.py update writes a change: a new export's checkpoints and hints in
    checkpoints.opy and hints.opy (and its bot spots' extension in the main file), and the form's name, Made by, and
    map in the main file (COURSE_NAME, COURSE_AUTHOR, and courseSettings, on the map's own mode, only where the map is
-   another one). Its team and control point stay as the file has them. preview: { log?, name, author, map }. */
+   another one), and its text hints in hint-texts.opy (see withHintTexts in import.js). Its team and control point
+   stay as the file has them. preview: { log?, name, author, map, hintTexts? ([{ cp, text }], the form's) }. */
 const PREVIEW_SETTINGS = /^settings courseSettings\((.*)\)$/m;
 function previewFiles(official, preview) {
   const files = official.files, main = official.main;
@@ -299,6 +300,12 @@ function previewFiles(official, preview) {
       const mode = BallkourImport.gamemodeSetting(map, BallkourImport.defaultMode(overpy.mapKw, map), point);
       text = text.slice(0, settings.index) + `settings courseSettings(${mode})` + text.slice(settings.index + settings[0].length);
     }
+  }
+  if (Array.isArray(preview.hintTexts)) {
+    const hinted = BallkourImport.withHintTexts(text, main.slice(folder.length), preview.hintTexts);
+    text = hinted.main;
+    if (hinted.file) files[`${folder}hint-texts.opy`] = hinted.file;
+    else delete files[`${folder}hint-texts.opy`];
   }
   files[main] = text;
 }
