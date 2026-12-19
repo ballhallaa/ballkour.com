@@ -1,4 +1,4 @@
-/* The course importer (ballkour.com/editor): turns the game editor's Export Course, read from a Workshop Inspector
+/* The course importer (ballkour.com/editor): turns the course the game's editor logs, read from a Workshop Inspector
    log, into a course's OverPy files, the same ones the game's tools/editor.py import writes into my-courses/<name>/
    (tools/course_import.py, the cps blocks from tools/editor.py's write_cps and the hints from tools/hints.py's
    write_hints). It also writes a blank course for a map, like tools/editor.py new. compile-worker.js then compiles
@@ -69,27 +69,141 @@
     return found;
   }
 
-  // The newest complete export in the log's text, as its lines' [kind, rest], or null. A log copied from the Workshop
-  // Inspector instead of read from its file may list its newest lines first, so that's tried too.
+  // The course as the log's text leaves it, as one export's lines' [kind, rest] from start to end, or null (the game's
+  // tools/course_import.py latest_export). The editor logs the whole course as the match starts, then each edit (the
+  // game's src/engine/editor/export.opy): each edit's defaults line, the CPs it changed, and a shift line for a CP that
+  // came in or went out, which are played onto the newest complete export. Builds from before 2026-12-19 logged the
+  // whole course at each Export Course. A log copied from the Workshop Inspector instead of read from its file may
+  // list its newest lines first, so that's tried too. Throws "export-blank" for a course with no start or finish placed
+  // yet, "export-incomplete" for edits that don't add up.
   function latestExport(text) {
     const lines = String(text).split(/\r?\n/);
-    return lastExportIn(lines) || lastExportIn(lines.slice().reverse());
+    return replayExport(lines) || replayExport(lines.slice().reverse());
   }
-  function lastExportIn(lines) {
-    let found = null, current = null;
+  function replayExport(lines) {
+    const all = [];
     for (const line of lines) {
       const m = EXPORT_RE.exec(line);
-      if (!m) continue;
-      if (m[1] === "start") current = [[m[1], m[2]]];
+      if (m) all.push([m[1], m[2]]);
+    }
+    let found = null, current = -1;
+    all.forEach(([kind], i) => {
+      if (kind === "start") current = i;
       // An export's course line follows its start, which keeps a log read backwards from joining one export's start
       // to another's end
-      else if (current && current.length === 1 && m[1] !== "course") current = null;
-      else if (current) {
-        current.push([m[1], m[2]]);
-        if (m[1] === "end") { found = current; current = null; }
-      }
+      else if (current >= 0 && i === current + 1 && kind !== "course") current = -1;
+      else if (current >= 0 && kind === "end") { found = [current, i]; current = -1; }
+    });
+    if (!found) return null;
+    const edits = [];
+    for (const line of all.slice(found[1] + 1)) {
+      // The start of an export that never ended: what came before it is the course
+      if (line[0] === "start") break;
+      edits.push(line);
     }
-    return found;
+    const course = liveCourse();
+    try {
+      for (const [kind, rest] of all.slice(found[0], found[1] + 1)) course.apply(kind, rest, true);
+      for (const [kind, rest] of edits) course.apply(kind, rest, false);
+    } catch (e) { throw new Error("export-incomplete"); }
+    if (course.blank) throw new Error("export-blank");
+    // With no edits, the export as it is, as older builds' exports have their own lines
+    return edits.length ? course.lines() : all.slice(found[0], found[1] + 1);
+  }
+
+  // The course a log's newest export starts, with the edits logged after it played onto it (latestExport). Each CP:
+  // its cp or last line, its objects' lines (with their kind, object or an older export's orb), its bot line, and its
+  // hint's lines (start to end), each without its CP number.
+  const HEADER_KINDS = ["course", "author", "map", "mode", "team", "point", "lobby"];
+  const VECTOR_RE = /\([^()]*\)/g;
+  function liveCourse() {
+    const header = {}, cps = [], open = {};
+    const newCp = () => ({ row: null, objects: [], bot: null, hint: null });
+    const course = { blank: false };
+    const cpOf = (rest) => {
+      const space = rest.indexOf(" ");
+      const i = Math.trunc(Number(space < 0 ? rest : rest.slice(0, space)));
+      if (!(i >= 0 && i < cps.length)) throw new Error(`CP ${i} isn't in the course`);
+      return [i, space < 0 ? "" : rest.slice(space + 1)];
+    };
+    course.apply = (kind, rest, whole) => {
+      if (kind === "start" || kind === "defaults") {
+        const v = numbers(rest);
+        if (kind === "defaults" && Math.trunc(v[0]) !== cps.length - 1) throw new Error("the last CP");
+        header.start = rest;
+        // Whether it has no start or finish placed yet (blankCps), from the whole course's end line and each edit's
+        // defaults line, as older builds' start lines had another number where blankCps goes
+        if (kind === "defaults") course.blank = v.length > 7 && v[7] > 0;
+      } else if (kind === "end") {
+        const v = numbers(rest);
+        course.blank = v.length > 0 && v[0] > 0;
+      } else if (HEADER_KINDS.includes(kind)) header[kind] = rest;
+      else if (kind === "cp") {
+        // The whole course's CPs come in order, then the last
+        if (whole) while (cps.length <= Math.trunc(numbers(rest)[0])) cps.push(newCp());
+        const [i, tail] = cpOf(rest);
+        Object.assign(cps[i], { row: ["cp", tail], objects: [], bot: null });
+      } else if (kind === "last") {
+        if (whole) cps.push(newCp());
+        if (!cps.length) throw new Error("no CPs");
+        Object.assign(cps[cps.length - 1], { row: ["last", rest], objects: [], bot: null });
+      } else if (kind === "object" || kind === "orb") {
+        const [i, tail] = cpOf(rest);
+        cps[i].objects.push([kind, tail]);
+      } else if (kind === "bot") {
+        const [i, tail] = cpOf(rest);
+        cps[i].bot = tail;
+      } else if (kind === "hint") {
+        // By the number its lines carry, as a CP can come in or go out between them
+        const [n, step = "", ...more] = rest.split(" ");
+        const tail = more.join(" ");
+        if (step === "start") open[n] = [cps[cpOf(rest)[0]], [`start ${tail}`]];
+        else if ((step === "point" || step === "action") && open[n]) open[n][1].push(`${step} ${tail}`);
+        else if (step === "end" && open[n]) {
+          const [cp, hint] = open[n];
+          delete open[n];
+          cp.hint = hint.concat(["end"]);
+        } else if (step === "none") {
+          cps[cpOf(rest)[0]].hint = null;
+          delete open[n];
+        }
+      } else if (kind === "shift") {
+        const [at, step] = numbers(rest).map(Math.trunc);
+        if (!(at >= 0 && at <= cps.length - (step < 0 ? 1 : 0))) throw new Error(`a shift at CP ${at}`);
+        if (step > 0) cps.splice(at, 0, newCp());
+        else cps.splice(at, 1);
+      }
+    };
+    // The course as one export's lines, as Export Course logged it: a CP made the last or no longer the last by an
+    // edit has its line written over as the other
+    course.lines = () => {
+      if (cps.length < 2 || header.start === undefined) throw new Error("export-incomplete");
+      if (cps.some((cp) => !cp.row)) throw new Error("export-incomplete");
+      const defaults = numbers(header.start);
+      const start = header.start.slice(header.start.indexOf(" ") + 1);
+      const out = [["start", `${cps.length - 1} ${start}`]];
+      for (const k of HEADER_KINDS) if (k in header) out.push([k, header[k]]);
+      cps.forEach((cp, i) => {
+        const [kind, tail] = cp.row, isLast = i === cps.length - 1;
+        const vectors = tail.match(VECTOR_RE) || [], scalars = tail.replace(VECTOR_RE, " ").trim().split(/\s+/);
+        if ((kind === "last") === isLast) out.push(kind === "cp" ? ["cp", `${i} ${tail}`] : ["last", tail]);
+        else if (kind === "cp") {
+          // cp: location, abilities, ring, end ring, landing, rules, colors
+          out.push(["last", `${vectors[0]} ${scalars[0]} (${numbers(vectors[3])[0]}, 0.00, 0.00) ${vectors[1]} ${scalars[2]}`]);
+        } else {
+          // last: location, ring, its ring color, abilities, rules. Its end ring at the course's size, and its jump
+          // landing on the next CP's ring.
+          const next = cps[i + 1].row[1].match(VECTOR_RE)[0];
+          out.push(["cp", `${i} ${vectors[0]} ${vectors[2]} ${scalars[0]} ${defaults[3]} ${next} ${scalars[1]} (${numbers(vectors[1])[0]}, 0.00, 0.00)`]);
+        }
+        for (const [k, t] of cp.objects) out.push([k, `${i} ${t}`]);
+        if (cp.bot !== null) out.push(["bot", `${i} ${cp.bot}`]);
+        if (cp.hint && !isLast) for (const line of cp.hint) out.push(["hint", `${i} ${line}`]);
+      });
+      out.push(["end", ""]);
+      return out;
+    };
+    return course;
   }
 
   // The hint recordings in "hint <cp> start/point/action/end" lines: [cp, points, times, actions, anchors] for each

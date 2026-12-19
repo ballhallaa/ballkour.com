@@ -2502,9 +2502,9 @@ function withList(d) {
   return d;
 }
 
-/* The newest complete export in a log (the same as editor/import.js latestExport), cut down to its own lines, each
-   with nothing but numbers past its kind, and the name, author and map lines written from the form's fields
-   → { text, cps, hints, shape } or null */
+/* The newest complete export in a log, cut down to its own lines, each with nothing but numbers past its kind, and the
+   name, author and map lines written from the form's fields → { text, cps, hints, shape } or null. The form sends the
+   one editor/import.js latestExport made, the editor's edits already played onto the course, so it's one export. */
 const EXPORT_LINE = /\beditor export (\w+)\b ?(.*?)\s*$/;
 const NUMBERS_ONLY = /^[-\d.eE ,()]*$/;
 const HINT_LINE = /^\d{1,4} (?:start|point|action|end)(?: [-\d.eE ,()]*)?$/;
