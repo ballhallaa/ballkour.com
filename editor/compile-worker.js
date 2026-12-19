@@ -413,7 +413,7 @@ async function handle(msg) {
     const { course, builds } = await compileRequest(msg);
     post({ type: "done", course, builds });
   } catch (err) {
-    const known = ["engine", "no-export", "export-incomplete", "adding", "code"];
+    const known = ["engine", "no-export", "export-incomplete", "export-blank", "adding", "code"];
     const message = (err && err.message) || String(err);
     post({ type: "error", error: known.includes(message) ? message : "overpy", detail: known.includes(message) ? "" : message });
   }

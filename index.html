@@ -535,6 +535,16 @@ main:focus { outline: none; }
 .sc-form textarea:focus-visible { outline: 2px solid var(--volt); outline-offset: 1px; border-color: var(--volt); }
 .sc-form .field.over textarea { border-color: var(--volt); background: rgba(0, 230, 151, .06); }
 .sc-file-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+/* The clip of where the game's log file is turned on, under the Export field's hint */
+.sc-howto { margin: 2px 0 4px; display: flex; flex-direction: column; gap: 6px; }
+.sc-howto-clip { position: relative; max-width: 640px; }
+.sc-howto video { display: block; width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--line); background: #000; cursor: pointer; }
+/* Pause/play, in the clip's corner: a pause sign while it plays, a play sign while it's paused */
+.sc-howto-pause { position: absolute; right: 8px; bottom: 8px; width: 32px; height: 32px; display: grid; place-items: center; padding: 0; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .25); background: rgba(0, 0, 0, .6); color: #fff; cursor: pointer; }
+.sc-howto-pause:hover { background: rgba(0, 0, 0, .8); }
+.sc-howto-pause .icon { width: 14px; height: 14px; }
+.sc-howto-pause .i-play, .sc-howto-pause[aria-pressed="true"] .i-pause { display: none; }
+.sc-howto-pause[aria-pressed="true"] .i-play { display: block; }
 .sc-file { position: relative; overflow: hidden; cursor: pointer; }
 .sub-form .sc-file input { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; opacity: 0; cursor: pointer; }
 .sc-file:focus-within { outline: 2px solid var(--volt); outline-offset: 2px; }
@@ -2196,6 +2206,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     <symbol id="i-x" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M18 6 6 18M6 6l12 12"/></symbol>
     <symbol id="i-stats" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M8 17v-4"/><path d="M13 17V6"/><path d="M18 17v-7"/></g></symbol>
     <symbol id="i-calendar" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></g></symbol>
+    <symbol id="i-pause-bars" viewBox="0 0 24 24"><g fill="currentColor"><rect x="6" y="4.5" width="4" height="15" rx="1"/><rect x="14" y="4.5" width="4" height="15" rx="1"/></g></symbol>
     <symbol id="i-pause" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M10 15V9"/><path d="M14 15V9"/></g></symbol>
     <symbol id="i-search" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4.2-4.2"/></g></symbol>
     <symbol id="i-star" viewBox="0 0 24 24"><path fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" d="M11.53 2.3a.53.53 0 0 1 .94 0l2.31 4.68a2.12 2.12 0 0 0 1.6 1.16l5.16.75a.53.53 0 0 1 .3.91l-3.74 3.64a2.12 2.12 0 0 0-.61 1.88l.88 5.14a.53.53 0 0 1-.77.56l-4.62-2.43a2.12 2.12 0 0 0-1.97 0L6.4 21.01a.53.53 0 0 1-.77-.56l.88-5.14a2.12 2.12 0 0 0-.61-1.88L2.16 9.8a.53.53 0 0 1 .3-.91l5.16-.75a2.12 2.12 0 0 0 1.6-1.16z"/></symbol>
@@ -2331,9 +2342,19 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
           </div>
           <div class="field field-wide" id="sc-log-field">
             <label class="field-label" for="sc-log" data-i18n="sc.export">Export</label>
-            <textarea id="sc-log" rows="3" spellcheck="false" autocomplete="off" aria-describedby="sc-log-hint" placeholder="[00:00:35] editor export start …&#10;[00:00:38] editor export last …&#10;[00:00:38] editor export end"></textarea>
+            <textarea id="sc-log" rows="3" spellcheck="false" autocomplete="off" aria-describedby="sc-log-hint" placeholder="[00:00:35] editor export start …&#10;[00:00:38] editor export last …&#10;[00:00:38] editor export end 0"></textarea>
             <span class="field-hint" id="sc-log-keep" hidden data-i18n="sc.exportKeep">Leave it empty to keep the course’s layout as it is.</span>
-            <span class="field-hint" id="sc-log-hint" data-i18n-html="sc.exportHint">In the editor, pick <b>Export Course</b>, then paste the <b>Workshop Inspector</b> log here, or pick or drop its file (Log-….txt in Documents/Overwatch/Workshop).</span>
+            <span class="field-hint" id="sc-log-hint" data-i18n-html="sc.exportHint">The editor saves the course to the game’s log as you edit, so a game crash or a closed server won’t lose it. Pick or drop the log file from the game you edited in (Log-….txt in Documents/Overwatch/Workshop), or paste the log here.</span>
+            <!-- Where the game's log file is turned on: Options → Gameplay → General, Enable Workshop Inspector and
+                 Enable Workshop Inspector Log File (a muted loop, assets/inspector-log-file.mp4). The button, or a
+                 click on the clip, pauses it (see "Submit your course"). -->
+            <figure class="sc-howto">
+              <div class="sc-howto-clip">
+                <video id="sc-howto-video" src="/assets/inspector-log-file.mp4" width="1120" height="630" muted loop playsinline disablepictureinpicture preload="auto" aria-hidden="true"></video>
+                <button class="sc-howto-pause" id="sc-howto-pause" type="button" aria-pressed="false" data-i18n-aria="sc.videoPause" aria-label="Pause the video"><svg class="icon i-pause" aria-hidden="true"><use href="#i-pause-bars"/></svg><svg class="icon i-play" aria-hidden="true"><use href="#i-play"/></svg></button>
+              </div>
+              <figcaption class="field-hint" data-i18n-html="sc.logSetting">Make sure these are turned on: <b>Enable Workshop Inspector</b> and <b>Enable Workshop Inspector Log File</b> in <b>Options → Gameplay → General</b>. You don’t need to restart the match.</figcaption>
+            </figure>
             <div class="sc-file-row">
               <label class="btn btn-sm sc-file"><input type="file" id="sc-file" accept=".txt,text/plain"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg><span data-i18n="sc.file">Pick the log file</span></label>
               <p class="sc-found" id="sc-found" role="status" hidden></p>
@@ -2731,7 +2752,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
 <!-- The beta warning: Understood before the first To edit code (see "The beta warning") -->
 <dialog class="beta" id="beta" aria-labelledby="beta-title" aria-describedby="beta-text">
   <h2 id="beta-title"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></g></svg><span data-i18n="beta.title">Heads up</span></h2>
-  <p id="beta-text" data-i18n="beta.text">Due to the editor being in beta, save your exported course data frequently in case of crashing.</p>
+  <p id="beta-text" data-i18n="beta.text">The editor is in beta. With the game’s log file on, it saves your course as you edit, so a crash won’t lose it.</p>
   <button class="btn btn-primary" id="beta-ok" type="button" data-i18n="beta.ok">Understood</button>
 </dialog>
 
@@ -2744,13 +2765,13 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "cc.for": "Code",
   "cc.for.play": "To play",
   "cc.for.edit": "To edit",
-  "cc.editIntro": "The course with the editor in it, to change it in a custom game. When you’re done, use Export Course in the editor, then import its log at ballkour.com/editor to get a code for playing your version of the course.",
-  "cc.editMine": "The course with the editor in it, to change it in a custom game. When you’re done, use Export Course in the editor, then press <b>Edit course</b> below and paste the log from <b>COPY TO CLIPBOARD ALL LOG</b> in the Workshop Inspector.",
+  "cc.editIntro": "The course with the editor in it, to change it in a custom game. It saves your changes to the game’s log as you go: when you’re done, import that log at ballkour.com/editor to get a code for playing your version of the course.",
+  "cc.editMine": "The course with the editor in it, to change it in a custom game. It saves your changes to the game’s log as you go: when you’re done, press <b>Edit course</b> below and pick the log file, or paste the log from <b>COPY TO CLIPBOARD ALL LOG</b> in the Workshop Inspector.",
   "cc.editCourse": "Edit course",
   "cc.for.lobby": "To move the lobby",
   "cc.lobbyMine": "The lobby finder: host it, fly to where the lobby should go, and follow the controls at the top left. When it’s there, press <b>Edit course</b> below and paste the log from <b>COPY TO CLIPBOARD ALL LOG</b> in the Workshop Inspector.",
   "cc.previewIntro": "The course as it plays once you save your changes, so you can try it first. Nothing’s saved yet, and only you have this code.",
-  "cc.previewEdit": "The course with your changes and the editor in it, to keep changing it in a custom game. Nothing’s saved yet, and only you have this code. When you’re done, use Export Course in the editor, then paste the log from <b>COPY TO CLIPBOARD ALL LOG</b> in the Workshop Inspector into <b>Export</b> in the Edit form.",
+  "cc.previewEdit": "The course with your changes and the editor in it, to keep changing it in a custom game. Nothing’s saved yet, and only you have this code. It saves your changes to the game’s log as you go: when you’re done, pick the log file, or paste the log from <b>COPY TO CLIPBOARD ALL LOG</b> in the Workshop Inspector, in <b>Export</b> in the Edit form.",
   "cc.presets": "Presets",
   "cc.preset.none": "No preset",
   "cc.preset.new": "New preset…",
@@ -3243,8 +3264,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "sc.hints.one": "{count} hint",
   "sc.hints.other": "{count} hints",
   "sc.elements": "{count} elements",
-  "sc.err.log": "There’s no finished Export Course in that log. In the editor, pick Export Course and wait for “Course exported”, then copy or pick the log again.",
-  "sc.err.incomplete": "That export isn’t complete. Export the course again and use the new log.",
+  "sc.err.log": "There’s no course in that log. Pick the log from a game where you hosted the editor, with its log file on.",
+  "sc.err.incomplete": "Couldn’t read the course in that log. Host the editor again and pick that game’s log.",
+  "sc.err.blank": "That course has no start and finish yet. Place them in the editor first (Checkpoints → Place Start, then Place End).",
   "sc.err.lobbyOther": "That lobby was set on another course. Host this course’s lobby finder with Move the lobby, and paste its log.",
   "sc.err.hintCp": "Each hint needs a checkpoint, from 0 to {last}.",
   "sc.err.hintCpAny": "Each hint needs a checkpoint.",
@@ -3263,7 +3285,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "sc.err.desc": "Keep the description to 200 characters.",
   "sc.err.video": "That video link doesn’t look right. Paste the full link, like https://youtu.be/….",
   "sc.err.ok": "Tick the box to say it’s yours to send.",
-  "sc.err.big": "It’s {count} elements, over the Workshop’s {max}, so it wouldn’t paste. Cut it down in the editor and export it again.",
+  "sc.err.big": "It’s {count} elements, over the Workshop’s {max}, so it wouldn’t paste. Cut it down in the editor and pick that game’s log.",
   "sc.err.overpy": "It doesn’t compile, so it can’t be sent:",
   "sc.err.engine": "Couldn’t check it just now. Try again in a minute.",
   "sc.err.wait": "You can send one course every 5 minutes. Try again in {minutes} min.",
@@ -8347,6 +8369,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     reduced = wantsStill();
     $("#motion-btn").setAttribute("aria-pressed", String(reduced));
     if (reduced) { stop(); draw(0); balls.length = 0; } else { start(); }
+    // The Export field's clip stills with the rest, and plays again unless it was paused with its button
+    if (typeof scClipSet === "function") scClipSet(reduced || scClipKept(), false);
   }
   if (motionQuery.addEventListener) motionQuery.addEventListener("change", onMotionChange);
   $("#motion-btn").addEventListener("click", () => {
@@ -10723,6 +10747,26 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // While a course is changed, the lobby its lobby finder set, from a log with no export in it, as it's sent (see
   // cleanLobby in cloudflare/worker.js): { spot ([x, y, z], or null for the usual one), angle, tilt }
   let scLobby = null;
+
+  // The clip of where the log file is turned on loops until it's paused, with its button or a click on it. A pause is
+  // kept on this device ("ballkour-howto" in localStorage), and with Reduce motion on it starts paused. Paused, it
+  // shows its last frame, with both settings on.
+  const scClip = $("#sc-howto-video");
+  const scClipBtn = $("#sc-howto-pause");
+  function scClipSet(paused, keep) {
+    scClipBtn.setAttribute("aria-pressed", String(paused));
+    if (keep) try { if (paused) localStorage.setItem("ballkour-howto", "paused"); else localStorage.removeItem("ballkour-howto"); } catch (e) { /* private mode */ }
+    // A browser that won't play it on its own (Low Power Mode, say) leaves it paused, so the button offers play
+    if (!paused) { scClip.play().catch(() => scClipBtn.setAttribute("aria-pressed", "true")); return; }
+    scClip.pause();
+    if (scClip.duration) scClip.currentTime = scClip.duration - 0.05;
+  }
+  const scClipKept = () => { try { return localStorage.getItem("ballkour-howto") === "paused"; } catch (e) { return false; } };
+  scClip.addEventListener("loadedmetadata", () => { if (scClip.paused) scClip.currentTime = scClip.duration - 0.05; });
+  const scClipToggle = () => scClipSet(scClipBtn.getAttribute("aria-pressed") !== "true", true);
+  scClipBtn.addEventListener("click", scClipToggle);
+  scClip.addEventListener("click", scClipToggle);
+  scClipSet(reduced || scClipKept(), false);
   let scMap = ""; // the map's settings key (MAP_FLAGS)
   let scDiff = "";
   let scBusy = false;
@@ -10823,7 +10867,14 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     try { lib = await loadImport(); } catch (e) { lib = null; }
     if (mine !== scReading) return;
     if (!lib) { scEx = { error: "sc.err.engine" }; renderScFound(); return; }
-    const lines = lib.latestExport(text);
+    // The course as the log leaves it (the editor logs it as it's edited): one with no start or finish yet, or whose
+    // edits don't add up, says so
+    let lines;
+    try { lines = lib.latestExport(text); } catch (e) {
+      scEx = { error: e.message === "export-blank" ? "sc.err.blank" : "sc.err.incomplete" };
+      renderScFound();
+      return;
+    }
     // No export, but the lobby finder's log for the course being changed: its lobby moves (only its own course's, by
     // its number, as the finder logs it)
     const found = !lines && scEdit ? lib.latestLobby(text) : null;

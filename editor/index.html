@@ -306,7 +306,7 @@ html[data-motion="reduce"] #logo { transition: none; }
     </div>
     <div class="build" data-build="editor">
       <h3 class="lr-title" data-i18n="ed.editor">To keep editing</h3>
-      <p data-i18n="ed.editorSub">The same course with the editor in it, to change it and export it again.</p>
+      <p data-i18n="ed.editorSub">The same course with the editor in it, to change it and import it again.</p>
       <span class="build-meta"></span>
       <div class="build-actions">
         <button type="button" data-copy data-i18n="ed.copy">Copy</button>
@@ -354,7 +354,7 @@ html[data-motion="reduce"] #logo { transition: none; }
   <!-- The beta warning, before the first code with the editor in it (the home page's Get code has the same one) -->
   <dialog class="beta" id="beta" aria-labelledby="beta-title" aria-describedby="beta-text">
     <h2 id="beta-title"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></g></svg><span data-i18n="beta.title">Heads up</span></h2>
-    <p id="beta-text" data-i18n="beta.text">Due to the editor being in beta, save your exported course data frequently in case of crashing.</p>
+    <p id="beta-text" data-i18n="beta.text">The editor is in beta. With the game’s log file on, it saves your course as you edit, so a crash won’t lose it.</p>
     <button class="primary" id="beta-ok" type="button" data-i18n="beta.ok">Understood</button>
   </dialog>
 
@@ -405,8 +405,9 @@ html[data-motion="reduce"] #logo { transition: none; }
   "ed.tooBig": "{count} elements: over Workshop’s 32,768, so it won’t paste. Take out some checkpoints or hints.",
   "ed.copied": "Copied",
   "ed.err.read": "Couldn’t read that file.",
-  "ed.err.no-export": "That log has no finished Export Course. Export the course in the editor, wait for Course exported, then leave the match and pick that match’s log.",
-  "ed.err.export-incomplete": "The export in that log is cut short. Export the course again.",
+  "ed.err.no-export": "That log has no course in it. Host the editor with the game’s log file on (Options → Gameplay → General: Enable Workshop Inspector and Enable Workshop Inspector Log File), then pick that match’s log.",
+  "ed.err.export-incomplete": "Couldn’t read the course in that log. Host the editor again and pick that match’s log.",
+  "ed.err.export-blank": "That course has no start and finish yet. Place them in the editor first (Checkpoints → Place Start, then Place End).",
   "ed.err.code": "Couldn’t find a Ballkour course in that code. Copy the whole Workshop code again.",
   "ed.err.lobby-log": "That’s a log from the lobby code. Paste it under To move the lobby, once you’ve imported the course.",
   "ed.err.no-lobby": "That log has no lobby set. In the lobby code’s game, use Set Lobby Here (or Reset Lobby), then leave the match and pick that match’s log.",
@@ -887,8 +888,12 @@ html[data-motion="reduce"] #logo { transition: none; }
       // A course's Workshop code, which the compiler reads, as only it has OverPy (codeRead). First, as an editor
       // code has the export's lines in it, as text.
       const code = isCode(state.log);
-      const lines = code ? null : BallkourImport.latestExport(state.log);
-      if (code) {
+      // The course as the log leaves it (the editor logs it as it's edited): export-blank for one with no start or
+      // finish yet, export-incomplete for edits that don't add up
+      let lines = null, unread = "";
+      try { lines = code ? null : BallkourImport.latestExport(state.log); } catch (e) { unread = e.message; }
+      if (unread) state.error = { key: unread, detail: "" };
+      else if (code) {
         Object.assign(state, { code: state.log, log: null, reading: ++reads });
         worker.postMessage({ type: "read", code: state.code, id: state.reading });
       } else if (!lines) state.error = { key: BallkourImport.latestLobby(state.log) ? "lobby-log" : "no-export", detail: "" };
