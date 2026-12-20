@@ -956,6 +956,7 @@
   "ed.lobbyLog": "จากนั้นเลือกหรือลาก<b>ไฟล์ล็อก</b>ของเกมนั้นมาวาง หรือวางล็อกที่นี่",
   "ed.pasteCode": "หรือถ้าจะอัปเดต ให้วางโค้ด Workshop ของคอร์สแทน",
   "ed.dropCode": "Log-….txt ใน Documents/Overwatch/Workshop จากเกมที่คุณแก้ไข (หรือไฟล์โค้ด)",
+  "ed.dropLinux": "บน Linux (Steam): ~/.local/share/Steam/steamapps/compatdata/2357570/pfx/drive_c/users/steamuser/Documents/Overwatch/Workshop",
   "ed.doc": "ตัวแก้ไข",
   "ed.found": "{name}: {cps} เช็กพอยต์ {hints} คำใบ้ และ {objects} วัตถุ บน {map}",
   "ed.foundSameMap": "{name}: {cps} เช็กพอยต์ {hints} คำใบ้ และ {objects} วัตถุ",

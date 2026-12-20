@@ -956,6 +956,7 @@
   "ed.lobbyLog": "Poi scegli o trascina il <b>file di log</b> di quella partita, oppure incolla qui il log",
   "ed.pasteCode": "Oppure, per aggiornarlo, incolla il suo codice del Workshop",
   "ed.dropCode": "Log-….txt in Documents/Overwatch/Workshop, della partita in cui l’hai modificato (o un file di codice)",
+  "ed.dropLinux": "Su Linux (Steam): ~/.local/share/Steam/steamapps/compatdata/2357570/pfx/drive_c/users/steamuser/Documents/Overwatch/Workshop",
   "ed.doc": "Editor",
   "ed.found": "{name}: {cps} checkpoint, {hints} suggerimenti e {objects} oggetti, su {map}",
   "ed.foundSameMap": "{name}: {cps} checkpoint, {hints} suggerimenti e {objects} oggetti",
