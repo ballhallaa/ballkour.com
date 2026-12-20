@@ -1051,10 +1051,10 @@ async function showSaved(env, runsText, user, historyText = null) {
     if (!(d[user.id] && d[user.id].name)) { d[user.id] = { name: user.name, avatar: user.avatar }; await saveCopy(env, "players", 5 * 60, JSON.stringify(d)); }
   }
 }
-// The cached game data's course files, names and list (fetched if there's none yet)
+// The game data's course files, names and list, the way a page gets them (see gameData)
 async function gameInfo(env, ctx) {
   try {
-    const { files = null, names = {}, flags = {}, courses = [] } = JSON.parse((await stored("game")) ?? (await game(env, ctx)));
+    const { files = null, names = {}, flags = {}, courses = [] } = JSON.parse(await game(env, ctx));
     return { files, names, flags, courses };
   } catch (e) { return { files: null, names: {}, flags: {}, courses: [] }; }
 }
@@ -4120,10 +4120,8 @@ async function rename(request, env, ctx) {
    they sent during the update) renewed in the meantime. */
 const PROFILE_SCOPE = "role_connections.write";
 // How many calls an update of everyone's profiles can make. Cloudflare's free plan lets a run make 50, and calls to
-// PROFILES count as well as ones to Discord, so this leaves room to spare. It's GAME_CALLS fewer when the game data had
-// to be fetched from GitHub first (this data center had no copy of it).
+// PROFILES count as well as ones to Discord, so this leaves room to spare.
 const PROFILE_CALLS = 40;
-const GAME_CALLS = 25;
 // The most one send can take: reading their tokens, renewing them and saving them (twice, if the first save doesn't go
 // through), sending, and saving what was sent
 const SEND_CALLS = 7;
@@ -4273,9 +4271,12 @@ async function sendProfile(env, id, tokens, body, calls) {
     throw new Error(`Discord said ${r.status} ${(await r.text()).slice(0, 200)}`);
   }
 }
-// The game data as it's cached, or else fetched
+// The game data the way a page gets it (see game()): this location's copy while it's under a minute old, or else the
+// cron's copy in PROFILES. Never this location's last good copy first: that's kept for a week (STALE_FOR), and where
+// nobody visits from, like wherever the crons run, nothing renews it, so the Discord profiles kept being worked out
+// from game data weeks old.
 async function gameData(env, ctx) {
-  try { return JSON.parse((await stored("game")) ?? (await game(env, ctx))); }
+  try { return JSON.parse(await game(env, ctx)); }
   catch (e) { return JSON.parse(await buildGame(env, null)); } // the cache isn't there (from the cron, say)
 }
 // From the callback, once they've said yes: their stats go on their profile, and their tokens are kept
@@ -4287,11 +4288,10 @@ async function connectProfile(env, ctx, id, tokens) {
 // Sends whoever's stats have changed since they were last sent: everyone with their stats on, or only these IDs
 async function updateProfiles(env, ctx, only = null) {
   if (!profileOn(env)) return;
-  // The game data as it's cached here, or else from GitHub, which takes about GAME_CALLS of the run's calls first
-  const copy = await stored("game").catch(() => null);
-  const profileOf = profilesFrom(copy ? JSON.parse(copy) : await gameData(env, ctx));
+  // The game data takes one of the run's calls at most (reading the cron's copy in PROFILES, see gameData)
+  const profileOf = profilesFrom(await gameData(env, ctx));
   // A run that just went on a board catches its player up in the request that saved it, which made calls of its own
-  const calls = { left: only ? 15 : copy ? PROFILE_CALLS : PROFILE_CALLS - GAME_CALLS };
+  const calls = { left: only ? 15 : PROFILE_CALLS - 1 };
   await registerFields(env, calls);
   const due = []; // { id, tokens }: tokens are read when it's their turn, unless they're read already
   if (only) {
