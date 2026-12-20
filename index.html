@@ -2304,10 +2304,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
            Workshop code), its own section so it isn't read as a fourth step -->
       <div class="group make-own">
         <div class="by"><h3 class="by-title" data-i18n="make.title">Make your own</h3></div>
-        <a class="make-own-row" href="/editor/">
+        <a class="make-own-row" href="/make-course">
           <span class="make-own-info">
             <span class="make-own-text" data-i18n="make.text">Start a course on any map, import one, or update one.</span>
-            <span class="make-own-url">ballkour.com/editor</span>
+            <span class="make-own-url">ballkour.com/make-course</span>
           </span>
           <span class="get-code"><svg class="icon" aria-hidden="true"><use href="#i-pencil"/></svg><span data-i18n="make.open">Open the editor</span></span>
         </a>
@@ -2765,7 +2765,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "cc.for": "Code",
   "cc.for.play": "To play",
   "cc.for.edit": "To edit",
-  "cc.editIntro": "The course with the editor in it, to change it in a custom game. It saves your changes to the game’s log as you go: when you’re done, import that log at ballkour.com/editor to get a code for playing your version of the course.",
+  "cc.editIntro": "The course with the editor in it, to change it in a custom game. It saves your changes to the game’s log as you go: when you’re done, import that log at ballkour.com/make-course to get a code for playing your version of the course.",
   "cc.editMine": "The course with the editor in it, to change it in a custom game. It saves your changes to the game’s log as you go: when you’re done, press <b>Edit course</b> below and pick the log file, or paste the log from <b>COPY TO CLIPBOARD ALL LOG</b> in the Workshop Inspector.",
   "cc.editCourse": "Edit course",
   "cc.for.lobby": "To move the lobby",
@@ -8710,10 +8710,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   const ccMayEdit = (c) => !!c && loginOn && !!me && !c.retired && [...scSent, ...scList].some((x) => x && x.id === c.id && x.status === "approved") &&
     (me.admin || sentByMe({ id: c.id, discord: c.owner }));
   // To edit's note: for who can change it, press Edit course and paste the log, with a picture of the button that copies
-  // it; for everyone else, its log goes in ballkour.com/editor (a link, in a new tab so the dialog and its code stay open)
+  // it; for everyone else, its log goes in ballkour.com/make-course (a link, in a new tab so the dialog and its code stay open)
   const ccEditIntro = () => ccMayEdit(ccCourse)
     ? `<p class="cc-intro">${safeHtml(t("cc.editMine"))}</p><img class="cc-shot" src="/assets/copy-all-log.webp" width="225" height="59" alt="" loading="lazy">`
-    : `<p class="cc-intro">${esc(t("cc.editIntro")).replace("ballkour.com/editor", '<a href="/editor" target="_blank" rel="noopener">ballkour.com/editor</a>')}</p>`;
+    : `<p class="cc-intro">${esc(t("cc.editIntro")).replace("ballkour.com/make-course", '<a href="/make-course" target="_blank" rel="noopener">ballkour.com/make-course</a>')}</p>`;
   function renderCc() {
     if (!ccCourse) return;
     const c = ccCourse;
