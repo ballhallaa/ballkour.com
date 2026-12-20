@@ -497,32 +497,35 @@ main:focus { outline: none; }
 .steps b { font-weight: 600; color: var(--ink); }
 .step-aside { margin-inline-start: .3em; }
 /* Make your own course: its own section between the steps and the courses, a row like a course's with the
-   editor's address under its words and a button like Get code; the whole row is the link */
+   page's address under its words and a button like Get code. The button (.make-own-go) stretches over the whole row,
+   so a click anywhere on it opens the page, except on the address: that's a copy button (.link-copy, like
+   ballkour.com/discord's) on top of it. Submit your course's row is the same. */
 .steps { border-bottom: 1px solid var(--line); }
 .make-own { border-bottom: 1px solid var(--line); }
-.make-own-row { display: flex; align-items: center; gap: 10px 14px; padding: 8px 18px 10px; color: var(--ink); text-decoration: none; transition: background-color .15s; }
+.make-own-row { position: relative; display: flex; align-items: center; gap: 10px 14px; padding: 8px 18px 10px; color: var(--ink); transition: background-color .15s; }
 .make-own-info { flex: 1; min-width: 0; }
 .make-own-text { display: block; font: 500 15px/1.4 var(--body); color: var(--ink); }
-.make-own-url { display: block; margin-top: 3px; font: 400 12.5px/1.4 var(--mono); color: var(--ink-2); transition: color .15s; }
-.make-own-row .get-code { flex: none; }
+.make-own-row .link-copy { position: relative; z-index: 1; max-width: 100%; height: 28px; margin-top: 6px; padding: 0 8px; font-size: 12.5px; }
+.make-own-row .copy-val { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.make-own-row .get-code { flex: none; text-decoration: none; }
+.make-own-go::after { content: ""; position: absolute; inset: 0; }
+/* No press shrink: a transform would shrink the stretched part to the button mid-click, and a click let go of on the
+   words would land on the row instead */
+.make-own-row .make-own-go:active { transform: none; }
+.make-own-go:focus-visible { outline: 2px solid var(--volt); outline-offset: 2px; }
 @media (hover: hover) {
-  .make-own-row:hover { background: var(--glass-hi); }
-  .make-own-row:hover .get-code { background: rgba(0, 230, 151, .2); }
-  .make-own-row:hover .make-own-url { color: var(--ink); }
+  .make-own-row:hover:not(:has(.link-copy:hover)) { background: var(--glass-hi); }
+  .make-own-row:hover:not(:has(.link-copy:hover)) .get-code { background: rgba(0, 230, 151, .2); }
 }
-.make-own-row:active .get-code { transform: scale(.97); }
 /* On phones the button moves under the words, as a course's codes do */
 @media (max-width: 520px) {
   .make-own-row { flex-direction: column; align-items: flex-start; }
 }
 /* Submit your course (see "Submit your course"): its own section under Make your own, with the run form's fields */
 .submit-course { border-bottom: 1px solid var(--line); }
-/* Its row: Make your own's, as a button that opens the rest (.sc-body) */
-.sc-row { width: 100%; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
-.sc-row:focus-visible { outline: 2px solid var(--volt); outline-offset: -2px; }
+/* Its row: Make your own's, with a button that opens the rest (.sc-body) */
 .sc-row .chev { width: 15px; height: 15px; margin-left: -2px; transition: transform .2s ease; }
-.sc-row[aria-expanded="true"] .chev { transform: rotate(180deg); }
-.sc-row .make-own-url { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+#sc-open[aria-expanded="true"] .chev { transform: rotate(180deg); }
 .sc-body { padding-top: 6px; }
 .submit-course .sub-signin { padding-top: 2px; }
 .sc-how { margin: 0; padding: 0 18px 16px; font: 400 14px/1.45 var(--body); color: var(--ink-2); }
@@ -2304,27 +2307,27 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
            Workshop code), its own section so it isn't read as a fourth step -->
       <div class="group make-own">
         <div class="by"><h3 class="by-title" data-i18n="make.title">Make your own</h3></div>
-        <a class="make-own-row" href="/make-course">
+        <div class="make-own-row">
           <span class="make-own-info">
             <span class="make-own-text" data-i18n="make.text">Start a course on any map, import one, or update one.</span>
-            <span class="make-own-url">ballkour.com/make-course</span>
+            <button class="link-copy" type="button" data-copy="https://ballkour.com/make-course"><span class="sr-only" data-i18n="dc.copyLink">Copy link</span><span class="copy-val">ballkour.com/make-course</span><svg class="icon i-copy" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon i-check" aria-hidden="true"><use href="#i-check"/></svg></button>
           </span>
-          <span class="get-code"><svg class="icon" aria-hidden="true"><use href="#i-pencil"/></svg><span data-i18n="make.open">Open the editor</span></span>
-        </a>
+          <a class="get-code make-own-go" href="/make-course"><svg class="icon" aria-hidden="true"><use href="#i-pencil"/></svg><span data-i18n="make.open">Open the editor</span></a>
+        </div>
       </div>
       <!-- Submit your course (ballkour.com/submit-course): a course made with the editor, published as one of Ballkour's
            courses as it's sent (see "Submit your course" below, and "Courses" in cloudflare/worker.js). -->
       <div class="group submit-course" id="submit-course">
         <div class="by"><h3 class="by-title" data-i18n="sc.title">Submit your course</h3></div>
-        <!-- One row, like Make your own's, until it's opened: Submit a course (or a link to /submit-course) opens the
-             rest -->
-        <button class="make-own-row sc-row" id="sc-open" type="button" aria-expanded="false" aria-controls="sc-body">
+        <!-- One row, like Make your own's, until it's opened: Submit a course (anywhere on the row but its address, or a
+             link to /submit-course) opens the rest -->
+        <div class="make-own-row sc-row">
           <span class="make-own-info">
             <span class="make-own-text" data-i18n="sc.intro">Made a course with the editor? Publish it here, and it becomes one of Ballkour’s courses with its own leaderboard.</span>
-            <span class="make-own-url">ballkour.com/submit-course</span>
+            <button class="link-copy" type="button" data-copy="https://ballkour.com/submit-course"><span class="sr-only" data-i18n="dc.copyLink">Copy link</span><span class="copy-val">ballkour.com/submit-course</span><svg class="icon i-copy" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon i-check" aria-hidden="true"><use href="#i-check"/></svg></button>
           </span>
-          <span class="get-code"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg><span data-i18n="sc.label">Submit a course</span><svg class="icon chev" aria-hidden="true"><use href="#i-chev"/></svg></span>
-        </button>
+          <button class="get-code make-own-go" id="sc-open" type="button" aria-expanded="false" aria-controls="sc-body"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg><span data-i18n="sc.label">Submit a course</span><svg class="icon chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+        </div>
         <div class="sc-body" id="sc-body" hidden>
         <p class="sc-how" id="sc-how" hidden data-i18n="sc.how">Open a ticket on our Discord and share your course’s export with us.</p>
         <div class="sub-signin" id="sc-signin" hidden>
@@ -5142,7 +5145,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       showCopied(btn, selectText(val));
     }
   });
-  // Copy-link buttons (ballkour.com/discord): the copy icon turns into a check for a moment
+  // Copy-link buttons (ballkour.com/discord, /make-course, and /submit-course): the copy icon turns into a check for a moment
   document.addEventListener("click", (e) => {
     const btn = e.target.closest("button[data-copy], button[data-copy-mailto]");
     if (!btn) return;
