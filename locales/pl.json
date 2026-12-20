@@ -19,7 +19,7 @@
   "steps.start": "Rozpocznij mecz.",
   "steps.luck": "Powodzenia!",
   "make.title": "Zbuduj własny",
-  "make.text": "Zacznij tor na dowolnej mapie albo zaimportuj gotowy.",
+  "make.text": "Zacznij tor na dowolnej mapie, zaimportuj gotowy albo zaktualizuj istniejący.",
   "make.open": "Otwórz edytor",
   "sc.title": "Wyślij swoją trasę",
   "sc.intro": "Zrobiłeś trasę w edytorze? Opublikuj ją tutaj, a stanie się jedną z tras Ballkour, z własną tablicą wyników.",
