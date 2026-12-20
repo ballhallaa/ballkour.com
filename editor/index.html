@@ -155,7 +155,9 @@ a:focus-visible { outline: 2px solid var(--volt); outline-offset: 3px; }
 .lr-arrow { width: 18px; height: 18px; flex: none; color: var(--ink-3); }
 /* The map picker: a button like the fields, and the home page's drop-down menu (its language menu's look: .menu, .opt),
    two columns of maps with their flags */
-.picker { position: relative; min-width: 0; }
+.picker { position: relative; min-width: 0; display: grid; }
+/* Side by side, Map and Spawn stay the same height when a map name wraps */
+.fields > .field:has(> .picker) { grid-template-rows: auto 1fr; }
 .picker-btn {
   width: 100%; display: flex; align-items: center; gap: 9px; padding: 10px 12px; border: 1px solid var(--line-hi); border-radius: 10px;
   background: rgba(0, 0, 0, .35); color: var(--ink); font: 500 15px/1.3 var(--body); text-align: left; cursor: pointer;
@@ -164,7 +166,8 @@ a:focus-visible { outline: 2px solid var(--volt); outline-offset: 3px; }
 .picker-btn:disabled { opacity: .6; cursor: progress; }
 /* Spawn on a deathmatch map, which has no team spawn rooms: Team 1's, grayed out */
 .picker-btn.fixed:disabled { cursor: not-allowed; }
-.picker-val { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Long names (Lijiang Night Market Lunar New Year) wrap onto a second line rather than being cut off */
+.picker-val { flex: 1; min-width: 0; overflow-wrap: break-word; }
 .picker-val.placeholder { color: var(--ink-3); }
 .picker-btn .chev { width: 16px; height: 16px; flex: none; color: var(--ink-3); transition: transform .15s; }
 .picker-btn[aria-expanded="true"] .chev { transform: rotate(180deg); }
@@ -177,7 +180,7 @@ a:focus-visible { outline: 2px solid var(--volt); outline-offset: 3px; }
 @keyframes pop { from { opacity: 0; transform: translateY(-6px) scale(.97); } }
 .map-menu { width: min(520px, calc(100vw - 72px)); max-height: min(380px, 60vh); overflow-y: auto; overscroll-behavior: contain; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; }
 .opt { min-width: 0; display: flex; align-items: center; gap: 8px; padding: 9px 10px; border-radius: 9px; color: var(--ink-2); font: 500 14.5px/1.2 var(--body); text-align: left; cursor: pointer; user-select: none; }
-.opt > .opt-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.opt > .opt-label { flex: 1; min-width: 0; overflow-wrap: break-word; }
 .opt.active { background: var(--glass-hi); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
 .opt[aria-selected="true"] { background: rgba(0, 230, 151, .12); color: var(--ink); }
 .opt > .icon { width: 15px; height: 15px; flex: none; color: var(--volt); visibility: hidden; }
