@@ -4731,8 +4731,8 @@ async function file(request, env) {
   return out;
 }
 
-/* ---------- The course importer (/editor) ----------
-   ballkour.com/editor turns a course made with the game's editor into Workshop code, compiling it in the visitor's
+/* ---------- The course importer (/make-course) ----------
+   ballkour.com/make-course turns a course made with the game's editor into Workshop code, compiling it in the visitor's
    browser (editor/compile-worker.js) with the game's engine: every file a course of the editor's pulls in, from the game
    repo's main branch (codeBranch), as { files: { "src/…": text } }. They're found by following each #!include, __script__ and
    #!translations from the files such a course includes itself, so a new engine file needs nothing here (but
@@ -4846,6 +4846,11 @@ async function buildCourse(env, n) {
   const files = await followIncludes(env, [main], (p) => !p.startsWith("src/") || p.startsWith("src/courses/"));
   return JSON.stringify({ main, files });
 }
+// The importer's page is at /make-course since December 2026. /editor (its address before, on Discord and in the game
+// repo's tools) and /course-maker go there. Its files stay in editor/ (/editor/import.js, /editor/compile-worker.js,
+// …): only the page's address moved. tools/serve.py does the same: keep the two in step.
+const MAKE_COURSE = /^\/make-course\/?$/i;
+const MAKE_COURSE_OLD = /^\/(?:editor|course-maker)\/?$/i;
 // The importer's page, with the visitor's translation baked in like the page that isn't there (see langBlock)
 async function editorPage(request, env) {
   const url = new URL(request.url);
@@ -5494,7 +5499,8 @@ async function handle(request, env, ctx) {
       const adding = courses.some((c) => c.n === n && !c.retired);
       return adding ? answer(409, { error: "adding" }) : answer(404, { error: "That course can't be compiled here" });
     }
-    if (path === "/editor" || path === "/editor/") return await editorPage(request, env);
+    if (MAKE_COURSE.test(path)) return await editorPage(request, env);
+    if (MAKE_COURSE_OLD.test(path)) return Response.redirect(new URL("/make-course" + new URL(request.url).search, request.url).href, 301);
     if (path === "/data/widget.json") return json(await cached("widget", 60, ctx, widgetSource(env)), 60);
     if (path === "/data/players.json" || path === "/players.json") {
       if (!env.DISCORD_BOT_TOKEN) return unavailable("The DISCORD_BOT_TOKEN secret isn't set");

@@ -5,7 +5,7 @@
     python3 tools/serve.py 8080       # another port
     BALLKOUR_GAME=../ballkour python3 tools/serve.py    # the course importer with your copy of the game
 
-The course importer (/editor) and the courses' Get code compile with the game's engine, /data/engine.json, and a
+The course importer (/make-course) and the courses' Get code compile with the game's engine, /data/engine.json, and a
 course's files, /data/course/<n>.json, which this builds from your copy of the game (BALLKOUR_GAME, or a ballkour folder
 next to this one), so you can try them with changes not released to main yet. Without one, they come from ballkour.com
 (main's, with the live data).
@@ -131,6 +131,17 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             except Exception as e:  # offline: the page falls back to the runs written into it
                 self.send_error(503, f"ballkour.com can't be reached: {e}")
             return
+        # The course importer's page, at /make-course like on ballkour.com, and its old address (/editor) and /course-maker
+        # sending you there (MAKE_COURSE in cloudflare/worker.js: keep the two in step)
+        if re.match(r"^/make-course/?$", path, re.I):
+            self.path = "/editor/index.html"
+            return super().do_GET()
+        if re.match(r"^/(?:editor|course-maker)/?$", path, re.I):
+            query = self.path.partition("?")[2]
+            self.send_response(301)
+            self.send_header("Location", "/make-course" + (f"?{query}" if query else ""))
+            self.end_headers()
+            return
         m = OLD_BOARD.match(path)
         if m:
             rest = (m.group(2) or "").lower()
@@ -153,6 +164,6 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
 
 print(f"Previewing {ROOT} at http://localhost:{PORT}  (Ctrl+C to stop)")
-print(f"Course importer: /editor, with the engine from {GAME}" if GAME else "Course importer: /editor, with ballkour.com's engine")
+print(f"Course importer: /make-course, with the engine from {GAME}" if GAME else "Course importer: /make-course, with ballkour.com's engine")
 # 127.0.0.1: only this computer, so nobody else on the same network can browse the folder
 http.server.ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever()
