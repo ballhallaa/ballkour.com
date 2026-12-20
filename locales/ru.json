@@ -956,6 +956,7 @@
   "ed.lobbyLog": "Затем выберите или перетащите <b>файл лога</b> этой игры или вставьте журнал сюда",
   "ed.pasteCode": "Или, чтобы обновить трассу, вставьте её код Мастерской",
   "ed.dropCode": "Log-….txt в Documents/Overwatch/Workshop, из игры, в которой вы правили трассу (или файл кода)",
+  "ed.dropLinux": "В Linux (Steam): ~/.local/share/Steam/steamapps/compatdata/2357570/pfx/drive_c/users/steamuser/Documents/Overwatch/Workshop",
   "ed.doc": "Редактор",
   "ed.found": "{name}: контрольных точек — {cps}, подсказок — {hints}, объектов — {objects}, на карте {map}",
   "ed.foundSameMap": "{name}: контрольных точек — {cps}, подсказок — {hints}, объектов — {objects}",

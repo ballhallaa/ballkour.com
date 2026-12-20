@@ -956,6 +956,7 @@
   "ed.lobbyLog": "次に、そのゲームの<b>ログファイル</b>を選択またはドロップするか、ログをここに貼り付け",
   "ed.pasteCode": "更新するなら、代わりにワークショップコードを貼り付けてください",
   "ed.dropCode": "編集したゲームの Log-….txt（Documents/Overwatch/Workshop）、またはコードファイル",
+  "ed.dropLinux": "Linux（Steam）：~/.local/share/Steam/steamapps/compatdata/2357570/pfx/drive_c/users/steamuser/Documents/Overwatch/Workshop",
   "ed.doc": "エディター",
   "ed.found": "{name}：チェックポイント{cps}個、ヒント{hints}個、オブジェクト{objects}個（{map}）",
   "ed.foundSameMap": "{name}：チェックポイント{cps}個、ヒント{hints}個、オブジェクト{objects}個",

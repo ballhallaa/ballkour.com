@@ -956,6 +956,7 @@
   "ed.lobbyLog": "然後選擇或拖入那局遊戲的<b>記錄檔</b>，或把日誌貼到這裡",
   "ed.pasteCode": "若要更新，請改為貼上它的工作坊代碼",
   "ed.dropCode": "Documents/Overwatch/Workshop 中的 Log-….txt，來自你編輯時那局遊戲（或代碼檔）",
+  "ed.dropLinux": "Linux（Steam）：~/.local/share/Steam/steamapps/compatdata/2357570/pfx/drive_c/users/steamuser/Documents/Overwatch/Workshop",
   "ed.doc": "編輯器",
   "ed.found": "{name}：{cps} 個檢查點、{hints} 個提示和 {objects} 個物件，在{map}",
   "ed.foundSameMap": "{name}：{cps} 個檢查點、{hints} 個提示和 {objects} 個物件",
