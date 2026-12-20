@@ -941,6 +941,7 @@
   "ed.import": "Import/Update a course",
   "ed.pasteCode": "Or to update, paste its Workshop code instead",
   "ed.dropCode": "Log-….txt in Documents/Overwatch/Workshop, from the game you edited in (or a code file)",
+  "ed.dropLinux": "On Linux (Steam): ~/.local/share/Steam/steamapps/compatdata/2357570/pfx/drive_c/users/steamuser/Documents/Overwatch/Workshop",
   "ed.pickFile": "Pick a file",
   "ed.make": "Make Workshop code",
   "ed.done": "Workshop code",
