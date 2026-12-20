@@ -636,7 +636,7 @@
   "sc.err.hintTwice": "CP {cp} üzerinde iki ipucu var. Her kontrol noktasında bir tane olabilir.",
   "sc.err.hintEmpty": "CP {cp} üzerindeki ipucu boş. Yaz ya da kaldır.",
   "sc.err.hintLong": "CP {cp} üzerindeki ipucu {most} karakteri aşıyor.",
-  "sc.err.hintChars": "CP {cp} üzerindeki ipucunda ipuçlarında kullanılamayan bir karakter var. Harf, rakam, boşluk ve . , : ; ! ? ’ & ( ) + / - kullanılabilir.",
+  "sc.err.hintChars": "CP {cp} üzerindeki ipucunda ipuçlarında kullanılamayan bir karakter var. Kullanılabilenler: harf, rakam, boşluk ve . , : ; ! ? ’ & ( ) + / -",
   "sc.err.hintWord": "CP {cp} üzerindeki ipucunda {word} karakterden uzun bir kelime var, ekrana sığmaz.",
   "sc.err.hintTexts": "Bir metin ipucu kaydedilemedi. Her birinin kontrol noktasını ve metnini kontrol et.",
   "sc.err.read": "Bu dosya okunamadı.",
