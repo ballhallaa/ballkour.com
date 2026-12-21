@@ -153,6 +153,7 @@
   "steps.get": "Naciśnij <b>Pobierz kod</b> przy trasie poniżej, skopiuj kod, a potem wklej go w grze przez <b>Ustawienia → Wklej ustawienia</b>.",
   "sc.exportHint": "Edytor zapisuje trasę w logu gry na bieżąco, więc nie stracisz jej, gdy gra się wysypie albo serwer się zamknie. Wybierz lub upuść plik logu z gry, w której ją edytowałeś (Log-….txt w Documents/Overwatch/Workshop), albo wklej tu log.",
   "sc.logWarn": "Włącz je, zanim zaczniesz edytować",
+  "cc.logBeta": "Edytor jest w wersji beta.",
   "sc.logSetting": "Edytor zapisuje twoje zmiany w logu gry tylko wtedy, gdy <b>Enable Workshop Inspector</b> i <b>Enable Workshop Inspector Log File</b> są włączone, w <b>Options → Gameplay → General</b>. Zmiany zrobione, gdy są wyłączone, przepadają: włącz je, zrestartuj mecz i zrób te zmiany jeszcze raz.",
   "faq.intro": "Te same odpowiedzi co w FAQ w grze, które otwierasz w meczu przez <b><kbd>Superumiejętność</kbd> + <kbd>Walka wręcz</kbd></b>.",
   "foot.disclaimer": "Ballkour to fanowski tryb Warsztatu {overwatch}. Nie jest powiązany z {blizzard}.",

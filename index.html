@@ -1394,6 +1394,11 @@ button.dc-open { padding: 0; border: 0; background: none; text-align: left; curs
 .cc-intro a { color: var(--volt-hi); text-underline-offset: 3px; }
 /* The Workshop Inspector's Copy to clipboard all log button, as the game shows it (a 2x picture) */
 .cc-shot { display: block; width: 225px; max-width: 100%; height: auto; margin-top: 10px; border-radius: 8px; border: 1px solid var(--line); }
+/* To edit's and To move the lobby's warning: the editor's beta note and Submit your course's box (.sc-warn) in one,
+   with its Understood until it's pressed (Make Workshop code only shows after) */
+.cc-warn { margin: 0; }
+.cc-warn .sc-warn-text.cc-warn-beta { margin-bottom: 4px; }
+.cc-warn.ok .sc-warn-ok { display: none; }
 .cc-note { margin: 0; color: var(--ink-3); font-size: 12.5px; }
 .cc-note:empty { display: none; }
 .cc-group { margin: 0; padding: 12px; border: 1px solid var(--line); border-radius: 12px; display: grid; gap: 10px; min-width: 0; }
@@ -1477,13 +1482,6 @@ html[data-motion="reduce"] .cc-swatch.cycle { animation: none; background: conic
 .pf { width: min(580px, calc(100vw - 32px)); max-width: none; max-height: min(680px, calc(100dvh - 80px)); margin: max(40px, 9vh) auto auto; padding: 0; border: 1px solid var(--line-hi); border-radius: var(--r); background: #08100d; color: var(--ink); overflow: hidden; box-shadow: 0 30px 80px rgba(0, 0, 0, .6); }
 .pf[open] { display: flex; flex-direction: column; animation: pop .16s ease-out; }
 .pf::backdrop { background: rgba(2, 5, 4, .62); }
-/* The beta warning, before Get code's first To edit code (the editor page has the same one) */
-dialog.beta { width: min(440px, calc(100vw - 32px)); margin: auto; padding: 22px; border: 1px solid rgba(255, 154, 46, .45); border-radius: var(--r); background: #08100d; color: var(--ink); box-shadow: 0 30px 80px rgba(0, 0, 0, .6); }
-.beta[open] { display: grid; gap: 14px; animation: pop .16s ease-out; }
-.beta::backdrop { background: rgba(2, 5, 4, .7); }
-.beta h2 { display: flex; align-items: center; gap: 10px; margin: 0; color: var(--ember); font: italic 800 26px/1 var(--display); text-transform: uppercase; }
-.beta h2 svg { width: 24px; height: 24px; flex: none; }
-.beta p { margin: 0; color: var(--ink-2); }
 .pf-head { flex: none; display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 16px; border-bottom: 1px solid var(--line); transition: box-shadow .15s; }
 .pf-head:focus-within { box-shadow: inset 0 -2px 0 var(--volt); }
 .pf-head > .icon { width: 18px; height: 18px; color: var(--volt); }
@@ -2772,12 +2770,25 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
 <dialog class="pf" id="pf"></dialog>
 <!-- Get code: a remake's Workshop code with the host's settings -->
 <dialog class="pf cc" id="cc" aria-labelledby="cc-title"></dialog>
-<!-- The beta warning: Understood before the first To edit code (see "The beta warning") -->
-<dialog class="beta" id="beta" aria-labelledby="beta-title" aria-describedby="beta-text">
-  <h2 id="beta-title"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></g></svg><span data-i18n="beta.title">Heads up</span></h2>
-  <p id="beta-text" data-i18n="beta.text">The editor is in beta. With the game’s log file on, it saves your course as you edit, so a crash won’t lose it.</p>
-  <button class="btn btn-primary" id="beta-ok" type="button" data-i18n="beta.ok">Understood</button>
-</dialog>
+<!-- Get code's warning (the editor's beta note, and turn the game's log on), kept here while it's not in the dialog:
+     renderCc moves this one box into To edit and To move the lobby, so its clip keeps playing while the dialog is drawn
+     again (see ccWarn). Their codes wait for its Understood. -->
+<div id="cc-warn-home" hidden>
+  <div class="sc-warn cc-warn" role="note" aria-labelledby="cc-warn-title">
+    <p class="sc-warn-title" id="cc-warn-title"><svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg><span data-i18n="sc.logWarn">Turn these on before you start editing</span></p>
+    <p class="sc-warn-text cc-warn-beta" data-i18n="cc.logBeta">The editor is in beta.</p>
+    <p class="sc-warn-text" data-i18n-html="sc.logSetting">The editor saves your changes to the game’s log only while <b>Enable Workshop Inspector</b> and <b>Enable Workshop Inspector Log File</b> are on, in <b>Options → Gameplay → General</b>. Changes made while they’re off are lost: turn them on, restart the match, and make those changes again.</p>
+    <figure class="sc-howto">
+      <div class="sc-howto-clip">
+        <video src="/assets/inspector-settings.mp4" width="1120" height="630" muted loop playsinline disablepictureinpicture preload="auto" aria-hidden="true"></video>
+        <button class="sc-howto-pause" type="button" aria-pressed="false" data-i18n-aria="sc.videoPause" aria-label="Pause the video"><svg class="icon i-pause" aria-hidden="true"><use href="#i-pause-bars"/></svg><svg class="icon i-play" aria-hidden="true"><use href="#i-play"/></svg></button>
+      </div>
+    </figure>
+    <div class="sc-warn-ok">
+      <button class="btn btn-sm btn-primary" type="button" data-cc-ok><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="beta.ok">Understood</span></button>
+    </div>
+  </div>
+</div>
 
 <!-- English for text the script builds. Translations override these keys too. -->
 <script type="application/json" id="i18n-dynamic">
@@ -8392,8 +8403,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     reduced = wantsStill();
     $("#motion-btn").setAttribute("aria-pressed", String(reduced));
     if (reduced) { stop(); draw(0); balls.length = 0; } else { start(); }
-    // The Export field's clip stills with the rest, and plays again unless it was paused with its button
-    if (typeof scClipSet === "function") scClipSet(reduced || scClipKept(), false);
+    // The log clips still with the rest, and play again unless they were paused with their button (see wireClip)
+    clipSets.forEach((set) => set(reduced || clipKept(), false));
   }
   if (motionQuery.addEventListener) motionQuery.addEventListener("change", onMotionChange);
   $("#motion-btn").addEventListener("click", () => {
@@ -8737,6 +8748,47 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   const ccEditIntro = () => ccMayEdit(ccCourse)
     ? `<p class="cc-intro">${safeHtml(t("cc.editMine"))}</p><img class="cc-shot" src="/assets/copy-all-log.webp" width="225" height="59" alt="" loading="lazy">`
     : `<p class="cc-intro">${esc(t("cc.editIntro")).replace("ballkour.com/make-course", '<a href="/make-course" target="_blank" rel="noopener">ballkour.com/make-course</a>')}</p>`;
+  /* The clips of where the log file is turned on (Submit your course's and Get code's): each loops until it's paused,
+     with its button or a click on it. A pause is kept on this device for both ("ballkour-howto" in localStorage), and
+     with Reduce motion they start paused. Paused, a clip shows its last frame, with both settings on. Returns what
+     plays it on after it's been moved (moving a video pauses it) or shown, unless it was paused. One only plays while
+     it can be seen: not in a closed form or dialog. */
+  const clipSets = [];
+  function clipKept() { try { return localStorage.getItem("ballkour-howto") === "paused"; } catch (e) { return false; } }
+  function wireClip(fig) {
+    const v = fig.querySelector("video");
+    const b = fig.querySelector(".sc-howto-pause");
+    const isPaused = () => b.getAttribute("aria-pressed") === "true";
+    // A browser that won't play it on its own (Low Power Mode, say) leaves it paused, so the button offers play
+    const play = () => { if (!v.closest("[hidden], dialog:not([open])")) v.play().catch(() => b.setAttribute("aria-pressed", "true")); };
+    function set(paused, keep) {
+      b.setAttribute("aria-pressed", String(paused));
+      if (keep) try { if (paused) localStorage.setItem("ballkour-howto", "paused"); else localStorage.removeItem("ballkour-howto"); } catch (e) { /* private mode */ }
+      if (!paused) { play(); return; }
+      v.pause();
+      if (v.duration) v.currentTime = v.duration - 0.05;
+    }
+    v.addEventListener("loadedmetadata", () => { if (v.paused && isPaused()) v.currentTime = v.duration - 0.05; });
+    const toggle = () => set(!isPaused(), true);
+    b.addEventListener("click", toggle);
+    v.addEventListener("click", toggle);
+    set(reduced || clipKept(), false);
+    clipSets.push(set);
+    return () => { if (!isPaused()) play(); };
+  }
+  // Get code's warning box (#cc-warn-home): moved into To edit and To move the lobby each time the dialog is drawn
+  // ([data-cc-warn]), and home again otherwise, so it's always on the page for a language change
+  const ccWarn = $("#cc-warn-home .cc-warn");
+  let ccWarnPlay = null;
+  let ccOk = false; // its Understood, pressed this visit (see "The warning's Understood")
+  function placeCcWarn() {
+    const slot = cc.querySelector("[data-cc-warn]");
+    if (!slot) { $("#cc-warn-home").append(ccWarn); ccWarn.querySelector("video").pause(); return; }
+    slot.replaceWith(ccWarn);
+    if (!ccWarnPlay) ccWarnPlay = wireClip(ccWarn.querySelector(".sc-howto"));
+    // After the caller's showModal (openCc draws the dialog before it opens it)
+    queueMicrotask(ccWarnPlay);
+  }
   function renderCc() {
     if (!ccCourse) return;
     const c = ccCourse;
@@ -8757,8 +8809,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       `<button class="pl-close" type="button" data-cc-close aria-label="${esc(t("pl.close"))}">${icon("x")}</button></div>` +
       `<div class="cc-body">${pickHtml("for", t("cc.for"), ["play", "edit", ...(ccMayEdit(c) && !ccPreview ? ["lobby"] : [])].map((v) => ({ value: v, html: optLabel(t(`cc.for.${v}`)) })), codeFor)}` +
       (ccPreview && codeFor === "play" ? `<p class="cc-intro">${esc(t("cc.previewIntro"))}</p>` : "") +
-      (codeFor === "edit" ? `${ccPreview ? `<p class="cc-intro">${safeHtml(t("cc.previewEdit"))}</p><img class="cc-shot" src="/assets/copy-all-log.webp" width="225" height="59" alt="" loading="lazy">` : ccEditIntro()}</div>`
-      : codeFor === "lobby" ? `<p class="cc-intro">${safeHtml(t("cc.lobbyMine"))}</p><img class="cc-shot" src="/assets/copy-all-log.webp" width="225" height="59" alt="" loading="lazy"></div>` : `<p class="cc-intro">${esc(t("cc.intro"))}</p>${presetsHtml()}` +
+      // To edit's and To move the lobby's warning box (see placeCcWarn) last, right over Make Workshop code, so its
+      // Understood turns into that button just under it
+      (codeFor === "edit" ? `${ccPreview ? `<p class="cc-intro">${safeHtml(t("cc.previewEdit"))}</p><img class="cc-shot" src="/assets/copy-all-log.webp" width="225" height="59" alt="" loading="lazy">` : ccEditIntro()}<div data-cc-warn></div></div>`
+      : codeFor === "lobby" ? `<p class="cc-intro">${safeHtml(t("cc.lobbyMine"))}</p><img class="cc-shot" src="/assets/copy-all-log.webp" width="225" height="59" alt="" loading="lazy"><div data-cc-warn></div></div>` : `<p class="cc-intro">${esc(t("cc.intro"))}</p>${presetsHtml()}` +
       `<fieldset class="cc-group"><legend>${esc(t("cc.start"))}</legend><div class="cc-grid">` +
       pickHtml("start", t("cc.startIn"), [0, 1, 2, 3, 4].map((v) => ({ value: v, html: optLabel(t(`cc.start.${v}`)) })), host.start) +
       pickHtml("language", t("cc.language"), [{ value: -1, html: optLabel(t("cc.language.game")) },
@@ -8774,12 +8828,14 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       // To edit and To move the lobby, for whoever can change the course: its Edit form, to paste the log in (see ccMayEdit);
       // a preview's is open under the dialog already
       (codeFor !== "play" && ccMayEdit(c) && !ccPreview ? `<button class="btn" type="button" data-cc-edit>${icon("pencil")}<span>${esc(t("cc.editCourse"))}</span></button>` : "") +
-      `<button class="btn btn-primary cc-make" type="button" data-cc-make${busy ? " disabled" : ""}>${esc(t("cc.make"))}</button></div>` +
+      // Make Workshop code, for To edit and To move the lobby only once their warning's Understood is pressed
+      (codeFor === "play" || ccOk ? `<button class="btn btn-primary cc-make" type="button" data-cc-make${busy ? " disabled" : ""}>${esc(t("cc.make"))}</button>` : "") + `</div>` +
       `<div class="cc-result" role="status" aria-live="polite">${ccResultHtml()}</div>` +
       // The editor page's credit (the same words), with OverPy's name and licence as links
       `<p class="cc-credit">${esc(t("ed.credit")).replace("{overpy}", () => outLink("https://github.com/Zezombye/overpy", "OverPy"))
         .replace("{license}", () => outLink("/editor/OVERPY-LICENSE.txt", "GPL-3.0"))}</p></div>`;
     renderPaths(cc);
+    placeCcWarn();
     if (scroll) cc.querySelector(".cc-body").scrollTop = scroll;
   }
   function saveHost() {
@@ -8854,25 +8910,16 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       return n;
     } catch (e) { return 0; }
   })();
-  /* The beta warning: before the first To edit code on each visit, as on the editor page. It only goes with
-     Understood, which then makes the code (user, 2026-11-29); Escape can't close it, and a browser that closes it
-     anyway makes nothing. */
-  const beta = $("#beta");
-  let betaOk = false;
-  let betaThen = null;
-  function afterBeta(go) {
-    if (betaOk) return go();
-    betaThen = go;
-    if (!beta.open) beta.showModal();
-  }
-  beta.addEventListener("cancel", (e) => e.preventDefault());
-  beta.addEventListener("close", () => { if (!betaOk) betaThen = null; });
-  $("#beta-ok").addEventListener("click", () => {
-    betaOk = true;
-    const go = betaThen;
-    betaThen = null;
-    beta.close();
-    if (go) go();
+  /* The warning's Understood: To edit and To move the lobby have no Make Workshop code until it's pressed, once each
+     visit, as the editor page's beta warning asks (user, 2026-11-29; in one box with the log settings since
+     2026-12-21, and the button only after it, so it can't be pressed first). */
+  ccWarn.querySelector("[data-cc-ok]").addEventListener("click", () => {
+    ccOk = true;
+    ccWarn.classList.add("ok");
+    renderCc();
+    // Its button's gone, so focus goes on to Make Workshop code, now there
+    const make = cc.querySelector("[data-cc-make]");
+    if (make) make.focus();
   });
   function startCompile() {
     if (!ccCourse || (ccJob.step && ccJob.step !== "done")) return;
@@ -8972,6 +9019,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   cc.addEventListener("cancel", (e) => { if (ccMenu) { e.preventDefault(); ccCloseMenu(true); } });
   cc.addEventListener("close", () => {
     ccCloseMenu(false);
+    // Its clip stops while it's closed, and plays on when it's drawn again
+    ccWarn.querySelector("video").pause();
     if (ccBack === null) return;
     // Opened from its own link, it goes back to the course's row (/courses/9)
     const back = ccBack.replace(/\/get-code\/?(?=[?#]|$)/i, "");
@@ -8997,7 +9046,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       cc.querySelector("[data-cc-make]").focus();
       return;
     }
-    if (e.target.closest("[data-cc-make]")) { if (ccCodeFor() === "edit") afterBeta(startCompile); else startCompile(); return; }
+    if (e.target.closest("[data-cc-make]")) { if (ccCodeFor() === "play" || ccOk) startCompile(); return; }
     // Edit course: the dialog closes, and the course's Edit form opens with the export box ready to paste in (the one
     // that's open already, as it was, when it's this course's, say after its Move the lobby)
     if (e.target.closest("[data-cc-edit]")) {
@@ -10773,25 +10822,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // cleanLobby in cloudflare/worker.js): { spot ([x, y, z], or null for the usual one), angle, tilt }
   let scLobby = null;
 
-  // The clip of where the log file is turned on loops until it's paused, with its button or a click on it. A pause is
-  // kept on this device ("ballkour-howto" in localStorage), and with Reduce motion on it starts paused. Paused, it
-  // shows its last frame, with both settings on.
-  const scClip = $("#sc-howto-video");
-  const scClipBtn = $("#sc-howto-pause");
-  function scClipSet(paused, keep) {
-    scClipBtn.setAttribute("aria-pressed", String(paused));
-    if (keep) try { if (paused) localStorage.setItem("ballkour-howto", "paused"); else localStorage.removeItem("ballkour-howto"); } catch (e) { /* private mode */ }
-    // A browser that won't play it on its own (Low Power Mode, say) leaves it paused, so the button offers play
-    if (!paused) { scClip.play().catch(() => scClipBtn.setAttribute("aria-pressed", "true")); return; }
-    scClip.pause();
-    if (scClip.duration) scClip.currentTime = scClip.duration - 0.05;
-  }
-  const scClipKept = () => { try { return localStorage.getItem("ballkour-howto") === "paused"; } catch (e) { return false; } };
-  scClip.addEventListener("loadedmetadata", () => { if (scClip.paused) scClip.currentTime = scClip.duration - 0.05; });
-  const scClipToggle = () => scClipSet(scClipBtn.getAttribute("aria-pressed") !== "true", true);
-  scClipBtn.addEventListener("click", scClipToggle);
-  scClip.addEventListener("click", scClipToggle);
-  scClipSet(reduced || scClipKept(), false);
+  // The clip of where the log file is turned on (see wireClip)
+  const scClipPlay = wireClip($("#sc-body .sc-howto"));
   // The warning's Understood: until it's pressed once on this device ("ballkour-log-ok" in localStorage), the rest of
   // the form is hidden. Something that opens the form before then (Edit course) waits for it and goes on after.
   const scBody = $("#sc-body");
@@ -10800,7 +10832,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   function scWhenOk(fn) {
     if (!scBody.classList.contains("sc-locked")) { fn(); return; }
     scAfterOk = fn;
-    $(".sc-warn").scrollIntoView({ block: "start", behavior: reduced ? "auto" : "smooth" });
+    scBody.querySelector(".sc-warn").scrollIntoView({ block: "start", behavior: reduced ? "auto" : "smooth" });
     $("#sc-warn-ok").focus({ preventScroll: true });
   }
   $("#sc-warn-ok").addEventListener("click", () => {
@@ -12092,6 +12124,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // The row opens the rest, and so does a link to /submit-course (see openSubmitCourse's callers)
   function openSubmitCourse(open = true) {
     $("#sc-body").hidden = !open;
+    if (open) scClipPlay(); else $("#sc-howto-video").pause();
     $("#sc-open").setAttribute("aria-expanded", String(open));
   }
   $("#sc-open").addEventListener("click", () => openSubmitCourse($("#sc-body").hidden));
