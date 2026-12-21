@@ -14,7 +14,7 @@
   // An Inspector line's time in the match, [h:mm:ss] or [mm:ss]
   const TIME_RE = /^\s*\[(\d+(?::\d+)*)\]/;
   const NUMBER_RE = /-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?/g;
-  const HINT_RE = /\bhint (\d+) (start|point|action|end)\b(.*)/;
+  const HINT_RE = /\bhint (\d+) (start|points?|action|end)\b(.*)/;
   // Values within this are the same: the log prints 2 decimals
   const SAME = 0.006;
   // How often the game's Hint Recorder takes a point, in seconds (Hint Recorder: Record Route)
@@ -160,7 +160,7 @@
         const [n, step = "", ...more] = rest.split(" ");
         const tail = more.join(" ");
         if (step === "start") open[n] = [cps[cpOf(rest)[0]], [`start ${tail}`]];
-        else if ((step === "point" || step === "action") && open[n]) open[n][1].push(`${step} ${tail}`);
+        else if ((step === "point" || step === "points" || step === "action") && open[n]) open[n][1].push(`${step} ${tail}`);
         else if (step === "end" && open[n]) {
           const [cp, hint] = open[n];
           delete open[n];
@@ -208,8 +208,9 @@
     return course;
   }
 
-  // The hint recordings in "hint <cp> start/point/action/end" lines: [cp, points, times, actions, anchors] for each
-  // CP's last complete one (tools/hints.py recordings_from_log)
+  // The hint recordings in "hint <cp> start/points/action/end" lines: [cp, points, times, actions, anchors] for each
+  // CP's last complete one (tools/hints.py recordings_from_log). A points line has <time> <location> for each of
+  // its points; builds before 2026-12-21's log one a line, as point lines
   function recordings(lines) {
     const done = {}, current = {};
     for (const line of lines) {
@@ -218,10 +219,12 @@
       const cp = Number(m[1]), kind = m[2], values = numbers(m[3]);
       if (kind === "start") current[cp] = [values[0], [], [], [], []];
       else if (!current[cp]) continue;
-      else if (kind === "point") {
-        if (values.length !== 4) { delete current[cp]; continue; }
-        current[cp][2].push(values[0]);
-        current[cp][1].push(values.slice(1));
+      else if (kind === "point" || kind === "points") {
+        if (!values.length || values.length % 4 || (kind === "point" && values.length !== 4)) { delete current[cp]; continue; }
+        for (let i = 0; i < values.length; i += 4) {
+          current[cp][2].push(values[i]);
+          current[cp][1].push(values.slice(i + 1, i + 4));
+        }
       } else if (kind === "action") {
         current[cp][3].push(values.slice(0, 3));
         current[cp][4].push(values.length >= 6 ? values.slice(3, 6) : null);
