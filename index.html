@@ -2377,7 +2377,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
             <span class="field-hint" id="sc-log-keep" hidden data-i18n="sc.exportKeep">Leave it empty to keep the course’s layout as it is.</span>
             <span class="field-hint" id="sc-log-hint" data-i18n-html="sc.exportHint">The editor saves the course to the game’s log as you edit, so a game crash or a closed server won’t lose it. Pick or drop the log file from the game you edited in (Log-….txt in Documents/Overwatch/Workshop), or paste the log here.</span>
             <div class="sc-file-row">
-              <label class="btn btn-sm sc-file"><input type="file" id="sc-file" accept=".txt,text/plain"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg><span data-i18n="sc.file">Pick the log file</span></label>
+              <label class="btn btn-sm sc-file"><input type="file" id="sc-file" accept=".txt,.json,text/plain,application/json"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg><span data-i18n="sc.file">Pick the log file</span></label>
               <p class="sc-found" id="sc-found" role="status" hidden></p>
             </div>
           </div>
@@ -3301,6 +3301,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "sc.err.log": "There’s no course in that log. Pick the log from a game where you hosted the editor, with its log file on.",
   "sc.err.incomplete": "Couldn’t read the course in that log. Host the editor again and pick that game’s log.",
   "sc.err.blank": "That course has no start and finish yet. Place them in the editor first (Checkpoints → Place Start, then Place End).",
+  "sc.err.data": "That course data has a mistake in it: {detail}",
   "sc.err.lobbyOther": "That lobby was set on another course. Host this course’s lobby finder with Move the lobby, and paste its log.",
   "sc.err.hintCp": "Each hint needs a checkpoint, from 0 to {last}.",
   "sc.err.hintCpAny": "Each hint needs a checkpoint.",
@@ -10949,7 +10950,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     // edits don't add up, says so
     let lines;
     try { lines = lib.latestExport(text); } catch (e) {
-      scEx = { error: e.message === "export-blank" ? "sc.err.blank" : "sc.err.incomplete" };
+      // Course data from ballkour.com/make-course says what's wrong with it (see "Course data" in editor/import.js)
+      scEx = e.message === "data" ? { error: "sc.err.data", detail: e.detail || "" } : { error: e.message === "export-blank" ? "sc.err.blank" : "sc.err.incomplete" };
       renderScFound();
       return;
     }
@@ -10997,7 +10999,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     p.hidden = !scEx;
     if (!scEx) return;
     p.className = `sc-found ${scEx.error ? "err" : "ok"}`;
-    p.innerHTML = scEx.error ? `${icon("help")}<span>${esc(t(scEx.error))}</span>`
+    p.innerHTML = scEx.error ? `${icon("help")}<span>${esc(t(scEx.error, { detail: scEx.detail || "" }))}</span>`
       : `${icon("check")}<span>${[
         scEx.cps !== undefined && esc(t("sc.found", { cps: scEx.cps.toLocaleString(htmlLang()), hints: scEx.hints.toLocaleString(htmlLang()), map: scEx.mapName || "?" })),
         scEx.lobby && esc(t(scEx.usual ? "sc.foundLobbyUsual" : "sc.foundLobby")),
