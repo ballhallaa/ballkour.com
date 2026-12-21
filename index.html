@@ -2198,6 +2198,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     <symbol id="i-timer" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2h4"/><path d="m12 14 3-3"/><circle cx="12" cy="14" r="8"/></g></symbol>
     <symbol id="i-eye" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/></g></symbol>
     <symbol id="i-langs" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></g></symbol>
+    <symbol id="i-clipboard" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 14h10"/><path d="M16 4h2a2 2 0 0 1 2 2v1.344"/><path d="m17 18 4-4-4-4"/><path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 1.793-1.113"/><rect x="8" y="2" width="8" height="4" rx="1"/></g></symbol>
     <symbol id="i-copy" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></g></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" d="M20 6 9 17l-5-5"/></symbol>
     <symbol id="i-out" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></g></symbol>
@@ -2404,6 +2405,17 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
               </div>
               <span class="field-hint" data-i18n="sc.hintTextsHint">Each one shows at the top of the screen on its checkpoint, while hints are on, in lines of up to 70 characters. A new layout of the same course moves each hint to the checkpoint in the same spot (e.g. deleting CP 4 moves CP 5’s hint to CP 4).</span>
             </div>
+          </div>
+          <!-- The details (name, Made by, difficulty, description, and video) as text, copied to paste into another
+               course's form, or pasted here (see "Copy and paste the details") -->
+          <div class="field field-wide" id="sc-details-field">
+            <div class="sc-file-row">
+              <button class="btn btn-sm" type="button" id="sc-details-copy" aria-describedby="sc-details-hint"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span data-i18n="sc.detailsCopy">Copy details</span></button>
+              <button class="btn btn-sm" type="button" id="sc-details-paste" aria-describedby="sc-details-hint"><svg class="icon" aria-hidden="true"><use href="#i-clipboard"/></svg><span data-i18n="sc.detailsPaste">Paste details</span></button>
+              <p class="sc-found" id="sc-details-found" role="status" hidden></p>
+            </div>
+            <textarea id="sc-details-box" rows="3" spellcheck="false" autocomplete="off" hidden data-i18n-aria="sc.detailsBox" aria-label="Paste the details here" data-i18n-placeholder="sc.detailsBox" placeholder="Paste the details here"></textarea>
+            <span class="field-hint" id="sc-details-hint" data-i18n="sc.detailsHint">The course name, Made by, difficulty, description, and video, to paste into another course’s form.</span>
           </div>
           <div class="field">
             <span class="sc-desc-head"><label class="field-label" for="sc-name" data-i18n="sc.name">Course name</label><span class="sc-count" id="sc-name-count" aria-hidden="true">0/25</span></span>
@@ -3216,6 +3228,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "sc.diffProg": "Progressive: gets harder as it goes",
   "sc.mapPick": "Pick its map",
   "sc.diffNone": "Not given",
+  "sc.detailsCopied": "Copied. Paste them into another course’s form with Paste details.",
+  "sc.detailsPasted": "Pasted. Check them before you save.",
+  "sc.detailsWrong": "That’s not a course’s details. Copy them with Copy details first.",
   "sc.found": "Export found: {cps} checkpoints and {hints} hints, made on {map}",
   "sc.makerRemove": "Remove {name}",
   "sc.checking": "Checking that it compiles…",
@@ -11632,6 +11647,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scHints = [];
     scCurLocs = null;
     scExportLocs.clear();
+    scDetailsSay("");
     renderScFound();
     renderScPicks();
     scCount();
@@ -11674,6 +11690,74 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (back) back.focus();
   });
   scForm.addEventListener("input", (e) => { if (e.target.removeAttribute) e.target.removeAttribute("aria-invalid"); });
+
+  /* ---------- Copy and paste the details ----------
+     The form's name, Made by (with the makers it tags), difficulty, description, and video as text (JSON, marked
+     "ballkourDetails"), to paste into another course's form, in this tab or another. Paste reads the clipboard; where
+     the browser won't let the page do that, a box opens to paste into. Only what the text has changes, each as its
+     field allows, and the map, layout, and text hints stay as they are. */
+  const DETAILS_MARK = "ballkourDetails";
+  const scDetailsBox = scf("details-box");
+  function scDetailsSay(kind, key) {
+    const p = scf("details-found");
+    p.hidden = !kind;
+    if (kind) {
+      p.className = `sc-found ${kind}`;
+      p.innerHTML = `${icon(kind === "ok" ? "check" : "help")}<span>${esc(t(key))}</span>`;
+    } else {
+      // By its id, as scClear can run before scDetailsBox is set
+      scf("details-box").hidden = true;
+      scf("details-box").value = "";
+    }
+  }
+  const scDetailsText = () => JSON.stringify({
+    [DETAILS_MARK]: 1, name: scLine(scf("name").value), author: scAuthor(false), makers: scTagged(), difficulty: scDiff,
+    description: scf("desc").value.trim(), video: scLine(scf("video").value),
+  }, null, 2) + "\n";
+  // The details in the text into the form, or false when it isn't a course's details
+  function scUseDetails(text) {
+    let d;
+    try { d = JSON.parse(String(text)); } catch (e) { return false; }
+    if (!d || typeof d !== "object" || d[DETAILS_MARK] !== 1) return false;
+    if (typeof d.name === "string") scf("name").value = scLine(d.name).slice(0, 25);
+    if (typeof d.author === "string") {
+      const makers = Array.isArray(d.makers) ? d.makers.filter((m) => m && typeof m.id === "string" && typeof m.name === "string") : [];
+      scSetAuthor(scLine(d.author).slice(0, 100), makers);
+    }
+    if (typeof d.difficulty === "string" && (d.difficulty === "" || DIFFICULTIES.includes(d.difficulty) || PROGRESSIVE.includes(d.difficulty))) scDiff = d.difficulty;
+    if (typeof d.description === "string") scf("desc").value = d.description.trim().slice(0, 200);
+    if (typeof d.video === "string") scf("video").value = scLine(d.video).slice(0, 300);
+    ["name", "author", "desc", "video"].forEach((k) => scf(k).removeAttribute("aria-invalid"));
+    renderScPicks();
+    scCount();
+    return true;
+  }
+  scf("details-copy").addEventListener("click", () => {
+    const text = scDetailsText();
+    navigator.clipboard.writeText(text).then(() => { scDetailsSay(""); scDetailsSay("ok", "sc.detailsCopied"); }).catch(() => {
+      // No clipboard: the text in the box, selected, to copy by hand
+      scDetailsBox.hidden = false;
+      scDetailsBox.value = text;
+      scDetailsBox.focus();
+      scDetailsBox.select();
+    });
+  });
+  scf("details-paste").addEventListener("click", async () => {
+    let text = null;
+    try { text = await navigator.clipboard.readText(); } catch (e) { /* not allowed: the box */ }
+    if (text === null) {
+      scDetailsSay("");
+      scDetailsBox.hidden = false;
+      scDetailsBox.focus();
+      return;
+    }
+    if (scUseDetails(text)) { scDetailsSay(""); scDetailsSay("ok", "sc.detailsPasted"); } else scDetailsSay("err", "sc.detailsWrong");
+  });
+  scDetailsBox.addEventListener("input", () => {
+    if (!scDetailsBox.value.trim()) return;
+    // Pasted in, it goes in the form, and the box goes; the details copied out of it stay for the next paste
+    if (scUseDetails(scDetailsBox.value)) { scDetailsSay(""); scDetailsSay("ok", "sc.detailsPasted"); } else scDetailsSay("err", "sc.detailsWrong");
+  });
 
   // Preview: the form's changes checked as Save changes checks them, then the course with them in the Get code dialog
   scf("preview").addEventListener("click", async () => {
