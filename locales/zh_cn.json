@@ -153,6 +153,7 @@
   "steps.get": "在下方赛道上点<b>获取代码</b>并复制，然后在游戏中用<b>设置 → 粘贴设置</b>粘贴。",
   "sc.exportHint": "编辑器会在你编辑时把关卡保存到游戏日志中，所以游戏崩溃或服务器关闭都不会丢失。选择或拖入你编辑时那局游戏的日志文件（Documents/Overwatch/Workshop 中的 Log-….txt），或把日志粘贴到这里。",
   "sc.logWarn": "开始编辑前请先开启这些",
+  "cc.logBeta": "编辑器仍处于测试阶段。",
   "sc.logSetting": "只有在 <b>Options → Gameplay → General</b> 中的 <b>Enable Workshop Inspector</b> 和 <b>Enable Workshop Inspector Log File</b> 开启时，编辑器才会把你的修改保存到游戏日志中。关闭时做的修改会丢失：请开启它们，重新开始比赛，再把这些修改做一遍。",
   "faq.intro": "与游戏内常见问题相同的解答，比赛中按 <b><kbd>终极技能</kbd> + <kbd>快速近战</kbd></b> 打开。",
   "foot.disclaimer": "Ballkour 是粉丝制作的{overwatch}地图工坊模式，与 {blizzard} 无关。",
