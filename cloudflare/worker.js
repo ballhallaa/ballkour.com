@@ -2507,7 +2507,7 @@ function withList(d) {
    one editor/import.js latestExport made, the editor's edits already played onto the course, so it's one export. */
 const EXPORT_LINE = /\beditor export (\w+)\b ?(.*?)\s*$/;
 const NUMBERS_ONLY = /^[-\d.eE ,()]*$/;
-const HINT_LINE = /^\d{1,4} (?:start|point|action|end)(?: [-\d.eE ,()]*)?$/;
+const HINT_LINE = /^\d{1,4} (?:start|points?|action|end)(?: [-\d.eE ,()]*)?$/;
 function exportIn(lines) {
   let found = null, current = null;
   for (const line of lines) {
@@ -2540,7 +2540,8 @@ async function cleanExport(log, { name, author, map }) {
     if (kind === "author" || kind === "map") continue;
     // The game mode's name only picks its settings key (skirmish, tdm on a deathmatch map, or the Practice Range's own)
     if (kind === "mode") { if (/^[\p{L}\p{M}\p{N} '’()-]{1,40}$/u.test(rest)) out.push(`mode ${rest}`); continue; }
-    // A hint line the importers don't read (an older export's "points" lines) is left out, as they leave it out
+    // A hint line the importers don't read is left out, as they leave it out. A points line has <time> <location> for
+    // each of its points; builds before 2026-12-21's log one a line, as point lines
     if (kind === "hint" && !HINT_LINE.test(rest)) continue;
     if (kind !== "hint" && !NUMBERS_ONLY.test(rest)) return null;
     if (kind === "cp") cps++;
@@ -2550,7 +2551,8 @@ async function cleanExport(log, { name, author, map }) {
       const nums = values.match(/-?\d+(?:\.\d+)?(?:e[-+]?\d+)?/gi) || [], r = recording[cp];
       if (step === "start") recording[cp] = { count: Number(nums[0]), points: 0 };
       else if (r && step === "point" && nums.length === 4) r.points++;
-      else if (r && step === "point") delete recording[cp];
+      else if (r && step === "points" && nums.length && nums.length % 4 === 0) r.points += nums.length / 4;
+      else if (r && (step === "point" || step === "points")) delete recording[cp];
       else if (r && step === "end") {
         if (r.points === r.count && r.count >= 2) hinted.add(cp);
         delete recording[cp];
