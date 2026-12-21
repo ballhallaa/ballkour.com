@@ -374,6 +374,7 @@ html[data-motion="reduce"] #logo { transition: none; }
       <div class="drop" id="lobby-drop">
         <label class="field"><span data-i18n-html="ed.lobbyLog">Then pick or drop that game’s <b>log file</b>, or paste the log here</span><textarea id="lobby-pasted" rows="3" spellcheck="false" autocomplete="off" placeholder="[00:00:35] editor lobby …"></textarea></label>
         <span class="drop-hint" data-i18n="ed.lobbyDrop">Log-….txt in Documents/Overwatch/Workshop, from the game you hosted the lobby code in</span>
+        <span class="drop-hint" data-i18n="ed.dropLinux">On Linux (Steam): ~/.local/share/Steam/steamapps/compatdata/2357570/pfx/drive_c/users/steamuser/Documents/Overwatch/Workshop</span>
         <div class="file-row">
           <label class="file-btn"><input type="file" id="lobby-file" accept=".txt,text/plain"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></g></svg><span data-i18n="sc.file">Pick the log file</span></label>
           <span class="picked" id="lobby-drop-title" role="status" hidden></span>
