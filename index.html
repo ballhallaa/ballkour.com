@@ -670,6 +670,8 @@ main:focus { outline: none; }
 .group + .group { border-top: 1px solid var(--line); }
 
 #leaderboards, #runs, #submit { scroll-margin-top: 72px; }
+/* Below the nav bar when Get code's Edit course scrolls to the course form, or to its warning */
+#sc-form, #sc-body .sc-warn { scroll-margin-top: 72px; }
 .course, .qa { scroll-margin-top: 80px; }
 .by { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; padding: 16px 18px 6px; }
 .by-title { margin: 0; font: italic 700 22px/1 var(--display); letter-spacing: .02em; text-transform: uppercase; color: var(--ink-3); }
@@ -8931,6 +8933,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
      2026-12-21, and the button only after it, so it can't be pressed first). */
   ccWarn.querySelector("[data-cc-ok]").addEventListener("click", () => {
     ccOk = true;
+    // The course form's warning is the same one, so it's done there too, and Edit course goes straight to the form
+    scUnlock();
     ccWarn.classList.add("ok");
     renderCc();
     // Its button's gone, so focus goes on to Make Workshop code, now there
@@ -10851,9 +10855,12 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scBody.querySelector(".sc-warn").scrollIntoView({ block: "start", behavior: reduced ? "auto" : "smooth" });
     $("#sc-warn-ok").focus({ preventScroll: true });
   }
-  $("#sc-warn-ok").addEventListener("click", () => {
+  function scUnlock() {
     scBody.classList.remove("sc-locked");
     try { localStorage.setItem("ballkour-log-ok", "1"); } catch (e) { /* private mode */ }
+  }
+  $("#sc-warn-ok").addEventListener("click", () => {
+    scUnlock();
     const go = scAfterOk;
     scAfterOk = null;
     if (go) { go(); return; }
