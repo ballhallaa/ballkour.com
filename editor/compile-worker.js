@@ -6,10 +6,10 @@
 
    Messages in: { type: "maps" }, answered with { type: "maps", maps: [{ key, names: { "en-US": …, … }, deathmatch, points }] },
    { type: "read", code, id }: a course's Workshop code, read (readCode), answered with { type: "read", id, course } (the
-   course, as BallkourImport.parseCode gives it, with its map's English name in map) or { type: "read", id, error },
+   course, as BallkourImport.parseCode gives it, with its map's and game mode's English names in map and mode) or { type: "read", id, error },
    and { type: "compile", kind, ... }:
-     kind "import": { log or code, author, lobby?, language?, only? }: an Export Course from a Workshop Inspector log, or
-       a course's Workshop code to compile again with the newest engine, to play, to keep editing
+     kind "import": { log or code, author, lobby?, language?, only? }: an Export Course from a Workshop Inspector log (or
+       course data, see "Course data" in import.js), or a course's Workshop code to compile again with the newest engine, to play, to keep editing
        and to find where its lobby goes (the lobby finder, +lobby-finder), with the lobby the finder set (lobby, from
        BallkourImport.latestLobby) or else the export's, the finder in the host's language (language, see
        hostSettings), or just one of the three (only: "play", "editor" or "lobby")
@@ -402,8 +402,9 @@ async function handle(msg) {
     await overpy.readyPromise;
     try {
       const { course } = readCode(String(msg.code || ""));
-      const map = overpy.mapKw[course.mapKey];
-      return post({ type: "read", id: msg.id, course: { ...course, map: map ? String(map["en-US"]).replace(/<\/?en>/g, "") : "" } });
+      const map = overpy.mapKw[course.mapKey], mode = overpy.customGameSettingsSchema.gamemodes.values[course.modeKey];
+      const english = (names) => (names && names["en-US"] ? String(names["en-US"]).replace(/<\/?en>/g, "") : "");
+      return post({ type: "read", id: msg.id, course: { ...course, map: english(map), mode: english(mode) } });
     } catch (err) {
       return post({ type: "read", id: msg.id, error: "code" });
     }
@@ -413,8 +414,9 @@ async function handle(msg) {
     const { course, builds } = await compileRequest(msg);
     post({ type: "done", course, builds });
   } catch (err) {
-    const known = ["engine", "no-export", "export-incomplete", "export-blank", "adding", "code"];
+    const known = ["engine", "no-export", "export-incomplete", "export-blank", "adding", "code", "data"];
     const message = (err && err.message) || String(err);
-    post({ type: "error", error: known.includes(message) ? message : "overpy", detail: known.includes(message) ? "" : message });
+    // Course data that's wrong says what (see "Course data" in import.js)
+    post({ type: "error", error: known.includes(message) ? message : "overpy", detail: known.includes(message) ? (err && err.detail) || "" : message });
   }
 }

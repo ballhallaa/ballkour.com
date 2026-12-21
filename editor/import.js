@@ -77,6 +77,8 @@
   // list its newest lines first, so that's tried too. Throws "export-blank" for a course with no start or finish placed
   // yet, "export-incomplete" for edits that don't add up.
   function latestExport(text) {
+    // Course data (see "Course data"), written out as the export it is
+    if (isCourseData(text)) return exportLines(readCourseData(text));
     const lines = String(text).split(/\r?\n/);
     return replayExport(lines) || replayExport(lines.slice().reverse());
   }
@@ -1034,7 +1036,180 @@ rule "Checkpoints":
     const lastCp = Math.floor((vects.length - 1) / 3);
     return lastCp < 1 ? null : Array.from({ length: lastCp + 1 }, (_, i) => vects[i * 3]);
   }
-  const api = { latestExport, latestLobby, parseExport, parseCode, courseFiles, codeFiles, newCourseFiles, withBots, simplify, slug, gamemodeSetting, defaultMode, opyString, hintLines, withHintTexts, cpLocs };
+  /* ---------- Course data ----------
+     A course as text to read, change by hand, copy, and paste back (ballkour.com/make-course's Course data box): JSON,
+     marked with "ballkourCourse", one checkpoint a line. courseData writes it from what parseExport or parseCode gives,
+     readCourseData reads it back into the same, and exportLines writes that as one export's lines, so the text goes
+     anywhere a log does (latestExport reads it): the course maker, Submit your course, and a course's Edit form, whose
+     Worker keeps exports as lines. A checkpoint's keys past "at" and "abilities" are left out where they're the
+     course's own, and a key it doesn't know is an error, so a typo isn't lost without a word. */
+  const DATA_MARK = "ballkourCourse";
+  const DATA_VERSION = 1;
+  // A new course's sizes and colors (checkpointsTemplate), for an export from before the colors
+  const TEMPLATE_DEFAULTS = [2.5, 1, 2.5, 0, 16, 13];
+  const SIZE_KEYS = ["ring", "goalOrb", "endRing"];
+  const COLOR_KEYS = ["ring", "endRing", "lightShaft"];
+  const CP_KEYS = ["at", "abilities", "ring", "endRing", "landing", "rules", "colors", "goalOrbs", "objects", "bot"];
+  const isCourseData = (text) => /^\s*\{/.test(String(text)) && String(text).includes(`"${DATA_MARK}"`);
+  // A value on one line, with a space after each comma and colon
+  const inline = (v) => (Array.isArray(v) ? `[${v.map(inline).join(", ")}]`
+    : v && typeof v === "object" ? `{ ${Object.entries(v).map(([k, x]) => `${JSON.stringify(k)}: ${inline(x)}`).join(", ")} }`
+    : JSON.stringify(v));
+  function courseData(ex) {
+    const d = (i) => (typeof ex.defaults[i] === "number" ? ex.defaults[i] : TEMPLATE_DEFAULTS[i]);
+    const last = ex.cps.length - 1;
+    const cps = ex.cps.map((cp, i) => {
+      const row = { at: cp.loc };
+      if (cp.abilities && (i < last || !sameVect(cp.abilities, LAST_ABILITIES))) row.abilities = cp.abilities;
+      if (cp.size !== null && cp.size !== undefined) row.ring = cp.size;
+      if (cp.endSize !== null && cp.endSize !== undefined) row.endRing = cp.endSize;
+      if (cp.landing) row.landing = cp.landing;
+      if (cp.rules) row.rules = cp.rules;
+      if ((cp.colors || []).some((c) => c)) row.colors = cp.colors;
+      if ((cp.orbs || []).length) row.goalOrbs = cp.orbs.map(([at, size]) => (size ? { at, size } : { at }));
+      if ((cp.objects || []).length) row.objects = cp.objects.map(([kind, size, at, value]) => ({ kind, size, at, value }));
+      if (cp.bot) row.bot = cp.bot;
+      return row;
+    });
+    const head = {
+      [DATA_MARK]: DATA_VERSION,
+      name: ex.name || "New Course",
+      author: ex.author || "",
+      map: ex.map || "",
+      ...(ex.mode ? { mode: ex.mode } : {}),
+      ...(ex.courseId >= 0 ? { course: ex.courseId } : {}),
+      team: ex.team || 1,
+      point: ex.point || 0,
+      lobby: ex.lobby || null,
+      sizes: Object.fromEntries(SIZE_KEYS.map((k, i) => [k, d(i)])),
+      colors: Object.fromEntries(COLOR_KEYS.map((k, i) => [k, d(3 + i)])),
+    };
+    const hints = ex.hints.map(([cp, points, times, actions, anchors]) => ({ cp, points, times, actions, anchors }));
+    const list = (rows) => (rows.length ? `[\n${rows.map((r) => `    ${inline(r)}`).join(",\n")}\n  ]` : "[]");
+    return "{\n" + Object.entries(head).map(([k, v]) => `  ${JSON.stringify(k)}: ${inline(v)},\n`).join("") +
+      `  "checkpoints": ${list(cps)},\n  "hints": ${list(hints)}\n}\n`;
+  }
+
+  // The course in course data, as parseExport gives an export, or an Error("data") whose detail says what's wrong
+  function readCourseData(text) {
+    const wrong = (what) => { throw Object.assign(new Error("data"), { detail: what }); };
+    let data;
+    try { data = JSON.parse(String(text)); } catch (e) { wrong(e.message); }
+    if (!data || typeof data !== "object" || Array.isArray(data) || data[DATA_MARK] !== DATA_VERSION) wrong(`"${DATA_MARK}" should be ${DATA_VERSION}`);
+    const isNum = (n) => typeof n === "number" && Number.isFinite(n);
+    const num = (v, where, min = -Infinity) => (isNum(v) && v >= min ? v : wrong(`${where} should be a number${min > -Infinity ? ` of ${min} or more` : ""}`));
+    const int = (v, where, min, max) => (Number.isInteger(v) && v >= min && v <= max ? v : wrong(`${where} should be a whole number from ${min} to ${max}`));
+    const vec = (v, where, like = "[1.5, 20, -3]") => (Array.isArray(v) && v.length === 3 && v.every(isNum) ? v : wrong(`${where} should be 3 numbers, like ${like}`));
+    const str = (v, where) => (typeof v === "string" ? v.replace(/[\r\n]+/g, " ").trim() : wrong(`${where} should be text in quotes`));
+    const obj = (v, where, keys) => {
+      if (!v || typeof v !== "object" || Array.isArray(v)) wrong(`${where} should be { … }`);
+      const extra = Object.keys(v).find((k) => !keys.includes(k));
+      if (extra) wrong(`${where} has "${extra}", which isn't one of ${keys.map((k) => `"${k}"`).join(", ")}`);
+      return v;
+    };
+    obj(data, "The course", [DATA_MARK, "name", "author", "map", "mode", "course", "team", "point", "lobby", "sizes", "colors", "checkpoints", "hints"]);
+    const ex = { defaults: {}, courseId: -1, name: "", author: "", map: "", mode: "", team: 0, point: 0, lobby: null };
+    ex.name = str(data.name ?? "", '"name"');
+    ex.author = str(data.author ?? "", '"author"');
+    ex.map = str(data.map ?? "", '"map"');
+    ex.mode = str(data.mode ?? "", '"mode"');
+    if (data.course !== undefined) ex.courseId = int(data.course, '"course"', -1, 9999);
+    ex.team = int(data.team ?? 1, '"team"', 1, 2);
+    ex.point = int(data.point ?? 0, '"point"', 0, 3);
+    if (data.lobby !== undefined && data.lobby !== null) {
+      const l = obj(data.lobby, '"lobby"', ["spot", "angle", "tilt"]);
+      ex.lobby = { spot: l.spot === null || l.spot === undefined ? null : vec(l.spot, '"lobby" "spot"'), angle: num(l.angle ?? 0, '"lobby" "angle"'), tilt: num(l.tilt ?? 0, '"lobby" "tilt"') };
+    }
+    const sizes = obj(data.sizes ?? {}, '"sizes"', SIZE_KEYS), colors = obj(data.colors ?? {}, '"colors"', COLOR_KEYS);
+    SIZE_KEYS.forEach((k, i) => { ex.defaults[i] = num(sizes[k] ?? TEMPLATE_DEFAULTS[i], `"sizes" "${k}"`, 0); });
+    COLOR_KEYS.forEach((k, i) => { ex.defaults[3 + i] = int(colors[k] ?? TEMPLATE_DEFAULTS[3 + i], `"colors" "${k}"`, 0, 99); });
+    if (!Array.isArray(data.checkpoints) || data.checkpoints.length < 2) wrong('"checkpoints" should be a list of 2 or more, the start and the finish');
+    const last = data.checkpoints.length - 1;
+    ex.cps = data.checkpoints.map((row, i) => {
+      const at = `Checkpoint ${i}`;
+      obj(row, at, CP_KEYS);
+      const isLast = i === last;
+      if (isLast && row.landing !== undefined) wrong(`${at} is the finish, which has no "landing"`);
+      if (isLast && row.endRing !== undefined) wrong(`${at} is the finish, which has no "endRing"`);
+      const abilities = row.abilities === undefined ? (isLast ? null : wrong(`${at} needs "abilities", like [7, 1, 1]`)) : vec(row.abilities, `${at}'s "abilities"`, "[7, 1, 1]").map(roundHalfEven);
+      const list = (v, where) => (v === undefined ? [] : Array.isArray(v) ? v : wrong(`${at}'s "${where}" should be a list [ … ]`));
+      const colorsOf = row.colors === undefined ? Array(isLast ? 2 : 3).fill(0) : Array.isArray(row.colors) && row.colors.length === (isLast ? 2 : 3)
+        ? row.colors.map((c) => int(c, `${at}'s "colors"`, 0, 99)) : wrong(`${at}'s "colors" should be ${isLast ? 2 : 3} whole numbers`);
+      return {
+        loc: vec(row.at, `${at}'s "at"`),
+        abilities,
+        orbs: list(row.goalOrbs, "goalOrbs").map((o, k) => { obj(o, `${at}'s goal orb ${k}`, ["at", "size"]); return [vec(o.at, `${at}'s goal orb ${k}'s "at"`), num(o.size ?? 0, `${at}'s goal orb ${k}'s "size"`, 0)]; }),
+        size: row.ring === undefined ? null : num(row.ring, `${at}'s "ring"`, 0),
+        endSize: row.endRing === undefined ? null : num(row.endRing, `${at}'s "endRing"`, 0),
+        landing: row.landing === undefined ? null : vec(row.landing, `${at}'s "landing"`),
+        rules: row.rules === undefined ? 0 : int(row.rules, `${at}'s "rules"`, 0, 9999),
+        objects: list(row.objects, "objects").map((o, k) => {
+          const w = `${at}'s object ${k}`;
+          obj(o, w, ["kind", "size", "at", "value"]);
+          return [int(o.kind, `${w}'s "kind"`, 0, OBJECT_CODE_KINDS - 1), num(o.size, `${w}'s "size"`, 0), vec(o.at, `${w}'s "at"`), num(o.value ?? o.size, `${w}'s "value"`)];
+        }),
+        bot: row.bot === undefined || row.bot === null ? null : vec(row.bot, `${at}'s "bot"`),
+        colors: colorsOf,
+      };
+    });
+    if (data.hints !== undefined && !Array.isArray(data.hints)) wrong('"hints" should be a list [ … ]');
+    const seen = new Set();
+    ex.hints = (data.hints || []).map((h, k) => {
+      const w = `Hint ${k}`;
+      obj(h, w, ["cp", "points", "times", "actions", "anchors"]);
+      const cp = int(h.cp, `${w}'s "cp"`, 0, last - 1);
+      if (seen.has(cp)) wrong(`${w} is checkpoint ${cp}'s second hint`);
+      seen.add(cp);
+      if (!Array.isArray(h.points) || h.points.length < 2) wrong(`${w}'s "points" should be a list of 2 or more`);
+      const points = h.points.map((p, n) => vec(p, `${w}'s point ${n}`));
+      if (!Array.isArray(h.times) || h.times.length !== points.length) wrong(`${w}'s "times" should be a list of ${points.length} numbers, one a point`);
+      const times = h.times.map((t, n) => num(t, `${w}'s time ${n}`, 0));
+      const actions = (Array.isArray(h.actions) ? h.actions : h.actions === undefined ? [] : wrong(`${w}'s "actions" should be a list [ … ]`)).map((a, n) => vec(a, `${w}'s action ${n}`));
+      const anchors = h.anchors === undefined ? actions.map(() => null) : Array.isArray(h.anchors) && h.anchors.length === actions.length
+        ? h.anchors.map((a, n) => (a === null ? null : vec(a, `${w}'s anchor ${n}`))) : wrong(`${w}'s "anchors" should be a list of ${actions.length}, one an action (null for none)`);
+      return [cp, points, times, actions, anchors];
+    });
+    ex.hints.sort((a, b) => a[0] - b[0]);
+    return ex;
+  }
+
+  // The course (as parseExport gives it) as one export's lines, [kind, rest] from start to end, as the game logs them
+  // (the game's src/engine/editor/export.opy), so parseExport reads it back the same
+  function exportLines(ex) {
+    const d = (i) => (typeof ex.defaults[i] === "number" ? ex.defaults[i] : TEMPLATE_DEFAULTS[i]);
+    const n = (x) => String(Number(x) + 0);
+    const v = (a) => `(${a.map(n).join(", ")})`;
+    const oneLine = (text) => String(text || "").replace(/[\r\n]+/g, " ").trim();
+    const last = ex.cps.length - 1;
+    const out = [["start", `${last} ${v([d(0), d(1), d(2)])} ${v([d(3), d(4), d(5)])} 0`], ["course", `${ex.courseId >= 0 ? ex.courseId : -1} ${oneLine(ex.name)}`]];
+    out.push(["author", oneLine(ex.author)], ["map", oneLine(ex.map)]);
+    if (ex.mode) out.push(["mode", oneLine(ex.mode)]);
+    out.push(["team", n(ex.team || 1)], ["point", n(ex.point || 0)]);
+    if (ex.lobby) out.push(["lobby", `${ex.lobby.spot ? v(ex.lobby.spot) : 0} ${n(ex.lobby.angle || 0)} ${n(ex.lobby.tilt || 0)}`]);
+    const hints = Object.fromEntries(ex.hints.map((h) => [h[0], h]));
+    ex.cps.forEach((cp, i) => {
+      if (i < last) {
+        const landing = cp.landing || ex.cps[i + 1].loc;
+        out.push(["cp", `${i} ${v(cp.loc)} ${v(cp.abilities)} ${n(cp.size ?? d(0))} ${n(cp.endSize ?? d(2))} ${v(landing)} ${n(cp.rules || 0)} ${v(cp.colors || [0, 0, 0])}`]);
+      } else {
+        out.push(["last", `${v(cp.loc)} ${n(cp.size ?? d(0))} ${v([(cp.colors || [])[0] || 0, 0, 0])} ${v(cp.abilities || LAST_ABILITIES)} ${n(cp.rules || 0)}`]);
+      }
+      for (const [at, size] of cp.orbs || []) out.push(["object", `${i} ${OBJECT_ORB} ${n(size || d(1))} ${n(size || d(1))} ${v(at)}`]);
+      for (const [kind, size, at, value] of cp.objects || []) out.push(["object", `${i} ${kind} ${n(size)} ${n(value)} ${v(at)}`]);
+      if (cp.bot) out.push(["bot", `${i} ${v(cp.bot)}`]);
+      const h = i < last && hints[i];
+      if (!h) return;
+      const [, points, times, actions, anchors] = h;
+      out.push(["hint", `${i} start ${points.length}`]);
+      points.forEach((p, k) => out.push(["hint", `${i} point ${n(times[k])} ${v(p)}`]));
+      actions.forEach((a, k) => out.push(["hint", `${i} action ${v(a)}${anchors[k] ? ` ${v(anchors[k])}` : ""}`]));
+      out.push(["hint", `${i} end`]);
+    });
+    out.push(["end", "0"]);
+    return out;
+  }
+
+  const api = { latestExport, latestLobby, parseExport, parseCode, courseFiles, codeFiles, newCourseFiles, withBots, simplify, slug, gamemodeSetting, defaultMode, opyString, hintLines, withHintTexts, cpLocs, isCourseData, courseData, readCourseData, exportLines };
   // Node (the tests) by its own process object, as the worker has a module stand-in of its own for OverPy
   if (typeof process === "object" && process.versions && process.versions.node) module.exports = api;
   else root.BallkourImport = api;

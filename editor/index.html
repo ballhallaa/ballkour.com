@@ -214,6 +214,11 @@ a:focus-visible { outline: 2px solid var(--volt); outline-offset: 3px; }
 .tag button { width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--ink-2); font: 500 15px/1 var(--body); }
 .tag button:hover { background: rgba(255, 255, 255, .1); color: var(--ink); }
 .hint { font-size: 12.5px; color: var(--ink-3); }
+/* Course data: the course as text, folded away until it's opened, one checkpoint a line (lines don't wrap) */
+.data > summary { width: fit-content; cursor: pointer; font: 600 15px/1.3 var(--body); color: var(--ink); }
+.data > summary:focus-visible { outline: 2px solid var(--volt); outline-offset: 3px; border-radius: 4px; }
+.data-body { display: grid; gap: 10px; margin-top: 10px; }
+.data textarea { min-height: 260px; white-space: pre; overflow-wrap: normal; overflow-x: auto; }
 /* The beta warning: Understood before the first editor code (see "The beta warning") */
 .beta { width: min(440px, calc(100vw - 32px)); padding: 22px; border: 1px solid rgba(255, 154, 46, .45); border-radius: 14px; background: #08100d; color: var(--ink); box-shadow: 0 30px 80px rgba(0, 0, 0, .6); }
 .beta[open] { display: grid; gap: 14px; animation: pop .16s ease-out; }
@@ -296,11 +301,25 @@ html[data-motion="reduce"] #logo { transition: none; }
       <span class="drop-hint" data-i18n="ed.dropCode">Log-….txt in Documents/Overwatch/Workshop, from the game you edited in (or a code file)</span>
       <span class="drop-hint" data-i18n="ed.dropLinux">On Linux (Steam): ~/.local/share/Steam/steamapps/compatdata/2357570/pfx/drive_c/users/steamuser/Documents/Overwatch/Workshop</span>
       <div class="file-row">
-        <label class="file-btn"><input type="file" id="file" accept=".txt,text/plain"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></g></svg><span data-i18n="ed.pickFile">Pick a file</span></label>
+        <label class="file-btn"><input type="file" id="file" accept=".txt,.json,text/plain,application/json"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></g></svg><span data-i18n="ed.pickFile">Pick a file</span></label>
         <span class="picked" id="drop-title" role="status" hidden></span>
       </div>
     </div>
     <p class="found" id="found" hidden></p>
+    <!-- The course as text (BallkourImport.courseData), to copy, keep, or change by hand: typed in, it's what Make
+         Workshop code makes, and pasted in the box above, Submit your course, or a course's Edit form, it's read like a
+         log (see "Course data" in import.js) -->
+    <details class="data" id="data" hidden>
+      <summary id="data-sum" data-i18n="ed.data">Course data</summary>
+      <div class="data-body">
+        <p id="data-sub" data-i18n="ed.dataSub">Your course as text: its checkpoints, objects, and hints. Copy it to keep or share it, or change it here, then make its Workshop code. Pasted in the box above, or in a course’s Edit form on ballkour.com, it works like a log.</p>
+        <textarea id="data-text" rows="14" spellcheck="false" autocomplete="off" aria-labelledby="data-sum" aria-describedby="data-sub"></textarea>
+        <div class="build-actions">
+          <button type="button" id="data-copy" data-i18n="ed.copy">Copy</button>
+          <button type="button" id="data-download" data-i18n="ed.download">Download</button>
+        </div>
+      </div>
+    </details>
     <div class="field"><span id="author-label" data-i18n="ed.author">Made by</span>
       <div class="tags" id="author-tags"><input type="text" id="author" maxlength="80" autocomplete="off" spellcheck="false" aria-labelledby="author-label" aria-describedby="author-hint"></div>
       <small class="hint" id="author-hint" data-i18n="ed.authorHint">Press Enter, a space, or a comma after each name.</small>
@@ -426,6 +445,8 @@ html[data-motion="reduce"] #logo { transition: none; }
   "ed.err.export-incomplete": "Couldn’t read the course in that log. Host the editor again and pick that match’s log.",
   "ed.err.export-blank": "That course has no start and finish yet. Place them in the editor first (Checkpoints → Place Start, then Place End).",
   "ed.err.code": "Couldn’t find a Ballkour course in that code. Copy the whole Workshop code again.",
+  "ed.err.data": "That course data has a mistake in it:",
+  "ed.err.dataMap": "\"map\" should be one of the game’s maps, like \"Hanamura\".",
   "ed.err.lobby-log": "That’s a log from the lobby code. Paste it under To move the lobby, once you’ve imported the course.",
   "ed.err.no-lobby": "That log has no lobby set. In the lobby code’s game, use Set Lobby Here (or Reset Lobby), then leave the match and pick that match’s log.",
   "ed.err.lobby-other": "That lobby was set for {name}, not this course. Pick the log from this course’s lobby code.",
@@ -517,17 +538,20 @@ html[data-motion="reduce"] #logo { transition: none; }
   const $ = (id) => document.getElementById(id);
   const fileInput = $("file"), pasted = $("pasted"), drop = $("drop"), make = $("make"), status = $("status"), results = $("results");
   const makeNew = $("make-new");
+  // The course data box (see "Course data")
+  const dataText = $("data-text");
   let pickedMap = "";
   // Each panel's own: what it's compiled (builds), how far along it is (step) and what went wrong (error). The
   // import's also has the log and the course in it.
-  const state = { log: null, code: null, reading: 0, file: "", course: null, step: "", error: null, builds: null, run: "import", sent: null, compiling: null };
+  const state = { log: null, code: null, reading: 0, file: "", course: null, ex: null, fromData: false, step: "", error: null, builds: null, run: "import", sent: null, compiling: null };
   // The lobby finder's log, under To move the lobby: the lobby it set (BallkourImport.latestLobby), or what's wrong
   // with it. state.run is what the import's last compile was for, which says where its status shows: "import", "lobby"
   // (that lobby) or "language" (the finder's, below); state.compiling is the message the
   // compiler is working on, null once another log is in, and state.sent the one the codes up now are from.
   const lobbyState = { file: "", lobby: null, error: null };
   // state.code is a course's Workshop code in place of a log, and state.reading the number of the read the compiler is
-  // doing for it (readCode), 0 once it's done.
+  // doing for it (readCode), 0 once it's done. state.ex is the course read (as BallkourImport.parseExport gives it),
+  // and state.fromData says it's from the Course data box, typed in, which then stays as it's typed.
   const fresh = { step: "", error: null, builds: null };
   // Which panel the compiler is working for ("import" or "new"), or null
   let busy = null;
@@ -549,7 +573,13 @@ html[data-motion="reduce"] #logo { transition: none; }
     else if (m.type === "done") {
       st.step = "done";
       st.builds = st.run === "language" ? { ...st.builds, ...m.builds } : m.builds;
-      if (busy === "import") { state.course = { ...state.course, slug: m.course.slug }; state.sent = state.compiling; }
+      if (busy === "import") {
+        state.course = { ...state.course, slug: m.course.slug };
+        state.sent = state.compiling;
+        // Made with the lobby finder's lobby: the course data has it too
+        const l = state.sent && state.sent.lobby;
+        if (l && state.ex) { state.ex = { ...state.ex, lobby: l }; showData(); }
+      }
       busy = null;
     }
     refresh();
@@ -801,6 +831,8 @@ html[data-motion="reduce"] #logo { transition: none; }
     $("drop-title").textContent = state.file ? t("ed.picked", { file: state.file }) : "";
     const found = $("found");
     found.hidden = !state.course;
+    $("data").hidden = !state.course && !state.fromData;
+    for (const btn of [$("data-copy"), $("data-download")]) btn.disabled = !dataText.value.trim();
     // Without the map when the course is named after it (Watchpoint: Gibraltar on Watchpoint: Gibraltar)
     if (state.course) {
       const c = state.course, kinds = c.objects.filter(([, count]) => count);
@@ -893,10 +925,17 @@ html[data-motion="reduce"] #logo { transition: none; }
     importAuthor.set(author);
     filledAuthor = importAuthor.value();
   }
-  function useLog(text, fileName, error) {
+  // A map's name in any language OverPy knows, or true before the maps are in
+  const knownMap = (name) => !maps || maps.some((m) => Object.values(m.names).some((n) => String(n).replace(/<\/?en>/g, "").toLowerCase() === String(name).toLowerCase()));
+  // The course data box, written from the course read (not while it's being typed in)
+  function showData() {
+    if (state.fromData) return;
+    dataText.value = state.ex ? BallkourImport.courseData(state.ex) : "";
+  }
+  function useLog(text, fileName, error, fromData = false) {
     if (filledAuthor !== null && importAuthor.value() === filledAuthor) importAuthor.set("");
     filledAuthor = null;
-    Object.assign(state, { error: error ? { key: error, detail: "" } : null, builds: null, step: "", course: null, file: fileName, log: text, code: null, reading: 0, run: "import", sent: null, compiling: null });
+    Object.assign(state, { error: error ? { key: error, detail: "" } : null, builds: null, step: "", course: null, ex: null, fromData, file: fileName, log: text, code: null, reading: 0, run: "import", sent: null, compiling: null });
     // Another course's, or the same one again: its lobby log goes too
     Object.assign(lobbyState, { file: "", lobby: null, error: null });
     lobbyPasted.value = "";
@@ -907,9 +946,10 @@ html[data-motion="reduce"] #logo { transition: none; }
       const code = isCode(state.log);
       // The course as the log leaves it (the editor logs it as it's edited): export-blank for one with no start or
       // finish yet, export-incomplete for edits that don't add up
-      let lines = null, unread = "";
-      try { lines = code ? null : BallkourImport.latestExport(state.log); } catch (e) { unread = e.message; }
-      if (unread) state.error = { key: unread, detail: "" };
+      let lines = null, unread = "", detail = "";
+      // Course data, which says what's wrong with it (detail)
+      try { lines = code ? null : BallkourImport.latestExport(state.log); } catch (e) { unread = e.message; detail = e.detail || ""; }
+      if (unread) state.error = { key: unread, detail };
       else if (code) {
         Object.assign(state, { code: state.log, log: null, reading: ++reads });
         worker.postMessage({ type: "read", code: state.code, id: state.reading });
@@ -917,11 +957,16 @@ html[data-motion="reduce"] #logo { transition: none; }
       else {
         try {
           const ex = BallkourImport.parseExport(lines);
-          state.course = courseOf(ex);
-          fillAuthor(ex.author);
+          if (BallkourImport.isCourseData(state.log) && !knownMap(ex.map)) state.error = { key: "data", detail: t("ed.err.dataMap") };
+          else {
+            state.ex = ex;
+            state.course = courseOf(ex);
+            fillAuthor(ex.author);
+          }
         } catch (e) { state.error = { key: "export-incomplete", detail: "" }; }
       }
     }
+    showData();
     refresh();
   }
   // The compiler's read of the code (compile-worker.js readCode), if it's still the one in the box
@@ -930,9 +975,11 @@ html[data-motion="reduce"] #logo { transition: none; }
     state.reading = 0;
     if (m.error) state.error = { key: m.error, detail: "" };
     else {
+      state.ex = m.course;
       state.course = courseOf(m.course);
       fillAuthor(m.course.author);
     }
+    showData();
     refresh();
   }
   async function read(file) {
@@ -945,6 +992,26 @@ html[data-motion="reduce"] #logo { transition: none; }
   drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("over"); });
   drop.addEventListener("dragleave", () => drop.classList.remove("over"));
   drop.addEventListener("drop", (e) => { e.preventDefault(); drop.classList.remove("over"); read(e.dataTransfer.files[0]); });
+
+  /* ---------- Course data: the course as text ----------
+     Typed in, the box is the course Make Workshop code makes (useLog with fromData), so the box above isn't read again
+     until something's pasted or picked there. Copy and Download take the text as it is. */
+  dataText.addEventListener("input", () => { fileInput.value = ""; useLog(dataText.value.trim() ? dataText.value : null, null, null, true); });
+  const dataName = () => BallkourImport.slug((state.course && state.course.name) || "course");
+  $("data-copy").addEventListener("click", (e) => {
+    const btn = e.currentTarget, label = btn.textContent;
+    navigator.clipboard.writeText(dataText.value).then(() => {
+      btn.textContent = t("ed.copied");
+      setTimeout(() => { btn.textContent = label; }, 1500);
+    }).catch(() => { dataText.focus(); dataText.select(); });
+  });
+  $("data-download").addEventListener("click", () => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([dataText.value], { type: "application/json" }));
+    a.download = `${dataName()} (course data).json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  });
 
   // The course compiled, with the lobby from the lobby finder's log if there is one. For that lobby (fromLobby), the
   // codes stay up as the new ones compile, as the lobby's box is with them.
