@@ -538,8 +538,18 @@ main:focus { outline: none; }
 .sc-form textarea:focus-visible { outline: 2px solid var(--volt); outline-offset: 1px; border-color: var(--volt); }
 .sc-form .field.over textarea { border-color: var(--volt); background: rgba(0, 230, 151, .06); }
 .sc-file-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
-/* The clip of where the game's log file is turned on, under the Export field's hint */
-.sc-howto { margin: 2px 0 4px; display: flex; flex-direction: column; gap: 6px; }
+/* Turn the game's log on before editing: a warning at the top of the form, in the ember orange, with the clip of
+   where it's turned on. Edits made while it's off are never logged, so they're lost. */
+.sc-warn { margin: 0 18px 16px; padding: 12px 14px 14px; border: 1px solid rgba(255, 154, 46, .5); border-radius: 10px; background: rgba(255, 154, 46, .08); }
+.sc-warn-title { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font: 600 15px/1.3 var(--body); color: var(--ember); }
+.sc-warn-title .icon { flex: none; width: 18px; height: 18px; }
+.sc-warn-text { margin: 0 0 10px; font: 400 14px/1.45 var(--body); color: var(--ink-2); }
+.sc-warn-text b { color: var(--ink); }
+.sc-howto { margin: 0; display: flex; flex-direction: column; gap: 6px; }
+/* Understood, under the clip: the rest of the form stays hidden until it's pressed (see "Submit your course") */
+.sc-warn-ok { display: flex; justify-content: flex-end; margin-top: 12px; }
+.sc-body:not(.sc-locked) .sc-warn-ok { display: none; }
+.sc-body.sc-locked > :not(.sc-warn) { display: none !important; }
 .sc-howto-clip { position: relative; max-width: 640px; }
 .sc-howto video { display: block; width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--line); background: #000; cursor: pointer; }
 /* Pause/play, in the clip's corner: a pause sign while it plays, a play sign while it's paused */
@@ -2216,6 +2226,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     <symbol id="i-mail" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></g></symbol>
     <symbol id="i-heart" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></symbol>
     <symbol id="i-scorecard" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></g></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/></g></symbol>
     <symbol id="i-help" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></g></symbol>
     <symbol id="i-code" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 16 4-4-4-4"/><path d="m6 8-4 4 4 4"/><path d="m14.5 4-5 16"/></g></symbol>
     <symbol id="i-github" viewBox="0 0 24 24"><path fill="currentColor" d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></symbol>
@@ -2329,6 +2340,25 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
           <button class="get-code make-own-go" id="sc-open" type="button" aria-expanded="false" aria-controls="sc-body"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg><span data-i18n="sc.label">Submit a course</span><svg class="icon chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
         </div>
         <div class="sc-body" id="sc-body" hidden>
+        <!-- Turn the game's log on before editing, first thing in the form (signed in or not), so it's seen before the
+             course is made: the editor logs the course as the match starts and then each edit, so edits made while
+             it's off are lost, and the match has to be restarted with it on. The clip (a muted loop,
+             assets/inspector-settings.mp4) shows where: Options → Gameplay → General, Enable Workshop Inspector and
+             Enable Workshop Inspector Log File. The button, or a click on the clip, pauses it (see "Submit your
+             course"). -->
+        <div class="sc-warn" role="note" aria-labelledby="sc-warn-title">
+          <p class="sc-warn-title" id="sc-warn-title"><svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg><span data-i18n="sc.logWarn">Turn these on before you start editing</span></p>
+          <p class="sc-warn-text" data-i18n-html="sc.logSetting">The editor saves your changes to the game’s log only while <b>Enable Workshop Inspector</b> and <b>Enable Workshop Inspector Log File</b> are on, in <b>Options → Gameplay → General</b>. Changes made while they’re off are lost: turn them on, restart the match, and make those changes again.</p>
+          <figure class="sc-howto">
+            <div class="sc-howto-clip">
+              <video id="sc-howto-video" src="/assets/inspector-settings.mp4" width="1120" height="630" muted loop playsinline disablepictureinpicture preload="auto" aria-hidden="true"></video>
+              <button class="sc-howto-pause" id="sc-howto-pause" type="button" aria-pressed="false" data-i18n-aria="sc.videoPause" aria-label="Pause the video"><svg class="icon i-pause" aria-hidden="true"><use href="#i-pause-bars"/></svg><svg class="icon i-play" aria-hidden="true"><use href="#i-play"/></svg></button>
+            </div>
+          </figure>
+          <div class="sc-warn-ok">
+            <button class="btn btn-sm btn-primary" id="sc-warn-ok" type="button"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="beta.ok">Understood</span></button>
+          </div>
+        </div>
         <p class="sc-how" id="sc-how" hidden data-i18n="sc.how">Open a ticket on our Discord and share your course’s export with us.</p>
         <div class="sub-signin" id="sc-signin" hidden>
           <a class="btn btn-sm btn-discord" id="sc-login" href="/api/login?to=/submit-course"><svg class="icon" aria-hidden="true"><use href="#i-discord"/></svg><span data-i18n="sub.signin">Sign in with Discord</span></a>
@@ -2348,16 +2378,6 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
             <textarea id="sc-log" rows="3" spellcheck="false" autocomplete="off" aria-describedby="sc-log-hint" placeholder="[00:00:35] editor export start …&#10;[00:00:38] editor export last …&#10;[00:00:38] editor export end 0"></textarea>
             <span class="field-hint" id="sc-log-keep" hidden data-i18n="sc.exportKeep">Leave it empty to keep the course’s layout as it is.</span>
             <span class="field-hint" id="sc-log-hint" data-i18n-html="sc.exportHint">The editor saves the course to the game’s log as you edit, so a game crash or a closed server won’t lose it. Pick or drop the log file from the game you edited in (Log-….txt in Documents/Overwatch/Workshop), or paste the log here.</span>
-            <!-- Where the game's log file is turned on: Options → Gameplay → General, Enable Workshop Inspector and
-                 Enable Workshop Inspector Log File (a muted loop, assets/inspector-log-file.mp4). The button, or a
-                 click on the clip, pauses it (see "Submit your course"). -->
-            <figure class="sc-howto">
-              <div class="sc-howto-clip">
-                <video id="sc-howto-video" src="/assets/inspector-log-file.mp4" width="1120" height="630" muted loop playsinline disablepictureinpicture preload="auto" aria-hidden="true"></video>
-                <button class="sc-howto-pause" id="sc-howto-pause" type="button" aria-pressed="false" data-i18n-aria="sc.videoPause" aria-label="Pause the video"><svg class="icon i-pause" aria-hidden="true"><use href="#i-pause-bars"/></svg><svg class="icon i-play" aria-hidden="true"><use href="#i-play"/></svg></button>
-              </div>
-              <figcaption class="field-hint" data-i18n-html="sc.logSetting">Make sure these are turned on: <b>Enable Workshop Inspector</b> and <b>Enable Workshop Inspector Log File</b> in <b>Options → Gameplay → General</b>. You don’t need to restart the match.</figcaption>
-            </figure>
             <div class="sc-file-row">
               <label class="btn btn-sm sc-file"><input type="file" id="sc-file" accept=".txt,text/plain"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg><span data-i18n="sc.file">Pick the log file</span></label>
               <p class="sc-found" id="sc-found" role="status" hidden></p>
@@ -8984,8 +9004,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       const c = ccCourse;
       cc.close();
       if (scEdit && scEdit.id === c.id) {
-        scf("log").scrollIntoView({ block: "center", behavior: reduced ? "auto" : "smooth" });
-        scf("log").focus({ preventScroll: true });
+        scWhenOk(() => {
+          scf("log").scrollIntoView({ block: "center", behavior: reduced ? "auto" : "smooth" });
+          scf("log").focus({ preventScroll: true });
+        });
       } else scStartEdit(c.id, "log");
       return;
     }
@@ -10770,6 +10792,27 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   scClipBtn.addEventListener("click", scClipToggle);
   scClip.addEventListener("click", scClipToggle);
   scClipSet(reduced || scClipKept(), false);
+  // The warning's Understood: until it's pressed once on this device ("ballkour-log-ok" in localStorage), the rest of
+  // the form is hidden. Something that opens the form before then (Edit course) waits for it and goes on after.
+  const scBody = $("#sc-body");
+  let scAfterOk = null;
+  try { scBody.classList.toggle("sc-locked", localStorage.getItem("ballkour-log-ok") !== "1"); } catch (e) { scBody.classList.add("sc-locked"); }
+  function scWhenOk(fn) {
+    if (!scBody.classList.contains("sc-locked")) { fn(); return; }
+    scAfterOk = fn;
+    $(".sc-warn").scrollIntoView({ block: "start", behavior: reduced ? "auto" : "smooth" });
+    $("#sc-warn-ok").focus({ preventScroll: true });
+  }
+  $("#sc-warn-ok").addEventListener("click", () => {
+    scBody.classList.remove("sc-locked");
+    try { localStorage.setItem("ballkour-log-ok", "1"); } catch (e) { /* private mode */ }
+    const go = scAfterOk;
+    scAfterOk = null;
+    if (go) { go(); return; }
+    // The button's gone, so focus moves on to what's next: the Export box, or Sign in
+    const next = !scForm.hidden ? scf("log") : !$("#sc-signin").hidden ? $("#sc-login") : null;
+    if (next) next.focus({ preventScroll: true });
+  });
   let scMap = ""; // the map's settings key (MAP_FLAGS)
   let scDiff = "";
   let scBusy = false;
@@ -11580,8 +11623,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scCount();
     renderScEditing();
     openSubmitCourse();
-    scForm.scrollIntoView({ block: "start", behavior: reduced ? "auto" : "smooth" });
-    scf(focus).focus({ preventScroll: true });
+    scWhenOk(() => {
+      scForm.scrollIntoView({ block: "start", behavior: reduced ? "auto" : "smooth" });
+      scf(focus).focus({ preventScroll: true });
+    });
   }
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-sc-edit]");
