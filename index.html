@@ -2955,6 +2955,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "cc.hud.8": "Freecam On",
   "cc.hud.9": "Disconnected",
   "cc.hud.10": "Scorecard",
+  "cc.hud.28": "Checkpoint messages",
   "cc.hud.11": "Runs",
   "cc.hud.12": "Attempts",
   "cc.hud.13": "Mistakes/Redos",
@@ -8733,8 +8734,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // The HUD page's boxes (Lobby: Load HUD Page's hudBoxLines), by the game's HUD_ numbers: ballkour.com and the
   // course's credit in the middle at the top, as on screen, then the left column and the right. Disqualified (4)
   // can't be turned off.
+  // The small messages about a checkpoint (28: freewalk, orbs, Piledriver Disabled) are in the middle at the bottom.
   const HUD_TOP = [0, 25];
   const HUD_BOXES = [[[1, 2, 3], [4, 26, 5], [6, 7], [8, 9], [10]], [[11, 12, 13], [14, 15, 16], [17, 18, 19, 20, 21, 22, 27], [23, 24]]];
+  const HUD_BOTTOM = [28];
   const HUD_LOCKED = 4;
   // ballkour.opy's #!translations, in its order: the game's language numbers
   const GAME_LANGS = ["en", "de", "es", "fr", "it", "ja", "ko", "pl", "pt", "ru", "th", "tr", "zh_cn", "zh_tw"];
@@ -8749,7 +8752,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     return {
       colors: [0, 1, 2].map((k) => (Array.isArray(v.colors) && int(v.colors[k], 0, COURSE_COLOR) ? v.colors[k] : COURSE_COLOR)),
       resetPress: [0, 1].map((k) => Array.isArray(v.resetPress) && v.resetPress[k] === true),
-      hud: Array.isArray(v.hud) ? [...new Set(v.hud.filter((h) => int(h, 0, 27) && h !== HUD_LOCKED))].sort((a, b) => a - b) : [],
+      hud: Array.isArray(v.hud) ? [...new Set(v.hud.filter((h) => int(h, 0, 28) && h !== HUD_LOCKED))].sort((a, b) => a - b) : [],
       language: int(v.language, -1, GAME_LANGS.length - 1) ? v.language : -1,
       hints: v.hints === true,
       assist: v.assist === true,
@@ -9048,7 +9051,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       `<fieldset class="cc-group"><legend>${esc(t("cc.colors"))}</legend><div class="cc-grid three">${colorField(0, "cc.cpRing", false)}${colorField(1, "cc.endRing", false)}${colorField(2, "cc.shaft", true)}</div></fieldset>` +
       `<fieldset class="cc-group"><legend>${esc(t("cc.misc"))}</legend><div class="cc-grid">${resetField(0, "cc.resetCp")}${resetField(1, "cc.resetRun")}</div></fieldset>` +
       `<fieldset class="cc-group"><legend>${esc(t("cc.hud"))}</legend><p class="cc-note">${esc(t("cc.hudSub"))}</p>` +
-      `<div class="cc-hud"><div class="cc-top">${box(HUD_TOP)}</div>${HUD_BOXES.map((col) => `<div class="cc-col">${col.map(box).join("")}</div>`).join("")}</div></fieldset></div>`) +
+      `<div class="cc-hud"><div class="cc-top">${box(HUD_TOP)}</div>${HUD_BOXES.map((col) => `<div class="cc-col">${col.map(box).join("")}</div>`).join("")}<div class="cc-top">${box(HUD_BOTTOM)}</div></div></fieldset></div>`) +
       // Reset: every setting back to how it starts, with no preset (only for To play, which has settings)
       `<div class="cc-foot"><div class="cc-actions">${codeFor === "play" ? `<button class="btn" type="button" data-cc-reset${busy || (!ccPreset && sameHost(host, HOST_DEFAULTS)) ? " disabled" : ""}>${esc(t("cc.reset"))}</button>` : ""}` +
       // To edit and To move the lobby, for whoever can change the course: its Edit form, to paste the log in (see ccMayEdit);
