@@ -475,7 +475,7 @@ main:focus { outline: none; }
 .steps {
   list-style: none;
   margin: 0;
-  padding: 14px 18px;
+  padding: 14px 18px 12px;
   display: grid;
   gap: 10px;
   counter-reset: step;
@@ -500,7 +500,7 @@ main:focus { outline: none; }
    page's address under its words and a button like Get code. The button (.make-own-go) stretches over the whole row,
    so a click anywhere on it opens the page, except on the address: that's a copy button (.link-copy, like
    ballkour.com/discord's) on top of it. Submit your course's row is the same. */
-.steps { border-bottom: 1px solid var(--line); }
+.steps-how { border-bottom: 1px solid var(--line); }
 .make-own { border-bottom: 1px solid var(--line); }
 .make-own-row { position: relative; display: flex; align-items: center; gap: 10px 14px; padding: 8px 18px 10px; color: var(--ink); transition: background-color .15s; }
 .make-own-info { flex: 1; min-width: 0; }
@@ -558,9 +558,13 @@ main:focus { outline: none; }
 .sc-howto-pause .icon { width: 14px; height: 14px; }
 .sc-howto-pause .i-play, .sc-howto-pause[aria-pressed="true"] .i-pause { display: none; }
 .sc-howto-pause[aria-pressed="true"] .i-play { display: block; }
-/* Enlarge, beside pause: it (or a click on the clip) opens the clip big in #clip-big */
+/* Back 1 second, beside pause (paused, it steps back a second at a time), then Enlarge: it (or a click on the clip)
+   opens the clip big in #clip-big */
 .sc-howto video { cursor: zoom-in; }
-.sc-howto-big { position: absolute; right: 48px; bottom: 8px; width: 32px; height: 32px; display: grid; place-items: center; padding: 0; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .25); background: rgba(0, 0, 0, .6); color: #fff; cursor: pointer; }
+.sc-howto-back { position: absolute; right: 48px; bottom: 8px; width: 32px; height: 32px; display: grid; place-items: center; padding: 0; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .25); background: rgba(0, 0, 0, .6); color: #fff; cursor: pointer; }
+.sc-howto-back:hover { background: rgba(0, 0, 0, .8); }
+.sc-howto-back .icon { width: 15px; height: 15px; }
+.sc-howto-big { position: absolute; right: 88px; bottom: 8px; width: 32px; height: 32px; display: grid; place-items: center; padding: 0; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .25); background: rgba(0, 0, 0, .6); color: #fff; cursor: pointer; }
 .sc-howto-big:hover { background: rgba(0, 0, 0, .8); }
 .sc-howto-big .icon { width: 15px; height: 15px; }
 .clip-big { width: min(1440px, calc(100vw - 32px), calc((100dvh - 32px) * 16 / 9)); max-width: none; max-height: none; margin: auto; padding: 0; border: 0; background: none; overflow: visible; }
@@ -570,8 +574,24 @@ main:focus { outline: none; }
 .clip-big video { cursor: pointer; border-color: var(--line-hi); box-shadow: 0 30px 80px rgba(0, 0, 0, .6); }
 .clip-big .sc-howto-pause { right: 12px; bottom: 12px; width: 40px; height: 40px; }
 .clip-big .sc-howto-pause .icon { width: 17px; height: 17px; }
+.clip-big .sc-howto-back { right: 60px; bottom: 12px; width: 40px; height: 40px; }
+.clip-big .sc-howto-back .icon { width: 18px; height: 18px; }
 .clip-big .clip-big-close { position: absolute; top: 12px; right: 12px; border-color: rgba(255, 255, 255, .25); background: rgba(0, 0, 0, .6); color: #fff; }
 .clip-big .clip-big-close:hover { background: rgba(0, 0, 0, .8); color: #fff; }
+/* A note over a clip while it shows a wait (data-note-from/-to on its video, in seconds; see wireClip): the paste
+   clip's, while the game freezes loading the code. Near the top, clear of the game's box and the buttons. */
+.clip-note { position: absolute; top: 7%; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 24px); margin: 0; padding: 6px 12px; display: flex; align-items: center; gap: 8px; border: 1px solid rgba(255, 255, 255, .22); border-radius: 999px; background: rgba(0, 0, 0, .74); color: #fff; font: 600 13px/1.3 var(--body); text-align: center; pointer-events: none; }
+.clip-note::before { content: ""; flex: none; width: 12px; height: 12px; border: 2px solid rgba(255, 255, 255, .3); border-top-color: var(--volt); border-radius: 50%; animation: turn .9s linear infinite; }
+.clip-big .clip-note { padding: 9px 18px; gap: 10px; font-size: 17px; }
+.clip-big .clip-note::before { width: 15px; height: 15px; }
+/* Show me how, under the steps: the paste clip, there only once it's pressed (it loads then) */
+.steps-how { display: grid; justify-items: start; gap: 10px; padding: 0 18px 14px 50px; background: rgba(0, 230, 151, .035); }
+.steps-how .sc-howto { width: 100%; }
+#steps-how .chev { width: 14px; height: 14px; transition: transform .15s; }
+#steps-how[aria-expanded="true"] .chev { transform: rotate(180deg); }
+@media (max-width: 520px) { .steps-how { padding-left: 18px; } }
+/* Get code's, under the code in its foot: at most a third of the screen tall, so the settings above keep room */
+.cc .paste-howto .sc-howto-clip { width: min(100%, calc(33dvh * 16 / 9)); margin-inline: auto; }
 .sc-file { position: relative; overflow: hidden; cursor: pointer; }
 .sub-form .sc-file input { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; opacity: 0; cursor: pointer; }
 .sc-file:focus-within { outline: 2px solid var(--volt); outline-offset: 2px; }
@@ -2234,6 +2254,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     <symbol id="i-map" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.1 5.55a2 2 0 0 0 1.8 0l3.65-1.83A1 1 0 0 1 21 4.62v12.76a1 1 0 0 1-.55.9l-4.55 2.27a2 2 0 0 1-1.8 0l-4.2-2.1a2 2 0 0 0-1.8 0l-3.65 1.83A1 1 0 0 1 3 19.38V6.62a1 1 0 0 1 .55-.9L8.1 3.45a2 2 0 0 1 1.8 0z"/><path d="M15 5.76v15"/><path d="M9 3.24v15"/></g></symbol>
     <symbol id="i-image" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></g></symbol>
     <symbol id="i-expand" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M15 4h5v5M9 20H4v-5M20 4l-6 6M4 20l6-6"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5"/></symbol>
     <symbol id="i-x" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M18 6 6 18M6 6l12 12"/></symbol>
     <symbol id="i-stats" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M8 17v-4"/><path d="M13 17V6"/><path d="M18 17v-7"/></g></symbol>
     <symbol id="i-calendar" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></g></symbol>
@@ -2332,6 +2353,20 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         <li data-path-icon="paste-settings"><span data-i18n-html="steps.get">Press <b>Get code</b> on a course below, copy its code, then paste it in-game with <b>Settings → Paste settings</b>.</span></li>
         <li><span><span data-i18n="steps.start">Start the match.</span><span class="step-aside" data-i18n="steps.luck">Good luck!</span></span></li>
       </ol>
+      <!-- Show me how: a clip of steps 1 and 2 in the game (assets/paste-settings.mp4), from Play to the pasted
+           settings, shown and loaded only once it's pressed (see "Show me how" and wireClip) -->
+      <div class="steps-how">
+        <button class="btn btn-sm" id="steps-how" type="button" aria-expanded="false" aria-controls="steps-clip"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg><span data-i18n="steps.how">Show me how</span><svg class="icon chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+        <figure class="sc-howto paste-howto" id="steps-clip" hidden>
+          <div class="sc-howto-clip">
+            <video data-src="/assets/paste-settings.mp4" width="1440" height="810" muted loop playsinline disablepictureinpicture data-note-from="11" data-note-to="16.85" aria-hidden="true"></video>
+            <p class="clip-note" aria-hidden="true" hidden><span data-i18n="clip.loading">Loading the code: this can take a few seconds.</span></p>
+            <button class="sc-howto-pause" type="button" aria-pressed="false" data-i18n-aria="sc.videoPause" aria-label="Pause the video"><svg class="icon i-pause" aria-hidden="true"><use href="#i-pause-bars"/></svg><svg class="icon i-play" aria-hidden="true"><use href="#i-play"/></svg></button>
+            <button class="sc-howto-back" type="button" data-i18n-aria="sc.videoBack" aria-label="Back 1 second"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg></button>
+            <button class="sc-howto-big" type="button" data-i18n-aria="sc.videoBig" aria-label="Enlarge the video"><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></button>
+          </div>
+        </figure>
+      </div>
       <!-- Make your own course: the editor's page (start a course on any map, import one, or update one, and turn it into
            Workshop code), its own section so it isn't read as a fourth step -->
       <div class="group make-own">
@@ -2369,8 +2404,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
           <p class="sc-warn-text" data-i18n-html="sc.logSetting">The editor saves your changes to the game’s log only while <b>Enable Workshop Inspector</b> and <b>Enable Workshop Inspector Log File</b> are on, in <b>Options → Gameplay → General</b>. Changes made while they’re off are lost: turn them on, restart the match, and make those changes again.</p>
           <figure class="sc-howto">
             <div class="sc-howto-clip">
-              <video id="sc-howto-video" src="/assets/inspector-settings-zoom.mp4" width="1440" height="810" muted loop playsinline disablepictureinpicture preload="auto" aria-hidden="true"></video>
+              <video id="sc-howto-video" data-src="/assets/inspector-settings-zoom.mp4" width="1440" height="810" muted loop playsinline disablepictureinpicture aria-hidden="true"></video>
               <button class="sc-howto-pause" id="sc-howto-pause" type="button" aria-pressed="false" data-i18n-aria="sc.videoPause" aria-label="Pause the video"><svg class="icon i-pause" aria-hidden="true"><use href="#i-pause-bars"/></svg><svg class="icon i-play" aria-hidden="true"><use href="#i-play"/></svg></button>
+              <button class="sc-howto-back" type="button" data-i18n-aria="sc.videoBack" aria-label="Back 1 second"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg></button>
               <button class="sc-howto-big" type="button" data-i18n-aria="sc.videoBig" aria-label="Enlarge the video"><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></button>
             </div>
           </figure>
@@ -2803,12 +2839,14 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
 <dialog class="pf" id="pf"></dialog>
 <!-- Get code: a remake's Workshop code with the host's settings -->
 <dialog class="pf cc" id="cc" aria-labelledby="cc-title"></dialog>
-<!-- The log clip, enlarged (see wireClip): over the page or the Get code window, as big as the screen lets it be -->
+<!-- A clip, enlarged (see wireClip): over the page or the Get code window, as big as the screen lets it be -->
 <dialog class="clip-big" id="clip-big">
   <figure class="sc-howto">
     <div class="sc-howto-clip">
-      <video src="/assets/inspector-settings-zoom.mp4" width="1440" height="810" muted loop playsinline disablepictureinpicture preload="none" aria-hidden="true"></video>
+      <video width="1440" height="810" muted loop playsinline disablepictureinpicture aria-hidden="true"></video>
+      <p class="clip-note" aria-hidden="true" hidden><span data-i18n="clip.loading">Loading the code: this can take a few seconds.</span></p>
       <button class="sc-howto-pause" type="button" aria-pressed="false" data-i18n-aria="sc.videoPause" aria-label="Pause the video"><svg class="icon i-pause" aria-hidden="true"><use href="#i-pause-bars"/></svg><svg class="icon i-play" aria-hidden="true"><use href="#i-play"/></svg></button>
+      <button class="sc-howto-back" type="button" data-i18n-aria="sc.videoBack" aria-label="Back 1 second"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg></button>
       <button class="pl-close clip-big-close" type="button" data-i18n-aria="pl.close" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button>
     </div>
   </figure>
@@ -2823,8 +2861,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     <p class="sc-warn-text" data-i18n-html="sc.logSetting">The editor saves your changes to the game’s log only while <b>Enable Workshop Inspector</b> and <b>Enable Workshop Inspector Log File</b> are on, in <b>Options → Gameplay → General</b>. Changes made while they’re off are lost: turn them on, restart the match, and make those changes again.</p>
     <figure class="sc-howto">
       <div class="sc-howto-clip">
-        <video src="/assets/inspector-settings-zoom.mp4" width="1440" height="810" muted loop playsinline disablepictureinpicture preload="auto" aria-hidden="true"></video>
+        <video data-src="/assets/inspector-settings-zoom.mp4" width="1440" height="810" muted loop playsinline disablepictureinpicture aria-hidden="true"></video>
         <button class="sc-howto-pause" type="button" aria-pressed="false" data-i18n-aria="sc.videoPause" aria-label="Pause the video"><svg class="icon i-pause" aria-hidden="true"><use href="#i-pause-bars"/></svg><svg class="icon i-play" aria-hidden="true"><use href="#i-play"/></svg></button>
+        <button class="sc-howto-back" type="button" data-i18n-aria="sc.videoBack" aria-label="Back 1 second"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg></button>
         <button class="sc-howto-big" type="button" data-i18n-aria="sc.videoBig" aria-label="Enlarge the video"><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></button>
       </div>
     </figure>
@@ -2832,6 +2871,19 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       <button class="btn btn-sm btn-primary" type="button" data-cc-ok><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="beta.ok">Understood</span></button>
     </div>
   </div>
+</div>
+
+<!-- Get code's paste clip, kept here until a code is made: renderCc moves it in under the code (see ccPaste) -->
+<div id="cc-paste-home" hidden>
+  <figure class="sc-howto paste-howto">
+    <div class="sc-howto-clip">
+      <video data-src="/assets/paste-settings.mp4" width="1440" height="810" muted loop playsinline disablepictureinpicture data-note-from="11" data-note-to="16.85" aria-hidden="true"></video>
+      <p class="clip-note" aria-hidden="true" hidden><span data-i18n="clip.loading">Loading the code: this can take a few seconds.</span></p>
+      <button class="sc-howto-pause" type="button" aria-pressed="false" data-i18n-aria="sc.videoPause" aria-label="Pause the video"><svg class="icon i-pause" aria-hidden="true"><use href="#i-pause-bars"/></svg><svg class="icon i-play" aria-hidden="true"><use href="#i-play"/></svg></button>
+      <button class="sc-howto-back" type="button" data-i18n-aria="sc.videoBack" aria-label="Back 1 second"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg></button>
+      <button class="sc-howto-big" type="button" data-i18n-aria="sc.videoBig" aria-label="Enlarge the video"><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></button>
+    </div>
+  </figure>
 </div>
 
 <!-- English for text the script builds. Translations override these keys too. -->
@@ -8796,31 +8848,63 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   const ccEditIntro = () => ccMayEdit(ccCourse)
     ? `<p class="cc-intro">${safeHtml(t("cc.editMine"))}</p><img class="cc-shot" src="/assets/copy-all-log.webp" width="225" height="59" alt="" loading="lazy">`
     : `<p class="cc-intro">${esc(t("cc.editIntro")).replace("ballkour.com/make-course", '<a href="/make-course" target="_blank" rel="noopener">ballkour.com/make-course</a>')}</p>`;
-  /* The clips of where the log file is turned on (Submit your course's and Get code's): each loops until it's paused
-     with its button. A pause is kept on this device for all of them ("ballkour-howto" in localStorage), and with
-     Reduce motion they start paused. Paused, a clip shows its last frame, with both settings on. A click on a clip, or
-     its Enlarge, opens it big in #clip-big (the game's menu text is small), from where it was, and a click on the big
-     one pauses it; closing it plays the small one on unless it was paused there. Returns what plays it on after it's
-     been moved (moving a video pauses it) or shown, unless it was paused. One only plays while it can be seen: not in
-     a closed form or dialog. */
+  /* The game's clips: where the log file is turned on (Submit your course's and Get code's), and how a code is pasted
+     (Show me how's and Get code's, after the code). Each loops until it's paused with its button, and Back 1 second
+     steps back. A pause is kept on this device for all of them ("ballkour-howto" in localStorage), and with Reduce
+     motion they start paused. Paused, a clip shows its last frame: both settings on, or the course's settings pasted.
+     A click on a clip, or its Enlarge, opens it big in #clip-big (the game's menu text is small) on the same frame, and
+     a click on the big one pauses it; closing it plays the small one on from there unless it was paused there (then it
+     stays on that frame). A clip with data-note-from/-to shows its note (.clip-note) between those seconds: the paste
+     clip's "Loading the code" while the game freezes. Returns what plays it on after it's been moved (moving a video
+     pauses it) or shown, unless it was paused. One only plays while it can be seen: not in a closed form or dialog.
+
+     A clip loads the first time it's shown, as a whole file (data-src, fetched into a blob), not from its address:
+     Cloudflare serves assets/ without range requests, and without those Chromium can't seek in a video, so pausing on
+     the last frame and Back 1 second would go back to the start. Each file loads once, for its small and big clip. */
   const clipSets = [];
+  const clipSetOf = new Map(); // a clip's video → its set
   function clipKept() { try { return localStorage.getItem("ballkour-howto") === "paused"; } catch (e) { return false; } }
+  const clipFiles = new Map(); // data-src → the blob's address, once fetched (its own address if that fails)
+  const clipWoken = new WeakMap(); // video → when its file is in
+  function wakeClip(v) {
+    const src = v.dataset.src;
+    if (clipWoken.get(v)?.src === src) return clipWoken.get(v).ready;
+    if (!clipFiles.has(src)) clipFiles.set(src, fetch(src).then((r) => (r.ok ? r.blob() : Promise.reject(r.status))).then((f) => URL.createObjectURL(f)).catch(() => src));
+    const ready = clipFiles.get(src).then((url) => { if (v.dataset.src === src && v.getAttribute("src") !== url) v.src = url; });
+    clipWoken.set(v, { src, ready });
+    return ready;
+  }
   function wireClip(fig, big) {
     const v = fig.querySelector("video");
     const b = fig.querySelector(".sc-howto-pause");
+    const note = fig.querySelector(".clip-note");
+    if (note) {
+      const showNote = () => { const at = v.currentTime; note.hidden = !(at >= Number(v.dataset.noteFrom) && at < Number(v.dataset.noteTo)); };
+      ["timeupdate", "seeked", "loadedmetadata", "emptied"].forEach((type) => v.addEventListener(type, showNote));
+    }
     const isPaused = () => b.getAttribute("aria-pressed") === "true";
-    // A browser that won't play it on its own (Low Power Mode, say) leaves it paused, so the button offers play
-    const play = () => { if (!v.closest("[hidden], dialog:not([open])")) v.play().catch(() => b.setAttribute("aria-pressed", "true")); };
-    function set(paused, keep) {
+    const seen = () => !v.closest("[hidden], dialog:not([open])");
+    // A browser that won't play it on its own (Low Power Mode, say) leaves it paused, so the button offers play. A play
+    // cut short by the clip being moved or paused isn't that.
+    const play = () => {
+      if (!seen()) return;
+      wakeClip(v).then(() => {
+        if (seen() && !isPaused()) v.play().catch((e) => { if (e.name === "NotAllowedError") b.setAttribute("aria-pressed", "true"); });
+      });
+    };
+    // stay: paused, it keeps the frame it's on (one stepped back to, or the big one's) instead of going to the last
+    function set(paused, keep, stay) {
       b.setAttribute("aria-pressed", String(paused));
       if (keep) try { if (paused) localStorage.setItem("ballkour-howto", "paused"); else localStorage.removeItem("ballkour-howto"); } catch (e) { /* private mode */ }
       if (!paused) { play(); return; }
       v.pause();
-      if (v.duration) v.currentTime = v.duration - 0.05;
+      if (v.duration && !stay) v.currentTime = v.duration - 0.05;
     }
-    v.addEventListener("loadedmetadata", () => { if (v.paused && isPaused()) v.currentTime = v.duration - 0.05; });
+    v.addEventListener("loadedmetadata", () => { if (v.paused && isPaused() && !v.currentTime) v.currentTime = v.duration - 0.05; });
     const toggle = () => set(!isPaused(), true);
     b.addEventListener("click", toggle);
+    // Back 1 second: playing, it plays on from there; paused, it shows that frame
+    fig.querySelector(".sc-howto-back").addEventListener("click", () => wakeClip(v).then(() => { v.currentTime = Math.max(0, v.currentTime - 1); }));
     if (big) v.addEventListener("click", toggle);
     else {
       const enlarge = () => openClipBig(v, isPaused());
@@ -8829,7 +8913,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     }
     set(reduced || clipKept(), false);
     clipSets.push(set);
-    const playOn = () => { if (!isPaused()) play(); };
+    clipSetOf.set(v, set);
+    // Shown: its file loads (so a paused one shows its last frame), and it plays unless it's paused
+    const playOn = () => { if (seen()) wakeClip(v); if (!isPaused()) play(); };
     playOn.set = set;
     playOn.isPaused = isPaused;
     return playOn;
@@ -8838,14 +8924,27 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   const clipBigVideo = $("video", clipBig);
   const clipBigPlay = wireClip($(".sc-howto", clipBig), true);
   let clipFrom = null; // the small clip it was opened from
+  /* Show me how, under the steps: opens the paste clip there (and loads it), and closes it again */
+  const stepsClip = $("#steps-clip");
+  const stepsClipPlay = wireClip(stepsClip);
+  $("#steps-how").addEventListener("click", (e) => {
+    const open = stepsClip.hidden;
+    stepsClip.hidden = !open;
+    e.currentTarget.setAttribute("aria-expanded", String(open));
+    if (open) stepsClipPlay(); else $("video", stepsClip).pause();
+  });
   function openClipBig(from, paused) {
     clipFrom = from;
     from.pause();
-    // It loads the first time it's opened (preload="none"), so the page doesn't load the clip twice
-    if (clipBigVideo.readyState === 0) clipBigVideo.load();
-    if (!paused) clipBigVideo.currentTime = from.currentTime;
+    // The clip it's opened from (its file's already in), with its note's times, on the same frame, paused or not
+    clipBigVideo.dataset.src = from.dataset.src;
+    ["noteFrom", "noteTo"].forEach((k) => { if (k in from.dataset) clipBigVideo.dataset[k] = from.dataset[k]; else delete clipBigVideo.dataset[k]; });
+    const at = from.currentTime;
     clipBig.showModal();
-    clipBigPlay.set(paused, false);
+    wakeClip(clipBigVideo).then(() => {
+      if (at) clipBigVideo.currentTime = at;
+      clipBigPlay.set(paused, false, !!at);
+    });
   }
   clipBig.addEventListener("click", (e) => {
     if (e.target.closest(".clip-big-close")) { clipBig.close(); return; }
@@ -8856,9 +8955,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   clipBig.addEventListener("close", () => {
     const paused = clipBigPlay.isPaused();
     clipBigVideo.pause();
-    // The others take on whether it was paused here, the small one going on from where the big one was
-    if (clipFrom && !paused) clipFrom.currentTime = clipBigVideo.currentTime;
-    clipSets.forEach((set) => set !== clipBigPlay.set && set(paused, false));
+    // The others take on whether it was paused here, the small one going on from where the big one was (or staying on
+    // its frame)
+    if (clipFrom) clipFrom.currentTime = clipBigVideo.currentTime;
+    const fromSet = clipSetOf.get(clipFrom);
+    clipSets.forEach((set) => set !== clipBigPlay.set && set(paused, false, set === fromSet));
     clipFrom = null;
   });
   // Get code's warning box (#cc-warn-home): moved into To edit and To move the lobby each time the dialog is drawn
@@ -8873,6 +8974,17 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (!ccWarnPlay) ccWarnPlay = wireClip(ccWarn.querySelector(".sc-howto"));
     // After the caller's showModal (openCc draws the dialog before it opens it)
     queueMicrotask(ccWarnPlay);
+  }
+  // Get code's paste clip (#cc-paste-home): moved in under the code once there's one ([data-cc-paste-clip]), the same
+  // way, and home again otherwise. It loads the first time it's shown.
+  const ccPaste = $("#cc-paste-home .sc-howto");
+  let ccPastePlay = null;
+  function placeCcPaste() {
+    const slot = cc.querySelector("[data-cc-paste-clip]");
+    if (!slot) { $("#cc-paste-home").append(ccPaste); ccPaste.querySelector("video").pause(); return; }
+    slot.replaceWith(ccPaste);
+    if (!ccPastePlay) ccPastePlay = wireClip(ccPaste);
+    queueMicrotask(ccPastePlay);
   }
   function renderCc() {
     if (!ccCourse) return;
@@ -8916,11 +9028,14 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       // Make Workshop code, for To edit and To move the lobby only once their warning's Understood is pressed
       (codeFor === "play" || ccOk ? `<button class="btn btn-primary cc-make" type="button" data-cc-make${busy ? " disabled" : ""}>${esc(t("cc.make"))}</button>` : "") + `</div>` +
       `<div class="cc-result" role="status" aria-live="polite">${ccResultHtml()}</div>` +
+      // How to paste it in-game, once there's a code: the paste clip (see placeCcPaste)
+      (ccJob.build ? `<div data-cc-paste-clip></div>` : "") +
       // The editor page's credit (the same words), with OverPy's name and licence as links
       `<p class="cc-credit">${esc(t("ed.credit")).replace("{overpy}", () => outLink("https://github.com/Zezombye/overpy", "OverPy"))
         .replace("{license}", () => outLink("/editor/OVERPY-LICENSE.txt", "GPL-3.0"))}</p></div>`;
     renderPaths(cc);
     placeCcWarn();
+    placeCcPaste();
     if (scroll) cc.querySelector(".cc-body").scrollTop = scroll;
   }
   function saveHost() {
@@ -9106,8 +9221,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   cc.addEventListener("cancel", (e) => { if (ccMenu) { e.preventDefault(); ccCloseMenu(true); } });
   cc.addEventListener("close", () => {
     ccCloseMenu(false);
-    // Its clip stops while it's closed, and plays on when it's drawn again
+    // Its clips stop while it's closed, and play on when it's drawn again
     ccWarn.querySelector("video").pause();
+    ccPaste.querySelector("video").pause();
     if (ccBack === null) return;
     // Opened from its own link, it goes back to the course's row (/courses/9)
     const back = ccBack.replace(/\/get-code\/?(?=[?#]|$)/i, "");

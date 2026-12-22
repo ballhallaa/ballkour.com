@@ -226,12 +226,43 @@ a:focus-visible { outline: 2px solid var(--volt); outline-offset: 3px; }
 .beta h2 { display: flex; align-items: center; gap: 10px; color: var(--warn); }
 .beta h2 svg { width: 24px; height: 24px; flex: none; }
 .beta p { color: var(--ink-2); }
+/* The paste clips (see "The paste clips"): the game, from Play to the pasted settings, with a note while it loads the
+   code. Pause in the corner, then Back 1 second and Enlarge; a click on the clip opens it big too. As on the home
+   page. */
+.clip { margin: 0; }
+.clip-box { position: relative; max-width: 640px; }
+.clip video { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; background: #000; cursor: zoom-in; }
+.clip-box > button { position: absolute; bottom: 8px; width: 32px; height: 32px; display: grid; place-items: center; padding: 0; border: 1px solid rgba(255, 255, 255, .25); border-radius: 50%; background: rgba(0, 0, 0, .6); color: #fff; }
+.clip-box > button:hover:not(:disabled) { border-color: rgba(255, 255, 255, .25); background: rgba(0, 0, 0, .8); }
+.clip-box > button svg { width: 14px; height: 14px; }
+.clip-pause { right: 8px; }
+.clip-back { right: 48px; }
+.clip-back svg { width: 15px; height: 15px; }
+.clip-enlarge { right: 88px; }
+.clip-enlarge svg { width: 15px; height: 15px; }
+.clip-pause .i-play, .clip-pause[aria-pressed="true"] .i-pause { display: none; }
+.clip-pause[aria-pressed="true"] .i-play { display: block; }
+.clip-note { position: absolute; top: 7%; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 24px); margin: 0; padding: 6px 12px; display: flex; align-items: center; gap: 8px; border: 1px solid rgba(255, 255, 255, .22); border-radius: 999px; background: rgba(0, 0, 0, .74); color: #fff; font: 600 13px/1.3 var(--body); text-align: center; pointer-events: none; }
+.clip-note::before { content: ""; flex: none; width: 12px; height: 12px; border: 2px solid rgba(255, 255, 255, .3); border-top-color: var(--volt); border-radius: 50%; animation: clip-turn .9s linear infinite; }
+@keyframes clip-turn { to { transform: rotate(1turn); } }
+.clip-big { width: min(1440px, calc(100vw - 32px), calc((100dvh - 32px) * 16 / 9)); max-width: none; max-height: none; margin: auto; padding: 0; border: 0; background: none; overflow: visible; }
+.clip-big[open] { animation: pop .18s ease-out; }
+.clip-big::backdrop { background: rgba(2, 5, 4, .85); }
+.clip-big .clip-box { max-width: none; }
+.clip-big video { cursor: pointer; border-color: var(--line-hi); box-shadow: 0 30px 80px rgba(0, 0, 0, .6); }
+.clip-big .clip-box > button { bottom: 12px; width: 40px; height: 40px; }
+.clip-big .clip-pause { right: 12px; }
+.clip-big .clip-back { right: 60px; }
+.clip-big .clip-box > button svg { width: 17px; height: 17px; }
+.clip-big .clip-box > .clip-close { top: 12px; bottom: auto; right: 12px; width: 36px; height: 36px; border-radius: 10px; }
+.clip-big .clip-note { padding: 9px 18px; gap: 10px; font-size: 17px; }
+.clip-big .clip-note::before { width: 15px; height: 15px; }
 [hidden] { display: none !important; }
 @media (max-width: 520px) { .fields { grid-template-columns: 1fr; } .map-menu, .lang-menu { grid-template-columns: 1fr; } }
 /* Reduce motion: the device's setting, or the pick from the button on the home page (data-motion on <html>) */
-@media (prefers-reduced-motion: reduce) { html:not([data-motion="full"]) :is(.file-btn, .link-row, .picker-btn .chev, #logo) { transition: none; } html:not([data-motion="full"]) :is(.menu, .beta[open]) { animation: none; } }
+@media (prefers-reduced-motion: reduce) { html:not([data-motion="full"]) :is(.file-btn, .link-row, .picker-btn .chev, #logo) { transition: none; } html:not([data-motion="full"]) :is(.menu, .beta[open], .clip-big[open]), html:not([data-motion="full"]) .clip-note::before { animation: none; } }
 html[data-motion="reduce"] :is(.file-btn, .link-row, .picker-btn .chev) { transition: none; }
-html[data-motion="reduce"] :is(.menu, .beta[open]) { animation: none; }
+html[data-motion="reduce"] :is(.menu, .beta[open], .clip-big[open]), html[data-motion="reduce"] .clip-note::before { animation: none; }
 html[data-motion="reduce"] #logo { transition: none; }
 </style>
 </head>
@@ -289,6 +320,15 @@ html[data-motion="reduce"] #logo { transition: none; }
         <button type="button" data-copy data-i18n="ed.copy">Copy</button>
         <button type="button" data-download data-i18n="ed.download">Download</button>
       </div>
+      <figure class="clip">
+        <div class="clip-box">
+          <video data-src="/assets/paste-settings.mp4" width="1440" height="810" muted loop playsinline disablepictureinpicture data-note-from="11" data-note-to="16.85" aria-hidden="true"></video>
+          <p class="clip-note" aria-hidden="true" hidden><span data-i18n="clip.loading">Loading the code: this can take a few seconds.</span></p>
+          <button class="clip-pause" type="button" aria-pressed="false" data-i18n-aria="sc.videoPause" aria-label="Pause the video"><svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor"><rect x="6" y="4.5" width="4" height="15" rx="1"/><rect x="14" y="4.5" width="4" height="15" rx="1"/></g></svg><svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 4.5v15a1 1 0 0 0 1.52.85l12-7.5a1 1 0 0 0 0-1.7l-12-7.5A1 1 0 0 0 7 4.5Z"/></svg></button>
+          <button class="clip-back" type="button" data-i18n-aria="sc.videoBack" aria-label="Back 1 second"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5"/></svg></button>
+          <button class="clip-enlarge" type="button" data-i18n-aria="sc.videoBig" aria-label="Enlarge the video"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M15 4h5v5M9 20H4v-5M20 4l-6 6M4 20l6-6"/></svg></button>
+        </div>
+      </figure>
     </div>
   </section>
 
@@ -331,6 +371,15 @@ html[data-motion="reduce"] #logo { transition: none; }
   <section class="panel" id="results" aria-labelledby="ed-done" hidden>
     <h2 id="ed-done" data-i18n="ed.done">Workshop code</h2>
     <p data-i18n-html="ed.paste" data-path-icon="paste-settings">Paste it in-game with <b>Settings → Paste settings</b>.</p>
+    <figure class="clip">
+      <div class="clip-box">
+        <video data-src="/assets/paste-settings.mp4" width="1440" height="810" muted loop playsinline disablepictureinpicture data-note-from="11" data-note-to="16.85" aria-hidden="true"></video>
+        <p class="clip-note" aria-hidden="true" hidden><span data-i18n="clip.loading">Loading the code: this can take a few seconds.</span></p>
+        <button class="clip-pause" type="button" aria-pressed="false" data-i18n-aria="sc.videoPause" aria-label="Pause the video"><svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor"><rect x="6" y="4.5" width="4" height="15" rx="1"/><rect x="14" y="4.5" width="4" height="15" rx="1"/></g></svg><svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 4.5v15a1 1 0 0 0 1.52.85l12-7.5a1 1 0 0 0 0-1.7l-12-7.5A1 1 0 0 0 7 4.5Z"/></svg></button>
+        <button class="clip-back" type="button" data-i18n-aria="sc.videoBack" aria-label="Back 1 second"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5"/></svg></button>
+        <button class="clip-enlarge" type="button" data-i18n-aria="sc.videoBig" aria-label="Enlarge the video"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M15 4h5v5M9 20H4v-5M20 4l-6 6M4 20l6-6"/></svg></button>
+      </div>
+    </figure>
     <div class="build" data-build="play">
       <h3 class="lr-title" data-i18n="ed.play">To play</h3>
       <p data-i18n="ed.playSub">The finished course, for anyone to play once you’ve uploaded it.</p>
@@ -393,6 +442,19 @@ html[data-motion="reduce"] #logo { transition: none; }
     <h2 id="beta-title"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></g></svg><span data-i18n="beta.title">Heads up</span></h2>
     <p id="beta-text" data-i18n="beta.text">The editor is in beta. With the game’s log file on, it saves your course as you edit, so a crash won’t lose it.</p>
     <button class="primary" id="beta-ok" type="button" data-i18n="beta.ok">Understood</button>
+  </dialog>
+
+  <!-- A paste clip, enlarged (see "The paste clips") -->
+  <dialog class="clip-big" id="clip-big">
+    <figure class="clip">
+      <div class="clip-box">
+        <video data-src="/assets/paste-settings.mp4" width="1440" height="810" muted loop playsinline disablepictureinpicture data-note-from="11" data-note-to="16.85" aria-hidden="true"></video>
+        <p class="clip-note" aria-hidden="true" hidden><span data-i18n="clip.loading">Loading the code: this can take a few seconds.</span></p>
+        <button class="clip-pause" type="button" aria-pressed="false" data-i18n-aria="sc.videoPause" aria-label="Pause the video"><svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor"><rect x="6" y="4.5" width="4" height="15" rx="1"/><rect x="14" y="4.5" width="4" height="15" rx="1"/></g></svg><svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 4.5v15a1 1 0 0 0 1.52.85l12-7.5a1 1 0 0 0 0-1.7l-12-7.5A1 1 0 0 0 7 4.5Z"/></svg></button>
+        <button class="clip-back" type="button" data-i18n-aria="sc.videoBack" aria-label="Back 1 second"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5"/></svg></button>
+        <button class="clip-close" type="button" data-i18n-aria="pl.close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M18 6 6 18M6 6l12 12"/></svg></button>
+      </div>
+    </figure>
   </dialog>
 
   <nav class="links" aria-label="Ballkour">
@@ -503,6 +565,10 @@ html[data-motion="reduce"] #logo { transition: none; }
     document.querySelectorAll("[data-i18n-html]").forEach((el) => {
       const v = dict[el.dataset.i18nHtml];
       if (typeof v === "string" && v.trim()) el.replaceChildren(safeHtml(v));
+    });
+    document.querySelectorAll("[data-i18n-aria]").forEach((el) => {
+      const v = dict[el.dataset.i18nAria];
+      if (typeof v === "string" && v.trim()) el.setAttribute("aria-label", v);
     });
     renderPaths();
     document.title = `${t("ed.doc")} · Ballkour`;
@@ -1088,6 +1154,104 @@ html[data-motion="reduce"] #logo { transition: none; }
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 10000);
     }
+  });
+
+  /* The paste clips, under each "Paste it in-game": as the home page's (see wireClip there). Each loops until it's
+     paused with its button (Back 1 second steps back), a pause kept on this device for every clip ("ballkour-howto" in localStorage, the home
+     page's too), and with Reduce motion they start paused. Paused, a clip shows its last frame, the course's settings
+     pasted. It loads and plays only while it's on screen, so not before its code is made. A click on it, or Enlarge,
+     opens it big (#clip-big) on the same frame; closing that plays it on from there, unless it was paused there (then
+     it stays on that frame). Its
+     note, "Loading the code", shows between data-note-from and -to (seconds), while the game freezes. Its file loads
+     whole (data-src, into a blob), once for every clip, as the home page's do: Cloudflare serves assets/ without range
+     requests, and Chromium can't seek in a video without them. */
+  const clipBig = $("clip-big");
+  const clips = [];
+  function clipKept() { try { return localStorage.getItem("ballkour-howto") === "paused"; } catch (e) { return false; } }
+  const clipFiles = new Map(); // data-src → the blob's address, once fetched (its own address if that fails)
+  function clipFile(src) {
+    if (!clipFiles.has(src)) clipFiles.set(src, fetch(src).then((r) => (r.ok ? r.blob() : Promise.reject(r.status))).then((f) => URL.createObjectURL(f)).catch(() => src));
+    return clipFiles.get(src);
+  }
+  function clipStill() {
+    const motion = document.documentElement.dataset.motion;
+    return motion ? motion === "reduce" : matchMedia("(prefers-reduced-motion: reduce)").matches;
+  }
+  function wireClip(fig, big) {
+    const v = fig.querySelector("video");
+    const b = fig.querySelector(".clip-pause");
+    const note = fig.querySelector(".clip-note");
+    let seen = false; // on screen (the big one: open)
+    const isPaused = () => b.getAttribute("aria-pressed") === "true";
+    let ready = null;
+    const wake = () => ready || (ready = clipFile(v.dataset.src).then((url) => { v.src = url; }));
+    const shown = () => (big ? clipBig.open : seen);
+    // A browser that won't play it on its own (Low Power Mode, say) leaves it paused, so the button offers play. A play
+    // cut short by the clip being moved or paused isn't that.
+    const play = () => {
+      if (!shown() || isPaused()) return;
+      wake().then(() => { if (shown() && !isPaused()) v.play().catch((e) => { if (e.name === "NotAllowedError") b.setAttribute("aria-pressed", "true"); }); });
+    };
+    // stay: paused, it keeps the frame it's on (one stepped back to, or the big one's) instead of going to the last
+    function set(paused, keep, stay) {
+      b.setAttribute("aria-pressed", String(paused));
+      if (keep) try { if (paused) localStorage.setItem("ballkour-howto", "paused"); else localStorage.removeItem("ballkour-howto"); } catch (e) { /* private mode */ }
+      if (!paused) { play(); return; }
+      v.pause();
+      if (v.duration && !stay) v.currentTime = v.duration - 0.05;
+    }
+    v.addEventListener("loadedmetadata", () => { if (v.paused && isPaused() && !v.currentTime) v.currentTime = v.duration - 0.05; });
+    const showNote = () => { note.hidden = !(v.currentTime >= Number(v.dataset.noteFrom) && v.currentTime < Number(v.dataset.noteTo)); };
+    ["timeupdate", "seeked", "loadedmetadata", "emptied"].forEach((type) => v.addEventListener(type, showNote));
+    const toggle = () => set(!isPaused(), true);
+    b.addEventListener("click", toggle);
+    // Back 1 second: playing, it plays on from there; paused, it shows that frame
+    fig.querySelector(".clip-back").addEventListener("click", () => wake().then(() => { v.currentTime = Math.max(0, v.currentTime - 1); }));
+    if (big) v.addEventListener("click", toggle);
+    else {
+      const enlarge = () => openClipBig(v, isPaused());
+      v.addEventListener("click", enlarge);
+      fig.querySelector(".clip-enlarge").addEventListener("click", enlarge);
+      new IntersectionObserver(([e]) => {
+        seen = e.isIntersecting;
+        if (!seen) { if (!clipBig.open) v.pause(); return; }
+        wake();
+        play();
+      }).observe(v);
+    }
+    set(clipStill() || clipKept(), false);
+    const clip = { v, set, isPaused, wake };
+    clips.push(clip);
+    return clip;
+  }
+  const bigClip = wireClip(clipBig.querySelector(".clip"), true);
+  let clipFrom = null; // the clip it was opened from
+  function openClipBig(from, paused) {
+    clipFrom = from;
+    from.pause();
+    // On the same frame, paused or not
+    const at = from.currentTime;
+    clipBig.showModal();
+    bigClip.wake().then(() => {
+      if (at) bigClip.v.currentTime = at;
+      bigClip.set(paused, false, !!at);
+    });
+  }
+  document.querySelectorAll(".clip").forEach((fig) => { if (!fig.closest("#clip-big")) wireClip(fig); });
+  clipBig.addEventListener("click", (e) => {
+    if (e.target.closest(".clip-close")) { clipBig.close(); return; }
+    // A click on the backdrop, around the clip
+    const box = clipBig.querySelector(".clip-box").getBoundingClientRect();
+    if (e.target === clipBig && (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom)) clipBig.close();
+  });
+  clipBig.addEventListener("close", () => {
+    const paused = bigClip.isPaused();
+    bigClip.v.pause();
+    // The others take on whether it was paused here, the one it came from going on from where the big one was (or
+    // staying on its frame)
+    if (clipFrom) clipFrom.currentTime = bigClip.v.currentTime;
+    clips.forEach((c) => c !== bigClip && c.set(paused, false, c.v === clipFrom));
+    clipFrom = null;
   });
 
   // The Worker puts the visitor's translation into the page (#i18n-lang), so it shows from the start; otherwise it's fetched
