@@ -4581,7 +4581,7 @@ async function pageViews(env, ctx) {
 const PRESET_MAX = 50;
 const PRESET_NAME_MAX = 40;
 const COURSE_COLOR = 17; // ringColors' Course Default (the game's RING_COURSE)
-const HUD_LINES = 28; // the game's HUD_LINES
+const HUD_LINES = 29; // the game's HUD_LINES
 const LANGUAGES = 14; // ballkour.opy's #!translations
 // A preset's settings, kept to what the compiler takes, or null
 function cleanSettings(v) {
