@@ -550,6 +550,9 @@ main:focus { outline: none; }
 .sc-warn-ok { display: flex; justify-content: flex-end; margin-top: 12px; }
 .sc-body:not(.sc-locked) .sc-warn-ok { display: none; }
 .sc-body.sc-locked > :not(.sc-warn) { display: none !important; }
+/* Understood waiting out its 3 seconds (see okAfterWait), with the seconds left after its word */
+.sc-warn-ok .btn[aria-disabled="true"] { opacity: .55; cursor: not-allowed; transform: none; box-shadow: none; }
+.ok-wait { min-width: 1ch; font: 600 13px/1 var(--mono); font-variant-numeric: tabular-nums; }
 .sc-howto-clip { position: relative; max-width: 640px; }
 .sc-howto video { display: block; width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--line); background: #000; cursor: pointer; }
 /* Pause/play, in the clip's corner: a pause sign while it plays, a play sign while it's paused */
@@ -2387,7 +2390,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
           </span>
           <button class="get-code make-own-go" id="sc-open" type="button" aria-expanded="false" aria-controls="sc-body"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg><span data-i18n="sc.label">Submit a course</span><svg class="icon chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
         </div>
-        <div class="sc-body" id="sc-body" hidden>
+        <div class="sc-body sc-locked" id="sc-body" hidden>
         <!-- Turn the game's log on before editing, first thing in the form (signed in or not), so it's seen before the
              course is made: the editor logs the course as the match starts and then each edit, so edits made while
              it's off are lost, and the match has to be restarted with it on. The clip (a muted loop,
@@ -8920,6 +8923,47 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     playOn.isPaused = isPaused;
     return playOn;
   }
+  /* The log warning's Understood can't be pressed until it's been on screen for 3 seconds (user, 2026-12-21), so the
+     warning gets read: it counts down on the button from when the button comes into view, and starts over if it
+     leaves the screen first (the Get code dialog closed, say). Once it's done it stays pressable until reset(), which
+     the warning asking again calls. Its click handler asks waiting() and does nothing while it's true. */
+  function okAfterWait(btn) {
+    const left = document.createElement("span");
+    left.className = "ok-wait";
+    left.setAttribute("aria-hidden", "true");
+    let timer = 0;
+    let done = false;
+    const wait = (on) => {
+      if (on) btn.setAttribute("aria-disabled", "true"); else btn.removeAttribute("aria-disabled");
+      if (on) btn.append(left); else left.remove();
+    };
+    const stop = () => { clearInterval(timer); timer = 0; };
+    // A browser that can't tell when it's on screen doesn't make anyone wait
+    if (!("IntersectionObserver" in window)) return { waiting: () => false, reset() {} };
+    wait(true);
+    left.textContent = "3";
+    const seen = new IntersectionObserver((seen) => {
+      if (done) return;
+      stop();
+      let n = 3;
+      left.textContent = String(n);
+      if (!seen[seen.length - 1].isIntersecting) return;
+      timer = setInterval(() => {
+        n -= 1;
+        left.textContent = String(n);
+        if (n > 0) return;
+        stop();
+        done = true;
+        wait(false);
+      }, 1000);
+    });
+    seen.observe(btn);
+    return {
+      waiting: () => !done,
+      // Waiting again: watched afresh, so a button that's on screen already starts counting at once
+      reset() { done = false; wait(true); seen.unobserve(btn); seen.observe(btn); },
+    };
+  }
   const clipBig = $("#clip-big");
   const clipBigVideo = $("video", clipBig);
   const clipBigPlay = wireClip($(".sc-howto", clipBig), true);
@@ -8966,7 +9010,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // ([data-cc-warn]), and home again otherwise, so it's always on the page for a language change
   const ccWarn = $("#cc-warn-home .cc-warn");
   let ccWarnPlay = null;
-  let ccOk = false; // its Understood, pressed this visit (see "The warning's Understood")
+  let ccOk = false; // its Understood, pressed since the dialog opened (see "The warning's Understood")
   function placeCcWarn() {
     const slot = cc.querySelector("[data-cc-warn]");
     if (!slot) { $("#cc-warn-home").append(ccWarn); ccWarn.querySelector("video").pause(); return; }
@@ -9072,6 +9116,12 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     ccCourse = c;
     ccPreview = null;
     ccPresetNote = "";
+    // Opening it, its warning asks again
+    if (!cc.open) {
+      ccOk = false;
+      ccWarn.classList.remove("ok");
+      ccOkWait.reset();
+    }
     renderCc();
     if (!cc.open) cc.showModal();
     // Its link while it's open (/courses/9/get-code), with the address from before put back as it closes
@@ -9110,12 +9160,16 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       return n;
     } catch (e) { return 0; }
   })();
-  /* The warning's Understood: To edit and To move the lobby have no Make Workshop code until it's pressed, once each
-     visit, as the editor page's beta warning asks (user, 2026-11-29; in one box with the log settings since
-     2026-12-21, and the button only after it, so it can't be pressed first). */
+  /* The warning's Understood: To edit and To move the lobby have no Make Workshop code until it's pressed, as the
+     editor page's beta warning asks (user, 2026-11-29; in one box with the log settings since 2026-12-21, and the
+     button only after it, so it can't be pressed first). It asks again each time the dialog opens (user, 2026-12-21:
+     see openCc). */
+  const ccOkWait = okAfterWait(ccWarn.querySelector("[data-cc-ok]"));
   ccWarn.querySelector("[data-cc-ok]").addEventListener("click", () => {
+    if (ccOkWait.waiting()) return;
     ccOk = true;
     // The course form's warning is the same one, so it's done there too, and Edit course goes straight to the form
+    // (opening the form any other way asks again: see scLock)
     scUnlock();
     ccWarn.classList.add("ok");
     renderCc();
@@ -9255,6 +9309,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (e.target.closest("[data-cc-edit]")) {
       const c = ccCourse;
       cc.close();
+      // Pressed before the dialog's Understood: the form's warning asks
+      if (!ccOk) scLock();
       if (scEdit && scEdit.id === c.id) {
         scWhenOk(() => {
           scf("log").scrollIntoView({ block: "center", behavior: reduced ? "auto" : "smooth" });
@@ -11027,11 +11083,12 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
 
   // The clip of where the log file is turned on (see wireClip)
   const scClipPlay = wireClip($("#sc-body .sc-howto"));
-  // The warning's Understood: until it's pressed once on this device ("ballkour-log-ok" in localStorage), the rest of
-  // the form is hidden. Something that opens the form before then (Edit course) waits for it and goes on after.
+  // The warning's Understood: until it's pressed, the rest of the form is hidden (.sc-locked, there from the start).
+  // Something that opens the form before then (Edit course) waits for it and goes on after. It asks every time
+  // (user, 2026-12-21), so it locks again when the form opens and on each Edit button (scLock); only the Get code
+  // dialog's own Understood, just pressed, lets its Edit course straight in.
   const scBody = $("#sc-body");
   let scAfterOk = null;
-  try { scBody.classList.toggle("sc-locked", localStorage.getItem("ballkour-log-ok") !== "1"); } catch (e) { scBody.classList.add("sc-locked"); }
   function scWhenOk(fn) {
     if (!scBody.classList.contains("sc-locked")) { fn(); return; }
     scAfterOk = fn;
@@ -11040,9 +11097,15 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   }
   function scUnlock() {
     scBody.classList.remove("sc-locked");
-    try { localStorage.setItem("ballkour-log-ok", "1"); } catch (e) { /* private mode */ }
   }
+  function scLock() {
+    scBody.classList.add("sc-locked");
+    scAfterOk = null;
+    scOkWait.reset();
+  }
+  const scOkWait = okAfterWait($("#sc-warn-ok"));
   $("#sc-warn-ok").addEventListener("click", () => {
+    if (scOkWait.waiting()) return;
     scUnlock();
     const go = scAfterOk;
     scAfterOk = null;
@@ -11843,8 +11906,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scCount();
     renderScEditing();
   }
-  // focus: the field it starts in (the export box, from the Get code dialog's Edit course)
-  function scStartEdit(id, focus = "name") {
+  // focus: the field it starts in (the export box, from the Get code dialog's Edit course). lock: the warning asks
+  // again first, as it does for an Edit button (not Undo and Redo, which run this too; see scLock)
+  function scStartEdit(id, focus = "name", lock = false) {
     const c = [...scSent, ...scList].find((x) => x && x.id === id && x.status === "approved");
     if (!c || !me || (!sentByMe(c) && !me.admin)) return;
     scClear();
@@ -11862,6 +11926,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     renderScPicks();
     scCount();
     renderScEditing();
+    if (lock) scLock();
     openSubmitCourse();
     scWhenOk(() => {
       scForm.scrollIntoView({ block: "start", behavior: reduced ? "auto" : "smooth" });
@@ -11870,7 +11935,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   }
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-sc-edit]");
-    if (b) scStartEdit(b.dataset.scEdit);
+    if (b) scStartEdit(b.dataset.scEdit, "name", true);
   });
   scf("edit-cancel").addEventListener("click", () => {
     const id = scEdit && scEdit.id;
@@ -12403,7 +12468,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (open) scClipPlay(); else $("#sc-howto-video").pause();
     $("#sc-open").setAttribute("aria-expanded", String(open));
   }
-  $("#sc-open").addEventListener("click", () => openSubmitCourse($("#sc-body").hidden));
+  $("#sc-open").addEventListener("click", () => {
+    const open = $("#sc-body").hidden;
+    if (open) scLock();
+    openSubmitCourse(open);
+  });
   function renderSubmitCourse() {
     $("#sc-signin").hidden = !loginOn || !!me;
     $("#sc-how").hidden = loginOn;
@@ -13780,7 +13849,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   }
   if (startFaq) pendingFaq = openFaq = startFaq;
   function goTo(route, smooth) {
-    if (route === "submit-course") openSubmitCourse();
+    if (route === "submit-course") {
+      if ($("#sc-body").hidden) scLock();
+      openSubmitCourse();
+    }
     if (route === "leaderboards" && !openCourse) { openCourse = 1; refreshCourse(course(1)); }
     clicked = sectionLinks.findIndex((a) => a.dataset.route === route);
     // A place that isn't in the section bar keeps its address until the visitor scrolls, like a board's link
