@@ -558,15 +558,12 @@ main:focus { outline: none; }
 .sc-howto-pause .icon { width: 14px; height: 14px; }
 .sc-howto-pause .i-play, .sc-howto-pause[aria-pressed="true"] .i-pause { display: none; }
 .sc-howto-pause[aria-pressed="true"] .i-play { display: block; }
-/* Back 1 second, beside pause (paused, it steps back a second at a time), then Enlarge: it (or a click on the clip)
-   opens the clip big in #clip-big */
+/* Back 1 second, beside pause (paused, it steps back a second at a time). A click on the clip opens it big in
+   #clip-big. */
 .sc-howto video { cursor: zoom-in; }
 .sc-howto-back { position: absolute; right: 48px; bottom: 8px; width: 32px; height: 32px; display: grid; place-items: center; padding: 0; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .25); background: rgba(0, 0, 0, .6); color: #fff; cursor: pointer; }
 .sc-howto-back:hover { background: rgba(0, 0, 0, .8); }
 .sc-howto-back .icon { width: 15px; height: 15px; }
-.sc-howto-big { position: absolute; right: 88px; bottom: 8px; width: 32px; height: 32px; display: grid; place-items: center; padding: 0; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .25); background: rgba(0, 0, 0, .6); color: #fff; cursor: pointer; }
-.sc-howto-big:hover { background: rgba(0, 0, 0, .8); }
-.sc-howto-big .icon { width: 15px; height: 15px; }
 .clip-big { width: min(1440px, calc(100vw - 32px), calc((100dvh - 32px) * 16 / 9)); max-width: none; max-height: none; margin: auto; padding: 0; border: 0; background: none; overflow: visible; }
 .clip-big[open] { animation: pop .18s ease-out; }
 .clip-big::backdrop { background: rgba(2, 5, 4, .85); }
@@ -2253,7 +2250,6 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     <symbol id="i-dots" viewBox="0 0 24 24"><g fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></g></symbol>
     <symbol id="i-map" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.1 5.55a2 2 0 0 0 1.8 0l3.65-1.83A1 1 0 0 1 21 4.62v12.76a1 1 0 0 1-.55.9l-4.55 2.27a2 2 0 0 1-1.8 0l-4.2-2.1a2 2 0 0 0-1.8 0l-3.65 1.83A1 1 0 0 1 3 19.38V6.62a1 1 0 0 1 .55-.9L8.1 3.45a2 2 0 0 1 1.8 0z"/><path d="M15 5.76v15"/><path d="M9 3.24v15"/></g></symbol>
     <symbol id="i-image" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></g></symbol>
-    <symbol id="i-expand" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M15 4h5v5M9 20H4v-5M20 4l-6 6M4 20l6-6"/></symbol>
     <symbol id="i-back" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5"/></symbol>
     <symbol id="i-x" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M18 6 6 18M6 6l12 12"/></symbol>
     <symbol id="i-stats" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M8 17v-4"/><path d="M13 17V6"/><path d="M18 17v-7"/></g></symbol>
@@ -2363,7 +2359,6 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
             <p class="clip-note" aria-hidden="true" hidden><span data-i18n="clip.loading">Loading the code: this can take a few seconds.</span></p>
             <button class="sc-howto-pause" type="button" aria-pressed="false" data-i18n-aria="sc.videoPause" aria-label="Pause"><svg class="icon i-pause" aria-hidden="true"><use href="#i-pause-bars"/></svg><svg class="icon i-play" aria-hidden="true"><use href="#i-play"/></svg></button>
             <button class="sc-howto-back" type="button" data-i18n-aria="sc.videoBack" aria-label="Rewind 1 second"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg></button>
-            <button class="sc-howto-big" type="button" data-i18n-aria="sc.videoBig" aria-label="Fullscreen"><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></button>
           </div>
         </figure>
       </div>
@@ -2398,7 +2393,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
              it's off are lost, and the match has to be restarted with it on. The clip (a muted loop,
              assets/inspector-settings-zoom.mp4) shows where: Options → Gameplay → General, Enable Workshop Inspector
              and Enable Workshop Inspector Log File, zoomed in on each step. Its button pauses it, and a click on the
-             clip or Enlarge opens it big (see wireClip). -->
+             clip opens it big (see wireClip). -->
         <div class="sc-warn" role="note" aria-labelledby="sc-warn-title">
           <p class="sc-warn-title" id="sc-warn-title"><svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg><span data-i18n="sc.logWarn">Turn these on before you start editing</span></p>
           <p class="sc-warn-text" data-i18n-html="sc.logSetting">The editor saves your changes to the game’s log only while <b>Enable Workshop Inspector</b> and <b>Enable Workshop Inspector Log File</b> are on, in <b>Options → Gameplay → General</b>. Changes made while they’re off are lost: turn them on, restart the match, and make those changes again.</p>
@@ -2407,7 +2402,6 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
               <video id="sc-howto-video" data-src="/assets/inspector-settings-zoom.mp4" width="1440" height="810" muted loop playsinline disablepictureinpicture aria-hidden="true"></video>
               <button class="sc-howto-pause" id="sc-howto-pause" type="button" aria-pressed="false" data-i18n-aria="sc.videoPause" aria-label="Pause"><svg class="icon i-pause" aria-hidden="true"><use href="#i-pause-bars"/></svg><svg class="icon i-play" aria-hidden="true"><use href="#i-play"/></svg></button>
               <button class="sc-howto-back" type="button" data-i18n-aria="sc.videoBack" aria-label="Rewind 1 second"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg></button>
-              <button class="sc-howto-big" type="button" data-i18n-aria="sc.videoBig" aria-label="Fullscreen"><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></button>
             </div>
           </figure>
           <div class="sc-warn-ok">
@@ -2864,7 +2858,6 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         <video data-src="/assets/inspector-settings-zoom.mp4" width="1440" height="810" muted loop playsinline disablepictureinpicture aria-hidden="true"></video>
         <button class="sc-howto-pause" type="button" aria-pressed="false" data-i18n-aria="sc.videoPause" aria-label="Pause"><svg class="icon i-pause" aria-hidden="true"><use href="#i-pause-bars"/></svg><svg class="icon i-play" aria-hidden="true"><use href="#i-play"/></svg></button>
         <button class="sc-howto-back" type="button" data-i18n-aria="sc.videoBack" aria-label="Rewind 1 second"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg></button>
-        <button class="sc-howto-big" type="button" data-i18n-aria="sc.videoBig" aria-label="Fullscreen"><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></button>
       </div>
     </figure>
     <div class="sc-warn-ok">
@@ -2881,7 +2874,6 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       <p class="clip-note" aria-hidden="true" hidden><span data-i18n="clip.loading">Loading the code: this can take a few seconds.</span></p>
       <button class="sc-howto-pause" type="button" aria-pressed="false" data-i18n-aria="sc.videoPause" aria-label="Pause"><svg class="icon i-pause" aria-hidden="true"><use href="#i-pause-bars"/></svg><svg class="icon i-play" aria-hidden="true"><use href="#i-play"/></svg></button>
       <button class="sc-howto-back" type="button" data-i18n-aria="sc.videoBack" aria-label="Rewind 1 second"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg></button>
-      <button class="sc-howto-big" type="button" data-i18n-aria="sc.videoBig" aria-label="Fullscreen"><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></button>
     </div>
   </figure>
 </div>
@@ -8854,7 +8846,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
      (Show me how's and Get code's, after the code). Each loops until it's paused with its button, and Back 1 second
      steps back. A pause is kept on this device for all of them ("ballkour-howto" in localStorage), and with Reduce
      motion they start paused. Paused, a clip shows its last frame: both settings on, or the course's settings pasted.
-     A click on a clip, or its Enlarge, opens it big in #clip-big (the game's menu text is small) on the same frame, and
+     A click on a clip opens it big in #clip-big (the game's menu text is small) on the same frame, and
      a click on the big one pauses it; closing it plays the small one on from there unless it was paused there (then it
      stays on that frame). A clip with data-note-from/-to shows its note (.clip-note) between those seconds: the paste
      clip's "Loading the code" while the game freezes. Returns what plays it on after it's been moved (moving a video
@@ -8879,7 +8871,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   /* A clip's buttons are icons only, so hovering one says what it does: its name (aria-label), and pause's says Play
      while it's paused */
   function clipTitles(fig) {
-    fig.querySelectorAll(".sc-howto-back, .sc-howto-big, .clip-big-close").forEach((el) => { el.title = el.getAttribute("aria-label"); });
+    fig.querySelectorAll(".sc-howto-back, .clip-big-close").forEach((el) => { el.title = el.getAttribute("aria-label"); });
     const b = fig.querySelector(".sc-howto-pause");
     b.title = b.getAttribute("aria-pressed") === "true" ? t("sc.videoPlay") : b.getAttribute("aria-label");
   }
@@ -8917,9 +8909,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     fig.querySelector(".sc-howto-back").addEventListener("click", () => wakeClip(v).then(() => { v.currentTime = Math.max(0, v.currentTime - 1); }));
     if (big) v.addEventListener("click", toggle);
     else {
-      const enlarge = () => openClipBig(v, isPaused());
-      v.addEventListener("click", enlarge);
-      fig.querySelector(".sc-howto-big").addEventListener("click", enlarge);
+      v.addEventListener("click", () => openClipBig(v, isPaused()));
     }
     set(reduced || clipKept(), false);
     clipSets.push(set);
