@@ -4686,8 +4686,9 @@ const SECURITY_HEADERS = {
    ever got onto the page as HTML, a script in it wouldn't run. Cloudflare's own bot check, which it adds to pages,
    copies the nonce from this header. Browsers that know nonces ignore 'unsafe-inline' when there's one: it's only for
    browsers too old for them. frame-src is for the video players on a run's page and in the window a run's time opens
-   on the boards, which only load once someone presses Play or clicks the time (embedOf() in index.html). If you add
-   an outside service to the page, add its address here. */
+   on the boards, which only load once someone presses Play or clicks the time (embedOf() in index.html). media-src's
+   blob: is for the game's clips (see wireClip in index.html): they play from a copy of the site's own file, so they
+   can be scrubbed. If you add an outside service to the page, add its address here. */
 // evalOn: the code compiler's Web Worker (editor/compile-worker.js), which runs the game's JavaScript macros and its
 // src/minify.js with eval(), as OverPy does in Node. A worker gets the policy its own file comes with, so the pages
 // themselves still can't eval.
@@ -4697,6 +4698,7 @@ const csp = (nonce, evalOn = false) => [
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self'",
   "img-src 'self' data: https://cdn.discordapp.com",
+  "media-src 'self' blob:",
   "connect-src 'self' https://cloudflareinsights.com",
   "frame-src https://www.youtube-nocookie.com https://clips.twitch.tv https://player.twitch.tv https://streamable.com https://medal.tv",
   "object-src 'none'",
