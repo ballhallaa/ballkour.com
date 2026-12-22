@@ -555,8 +555,8 @@ main:focus { outline: none; }
 .ok-wait { min-width: 1ch; font: 600 13px/1 var(--mono); font-variant-numeric: tabular-nums; }
 .sc-howto-clip { position: relative; max-width: 640px; }
 .sc-howto video { display: block; width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--line); background: #000; cursor: pointer; }
-/* Pause/play, in the clip's corner: a pause sign while it plays, a play sign while it's paused */
-.sc-howto-pause { position: absolute; right: 8px; bottom: 8px; width: 32px; height: 32px; display: grid; place-items: center; padding: 0; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .25); background: rgba(0, 0, 0, .6); color: #fff; cursor: pointer; }
+/* Pause/play, in the clip's bottom left corner (the game's Escape Back, pressed in the paste clip, is bottom right): a pause sign while it plays, a play sign while it's paused */
+.sc-howto-pause { position: absolute; left: 48px; bottom: 8px; width: 32px; height: 32px; display: grid; place-items: center; padding: 0; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .25); background: rgba(0, 0, 0, .6); color: #fff; cursor: pointer; }
 .sc-howto-pause:hover { background: rgba(0, 0, 0, .8); }
 .sc-howto-pause .icon { width: 14px; height: 14px; }
 .sc-howto-pause .i-play, .sc-howto-pause[aria-pressed="true"] .i-pause { display: none; }
@@ -564,7 +564,7 @@ main:focus { outline: none; }
 /* Back 1 second, beside pause (paused, it steps back a second at a time). A click on the clip opens it big in
    #clip-big. */
 .sc-howto video { cursor: zoom-in; }
-.sc-howto-back { position: absolute; right: 48px; bottom: 8px; width: 32px; height: 32px; display: grid; place-items: center; padding: 0; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .25); background: rgba(0, 0, 0, .6); color: #fff; cursor: pointer; }
+.sc-howto-back { position: absolute; left: 8px; bottom: 8px; width: 32px; height: 32px; display: grid; place-items: center; padding: 0; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .25); background: rgba(0, 0, 0, .6); color: #fff; cursor: pointer; }
 .sc-howto-back:hover { background: rgba(0, 0, 0, .8); }
 .sc-howto-back .icon { width: 15px; height: 15px; }
 .clip-big { width: min(1440px, calc(100vw - 32px), calc((100dvh - 32px) * 16 / 9)); max-width: none; max-height: none; margin: auto; padding: 0; border: 0; background: none; overflow: visible; }
@@ -572,18 +572,12 @@ main:focus { outline: none; }
 .clip-big::backdrop { background: rgba(2, 5, 4, .85); }
 .clip-big .sc-howto-clip { max-width: none; }
 .clip-big video { cursor: pointer; border-color: var(--line-hi); box-shadow: 0 30px 80px rgba(0, 0, 0, .6); }
-.clip-big .sc-howto-pause { right: 12px; bottom: 12px; width: 40px; height: 40px; }
+.clip-big .sc-howto-pause { left: 60px; bottom: 12px; width: 40px; height: 40px; }
 .clip-big .sc-howto-pause .icon { width: 17px; height: 17px; }
-.clip-big .sc-howto-back { right: 60px; bottom: 12px; width: 40px; height: 40px; }
+.clip-big .sc-howto-back { left: 12px; bottom: 12px; width: 40px; height: 40px; }
 .clip-big .sc-howto-back .icon { width: 18px; height: 18px; }
 .clip-big .clip-big-close { position: absolute; top: 12px; right: 12px; border-color: rgba(255, 255, 255, .25); background: rgba(0, 0, 0, .6); color: #fff; }
 .clip-big .clip-big-close:hover { background: rgba(0, 0, 0, .8); color: #fff; }
-/* A note over a clip while it shows a wait (data-note-from/-to on its video, in seconds; see wireClip): the paste
-   clip's, while the game freezes loading the code. Near the top, clear of the game's box and the buttons. */
-.clip-note { position: absolute; top: 7%; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 24px); margin: 0; padding: 6px 12px; display: flex; align-items: center; gap: 8px; border: 1px solid rgba(255, 255, 255, .22); border-radius: 999px; background: rgba(0, 0, 0, .74); color: #fff; font: 600 13px/1.3 var(--body); text-align: center; pointer-events: none; }
-.clip-note::before { content: ""; flex: none; width: 12px; height: 12px; border: 2px solid rgba(255, 255, 255, .3); border-top-color: var(--volt); border-radius: 50%; animation: turn .9s linear infinite; }
-.clip-big .clip-note { padding: 9px 18px; gap: 10px; font-size: 17px; }
-.clip-big .clip-note::before { width: 15px; height: 15px; }
 /* Show me how, under the steps: the paste clip, there only once it's pressed (it loads then) */
 .steps-how { display: grid; justify-items: start; gap: 10px; padding: 0 18px 14px 50px; background: rgba(0, 230, 151, .035); }
 .steps-how .sc-howto { width: 100%; }
@@ -2358,8 +2352,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         <button class="btn btn-sm" id="steps-how" type="button" aria-expanded="false" aria-controls="steps-clip"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg><span data-i18n="steps.how">Show me how</span><svg class="icon chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
         <figure class="sc-howto paste-howto" id="steps-clip" hidden>
           <div class="sc-howto-clip">
-            <video data-src="/assets/paste-settings.mp4" width="1440" height="810" muted loop playsinline disablepictureinpicture data-note-from="11.8" data-note-to="16.85" aria-hidden="true"></video>
-            <p class="clip-note" aria-hidden="true" hidden><span data-i18n="clip.loading">Loading the code: this can take a few seconds.</span></p>
+            <video data-src="/assets/paste-settings.mp4?v=2" width="1440" height="810" muted loop playsinline disablepictureinpicture aria-hidden="true"></video>
             <button class="sc-howto-pause" type="button" aria-pressed="false" data-i18n-aria="sc.videoPause" aria-label="Pause"><svg class="icon i-pause" aria-hidden="true"><use href="#i-pause-bars"/></svg><svg class="icon i-play" aria-hidden="true"><use href="#i-play"/></svg></button>
             <button class="sc-howto-back" type="button" data-i18n-aria="sc.videoBack" aria-label="Rewind 1 second"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg></button>
           </div>
@@ -2841,7 +2834,6 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   <figure class="sc-howto">
     <div class="sc-howto-clip">
       <video width="1440" height="810" muted loop playsinline disablepictureinpicture aria-hidden="true"></video>
-      <p class="clip-note" aria-hidden="true" hidden><span data-i18n="clip.loading">Loading the code: this can take a few seconds.</span></p>
       <button class="sc-howto-pause" type="button" aria-pressed="false" data-i18n-aria="sc.videoPause" aria-label="Pause"><svg class="icon i-pause" aria-hidden="true"><use href="#i-pause-bars"/></svg><svg class="icon i-play" aria-hidden="true"><use href="#i-play"/></svg></button>
       <button class="sc-howto-back" type="button" data-i18n-aria="sc.videoBack" aria-label="Rewind 1 second"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg></button>
       <button class="pl-close clip-big-close" type="button" data-i18n-aria="pl.close" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button>
@@ -2873,8 +2865,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
 <div id="cc-paste-home" hidden>
   <figure class="sc-howto paste-howto">
     <div class="sc-howto-clip">
-      <video data-src="/assets/paste-settings.mp4" width="1440" height="810" muted loop playsinline disablepictureinpicture data-note-from="11.8" data-note-to="16.85" aria-hidden="true"></video>
-      <p class="clip-note" aria-hidden="true" hidden><span data-i18n="clip.loading">Loading the code: this can take a few seconds.</span></p>
+      <video data-src="/assets/paste-settings.mp4?v=2" width="1440" height="810" muted loop playsinline disablepictureinpicture aria-hidden="true"></video>
       <button class="sc-howto-pause" type="button" aria-pressed="false" data-i18n-aria="sc.videoPause" aria-label="Pause"><svg class="icon i-pause" aria-hidden="true"><use href="#i-pause-bars"/></svg><svg class="icon i-play" aria-hidden="true"><use href="#i-play"/></svg></button>
       <button class="sc-howto-back" type="button" data-i18n-aria="sc.videoBack" aria-label="Rewind 1 second"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg></button>
     </div>
@@ -8848,12 +8839,12 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   /* The game's clips: where the log file is turned on (Submit your course's and Get code's), and how a code is pasted
      (Show me how's and Get code's, after the code). Each loops until it's paused with its button, and Back 1 second
      steps back. A pause is kept on this device for all of them ("ballkour-howto" in localStorage), and with Reduce
-     motion they start paused. Paused, a clip shows its last frame: both settings on, or the course's settings pasted.
+     motion they start paused. Paused, a clip shows its last frame: both settings on, or the course's menu in-game.
      A click on a clip opens it big in #clip-big (the game's menu text is small) on the same frame, and
      a click on the big one pauses it; closing it plays the small one on from there unless it was paused there (then it
-     stays on that frame). A clip with data-note-from/-to shows its note (.clip-note) between those seconds: the paste
-     clip's "Loading the code" while the game freezes. Returns what plays it on after it's been moved (moving a video
-     pauses it) or shown, unless it was paused. One only plays while it can be seen: not in a closed form or dialog.
+     stays on that frame). The paste clip's "Loading the code" note, while the game freezes, is part of the video, so
+     it's there when the file is shared too. Returns what plays it on after it's been moved (moving a video pauses it)
+     or shown, unless it was paused. One only plays while it can be seen: not in a closed form or dialog.
 
      A clip loads the first time it's shown, as a whole file (data-src, fetched into a blob), not from its address:
      Cloudflare serves assets/ without range requests, and without those Chromium can't seek in a video, so pausing on
@@ -8882,11 +8873,6 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const v = fig.querySelector("video");
     const b = fig.querySelector(".sc-howto-pause");
     const press = (paused) => { b.setAttribute("aria-pressed", String(paused)); clipTitles(fig); };
-    const note = fig.querySelector(".clip-note");
-    if (note) {
-      const showNote = () => { const at = v.currentTime; note.hidden = !(at >= Number(v.dataset.noteFrom) && at < Number(v.dataset.noteTo)); };
-      ["timeupdate", "seeked", "loadedmetadata", "emptied"].forEach((type) => v.addEventListener(type, showNote));
-    }
     const isPaused = () => b.getAttribute("aria-pressed") === "true";
     const seen = () => !v.closest("[hidden], dialog:not([open])");
     // A browser that won't play it on its own (Low Power Mode, say) leaves it paused, so the button offers play. A play
@@ -8980,9 +8966,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   function openClipBig(from, paused) {
     clipFrom = from;
     from.pause();
-    // The clip it's opened from (its file's already in), with its note's times, on the same frame, paused or not
+    // The clip it's opened from (its file's already in), on the same frame, paused or not
     clipBigVideo.dataset.src = from.dataset.src;
-    ["noteFrom", "noteTo"].forEach((k) => { if (k in from.dataset) clipBigVideo.dataset[k] = from.dataset[k]; else delete clipBigVideo.dataset[k]; });
     const at = from.currentTime;
     clipBig.showModal();
     wakeClip(clipBigVideo).then(() => {
