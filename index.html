@@ -560,7 +560,7 @@ main:focus { outline: none; }
    second and 5. They shrink to fit across a small clip, on a phone. Sticky, over the video in the same grid cell, so with the clip's bottom scrolled out of
    view (in Get code, say) they stay at the bottom of what shows of it. */
 .sc-howto-clip > video, .sc-howto-bar { grid-area: 1 / 1; }
-.sc-howto-bar { position: sticky; bottom: 8px; align-self: end; justify-self: start; display: flex; gap: 6px; max-width: calc(100% - 16px); margin: 8px; pointer-events: none; }
+.sc-howto-bar { position: sticky; bottom: 0; align-self: end; display: grid; grid-template-columns: repeat(6, minmax(0, 32px)) minmax(0, 1fr); gap: 4px 6px; margin: 8px 8px 0; pointer-events: none; }
 .sc-howto-bar button { width: 32px; min-width: 0; aspect-ratio: 1; display: grid; place-items: center; padding: 0; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .25); background: rgba(0, 0, 0, .6); color: #fff; cursor: pointer; pointer-events: auto; }
 .sc-howto-bar button:hover { background: rgba(0, 0, 0, .8); }
 .sc-howto-bar .icon { width: 14px; height: 14px; }
@@ -569,12 +569,21 @@ main:focus { outline: none; }
 /* A click on the clip opens it big in #clip-big */
 .sc-howto video { cursor: zoom-in; }
 .sc-howto-step .icon { width: 20px; height: 20px; }
+/* The seek bar, along the clip's bottom edge under the buttons: thin, so it stays under the game's Escape Back too, in a
+   taller strip that's easier to press. --at (0 to 1) is how far in the clip is (see wireSeek). */
+.sc-howto-seek { -webkit-appearance: none; appearance: none; grid-column: 1 / -1; width: 100%; height: 16px; margin: 0; padding: 0; border: 0; border-radius: 8px; background: none; cursor: pointer; pointer-events: auto; touch-action: pan-y; --fill: linear-gradient(var(--volt), var(--volt)) 0 / calc(6px + (100% - 12px) * var(--at, 0)) 100% no-repeat rgba(255, 255, 255, .45); }
+.sc-howto-seek::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--fill); box-shadow: 0 0 0 1px rgba(0, 0, 0, .55); }
+.sc-howto-seek::-moz-range-track { height: 4px; border-radius: 2px; background: var(--fill); box-shadow: 0 0 0 1px rgba(0, 0, 0, .55); }
+.sc-howto-seek::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; margin-top: -4px; border: 0; border-radius: 50%; background: var(--volt); box-shadow: 0 0 0 1.5px rgba(0, 0, 0, .6); }
+.sc-howto-seek::-moz-range-thumb { width: 12px; height: 12px; border: 0; border-radius: 50%; background: var(--volt); box-shadow: 0 0 0 1.5px rgba(0, 0, 0, .6); }
+.sc-howto-seek:focus-visible { outline: 2px solid var(--volt); outline-offset: -1px; }
+@media (pointer: coarse) { .sc-howto-seek { height: 24px; } }
 .clip-big { width: min(1440px, calc(100vw - 32px), calc((100dvh - 32px) * 16 / 9)); max-width: none; max-height: none; margin: auto; padding: 0; border: 0; background: none; overflow: visible; }
 .clip-big[open] { animation: pop .18s ease-out; }
 .clip-big::backdrop { background: rgba(2, 5, 4, .85); }
 .clip-big .sc-howto-clip { max-width: none; }
 .clip-big video { cursor: pointer; border-color: var(--line-hi); box-shadow: 0 30px 80px rgba(0, 0, 0, .6); }
-.clip-big .sc-howto-bar { bottom: 12px; gap: 8px; max-width: calc(100% - 24px); margin: 12px; }
+.clip-big .sc-howto-bar { grid-template-columns: repeat(6, minmax(0, 40px)) minmax(0, 1fr); gap: 6px 8px; margin: 12px 12px 2px; }
 .clip-big .sc-howto-bar button { width: 40px; }
 .clip-big .sc-howto-bar .icon { width: 17px; height: 17px; }
 .clip-big .sc-howto-bar .sc-howto-step .icon { width: 25px; height: 25px; }
@@ -2379,6 +2388,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
               <button class="sc-howto-pause" type="button" aria-pressed="false" data-i18n-aria="sc.videoPause" aria-label="Pause"><svg class="icon i-pause" aria-hidden="true"><use href="#i-pause-bars"/></svg><svg class="icon i-play" aria-hidden="true"><use href="#i-play"/></svg></button>
               <button class="sc-howto-step" type="button" data-step="1" data-i18n-aria="sc.videoForward" aria-label="Fast forward 1 second"><svg class="icon" aria-hidden="true"><use href="#i-forward-1"/></svg></button>
               <button class="sc-howto-step" type="button" data-step="5" data-i18n-aria="sc.videoForward5" aria-label="Fast forward 5 seconds"><svg class="icon" aria-hidden="true"><use href="#i-forward-5"/></svg></button>
+              <input class="sc-howto-seek" type="range" min="0" max="1" step="any" value="0" data-i18n-aria="sc.videoSeek" aria-label="Video position">
             </div>
           </div>
         </figure>
@@ -2428,6 +2438,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
                 <button class="sc-howto-pause" id="sc-howto-pause" type="button" aria-pressed="false" data-i18n-aria="sc.videoPause" aria-label="Pause"><svg class="icon i-pause" aria-hidden="true"><use href="#i-pause-bars"/></svg><svg class="icon i-play" aria-hidden="true"><use href="#i-play"/></svg></button>
                 <button class="sc-howto-step" type="button" data-step="1" data-i18n-aria="sc.videoForward" aria-label="Fast forward 1 second"><svg class="icon" aria-hidden="true"><use href="#i-forward-1"/></svg></button>
                 <button class="sc-howto-step" type="button" data-step="5" data-i18n-aria="sc.videoForward5" aria-label="Fast forward 5 seconds"><svg class="icon" aria-hidden="true"><use href="#i-forward-5"/></svg></button>
+                <input class="sc-howto-seek" type="range" min="0" max="1" step="any" value="0" data-i18n-aria="sc.videoSeek" aria-label="Video position">
               </div>
             </div>
           </figure>
@@ -2873,6 +2884,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         <button class="sc-howto-pause" type="button" autofocus aria-pressed="false" data-i18n-aria="sc.videoPause" aria-label="Pause"><svg class="icon i-pause" aria-hidden="true"><use href="#i-pause-bars"/></svg><svg class="icon i-play" aria-hidden="true"><use href="#i-play"/></svg></button>
         <button class="sc-howto-step" type="button" data-step="1" data-i18n-aria="sc.videoForward" aria-label="Fast forward 1 second"><svg class="icon" aria-hidden="true"><use href="#i-forward-1"/></svg></button>
         <button class="sc-howto-step" type="button" data-step="5" data-i18n-aria="sc.videoForward5" aria-label="Fast forward 5 seconds"><svg class="icon" aria-hidden="true"><use href="#i-forward-5"/></svg></button>
+        <input class="sc-howto-seek" type="range" min="0" max="1" step="any" value="0" data-i18n-aria="sc.videoSeek" aria-label="Video position">
       </div>
       <button class="pl-close clip-big-close" type="button" data-i18n-aria="pl.close" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button>
     </div>
@@ -2896,6 +2908,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
           <button class="sc-howto-pause" type="button" aria-pressed="false" data-i18n-aria="sc.videoPause" aria-label="Pause"><svg class="icon i-pause" aria-hidden="true"><use href="#i-pause-bars"/></svg><svg class="icon i-play" aria-hidden="true"><use href="#i-play"/></svg></button>
           <button class="sc-howto-step" type="button" data-step="1" data-i18n-aria="sc.videoForward" aria-label="Fast forward 1 second"><svg class="icon" aria-hidden="true"><use href="#i-forward-1"/></svg></button>
           <button class="sc-howto-step" type="button" data-step="5" data-i18n-aria="sc.videoForward5" aria-label="Fast forward 5 seconds"><svg class="icon" aria-hidden="true"><use href="#i-forward-5"/></svg></button>
+          <input class="sc-howto-seek" type="range" min="0" max="1" step="any" value="0" data-i18n-aria="sc.videoSeek" aria-label="Video position">
         </div>
       </div>
     </figure>
@@ -2917,6 +2930,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         <button class="sc-howto-pause" type="button" aria-pressed="false" data-i18n-aria="sc.videoPause" aria-label="Pause"><svg class="icon i-pause" aria-hidden="true"><use href="#i-pause-bars"/></svg><svg class="icon i-play" aria-hidden="true"><use href="#i-play"/></svg></button>
         <button class="sc-howto-step" type="button" data-step="1" data-i18n-aria="sc.videoForward" aria-label="Fast forward 1 second"><svg class="icon" aria-hidden="true"><use href="#i-forward-1"/></svg></button>
         <button class="sc-howto-step" type="button" data-step="5" data-i18n-aria="sc.videoForward5" aria-label="Fast forward 5 seconds"><svg class="icon" aria-hidden="true"><use href="#i-forward-5"/></svg></button>
+        <input class="sc-howto-seek" type="range" min="0" max="1" step="any" value="0" data-i18n-aria="sc.videoSeek" aria-label="Video position">
       </div>
     </div>
   </figure>
@@ -9008,6 +9022,73 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const b = fig.querySelector(".sc-howto-pause");
     b.title = b.getAttribute("aria-pressed") === "true" ? t("sc.videoPlay") : b.getAttribute("aria-label");
   }
+  /* A clip's seek bar: it follows the clip, and pressing, dragging, or its keys (arrows 1 second, Page Up and Down 5, Home
+     and End) move the clip. While it's dragged the clip holds still on the frame under it, then plays on from there unless
+     it was paused. One seek at a time, the newest next: asked for more, a browser shows none of them until the drag ends. */
+  function wireSeek(fig, v, play) {
+    const bar = fig.querySelector(".sc-howto-seek");
+    let held = false; // being dragged
+    let want = null; // where to go once the seek under way is done
+    let frame = 0;
+    const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+    const draw = () => {
+      const all = v.duration || 0;
+      if (!held || !all) bar.value = want ?? v.currentTime;
+      bar.style.setProperty("--at", all ? bar.value / all : 0);
+      const says = `${clock(Number(bar.value))} / ${clock(all)}`;
+      if (bar.getAttribute("aria-valuetext") !== says) bar.setAttribute("aria-valuetext", says);
+    };
+    const go = () => {
+      if (want === null || v.seeking) return;
+      v.currentTime = want;
+      want = null;
+    };
+    const seek = (to) => {
+      if (v.duration) want = Math.max(0, Math.min(v.duration - 0.05, to));
+      go();
+      draw();
+    };
+    // Every frame while it plays, so it glides
+    const follow = () => {
+      cancelAnimationFrame(frame);
+      draw();
+      if (!v.paused) frame = requestAnimationFrame(follow);
+    };
+    v.addEventListener("loadedmetadata", () => { want = null; bar.max = v.duration; draw(); });
+    v.addEventListener("play", follow);
+    v.addEventListener("seeked", () => { go(); draw(); });
+    // (Not a setting of the dialog it's in, which listens for changes)
+    bar.addEventListener("change", (e) => e.stopPropagation());
+    bar.addEventListener("input", () => seek(Number(bar.value)));
+    bar.addEventListener("keydown", (e) => {
+      const step = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageDown: -5, PageUp: 5, Home: -Infinity, End: Infinity }[e.key];
+      if (!step || e.altKey || e.ctrlKey || e.metaKey) return;
+      e.preventDefault();
+      seek((want ?? v.currentTime) + step);
+    });
+    // Let go of outside the bar, a drag can count as a click on what's there: around a dialog, that would close it
+    const stray = (e) => { if (e.target !== bar) e.stopPropagation(); };
+    const drop = () => {
+      ["pointerup", "pointercancel"].forEach((n) => window.removeEventListener(n, drop, true));
+      setTimeout(() => window.removeEventListener("click", stray, true));
+      held = false;
+      draw();
+      play();
+    };
+    bar.addEventListener("pointerdown", (e) => {
+      if (e.button || held) return;
+      held = true;
+      v.pause();
+      ["pointerup", "pointercancel"].forEach((n) => window.addEventListener(n, drop, true));
+      window.addEventListener("click", stray, true);
+      // An iPhone only moves it by its knob, so a tap elsewhere on it is moved there here
+      if (e.pointerType !== "touch" || !v.duration) return;
+      const box = bar.getBoundingClientRect();
+      bar.value = v.duration * (e.clientX - box.left - 6) / (box.width - 12);
+      seek(Number(bar.value));
+    });
+    draw();
+  }
   function wireClip(fig, big) {
     const v = fig.querySelector("video");
     const b = fig.querySelector(".sc-howto-pause");
@@ -9031,6 +9112,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       if (v.duration && !stay) v.currentTime = v.duration - 0.05;
     }
     v.addEventListener("loadedmetadata", () => { if (v.paused && isPaused() && !v.currentTime) v.currentTime = v.duration - 0.05; });
+    wireSeek(fig, v, play);
     const toggle = () => set(!isPaused(), true);
     b.addEventListener("click", toggle);
     // Back and Forward, 5 seconds and 1 (data-step), as far as the first and last frames: playing, it plays on from there;

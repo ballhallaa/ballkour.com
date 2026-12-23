@@ -175,6 +175,7 @@
   "sc.videoForward5": "5秒早送り",
   "sc.detailsBox": "ここに詳細を貼り付けてください",
   "sc.videoRestart": "動画を最初から再生",
+  "sc.videoSeek": "動画の再生位置",
   "sub.label": "記録を提出",
   "tr.langs": "言語",
   "cc.get": "コードを取得",

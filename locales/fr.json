@@ -175,6 +175,7 @@
   "sc.videoForward5": "Avancer de 5 secondes",
   "sc.detailsBox": "Collez les détails ici",
   "sc.videoRestart": "Recommencer la vidéo",
+  "sc.videoSeek": "Position dans la vidéo",
   "sub.label": "Soumettre une partie",
   "tr.langs": "Langues",
   "cc.get": "Obtenir le code",

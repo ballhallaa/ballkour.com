@@ -175,6 +175,7 @@
   "sc.videoForward5": "5초 앞으로",
   "sc.detailsBox": "여기에 세부 정보를 붙여넣으세요",
   "sc.videoRestart": "동영상 처음부터 재생",
+  "sc.videoSeek": "동영상 재생 위치",
   "sub.label": "기록 제출",
   "tr.langs": "언어",
   "cc.get": "코드 받기",

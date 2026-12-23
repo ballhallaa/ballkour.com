@@ -148,6 +148,7 @@
   "sc.videoPause": "Pause",
   "sc.videoForward": "Fast forward 1 second",
   "sc.videoForward5": "Fast forward 5 seconds",
+  "sc.videoSeek": "Video position",
   "sc.detailsBox": "Paste the details here",
   "sc.authorPlaceholder": "Type @ to tag yourself and others",
   "sub.label": "Submit a run",
