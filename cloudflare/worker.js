@@ -5518,6 +5518,13 @@ async function handle(request, env, ctx) {
 
 export default {
   async fetch(request, env, ctx) {
+    // HEAD (link checkers, uptime monitors, some previews): the same answer as GET, without the body. The /api/
+    // addresses only answer the methods they say.
+    if (request.method === "HEAD" && !new URL(request.url).pathname.startsWith("/api/")) {
+      const res = await this.fetch(new Request(request, { method: "GET" }), env, ctx);
+      if (res.body) ctx.waitUntil(res.body.cancel().catch(() => {}));
+      return new Response(null, res);
+    }
     try {
       const path = new URL(request.url).pathname;
       return secure(await withRefs(await handle(await withIds(request, env), env, ctx), env, path), request);
