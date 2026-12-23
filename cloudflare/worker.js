@@ -1646,9 +1646,10 @@ function checkedFooter(run, { approve, by }) {
     ...(Number.isNaN(at) ? {} : { timestamp: new Date(at).toISOString() }),
   };
 }
-// A course the way the site writes it, in a run's post and the ping: its number, flag and name ("1 🇬🇮 Watchpoint:
-// Gibraltar"), or "Course 1" without its name. safe escapes the name for where it goes (mdSafe, or titleSafe).
-const courseText = (n, name, flag, safe) => (name ? `${n} ${flag ? `${flag} ` : ""}${safe(name)}` : `Course ${n}`);
+// A course the way the site writes it, in Ballkyrie's posts and pings, a run's picture, and link previews: its number,
+// flag and name ("Course 1 🇬🇮 Watchpoint: Gibraltar"), or "Course 1" without its name. safe escapes the name for where
+// it goes (mdSafe, or titleSafe).
+const courseText = (n, name, flag, safe) => `Course ${n}${name ? ` ${flag ? `${flag} ` : ""}${safe(name)}` : ""}`;
 // The colours: green for a run on the board, yellow while it waits for a check, red once it's turned down
 const GREEN = 0x00e697, YELLOW = 0xffd54f, RED = 0xff6a4f, BLUE = 0x4fa3ff;
 // An empty line at the end of a field (see runPost)
@@ -2458,7 +2459,7 @@ function namesNow(files, id) {
 // The claim's post in the legacy claims channel: who it's from, the legacy runs, and the names they go by now
 async function postClaim(env, { claim, runs, files, names, flags, site }) {
   if (!env.CLAIMS_CHANNEL || !env.DISCORD_BOT_TOKEN) return;
-  const lines = runs.map(({ n, run }) => `${n} · ${flags[n] ? `${flags[n]} ` : ""}${names[n] || `Course ${n}`}: ${String(run.time).replace(".--", "")}`);
+  const lines = runs.map(({ n, run }) => `${courseText(n, names[n], flags[n], (x) => x)}: ${String(run.time).replace(".--", "")}`);
   const now = namesNow(files, claim.discord);
   await postIn(env, env.CLAIMS_CHANNEL, {
     allowed_mentions: { parse: [] }, // shows who it's from without pinging them
@@ -3497,14 +3498,14 @@ async function showBroken(env, text) {
 // to its sender, when an admin did it and the post doesn't ping them.
 function brokenPost(c, mark, reason, user, admin, site, mine) {
   const link = `${site}/courses/${c.n}`;
-  const name = courseText(c.n, c.name, c.flag, titleSafe);
+  const name = `${c.flag ? `${c.flag} ` : ""}${titleSafe(c.name)}`;
   const who = c.discord ? byWho(c, user, admin) : `<@${user.id}>${admin ? " (admin)" : ""}`;
   const ping = mine ? [] : toPing(c);
   return {
     ...pings(c, ping),
     allowed_mentions: { parse: [], users: ping },
     embeds: [{
-      title: mine ? `Your course ${name} was marked ${mark ? "broken" : "fixed"}` : `Course ${mark ? "marked broken" : "fixed"}: ${name}`,
+      title: mine ? `Your course ${c.n} ${name} was marked ${mark ? "broken" : "fixed"}` : `Course ${c.n} ${mark ? "marked broken" : "fixed"}: ${name}`,
       url: link,
       color: mark ? RED : GREEN,
       ...(mark ? { description: `**Why**\n>>> ${mdSafe(mark.reason)}` } : reason ? { description: `>>> ${mdSafe(reason)}` } : {}),
@@ -4113,7 +4114,7 @@ async function toDo(env, now, site = "https://ballkour.com") {
       const names = (await gameInfo(env, { waitUntil() {} }).catch(() => ({}))).names || {};
       return [
         ["Runs to check", `${site}/submit`, Object.entries(data.pending).flatMap(([n, list]) => (Array.isArray(list) ? list : []).filter((r) => r && r.id).map((r) => ({ ...r, n }))).sort(oldest)
-          .map((r) => `[${titleSafe(upper(r.name))}, ${r.time}${isAssisted(r) ? " (Assisted)" : ""}](${site}/runs/${r.id}) on ${mdSafe(`${r.n} ${names[r.n] || ""}`.trim())}, sent ${ago(r.sentAt)}`)],
+          .map((r) => `[${titleSafe(upper(r.name))}, ${r.time}${isAssisted(r) ? " (Assisted)" : ""}](${site}/runs/${r.id}) on ${courseText(r.n, names[r.n], "", mdSafe)}, sent ${ago(r.sentAt)}`)],
         ["Legacy claims to check", `${site}/submit`, (Array.isArray(data.claims) ? data.claims : []).filter((c) => c && c.status === "pending").sort(oldest)
           .map((c) => `[${titleSafe(upper(c.name))}](${site}/profile/${encodeURIComponent(upper(c.name))}), sent ${ago(c.sentAt)}`)],
       ];
@@ -5524,8 +5525,8 @@ function previewOf(pathname, data, players) {
   // The regular boards, or with assisted, the assisted ones (see ofMode)
   const courses = (assisted = false) => loaded[assisted] || (loaded[assisted] = loadCourses(data.files, data.courses, { assisted }));
   const boardOf = (n, assisted = false) => { const c = courses(assisted).find((x) => x.n === n); if (!c) return []; const { top, rest } = standings(c); return [...top, ...rest]; };
-  // Its number, flag, and name, like the page's ("1 🇬🇮 Watchpoint: Gibraltar")
-  const name = (n) => (data.names[n] ? `${n} ${data.flags[n] ? `${data.flags[n]} ` : ""}${data.names[n]}` : `Course ${n}`);
+  // Its number, flag, and name, like the page's ("Course 1 🇬🇮 Watchpoint: Gibraltar")
+  const name = (n) => courseText(n, data.names[n], data.flags[n], (x) => x);
   const history = (() => { try { return JSON.parse(data.files[HISTORY_FILE]) || {}; } catch (e) { return {}; } })();
   const top3 = (runs) => runs.slice(0, 3).map((r, i) => `${i + 1}. ${caps(r.name)} ${r.time}`).join(" · ");
   let m;

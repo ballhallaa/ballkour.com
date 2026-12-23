@@ -43,7 +43,7 @@ test("a top-10 run pings them once it's approved, and only whoever it passed and
   assert.equal(rest.length, 0);
   assert.equal(ping.content, `<@${OTHER.id}>`);
   assert.deepEqual(ping.allowed_mentions, { parse: [], users: [OTHER.id] });
-  assert.match(ping.embeds[0].title, /^PLAYER beat your time on 1/);
+  assert.match(ping.embeds[0].title, /^PLAYER beat your time on Course 1 /);
   assert.match(ping.embeds[0].description, /\*\*3:05\.00\*\* beats your \*\*3:10\.00\*\* by 5\.00s\. You’re \*\*#2\*\* there now/);
   assert.match(ping.embeds[0].description, /turn these off in \[My profile\]\(https:\/\/ballkour\.com\/profile\)/);
   assert.equal(site.dms.length, 0);
