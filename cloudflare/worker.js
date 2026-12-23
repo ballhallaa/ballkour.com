@@ -1916,7 +1916,7 @@ async function submit(request, env, ctx) {
   // Only a top-10 run needs a video (see below), but one that's there has to be a link
   const rawVideo = String(body.video ?? "").trim();
   const video = rawVideo ? cleanVideo(rawVideo) : "";
-  if (!Number.isInteger(n) || n < 1 || n > 99) return answer(400, { error: "course" });
+  if (!Number.isInteger(n) || n < 1 || n > 999) return answer(400, { error: "course" });
   if (!nameOk(name)) return answer(400, { error: "name" });
   if (!time) return answer(400, { error: "time" });
   if (assisted && (!Number.isInteger(ground) || ground < 0 || ground >= 600000)) return answer(400, { error: "ground" });
