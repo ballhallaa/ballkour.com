@@ -2234,7 +2234,8 @@ async function reviewClaim(request, env, ctx) {
      POST /api/courses/undo       { id, redo } → { ok, course, changed, swapped } or { error } (see "Undoing a change")
      GET  /api/members?q=<text>   { members: [{ id, name, user, avatar }] }: up to 8 people on our server whose username or
                                 server nickname starts with it, for tagging makers (see readMakers), each name as
-                                makerName has it; or { error }: login, bad or off. Each answer is kept 5 minutes.
+                                makerName has it; or { error }: login, bad, rate or off. Each answer is kept 5 minutes,
+                                and MEMBERS_LIMIT (wrangler.toml) allows 30 new searches a minute from one account.
      GET  /api/courses/export?id=<id>   { log }: a published course's export for anyone, and one from before that a
                                 moderator turned down for its sender and reviewers (none for a deleted one)
    Whoever sent a course can change anything about it (1–15: whoever the private data says sent it, see "Private
@@ -2368,6 +2369,8 @@ async function memberSearch(request, env) {
   const hit = await caches.default.match(key).catch(() => null);
   const kept = hit && (await hit.json().catch(() => null));
   if (kept) return answer(200, kept);
+  // Only what isn't kept yet asks Discord, and only so often (the page waits for a pause in the typing)
+  if (env.MEMBERS_LIMIT && !(await env.MEMBERS_LIMIT.limit({ key: user.id })).success) return answer(429, { error: "rate" });
   let found;
   try { found = await discord(env.DISCORD_BOT_TOKEN, `/guilds/${GUILD_ID}/members/search?query=${encodeURIComponent(q)}&limit=8`); }
   catch (e) { console.error(`members: couldn't search for ${q}: ${(e && e.message) || e}`); return answer(502, { error: "off" }); }
