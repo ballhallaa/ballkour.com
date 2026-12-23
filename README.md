@@ -13,6 +13,7 @@ locales/*.json           translations, one file per language (managed on Weblate
 tools/extract-en.py      rebuilds locales/en.json from index.html
 tools/check.py           checks the scripts, settings, and translations (every pull request runs it)
 tools/worker-tests/      tests what the Worker saves and posts (every pull request runs them)
+tools/build/             takes the comments out of the pages as they're deployed, so visitors don't download them
 cloudflare/              the Worker that serves the site, plus the GitHub and Discord data the page uses
 .assetsignore            what isn't published: this README, tools/, the Worker's own code, …
 _headers, _redirects     headers and redirects for the files Cloudflare serves without the Worker (assets/ and locales/)
