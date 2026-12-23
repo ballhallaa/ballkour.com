@@ -26,6 +26,13 @@ jobs:
       - name: Check the scripts, settings, and translations
         run: python3 tools/check.py
 
+      # The deploy takes the pages' comments out (tools/build/strip.mjs): what comes out still has to parse
+      - name: Check the pages without their comments
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund --prefix tools/build
+          node tools/build/strip.mjs
+          python3 tools/check.py
+
   # The page's, the Worker's, and the leaderboard bot's boards and ratings agree, on the real boards
   # (tools/check-ratings.mjs)
   ratings:

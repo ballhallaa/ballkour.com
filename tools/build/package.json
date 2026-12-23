@@ -1,0 +1,9 @@
+{
+  "name": "ballkour-build",
+  "private": true,
+  "description": "What tools/build/strip.mjs needs, only while a deploy runs. The site itself has no packages.",
+  "type": "module",
+  "dependencies": {
+    "esbuild": "0.28.2"
+  }
+}

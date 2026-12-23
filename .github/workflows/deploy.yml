@@ -29,6 +29,14 @@ jobs:
       - name: Check the scripts, settings, and translations
         run: python3 tools/check.py
 
+      # The pages' comments and indentation come out of the copy being deployed, which is a third of what they weigh.
+      # Without esbuild (npm down, say), the pages go out as they are.
+      - name: Take the comments out of the pages
+        continue-on-error: true
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund --prefix tools/build
+          node tools/build/strip.mjs
+
       # Publishes the site's files and cloudflare/worker.js together (see cloudflare/wrangler.toml)
       - name: Deploy to Cloudflare
         uses: cloudflare/wrangler-action@9acf94ace14e7dc412b076f2c5c20b8ce93c79cd # v3.15.0
