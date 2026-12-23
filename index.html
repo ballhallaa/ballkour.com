@@ -1746,6 +1746,17 @@ a.tag-tier:focus-visible { outline-offset: 2px; }
 .rev-meta { font: 400 12.5px/1.3 var(--mono); color: var(--ink-3); }
 .rev-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 3px; }
 .rev-actions .icon { width: 15px; height: 15px; }
+/* A run's page: what its player (Fix, Take it back) or a moderator (Take it off) can do to it, over its last buttons.
+   Fix and Take it off turn it into a form */
+.run-own { margin: 16px 18px 0; }
+.run-own:empty { display: none; }
+.run-own .rev-actions { margin-top: 0; }
+.run-own-form { padding: 12px 14px; display: flex; flex-wrap: wrap; gap: 10px 14px; border: 1px dashed var(--line-hi); border-radius: 10px; }
+.run-own-form p { flex-basis: 100%; margin: 0; font: 400 14px/1.45 var(--body); color: var(--ink-2); }
+.run-own-form .pl-claim-note { color: var(--coral); }
+.run-own-field { flex: 1 1 130px; min-width: 0; display: grid; gap: 5px; font: 500 13px/1.2 var(--body); color: var(--ink-2); }
+.run-own-field.wide { flex-basis: 100%; }
+.run-own-form .pl-url-field input { padding-left: 12px; }
 /* Approve and Turn down ask first, in the run's row: the question, then Yes and Cancel */
 .rev-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; width: 100%; }
 .rev-q { flex-basis: 100%; font: 600 14.5px/1.35 var(--body); color: var(--ink); }
@@ -3629,6 +3640,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "run.pending": "Waiting for a check",
   "run.declined": "Turned down",
   "run.removed": "Taken off",
+  "run.takenBack": "Taken back",
   "run.archived": "Archived",
   "run.play": "Play the video",
   "run.open": "Open on {site}",
@@ -3647,6 +3659,28 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "run.signin": "Moderator? Sign in to approve or turn down this run.",
   "run.approvedBy": "Approved by {name} on {date}",
   "run.declinedBy": "Turned down by {name} on {date}",
+  "run.takenBackOn": "{name} took this run back on {date}",
+  "run.takenOffBy": "Taken off by {name} on {date}",
+  "run.takenOffOn": "Taken off on {date}",
+  "run.why": "Reason: {reason}",
+  "run.fix": "Fix this run",
+  "run.takeBack": "Take it back",
+  "run.takeOff": "Take it off",
+  "run.putBack": "Put it back",
+  "run.askBack": "Take back your {time}? It comes off the boards, and you can put it back from this page.",
+  "run.yesBack": "Yes, take it back",
+  "run.askOff": "Take {name}’s {time} off the boards? They get a Discord message with your reason, and everyone can see it on this page.",
+  "run.reason": "Reason",
+  "run.yesOff": "Yes, take it off",
+  "run.fixAsk": "Change what’s wrong, then save. If the run makes the top 10, it waits for a moderator to check it again.",
+  "run.fixed": "Saved. Your fixed run is on the boards.",
+  "run.fixedHeld": "Saved. Your fixed run is waiting for a moderator to check it.",
+  "run.back": "This run is back on the boards.",
+  "run.backHeld": "This run is waiting for a moderator to check it again.",
+  "run.err.nothing": "Nothing’s different yet. Change the time, mistakes, ground time, or video first.",
+  "run.err.same": "You already have a run on this course with that time.",
+  "run.err.reason": "Write a reason first, up to 300 characters.",
+  "run.err.gone": "Someone changed this run while it was open. Reload the page to see it now.",
   "run.then": "When sent",
   "run.now": "Today",
   "run.nowPending": "If approved now",
@@ -3676,6 +3710,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "sub.err.login": "You’ve been signed out. Sign in with Discord again, then send your run.",
   "sub.err.rate": "You’ve sent a few runs in a row. Please wait a minute, then try again.",
   "sub.err.off": "Runs can’t be sent from the website right now. Please open a ticket on our Discord instead.",
+  "sub.err.removed": "A moderator took this run off the boards, so it can’t be sent again. If you think that’s a mistake, open a ticket on our Discord.",
   "sub.err.net": "Your run couldn’t be sent. Check your connection and try again.",
   "dc.voice": "{channel} · {count} in voice",
   "dc.voiceMore": "+{count} more",
@@ -8742,6 +8777,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     loadReview();
     // A run's page that's open gets Approve and Turn down once a reviewer is known to be signed in
     renderRunCheck();
+    renderRunOwn();
     renderSentRuns(); // reviewers see who checked each run
     // A panel that opened before /api/me answered (from a player's link, say) gets what's only for them: their own
     // things in their own panel (Your link, Sign out), and Remove the name for moderators
@@ -13176,7 +13212,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       } else {
         const err = typeof out.error === "string" ? out.error : "";
         if (err === "login") signedIn(null);
-        showStatus("err", esc(t(FIELDS.includes(err) || ["login", "rate"].includes(err) ? errKey(err) : "sub.err.off")), FIELDS.includes(err) ? err : null);
+        showStatus("err", esc(t(FIELDS.includes(err) || ["login", "rate", "removed"].includes(err) ? errKey(err) : "sub.err.off")), FIELDS.includes(err) ? err : null);
       }
     } catch (err) {
       showStatus("err", esc(t("sub.err.net")));
@@ -13229,7 +13265,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   }
   // A run that isn't its player's best ("slower") is an Old best: it was their best once, and they beat it later. Or,
   // when a faster run of theirs on the board was sent before it ("early"), it's just Slower: it was never their best.
-  const statusTag = (x) => `<span class="tag tag-run ${x.status}">${esc(t(x.status === "slower" && x.early ? "run.slowerSent" : `run.${x.status}`))}</span>`;
+  const statusTag = (x) => `<span class="tag tag-run ${x.status}">${esc(t(x.status === "slower" && x.early ? "run.slowerSent" : x.status === "removed" && x.run.takenBack ? "run.takenBack" : `run.${x.status}`))}</span>`;
   // Whether run a was sent before run b (both as sentRuns has them): to the second when both were sent from the
   // website, else by the day (see sentDay), so two on the same day (or one without a date) aren't. A faster run on the
   // same day as one sent from the website, with only its day, can't be shown to come first, so that one is an Old best.
@@ -13554,7 +13590,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         (run.date ? `<span class="run-when">${withDate("lb.submittedOn", { date: formatDate(run.date) })}</span>` : "") + `</div>` +
       videoHtml(run.video) +
       `<div class="run-counts" id="run-counts"></div>` +
-      `<div id="run-check"></div><div class="run-stats" id="run-stats" hidden></div>` +
+      `<div id="run-check"></div><div class="run-stats" id="run-stats" hidden></div><div class="run-own" id="run-own"></div>` +
       `<div class="run-foot" id="run-foot"></div>` +
       (yt ? commentsHtml("run-comments-title", "run-comments") : "");
     if (yt) showComments($(".vid-comments", pl), yt, run.video);
@@ -13562,6 +13598,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     renderRunBoards();
     renderRunCheck();
     renderRunStats();
+    renderRunOwn();
   }
   // How many runs its player has on its course and on every course, each opening their panel at those runs (once there
   // are any), and its buttons to the board ("See it on the board" once it's been on one). They follow the boards, so
@@ -13603,18 +13640,132 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     // Who checked it and when, in the same box as any note, for everyone (as its post on Discord says)
     const checker = checkerOf(x.run);
     const checked = checker ? withDate(x.group === "declined" ? "run.declinedBy" : "run.approvedBy", { name: checker.name, date: formatDate(String(x.run.checkedAt || "").slice(0, 10)) }) : "";
+    // Taken back by its player, or taken off by a moderator, who says why
+    const off = x.group === "removed" && x.run.at ? x.run : null;
+    const offBy = off && off.by ? PLAYERS.get(off.by) || (me && me.id === off.by ? me : null) : null;
+    const offOn = off ? { date: formatDate(String(off.at).slice(0, 10)), name: off.takenBack ? caps(off.name) : offBy ? offBy.name : "" } : null;
+    const gone = off ? withDate(off.takenBack ? "run.takenBackOn" : offBy ? "run.takenOffBy" : "run.takenOffOn", offOn) : "";
+    const why = off && off.reason ? esc(t("run.why", { reason: off.reason })) : "";
     let html = "";
     if (x.group === "pending" && reviewer) {
       html = `<div class="sub-review run-check"><p class="rev-title">${icon("eye")}<span>${esc(t("run.check"))}</span></p>` +
         (note ? `<p class="rev-note">${note}</p>` : "") +
         `<span class="rev-actions" data-id="${esc(x.run.id)}">${reviewActions({ ...x.run, course: x.n }, true)}</span></div>`;
-    } else if (note || checked) {
-      html = `<div class="sub-review run-check">${[note, checked].filter(Boolean).map((h) => `<p class="rev-note">${h}</p>`).join("")}</div>`;
+    } else if (note || checked || gone) {
+      html = `<div class="sub-review run-check">${[note, checked, gone, why].filter(Boolean).map((h) => `<p class="rev-note">${h}</p>`).join("")}</div>`;
     } else if (x.group === "pending" && loginOn && meKnown && !me) {
       html = `<p class="run-checked"><a href="${esc(loginFor("run"))}" data-login-for="run">${esc(t("run.signin"))}</a></p>`;
     }
     box.innerHTML = html;
   }
+  /* What its player or a moderator can do to a run on its page (see "Taking a run back, fixing one, and taking one off" in
+     cloudflare/worker.js). Its player: Fix this run (its time, mistakes or ground time, and video) and Take it back,
+     while it's on the boards or waiting for a check. A moderator: Take it off, with a reason, for anyone else's on the
+     boards. And Put it back, for whoever can: its player when they took it back, or a moderator when one took it off. */
+  let runOwn = null; // { id, act: "fix" | "back" | "off", at, err, bad (the field), draft } while it's asking
+  function runActs(x) {
+    if (!x || !me || !loginOn) return [];
+    const mine = !!me.id && x.run.discord === me.id;
+    if (x.group === "removed") return x.run.purged ? [] : (x.run.takenBack ? mine : me.reviewer) ? ["restore"] : [];
+    if (x.group === "declined" || x.status === "removed") return [];
+    if (mine) return x.group === "runs" || x.group === "pending" ? ["fix", "back"] : ["back"];
+    return me.reviewer && x.group !== "pending" ? ["off"] : [];
+  }
+  const RUN_ACTS = { fix: ["pencil", "run.fix"], back: ["undo", "run.takeBack"], off: ["x", "run.takeOff"], restore: ["undo", "run.putBack"] };
+  // focus: what to focus once it's drawn
+  function renderRunOwn(focus) {
+    const box = runId && pl.open ? $("#run-own", pl) : null;
+    const x = box && sentRun(runId);
+    if (!x) return;
+    const acts = runActs(x);
+    if (runOwn && (runOwn.id !== runId || !acts.includes(runOwn.act))) runOwn = null;
+    const btn = (attr, ico, key, cls = "") => `<button class="btn btn-sm${cls}" ${attr}>${icon(ico)}<span>${esc(t(key))}</span></button>`;
+    if (!runOwn) {
+      box.innerHTML = acts.length ? `<div class="rev-actions">${acts.map((a) => btn(`type="button" data-own="${a}"`, ...RUN_ACTS[a])).join("")}</div>` : "";
+    } else {
+      const { act, err, bad, draft } = runOwn, r = x.run;
+      const field = (name, label, value, attrs, wide) => `<label class="run-own-field${wide ? " wide" : ""}"><span>${esc(t(label))}</span>` +
+        `<span class="pl-url-field"><input name="${name}" value="${esc(draft[name] ?? value)}" autocomplete="off" ${attrs}${bad === name ? ` aria-invalid="true" aria-describedby="run-own-err"` : ""}></span></label>`;
+      box.innerHTML = `<form class="run-own-form" data-own-form novalidate aria-labelledby="run-own-q"><p id="run-own-q">` +
+          esc(act === "fix" ? t("run.fixAsk") : t(act === "back" ? "run.askBack" : "run.askOff", { name: caps(r.name), time: r.time })) + `</p>` +
+        (act === "fix" ? field("time", "sub.time", r.time, `inputmode="numeric" maxlength="10" spellcheck="false"`) +
+            (x.assisted ? field("ground", "sub.ground", groundText(r.ground), `inputmode="numeric" maxlength="8" spellcheck="false"`)
+              : field("miss", "sub.miss", String(r.mistakes), `type="number" inputmode="numeric" min="0" max="9999" step="1"`)) +
+            field("video", "sub.video", r.video || "", `type="url" inputmode="url" maxlength="300" spellcheck="false"`, true)
+          : act === "off" ? field("reason", "run.reason", "", `maxlength="300" dir="auto"`, true) : "") +
+        (err ? `<p class="pl-claim-note" id="run-own-err" role="alert">${esc(t(err))}</p>` : "") +
+        `<div class="pl-url-go">` + (act === "fix" ? btn(`type="submit"`, "check", "link.save", " btn-primary")
+          : btn(`type="submit"`, "x", act === "back" ? "run.yesBack" : "run.yesOff", " btn-warn")) +
+        btn(`type="button" data-own-cancel`, "x", "rev.cancel") + `</div></form>`;
+    }
+    const el = focus && $(focus, box);
+    if (el) el.focus();
+  }
+  const RUN_ERRORS = { time: "sub.err.time", miss: "sub.err.miss", ground: "sub.err.ground", video: "sub.err.video", rate: "link.rate",
+    nothing: "run.err.nothing", same: "run.err.same", reason: "run.err.reason", gone: "run.err.gone" };
+  async function sendRunOwn(x, act, body) {
+    const box = $("#run-own", pl);
+    $$("button", box).forEach((b) => { b.disabled = true; });
+    let out = {};
+    try {
+      const res = await fetch(`/api/run/${act === "fix" ? "fix" : act === "restore" ? "restore" : "remove"}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ course: x.n, id: x.run.id, ...body }) });
+      out = await res.json().catch(() => ({}));
+    } catch (e) { out = {}; }
+    if (out.error === "login") { signedIn(null); if (runId === x.run.id) location.href = loginFor("run"); return; }
+    if (!out.ok) {
+      if (runId !== x.run.id) return;
+      const err = out.error === "video" && !body.video ? "sub.err.videoTop10" : RUN_ERRORS[out.error] || "rev.fail";
+      if (runOwn) { runOwn.err = err; runOwn.bad = out.error; renderRunOwn(`[name="${CSS.escape(String(out.error || ""))}"], [type="submit"]`); }
+      else { renderRunOwn("[data-own]"); renderRunCheck(esc(t(err))); }
+      return;
+    }
+    runOwn = null;
+    delete runThen[x.run.id];
+    await reloadRuns();
+    loadReview();
+    if (runId !== x.run.id || !pl.open) return;
+    renderRun();
+    const note = act === "fix" ? (out.pending ? "run.fixedHeld" : "run.fixed") : act === "restore" ? (out.pending ? "run.backHeld" : "run.back") : "";
+    if (note) renderRunCheck(esc(t(note)));
+    announce.textContent = note ? t(note) : t(act === "back" ? "run.takenBack" : "run.removed");
+    const first = $("[data-own]", pl);
+    if (first) first.focus({ preventScroll: true });
+  }
+  pl.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-own], [data-own-cancel]");
+    if (!b || !runId) return;
+    const act = b.dataset.own;
+    if (!act) { const was = runOwn && runOwn.act; runOwn = null; renderRunOwn(`[data-own="${was}"]`); return; }
+    if (act === "restore") { const x = sentRun(runId); if (x) sendRunOwn(x, act, {}); return; }
+    runOwn = { id: runId, act, at: performance.now(), err: "", bad: "", draft: {} };
+    // Take it back starts on Cancel, so pressing Enter twice doesn't send it
+    renderRunOwn(act === "back" ? "[data-own-cancel]" : "input");
+  });
+  pl.addEventListener("input", (e) => { if (runOwn && e.target.closest("[data-own-form]")) runOwn.draft[e.target.name] = e.target.value; });
+  pl.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && runOwn && e.target.closest("[data-own-form]")) { e.preventDefault(); $("[data-own-cancel]", pl).click(); }
+  });
+  pl.addEventListener("submit", (e) => {
+    const form = e.target.closest("[data-own-form]");
+    if (!form) return;
+    e.preventDefault();
+    const x = sentRun(runId);
+    // A tap that lands twice doesn't count as Yes too
+    if (!x || !runOwn || performance.now() - runOwn.at < 500) return;
+    const { act } = runOwn, val = (k) => form.elements[k].value.trim();
+    const body = {};
+    let bad = "";
+    if (act === "off") { body.reason = val("reason"); if (!body.reason) bad = "reason"; }
+    if (act === "fix") {
+      body.time = cleanTime(val("time"));
+      body.video = val("video") ? cleanVideo(val("video")) : "";
+      if (x.assisted) body.ground = groundFrom(val("ground"));
+      else body.mistakes = /^\d{1,4}$/.test(val("miss")) ? Number(val("miss")) : null;
+      bad = !body.time ? "time" : (x.assisted ? body.ground : body.mistakes) === null ? (x.assisted ? "ground" : "miss") : val("video") && !body.video ? "video" : "";
+    }
+    if (bad) { Object.assign(runOwn, { err: RUN_ERRORS[bad], bad }); renderRunOwn(`[name="${bad}"]`); return; }
+    sendRunOwn(x, act, body);
+  });
   // What it did: When sent and Today (or just one, when that's all there is)
   function renderRunStats() {
     const box = runId && pl.open ? $("#run-stats", pl) : null;
