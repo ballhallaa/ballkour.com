@@ -2225,9 +2225,9 @@ async function reviewClaim(request, env, ctx) {
                                 cleanLobby; with a new layout's log too, it goes over that layout's own lobby;
                                 hintTexts: all its text hints, see cleanHintTexts; broken: true
                                 to mark it broken, with brokenReason, or false to mark it fixed, see "Marking a course
-                                broken"). map has to be the course's own: it can't change.
+                                broken"). A different map moves the course there, with a reason, like a new layout.
                                 → { ok, course } or { error }: login, gone (no such course), mine (not theirs, and
-                                they're not an admin), nothing (nothing changed), reason (a new layout needs one,
+                                they're not an admin), nothing (nothing changed), reason (a new layout or map needs one,
                                 up to 300 characters), brokenReason (marking it broken needs one, up to 300
                                 characters), hintTexts (one isn't for a CP of its layout, two are for one CP, or
                                 a text breaks the rules), hand (broken in courses.json), the same as /api/courses/submit's, rate,
