@@ -12,6 +12,7 @@ assets/fonts/            the site's fonts (Open Font License), served from ballk
 locales/*.json           translations, one file per language (managed on Weblate)
 tools/extract-en.py      rebuilds locales/en.json from index.html
 tools/check.py           checks the scripts, settings, and translations (every pull request runs it)
+tools/worker-tests/      tests what the Worker saves and posts (every pull request runs them)
 cloudflare/              the Worker that serves the site, plus the GitHub and Discord data the page uses
 .assetsignore            what isn't published: this README, tools/, the Worker's own code, …
 _headers, _redirects     headers and redirects for the files Cloudflare serves without the Worker (assets/ and locales/)
@@ -72,6 +73,7 @@ Every pull request, Weblate's too, gets checked first (`.github/workflows/check.
 - `locales/en.json` matches `index.html`. After changing English text in `index.html`, run `python3 tools/extract-en.py` and commit `locales/en.json` along with it.
 - The scripts in the pages and the Worker parse, so a typo can't take the page down (`python3 tools/check.py`, which also checks the rest).
 - Every translation keeps English's `{placeholders}` and only uses the tags the site allows. A mistake there shows on the pull request; fix it in Weblate.
+- The Worker saves the right thing, to the right place, when a run, a claim, or a course is sent, checked, changed, or deleted (`node --test tools/worker-tests/*.test.mjs`). Nothing leaves your computer: the tests have a stand-in for GitHub and Discord.
 - The page, the Worker, and the leaderboard bot still work out the same boards, ratings, and Top % from the real boards (`node tools/check-ratings.mjs`). It also runs once a day, since the bot's copy lives in the game repo.
 
 Run both before pushing, if you like:
