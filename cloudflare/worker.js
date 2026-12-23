@@ -663,6 +663,8 @@ async function loginCallback(request, env, ctx) {
   let to = "/submit";
   try { if (m) to = backTo(text(unb64url(m[2]))); } catch (e) { /* stays /submit */ }
   const back = (session) => {
+    // A player's profile on Discord needs a session (see toDiscord), so without one it would only ask again
+    if (!session && to.startsWith("/to-discord/")) to = "/";
     const headers = new Headers({ Location: url.origin + to });
     headers.append("Set-Cookie", cookie("bk_login", "", 0, "/api/login"));
     if (session) headers.append("Set-Cookie", cookie("bk_session", session, SESSION_DAYS * 86400));
@@ -3816,12 +3818,16 @@ async function setLink(request, env, ctx) {
 /* ---------- Their Discord on their profile ----------
    A player's Discord name and picture, under their name in their panel, open their profile on Discord, in a new tab,
    through /to-discord/<ref>: that sends the browser on to discord.com/users/<id> (which opens the Discord app where
-   it's installed), as the page never has the ID. */
+   it's installed), as the page never has the ID. The address it sends them to has the ID in it, so it's only for
+   someone signed in: anyone else signs in with Discord first, which brings them back here and on to the profile. */
 // GET /to-discord/<ref>: on to their profile on Discord
-async function toDiscord(env, path) {
+async function toDiscord(request, env, path) {
   const m = /^\/to-discord\/([A-Za-z0-9_-]{27})\/?$/.exec(path);
   const id = m && (await idOfRef(env, m[1]));
   if (!id) return new Response("Not found", { status: 404 });
+  if (!(await readSession(request, env))) {
+    return new Response(null, { status: 302, headers: { Location: `/api/login?to=/to-discord/${m[1]}`, "Cache-Control": "no-store" } });
+  }
   return new Response(null, { status: 302, headers: { Location: `https://discord.com/users/${id}`, "Cache-Control": "no-store" } });
 }
 
@@ -5484,7 +5490,7 @@ async function handle(request, env, ctx) {
   }
   if (request.method !== "GET") return file(request, env);
   if (path.startsWith("/avatar/")) return avatar(request, env, path);
-  if (path.startsWith("/to-discord/")) return toDiscord(env, path);
+  if (path.startsWith("/to-discord/")) return toDiscord(request, env, path);
   const oldId = await oldIdLink(request, env, path);
   if (oldId) return oldId;
   const short = shortLink(path) || oldBoardLink(new URL(request.url));
