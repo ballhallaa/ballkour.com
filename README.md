@@ -166,7 +166,7 @@ Moderators also get **Runs to check** over Submitted runs at ballkour.com/runs: 
 
 The runs from before the form (sent in a Discord ticket) are listed there too: every run on a board now, and on every board in `history.json`, once each. Legacy runs (no date or video) aren't. They have pages too, at `ballkour.com/runs/<course>-<code>`, where the code comes from the run's video, so the link stays the same. Since nothing was worked out when they were sent, their page only has **Today**.
 
-To take a run off, move it from `"runs"` to `"removed"` in `runs.json` on `live-data` (see [Courses and leaderboards](#courses-and-leaderboards)).
+**A player can take back or fix a run of theirs** from its page, signed in. **Take it back** takes it off every board (it can be put back from its page), and **Fix this run** changes its time, mistakes or ground time, and video. A fixed run is worked out again as if it were sent now: one that makes the top 10 waits for a check again. **A moderator can take anyone's run off** there, with a reason, which its player gets in a Discord DM and its page shows, and put one back. Either way, the run's row in the course's in-game top 10 goes too, Ballkyrie's post for it is struck through, and the leaderboard bot blanks it out of the pictures it posted before. The run moves to `"removed"` in `runs.json` on `live-data` (see [Courses and leaderboards](#courses-and-leaderboards)), with `"at"`, and `"takenBack": true` or `"by"` and `"reason"`. A fix leaves the old time there with `"fixed": true`.
 
 To turn it on:
 
