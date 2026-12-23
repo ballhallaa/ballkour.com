@@ -454,6 +454,8 @@ async function buildPlayers(env, ctx, previous) {
   const { files } = JSON.parse(await fromKv(env, "game", async () => (await stored("game")) ?? (await game(env, ctx))));
   const ids = new Set();
   for (const text of Object.values(files)) if (text) for (const m of text.matchAll(/(?:discord|checkedBy)"?\s*:\s*"?(\d{17,20})\b/gi)) ids.add(m[1]);
+  // And the moderators who took runs off ("by": "ID"), for those runs' pages
+  if (files[RUNS_FILE]) for (const m of files[RUNS_FILE].matchAll(/"by"\s*:\s*"(\d{17,20})"/g)) ids.add(m[1]);
   // And the makers tagged in a course's Made by ("makers": [{ "id": "ID", "name" }]), for their picture on the course
   // list, runs or not
   if (files[COURSES_FILE]) for (const m of files[COURSES_FILE].matchAll(/"id"\s*:\s*"(\d{17,20})"/g)) ids.add(m[1]);
@@ -663,6 +665,8 @@ async function loginCallback(request, env, ctx) {
   let to = "/submit";
   try { if (m) to = backTo(text(unb64url(m[2]))); } catch (e) { /* stays /submit */ }
   const back = (session) => {
+    // A player's profile on Discord needs a session (see toDiscord), so without one it would only ask again
+    if (!session && to.startsWith("/to-discord/")) to = "/";
     const headers = new Headers({ Location: url.origin + to });
     headers.append("Set-Cookie", cookie("bk_login", "", 0, "/api/login"));
     if (session) headers.append("Set-Cookie", cookie("bk_session", session, SESSION_DAYS * 86400));
@@ -707,6 +711,8 @@ async function whoAmI(request, env, ctx) {
   }
   const user = await readSession(request, env);
   const profile = user && profileOn(env) ? !!(await env.PROFILES.get(profileKey(user.id)).catch(() => null)) : null;
+  // Whether Ballkyrie tells them when someone beats their time (setBeaten), or null when that isn't set up
+  const beaten = user && beatenOn(env) ? !!(await env.PROFILES.get(beatenKey(user.id)).catch(() => null)) : null;
   const maxAge = new URL(request.url).searchParams.has("fresh") ? 10 : 60;
   const member = user && env.DISCORD_BOT_TOKEN ? await memberOf(env, user.id, maxAge).catch((e) => {
     console.error(`me ${user.id}: couldn't see their roles: ${(e && e.message) || e}`);
@@ -720,7 +726,7 @@ async function whoAmI(request, env, ctx) {
     return { courses: {} };
   }) : null;
   const courses = priv ? Object.entries(priv.courses).filter(([, c]) => c && c.sender === user.id).map(([id]) => id) : [];
-  return answer(200, { on: loginOn(env), user: user && { id: user.id, name: user.name, avatar: user.avatar, reviewer, admin, profile, role, courses } });
+  return answer(200, { on: loginOn(env), user: user && { id: user.id, name: user.name, avatar: user.avatar, reviewer, admin, profile, role, beaten, courses } });
 }
 // A member of our server as Discord has them ({ roles }), or null when they aren't on it, for the reviewer check and
 // the Discord Profile App role. Every page load asks (/api/me), so an answer is kept here for a minute, and reused
@@ -952,8 +958,10 @@ async function editData(env, path, load, dump, edit, where = null) {
       headers: { ...headers, "Content-Type": "application/json" },
       body: JSON.stringify({ message: out.message, content: base64(utf8.encode(saved)), branch, ...(sha ? { sha } : {}) }),
       signal: AbortSignal.timeout(8000),
-    });
+    }).catch((e) => ({ ok: false, status: 0, text: async () => String((e && e.message) || e) }));
     if (put.ok) return { ...out, text: next };
+    // No answer in time: it can be saved all the same, which reading it again tells
+    if (!put.status && (await readData(env, headers, path, where).catch(() => ({}))).raw === next) return { ...out, text: next };
     why = `saving it: ${put.status} ${(await put.text()).slice(0, 300)}`;
     if (put.status !== 409) break; // 409: the file changed since it was read, so read it again
   }
@@ -1768,25 +1776,35 @@ async function checkedPost(env, info) {
       }],
     };
   }
-  const res = await fetch(`${DISCORD_API}/channels/${kept.channel}/messages/${kept.id}`, {
-    method: "PATCH",
-    headers: { "Content-Type": "application/json", Authorization: `Bot ${env.DISCORD_BOT_TOKEN}` },
-    body: JSON.stringify({ embeds: message.embeds, components: message.components, allowed_mentions: { parse: [] } }),
-    signal: AbortSignal.timeout(5000),
-  }).catch((e) => ({ ok: false, status: String((e && e.message) || e), text: async () => "" }));
+  const res = await tellDiscord(env, "PATCH", `/channels/${kept.channel}/messages/${kept.id}`, { embeds: message.embeds, components: message.components, allowed_mentions: { parse: [] } });
   if (!res.ok) { console.error(`run ${run.id}: Ballkyrie couldn't change its post, Discord said ${res.status} ${(await res.text()).slice(0, 200)}`); return; }
   await env.PROFILES.delete(postKey(run.id)).catch(() => {});
   if (info.stats) await startPicture(env, { channel: kept.channel, id: kept.id, message, blocks: runBlocks(info, { post: true }), sentBy: sentByLine(run), what: `run ${run.id}` });
 }
+// Sends something to Discord as Ballkyrie, up to three times: again after as long as Discord asks when it's too busy
+// (429), and after a moment when it's having trouble (5xx) or doesn't answer. Anything longer than POST_WAIT isn't
+// waited for, as Cloudflare only lets a request's leftover work run for about 30 seconds. → Discord's answer, or one
+// with ok: false when there was none
+const POST_WAIT = 8; // seconds
+async function tellDiscord(env, method, route, body) {
+  for (let attempt = 0; ; attempt++) {
+    const res = await fetch(DISCORD_API + route, {
+      method,
+      headers: { "Content-Type": "application/json", Authorization: `Bot ${env.DISCORD_BOT_TOKEN}` },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(5000),
+    }).catch((e) => ({ ok: false, status: 0, headers: new Headers(), text: async () => String((e && e.message) || e) }));
+    const wait = res.status === 429 ? Number(res.headers.get("Retry-After")) || 1 : 1 + attempt;
+    if (res.ok || attempt === 2 || wait > POST_WAIT || (res.status && res.status !== 429 && res.status < 500)) return res;
+    await sleep(wait * 1000 + 100);
+  }
+}
 // Ballkyrie posts a message in a channel. what says what it's about, for the log if it can't. → the message Discord
-// made ({ id, … }), or null if it didn't
+// made ({ id, … }), or null if it didn't. The nonce is the same each time it's tried, so one that did go through
+// before Discord could say so isn't posted twice.
 async function postIn(env, channel, message, what) {
-  const res = await fetch(`${DISCORD_API}/channels/${channel}/messages`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bot ${env.DISCORD_BOT_TOKEN}` },
-    body: JSON.stringify(message),
-    signal: AbortSignal.timeout(5000),
-  }).catch((e) => ({ ok: false, status: String((e && e.message) || e), text: async () => "" }));
+  const nonce = crypto.randomUUID().replace(/-/g, "").slice(0, 25);
+  const res = await tellDiscord(env, "POST", `/channels/${channel}/messages`, { ...message, nonce, enforce_nonce: true });
   if (!res.ok) { console.error(`${what}: Ballkyrie couldn't post in channel ${channel}, Discord said ${res.status} ${(await res.text()).slice(0, 200)}`); return null; }
   return res.json().catch(() => null);
 }
@@ -1796,15 +1814,79 @@ async function postIn(env, channel, message, what) {
    Only with NOTIFY_PLAYERS = "on" in wrangler.toml, so the test copy never messages anyone. */
 async function tellPlayer(env, id, message, what) {
   if (env.NOTIFY_PLAYERS !== "on" || !env.DISCORD_BOT_TOKEN || !/^\d{17,20}$/.test(id || "")) return;
-  const dm = await fetch(`${DISCORD_API}/users/@me/channels`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bot ${env.DISCORD_BOT_TOKEN}` },
-    body: JSON.stringify({ recipient_id: id }),
-    signal: AbortSignal.timeout(5000),
-  }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  const dm = await tellDiscord(env, "POST", "/users/@me/channels", { recipient_id: id }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   if (!dm || !dm.id) { console.error(`${what}: Ballkyrie couldn't open a DM with ${id}`); return null; }
   const sent = await postIn(env, dm.id, message, what);
   return sent && sent.id ? { channel: dm.id, id: sent.id } : null;
+}
+/* Someone beat your time: a player can ask Ballkyrie to message them when a run passes theirs on a course (My profile,
+   off until they turn it on). beaten:<Discord ID> in PROFILES is there while it's on. Turning it on sends them a message
+   right away, so if Discord won't let Ballkyrie message them, they find out then, and it stays off.
+     POST /api/beaten { on } → { ok, on } or { error }: login, dm (it couldn't message them), rate, bad, or off */
+const beatenKey = (id) => `beaten:${id}`;
+const beatenOn = (env) => env.NOTIFY_PLAYERS === "on" && !!env.DISCORD_BOT_TOKEN && !!env.PROFILES;
+async function setBeaten(request, env) {
+  if (request.method !== "POST") return answer(405, { error: "bad" });
+  const { origin } = new URL(request.url);
+  if (request.headers.get("Origin") !== origin) return answer(403, { error: "bad" });
+  if (!loginOn(env) || !beatenOn(env)) return answer(503, { error: "off" });
+  const user = await readSession(request, env);
+  if (!user) return answer(401, { error: "login" });
+  if (env.SUBMIT_LIMIT && !(await env.SUBMIT_LIMIT.limit({ key: `beaten:${user.id}` })).success) return answer(429, { error: "rate" });
+  let body;
+  try {
+    const raw = await request.text();
+    body = raw.length <= 256 ? JSON.parse(raw) : null;
+  } catch (e) { body = null; }
+  if (!body || typeof body.on !== "boolean") return answer(400, { error: "bad" });
+  if (!body.on) await env.PROFILES.delete(beatenKey(user.id));
+  else {
+    const sent = await tellPlayer(env, user.id, {
+      allowed_mentions: { parse: [] },
+      embeds: [{ title: "You’ll hear from me when someone beats your time", url: `${origin}/profile`, color: GREEN, description: `It’s for every course you have a time on. You can turn it off any time in [My profile](${origin}/profile).` }],
+    }, `beaten ${user.id}`);
+    if (!sent) return answer(409, { error: "dm" });
+    await env.PROFILES.put(beatenKey(user.id), stamp());
+  }
+  return answer(200, { ok: true, on: body.on });
+}
+// Once a run is on the board (sent, or approved): the players it passed who asked to hear about it, up to the 10 right
+// under it. Before it, they were ahead of its player's best there (or of nobody, when it's their first). before:
+// runs.json just before it.
+async function tellBeaten(env, ctx, { run, n, before, site }) {
+  if (!beatenOn(env) || !before) return;
+  const asked = new Set((await env.PROFILES.list({ prefix: beatenKey("") })).keys.map((k) => k.name.slice(beatenKey("").length)));
+  asked.delete(run.discord);
+  if (!asked.size) return;
+  const { files, names, flags } = await gameInfo(env, ctx);
+  const file = courseFile(files, n), removed = ofMode(before.removed[n], run);
+  const pool = [...(isAssisted(run) ? [] : [...fileRuns(file, file && files[file]), ...historyRuns(files, n)]), ...ofMode(before.runs[n], run)];
+  const best = new Map(); // each player's fastest there
+  for (const r of pool) {
+    if (!r || typeof r.time !== "string" || typeof r.name !== "string" || removed.some((x) => sameRunAs(x, r))) continue;
+    const had = best.get(runKey(r));
+    if (!had || runByTime(r, had) < 0) best.set(runKey(r), r);
+  }
+  const mine = best.get(runKey(run));
+  if (mine && (sameRunAs(mine, run) || runByTime(run, mine) >= 0)) return; // not their new best, so nobody was passed
+  best.delete(runKey(run));
+  const board = [...best.values(), run].sort(runByTime);
+  const passed = board.map((r, i) => ({ r, place: i + 1 })).slice(board.indexOf(run) + 1)
+    .filter(({ r }) => (!mine || runByTime(r, mine) < 0) && asked.has(r.discord) && runByTime(r, run) > 0).slice(0, 10);
+  const kind = isAssisted(run) ? "assisted " : "";
+  await Promise.all(passed.map(({ r, place }) => tellPlayer(env, r.discord, {
+    allowed_mentions: { parse: [] },
+    embeds: [{
+      title: `${titleSafe(upper(run.name))} beat your ${kind}time on ${courseText(n, names[n], flags[n], titleSafe)}`,
+      url: `${site}/runs/${run.id}`,
+      color: YELLOW,
+      description: `Their **${run.time}** beats your **${r.time}**${r.time === run.time ? ` with ${isAssisted(run) ? "less ground time" : "fewer mistakes"}` : ` by ${gapText(toSeconds(r.time) - toSeconds(run.time))}`}. You’re **#${place}** there now.\n-# You can turn these off in [My profile](${site}/profile) on ballkour.com`, // not a footer: those can't have links
+    }],
+    components: [{ type: 1, components: [
+      { type: 2, style: 5, label: "View run", url: `${site}/runs/${run.id}` },
+      { type: 2, style: 5, label: "See the board", url: `${site}/courses/${n}/leaderboard${isAssisted(run) ? "/assisted" : ""}` },
+    ] }],
+  }, `beaten ${r.discord}`)));
 }
 // What it says to a player about their run a moderator checked: the same blocks as its post (runBlocks), worked out
 // as it's checked (see afterCheck), then who checked it and when, as on the post, and the post's buttons. Without
@@ -1834,6 +1916,7 @@ async function afterCheck(env, ctx, { run, n, approve, before, by, site }) {
   const dm = env.NOTIFY_PLAYERS === "on" && !!env.DISCORD_BOT_TOKEN;
   const post = !!env.PROFILES && !!env.DISCORD_BOT_TOKEN;
   if (!dm && !post) return;
+  if (approve) ctx.waitUntil(tellBeaten(env, ctx, { run, n, before, site }).catch((e) => console.error(`run ${run.id}: couldn't tell who it beat: ${(e && e.message) || e}`)));
   const { files, names, flags } = await gameInfo(env, ctx);
   const file = courseFile(files, n);
   // An assisted run's board has none of the course file's runs, or of its old boards (see ofMode)
@@ -1874,6 +1957,8 @@ function checkedClaimMessage({ claim, approve, site }) {
 // post, and in the post too. Without them, the post still goes, with just its place on the course.
 async function afterSend(env, ctx, info) {
   const fail = (what) => (e) => { console.error(`run ${info.run.id}: couldn't ${what}: ${(e && e.message) || e}`); return null; };
+  // One waiting for a check tells them once it's approved (afterCheck)
+  if (!info.pending) ctx.waitUntil(tellBeaten(env, ctx, info).catch(fail("tell who it beat")));
   const stats = await sentStats(env, ctx, info).catch(fail("work out what it did"));
   if (stats && env.PROFILES) await env.PROFILES.put(statsKey(info.run.id), JSON.stringify(stats)).catch(fail("save what it did"));
   await postRun(env, { ...info, stats });
@@ -1912,7 +1997,7 @@ async function submit(request, env, ctx) {
   // Only a top-10 run needs a video (see below), but one that's there has to be a link
   const rawVideo = String(body.video ?? "").trim();
   const video = rawVideo ? cleanVideo(rawVideo) : "";
-  if (!Number.isInteger(n) || n < 1 || n > 99) return answer(400, { error: "course" });
+  if (!Number.isInteger(n) || n < 1 || n > 999) return answer(400, { error: "course" });
   if (!nameOk(name)) return answer(400, { error: "name" });
   if (!time) return answer(400, { error: "time" });
   if (assisted && (!Number.isInteger(ground) || ground < 0 || ground >= 600000)) return answer(400, { error: "ground" });
@@ -1952,14 +2037,20 @@ async function submit(request, env, ctx) {
     const today = ["runs", "pending", "declined"].flatMap((k) => Object.values(data[k]).flat()).filter((r) => r && r.discord === run.discord && r.date === run.date).length;
     if (today >= 20) return { error: "rate", status: 429 };
     const { rank, newBest } = placeOf(run, [...board, ...ofMode(list, run)], removed);
+    // One they took back (or fixed) goes in again, under the id it had. One a moderator took off only does once a
+    // moderator checks it (see review), so a run that wouldn't be checked can't.
+    const off = removed.filter((x) => sameRunAs(x, run)), again = off.filter((x) => x.takenBack || x.fixed);
+    if (off.length > again.length && !(rank <= 10 && newBest)) return { error: "removed", status: 409 };
     // A top-10 run waits for a moderator to check its video, so it can't be sent without one (the form says so first:
     // videoRank() in index.html)
     if (rank <= 10 && newBest && !run.video) return { error: "video", status: 400 };
+    if (again.length) data.removed[n] = data.removed[n].filter((x) => !again.includes(x));
     before = structuredClone(data);
     // Its id: the next number, worked out again if runs.json changed under it (see editRuns), so two runs sent at
     // once can't get the same one
-    data.lastId = nextId(data);
-    run.id = String(data.lastId);
+    const had = again.find((x) => /^\d{1,9}$/.test(x.id));
+    if (had) run.id = had.id;
+    else { data.lastId = nextId(data); run.id = String(data.lastId); }
     if (rank <= 10 && newBest) {
       waiting.push(run);
       return { message: `chore(leaderboard): hold ${run.name}'s ${assisted ? "assisted " : ""}${run.time} on course ${n} for a check`, pending: true, rank, newBest };
@@ -2010,6 +2101,8 @@ async function review(request, env, ctx) {
     const waiting = listIn(data.pending, n);
     const at = waiting.findIndex((r) => r && r.id === id);
     if (at < 0) return { error: "gone", status: 404 }; // someone else checked it already
+    // The same run taken off before doesn't keep it off, once a moderator says it's fine
+    if (approve) data.removed[n] = listIn(data.removed, n).filter((x) => !(x && !x.purged && sameMode(x, waiting[at]) && sameRunAs(x, waiting[at])));
     before = structuredClone(data); // for what it does to the boards, in its post and the DM (afterCheck)
     run = { ...waiting.splice(at, 1)[0], checkedBy: user.id, checkedAt: stamp() };
     // Sent before its course's runs were archived: it was run on that layout, so it goes on that legacy board. Once
@@ -2029,6 +2122,270 @@ async function review(request, env, ctx) {
   ctx.waitUntil(afterCheck(env, ctx, { run, n, approve, before, by: user.name, site: new URL(request.url).origin })
     .catch((e) => console.error(`run ${run.id}: couldn't change its post or tell its player: ${(e && e.message) || e}`)));
   return answer(200, { ok: true, run });
+}
+
+/* ---------- Taking a run back, fixing one, and taking one off ----------
+   A player can take back any run of theirs, or fix its time, mistakes (or ground time), or video, on its page. A moderator
+   can take anyone's off, with a reason its player gets in a DM. A run that's taken back or off goes to runs.json's
+   "removed", which keeps it off every board (matched by its player and time, so off the boards posted before too),
+   with "takenBack": true, or "by" (the moderator) and "reason", and "at" (when). It keeps its page, which says so, and
+   can be put back from there: a player's own by them, and one a moderator took off by a moderator. The runs from
+   before the website's form, which are only in a course's own file or the boards posted before, can be taken off too,
+   by the id their page has (pastId).
+   A fixed run is worked out again as if it were sent now, with the same id: one that makes the top 10 waits for a check
+   again, even when only its video changed, as that's what a moderator checks. When its time changed, its old time
+   goes to "removed" with "fixed": true and no id, so an old board doesn't bring it back.
+   Its row in the course's in-game top 10 goes in the same commit (dropFromBoard), as the boards read that file too.
+   Ballkyrie's post for it in the runs channel says what happened (closePost), and the leaderboard bot takes it out of
+   the pictures of the boards it's on (tools/leaderboard-bot/redact.mjs in the game repo).
+     POST /api/run/remove   { course, id, reason (moderators) } → { ok, run } or { error }: login, gone (no such run on
+                            a board or waiting), bad (not theirs, and they're not a moderator), pending (a moderator
+                            turns down a run waiting for a check instead), reason, rate or off
+     POST /api/run/restore  { course, id } → { ok, run, pending } or { error }
+     POST /api/run/fix      { course, id, time, mistakes or ground, video } → { ok, run, pending, rank } or { error }: the
+                            same, and time, miss, ground, video (as for /api/submit), nothing (nothing changed), or
+                            same (another run of theirs is the same) */
+const GREY = 0x76867f;
+const sameMode = (a, b) => isAssisted(a) === isAssisted(b);
+// Changes runs.json, and a course's in-game top 10 with it (file: its path), in one commit on the data branch: edit(data,
+// { board (its text), history }) changes data and says what to commit ({ message, board: its new text, if it changed }),
+// or { error, status }, like editData's. → what edit said, with text (the new runs.json)
+async function editBoard(env, file, edit) {
+  const [owner, repo] = REPO.split("/");
+  try {
+    const headers = await runsApi(env);
+    for (let attempt = 0; ; attempt++) {
+      const { head, files } = await boardFiles(env, headers, [file]);
+      const data = loadRuns(files[RUNS_FILE] ?? null);
+      const out = edit(data, { board: files[file] ?? null, history: loadHistory(files[HISTORY_FILE] ?? "{}") });
+      if (out.error) return out;
+      const next = { [RUNS_FILE]: dumpRuns(data), ...(typeof out.board === "string" && out.board !== files[file] ? { [file]: out.board } : {}) };
+      try {
+        await graphql(headers, `mutation($input: CreateCommitOnBranchInput!) { createCommitOnBranch(input: $input) { commit { oid } } }`, {
+          input: {
+            branch: { repositoryNameWithOwner: `${owner}/${repo}`, branchName: dataBranch(env) },
+            expectedHeadOid: head,
+            message: { headline: out.message },
+            fileChanges: { additions: await sealedFiles(env, next) },
+          },
+        });
+      } catch (e) {
+        // The branch moved on since it was read: read it again
+        if (/expect/i.test(e.message) && attempt < 2) continue;
+        throw e;
+      }
+      // The site shows it straight away, like a saved run (see showSaved)
+      try {
+        const copy = await latestCopy(env, "game");
+        if (copy) {
+          const d = JSON.parse(copy);
+          Object.assign(d.files, next);
+          await saveCopy(env, "game", 60, JSON.stringify(d));
+        }
+      } catch (e) { console.error(`${file}: couldn't update the cached copy: ${(e && e.message) || e}`); }
+      return { ...out, text: next[RUNS_FILE] };
+    }
+  } catch (e) {
+    console.error(`${file}: couldn't save it, ${(e && e.message) || e}`);
+    return { error: "off", status: 502 };
+  }
+}
+// A course's in-game top 10 without a run, with the ones under it a place up. text: its file's, .opy or Paraíso's .json
+function dropFromBoard(file, text, run) {
+  if (typeof text !== "string") return text;
+  if (file.endsWith(".json")) {
+    try {
+      const rows = JSON.parse(text);
+      const left = rows.filter((r) => !sameRunAs({ discord: "", ...r }, run));
+      return left.length === rows.length ? text : JSON.stringify(left, null, 2) + "\n";
+    } catch (e) { return text; }
+  }
+  const board = isAssisted(run) ? "assistedLb" : "lb";
+  const row = new RegExp(String.raw`^[ \t]*${board}\[(\d+)\]\s*=\s*"([^"]*)"(?:[ \t]*#[ \t]*discord:[ \t]*(\d{17,20}))?[^\n]*\n`, "gm");
+  const at = [...text.matchAll(row)].filter((m) => { const [name, time] = m[2].split(",").map((s) => s.trim()); return sameRunAs({ name, time, discord: m[3] || "" }, run); }).map((m) => Number(m[1]));
+  if (!at.length) return text;
+  const up = (all, before, rank, after) => (at.includes(Number(rank)) ? "" : before + (Number(rank) - at.filter((x) => x < Number(rank)).length) + after);
+  return text
+    .replace(new RegExp(String.raw`^([ \t]*${board}\[)(\d+)(\][^\n]*\n)`, "gm"), up)
+    .replace(new RegExp(String.raw`^([ \t]*${board}RunInfo\(\s*)(\d+)(\s*,[^\n]*\n)`, "gm"), up);
+}
+// A run from before the website's form by its page's id: a row of the course's own file or of a board posted before
+function pastRun(file, board, history, n, id) {
+  const old = [...fileRuns(file, board), ...((history[n] && history[n].boards) || []).flat()];
+  const r = old.find((x) => {
+    if (!x || typeof x.name !== "string" || typeof x.time !== "string") return false;
+    const key = `${playerKey(x)} ${x.time} ${x.mistakes}`;
+    return pastId(n, x.video || key) === id || pastId(n, `${x.video} ${key}`) === id;
+  });
+  return r ? { name: r.name, ...(r.discord ? { discord: r.discord } : {}), time: r.time, mistakes: r.mistakes, date: r.date || "", ...(r.video ? { video: r.video } : {}), id } : null;
+}
+// What all three check first → { user, n, id, body, file, info (the course), names, flags, files } or { refused: the answer }
+async function runChange(request, env, ctx) {
+  const no = (status, error) => ({ refused: answer(status, { error }) });
+  if (request.method !== "POST") return no(405, "bad");
+  if (request.headers.get("Origin") !== new URL(request.url).origin) return no(403, "bad");
+  if (!loginOn(env)) return no(503, "off");
+  const user = await readSession(request, env);
+  if (!user) return no(401, "login");
+  if (env.SUBMIT_LIMIT && !(await env.SUBMIT_LIMIT.limit({ key: `run:${user.id}` })).success) return no(429, "rate");
+  let body;
+  try {
+    const raw = await request.text();
+    body = raw.length <= 4096 ? JSON.parse(raw) : null;
+  } catch (e) { body = null; }
+  const n = Number(body && body.course), id = String((body && body.id) || "");
+  if (!Number.isInteger(n) || n < 1 || n > 999 || !/^[\w-]{1,16}$/.test(id)) return no(400, "bad");
+  const { files, names, flags } = await gameInfo(env, ctx);
+  if (!files) return no(503, "off");
+  const file = courseFile(files, n);
+  if (!file) return no(404, "gone");
+  return { user, n, id, body, file, files, names, flags, site: new URL(request.url).origin };
+}
+async function removeRun(request, env, ctx) {
+  const x = await runChange(request, env, ctx);
+  if (x.refused) return x.refused;
+  const { user, n, id, file, site } = x;
+  const reason = oneLine(x.body.reason, 301);
+  if (reason.length > 300) return answer(400, { error: "reason" });
+  const mod = await isReviewer(env, user);
+  let run = null, mine = false;
+  const saved = await editBoard(env, file, (data, { board, history }) => {
+    let group = "";
+    for (const g of ["runs", "pending", "archived"]) {
+      const at = listIn(data[g], n).findIndex((r) => r && r.id === id);
+      if (at < 0) continue;
+      group = g;
+      run = data[g][n][at];
+      break;
+    }
+    if (!run && listIn(data.removed, n).some((r) => r && r.id === id)) return { error: "gone", status: 404 };
+    if (!run) run = pastRun(file, board, history, n, id);
+    if (!run) return { error: "gone", status: 404 };
+    mine = run.discord === user.id;
+    if (!mine && !mod) return { error: "bad", status: 403 };
+    if (!mine && group === "pending") return { error: "pending", status: 409 };
+    if (!mine && !reason) return { error: "reason", status: 400 };
+    if (group) data[group][n] = data[group][n].filter((r) => r !== run);
+    run = { ...run, at: stamp(), ...(mine ? { takenBack: true, ...(group === "pending" ? { waited: true } : {}) } : { by: user.id, reason }) };
+    listIn(data.removed, n).push(run);
+    return { board: dropFromBoard(file, board, run), message: `chore(leaderboard): take ${run.name}'s ${isAssisted(run) ? "assisted " : ""}${run.time} off course ${n}, ${mine ? "taken back by its player" : `by ${user.name}`}` };
+  });
+  if (saved.error) return answer(saved.status, { error: saved.error });
+  if (run.discord) ctx.waitUntil(profileAfterRun(env, ctx, run.discord));
+  ctx.waitUntil(closePost(env, run, site, mine ? "Taken back by its player" : `Taken off by ${user.name}`, reason).catch((e) => console.error(`run ${id}: couldn't change its post: ${(e && e.message) || e}`)));
+  if (!mine) ctx.waitUntil(tellPlayer(env, run.discord, takenOffMessage(x, run, reason), `run ${id}`));
+  return answer(200, { ok: true, run });
+}
+async function restoreRun(request, env, ctx) {
+  const x = await runChange(request, env, ctx);
+  if (x.refused) return x.refused;
+  const { user, n, id, file } = x;
+  const mod = await isReviewer(env, user);
+  let run = null, pending = false;
+  const saved = await editBoard(env, file, (data, { board }) => {
+    const off = listIn(data.removed, n);
+    const r = off.find((o) => o && o.id === id);
+    if (!r || r.purged) return { error: "gone", status: 404 };
+    // Their own, or one a moderator took off (or from before this was kept)
+    if (r.takenBack ? r.discord !== user.id : !mod) return { error: "bad", status: 403 };
+    data.removed[n] = off.filter((o) => o !== r);
+    const { at, by, reason, takenBack, waited, ...back } = r;
+    run = back;
+    // Where it was: on its legacy board, waiting for its check, or on the board (one from before the website's form too,
+    // which is in runs.json from then on)
+    const pool = isAssisted(run) ? [] : fileRuns(file, board);
+    const { rank, newBest } = placeOf(run, [...pool, ...ofMode(data.runs[n], run)], ofMode(data.removed[n], run));
+    pending = !run.archive && (!!waited || (rank <= 10 && newBest && !!run.sentAt && !run.checkedBy));
+    listIn(run.archive ? data.archived : pending ? data.pending : data.runs, n).push(run);
+    return { message: `chore(leaderboard): put ${run.name}'s ${isAssisted(run) ? "assisted " : ""}${run.time} on course ${n} back, by ${takenBack ? "its player" : user.name}` };
+  });
+  if (saved.error) return answer(saved.status, { error: saved.error });
+  if (run.discord && !pending) ctx.waitUntil(profileAfterRun(env, ctx, run.discord));
+  return answer(200, { ok: true, run, pending });
+}
+async function fixRun(request, env, ctx) {
+  const x = await runChange(request, env, ctx);
+  if (x.refused) return x.refused;
+  const { user, n, id, body, file, files, names, flags, site } = x;
+  const time = cleanTime(String(body.time ?? "")), rawVideo = String(body.video ?? "").trim(), video = rawVideo ? cleanVideo(rawVideo) : "";
+  const mistakes = Number(body.mistakes), ground = Number(body.ground);
+  if (!time) return answer(400, { error: "time" });
+  if (rawVideo && !video) return answer(400, { error: "video" });
+  let was = null, run = null, before = null, mine = [];
+  const saved = await editBoard(env, file, (data, { board, history }) => {
+    const group = ["runs", "pending"].find((g) => listIn(data[g], n).some((r) => r && r.id === id));
+    was = group ? data[group][n].find((r) => r && r.id === id) : null;
+    if (!was) return { error: "gone", status: 404 };
+    if (was.discord !== user.id) return { error: "bad", status: 403 };
+    const assisted = isAssisted(was);
+    if (assisted && (!Number.isInteger(ground) || ground < 0 || ground >= 600000)) return { error: "ground", status: 400 };
+    if (!assisted && (!Number.isInteger(mistakes) || mistakes < 0 || mistakes > 9999)) return { error: "miss", status: 400 };
+    // Its keys stay in the order they were in
+    const { checkedBy, checkedAt, archive, video: hadVideo, id: runId, sentAt, mode, ...rest } = was;
+    run = { ...rest, time, ...(assisted ? { ground } : { mistakes }), ...(video ? { video } : {}), id: runId, sentAt, ...(mode ? { mode } : {}), fixedAt: stamp() };
+    if (run.time === was.time && score(run) === score(was) && (run.video || "") === (was.video || "")) return { error: "nothing", status: 400 };
+    data[group][n] = data[group][n].filter((r) => r !== was);
+    if ([...ofMode(data.runs[n], run), ...ofMode(data.pending[n], run)].some((r) => r && r.discord === user.id && r.time === run.time && score(r) === score(run))) return { error: "same", status: 409 };
+    const off = listIn(data.removed, n);
+    // An earlier fix or take-back of theirs with the time it has now doesn't keep it off any more
+    data.removed[n] = off.filter((r) => !(r && (r.fixed || r.takenBack) && sameMode(r, run) && sameRunAs(r, run)));
+    if (group === "runs" && run.time !== was.time) {
+      data.removed[n].push({ name: was.name, discord: was.discord, time: was.time, ...(assisted ? { ground: was.ground, mode } : { mistakes: was.mistakes }), date: was.date, at: run.fixedAt, fixed: true });
+    }
+    const next = dropFromBoard(file, board, was);
+    const pool = assisted ? [] : fileRuns(file, next), removed = ofMode(data.removed[n], run);
+    mine = assisted ? [] : [...pool, ...((history[n] && history[n].boards) || []).flat()].filter((r) => r && r.discord === user.id && !removed.some((o) => sameRunAs(o, r)) && r.time !== was.time);
+    const { rank, newBest } = placeOf(run, [...pool, ...ofMode(data.runs[n], run)], removed);
+    if (rank <= 10 && newBest && !run.video) return { error: "video", status: 400 };
+    before = structuredClone(data);
+    const pending = rank <= 10 && newBest;
+    listIn(pending ? data.pending : data.runs, n).push(run);
+    return { board: next, pending, rank, newBest, message: `chore(leaderboard): fix ${run.name}'s ${assisted ? "assisted " : ""}${was.time} on course ${n}${run.time !== was.time ? `, now ${run.time}` : ""}${pending ? ", waiting for a check" : ""}` };
+  });
+  if (saved.error) return answer(saved.status, { error: saved.error });
+  ctx.waitUntil((async () => {
+    await closePost(env, was, site, "Fixed by its player, so it has a new post").catch((e) => console.error(`run ${id}: couldn't change its post: ${(e && e.message) || e}`));
+    await afterSend(env, ctx, { n, courseName: names[n], courseFlag: flags[n], run, before, mine, links: linksIn(files), pending: saved.pending, rank: saved.rank, newBest: saved.newBest, site });
+  })());
+  ctx.waitUntil(profileAfterRun(env, ctx, user.id));
+  return answer(200, { ok: true, run, pending: !!saved.pending, rank: saved.rank });
+}
+// Ballkyrie's post for a run in the runs channel, once it's taken back, taken off, or fixed: struck through and grey,
+// with just its course and what happened, and no picture. Posts aren't kept (only one waiting for a check is), so it's
+// looked for among the ones from right after the run was sent.
+async function closePost(env, run, site, what, reason = "") {
+  if (env.PROFILES) await env.PROFILES.delete(postKey(run.id)).catch(() => {});
+  const channel = env.RUNS_CHANNEL, when = Date.parse(run.fixedAt || run.sentAt || "");
+  if (!channel || !env.DISCORD_BOT_TOKEN || !Number.isFinite(when)) return;
+  const after = (BigInt(when - 60000) - 1420070400000n) << 22n; // Discord's IDs start with the time
+  const posts = await discord(env.DISCORD_BOT_TOKEN, `/channels/${channel}/messages?after=${after}&limit=100`);
+  const post = (Array.isArray(posts) ? posts : []).find((p) => p && p.embeds && p.embeds[0] && p.embeds[0].url === `${site}/runs/${run.id}` && !/^~~/.test(p.embeds[0].title || "~~"))
+    || (Array.isArray(posts) ? posts : []).find((p) => p && p.embeds && p.embeds[0] && p.embeds[0].url === `${site}/runs/${run.id}`);
+  if (!post) return;
+  const e = post.embeds[0], title = String(e.title || "").replace(/^~~|~~$/g, "");
+  const res = await fetch(`${DISCORD_API}/channels/${channel}/messages/${post.id}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", Authorization: `Bot ${env.DISCORD_BOT_TOKEN}` },
+    body: JSON.stringify({
+      embeds: [{ title: `~~${title}~~`, url: e.url, color: GREY, description: [String(e.description || "").split("\n")[0], reason ? `>>> ${mdSafe(reason)}` : ""].filter(Boolean).join("\n"), footer: { text: what }, timestamp: new Date().toISOString() }],
+      attachments: [], allowed_mentions: { parse: [] },
+    }),
+    signal: AbortSignal.timeout(5000),
+  });
+  if (!res.ok) throw new Error(`Discord said ${res.status} ${(await res.text()).slice(0, 200)}`);
+}
+// The DM to a player whose run a moderator took off
+function takenOffMessage({ n, names, flags, site }, run, reason) {
+  return {
+    allowed_mentions: { parse: [] },
+    embeds: [{
+      title: `Your ${run.time} on ${courseText(n, names[n], flags[n], titleSafe)} was taken off the ${isAssisted(run) ? "assisted " : ""}board`,
+      url: `${site}/runs/${run.id}`,
+      color: RED,
+      description: `**Why**\n>>> ${mdSafe(reason)}\n\nIf you think it’s a mistake, open a ticket on our Discord here: <#${TICKETS_CHANNEL}>`,
+    }],
+    components: [{ type: 1, components: [{ type: 2, style: 5, label: "View run", url: `${site}/runs/${run.id}` }] }],
+  };
 }
 
 /* ---------- Claiming legacy runs ----------
@@ -2163,7 +2520,7 @@ async function reviewClaim(request, env, ctx) {
         const { name: runName, discord: none, ...rest } = run;
         history[n].legacy[i] = { name: runName, discord: id, ...rest };
       }
-      return { message: `chore(leaderboard): link the legacy runs as ${name} to Discord ${id}, checked by ${user.name}` };
+      return { message: `chore(leaderboard): link the legacy runs as ${name} to the player who claimed them, checked by ${user.name}` };
     });
     if (linked.error) return answer(linked.status, { error: linked.error });
   }
@@ -2216,9 +2573,9 @@ async function reviewClaim(request, env, ctx) {
                                 cleanLobby; with a new layout's log too, it goes over that layout's own lobby;
                                 hintTexts: all its text hints, see cleanHintTexts; broken: true
                                 to mark it broken, with brokenReason, or false to mark it fixed, see "Marking a course
-                                broken"). map has to be the course's own: it can't change.
+                                broken"). A different map moves the course there, with a reason, like a new layout.
                                 → { ok, course } or { error }: login, gone (no such course), mine (not theirs, and
-                                they're not an admin), nothing (nothing changed), reason (a new layout needs one,
+                                they're not an admin), nothing (nothing changed), reason (a new layout or map needs one,
                                 up to 300 characters), brokenReason (marking it broken needs one, up to 300
                                 characters), hintTexts (one isn't for a CP of its layout, two are for one CP, or
                                 a text breaks the rules), hand (broken in courses.json), the same as /api/courses/submit's, rate,
@@ -2235,8 +2592,6 @@ async function reviewClaim(request, env, ctx) {
      GET  /api/members?q=<text>   { members: [{ id, name, user, avatar }] }: up to 8 people on our server whose username or
                                 server nickname starts with it, for tagging makers (see readMakers), each name as
                                 makerName has it; or { error }: login, bad or off. Each answer is kept 5 minutes.
-     GET  /api/courses/export?id=<id>   { log }: a published course's export for anyone, and one from before that a
-                                moderator turned down for its sender and reviewers (none for a deleted one)
    Whoever sent a course can change anything about it (1–15: whoever the private data says sent it, see "Private
    data"), and so can admins (ADMIN_ROLES in wrangler.toml), anyone's:
    its name, maker, map (say once Overwatch drops the one it was on), difficulty, description, video and text hints,
@@ -2677,31 +3032,6 @@ async function showList(env, text, user) {
   if (user) await showSaved(env, null, user);
 }
 
-async function courseExport(request, env) {
-  const url = new URL(request.url);
-  const id = url.searchParams.get("id") || "";
-  if (!/^\d{1,9}$/.test(id)) return answer(400, { error: "bad" });
-  let headers, list;
-  try {
-    headers = await runsApi(env);
-    list = loadList((await readData(env, headers, COURSES_FILE)).raw);
-  } catch (e) { console.error(`course export: ${e.message}`); return answer(502, { error: "off" }); }
-  const c = list.courses.find((x) => x && x.id === id);
-  // A deleted one's export is gone from the data branch (see "Deleting a course")
-  if (!c || !/^[0-9a-f]{32}$/.test(c.export || "") || c.status === "deleted") return answer(404, { error: "gone" });
-  if (!isApproved(c)) {
-    const user = await readSession(request, env);
-    const sender = user ? senderIn(await privateCourses(env).catch(() => ({ courses: {} })), c) : "";
-    if (!user || (user.id !== sender && !(await isReviewer(env, user, 60)))) return answer(403, { error: "bad" });
-  }
-  const r = await fetch(`https://api.github.com/repos/${REPO}/contents/${EXPORTS_DIR}/${c.export}.txt?ref=${dataBranch(env)}`, {
-    headers: { ...headers, Accept: "application/vnd.github.raw+json" },
-    signal: AbortSignal.timeout(8000),
-  });
-  if (!r.ok) { console.error(`course ${id}: couldn't read its export, GitHub said ${r.status}`); return answer(502, { error: "off" }); }
-  return answer(200, { log: await r.text() });
-}
-
 // What a change can be to (see editCourse), in the order its post says them. layout is a new export, lobby where
 // the lobby finder set its lobby, and hintTexts its text hints.
 const EDIT_FIELDS = ["name", "author", "map", "layout", "lobby", "hintTexts", "difficulty", "description", "video"];
@@ -2892,6 +3222,11 @@ async function editCourse(request, env, ctx) {
   });
   // Nothing else to change (someone else saved the same just now) is fine when it's marked broken or fixed with it
   const edited = !saved.error;
+  // Its runs back on its boards, as the course isn't changed
+  if (!edited && archived) {
+    await unarchiveRuns(env, headers, before, archived, mine ? { ...user, name: "its sender" } : user);
+    archived = null;
+  }
   if (!edited && !(saved.error === "nothing" && breaking)) return answer(saved.status, { error: saved.error });
   if (edited) {
     await logPrivately(env, course, sender, user, editAt, "edit");
@@ -2968,9 +3303,9 @@ async function deleteCourse(request, env, ctx) {
   // alone, their own courses too.
   if ((purge || !mine) && !(await isAdmin(env, user))) return answer(403, { error: "mine" });
   if (!mine && !reason) return answer(400, { error: "reason" });
-  let archived = null, removed = 0;
+  let archived = null, purged = [];
   try {
-    if (purge) removed = await purgeRuns(env, before, who);
+    if (purge) purged = await purgeRuns(env, before, who);
     else archived = await archiveRuns(env, headers, before, reason, who, true);
   } catch (e) { console.error(`course ${id}: couldn't ${purge ? "take off" : "archive"} its runs: ${(e && e.message) || e}`); return answer(502, { error: "off" }); }
   let course = null;
@@ -2981,7 +3316,13 @@ async function deleteCourse(request, env, ctx) {
     delete course.discord;
     return { message: `chore(courses): delete course ${course.n} ${course.name}${purge ? " completely" : ""}, from ballkour.com by ${who.name}` };
   });
-  if (saved.error) return answer(saved.status, { error: saved.error });
+  if (saved.error) {
+    // Its runs back as they were, as the course isn't deleted
+    if (archived) await unarchiveRuns(env, headers, before, archived, who);
+    if (purged.length) await unpurgeRuns(env, before, purged, who);
+    return answer(saved.status, { error: saved.error });
+  }
+  const removed = purged.length;
   await logPrivately(env, course, sender, user, course.downAt, "delete");
   await showList(env, saved.text, null).catch((e) => console.error(`course delete: couldn't update the cached copy: ${(e && e.message) || e}`));
   ctx.waitUntil(startCourseWorkflow(env, course, "delete"));
@@ -2989,18 +3330,35 @@ async function deleteCourse(request, env, ctx) {
   return answer(200, { ok: true, course, ...(purge ? { removed } : { archived }) });
 }
 // Takes course c's runs off every board for a complete deletion (see above): its runs, the ones waiting for a check and
-// its archived ones go to runs.json's "removed", marked "purged" → how many, or throws
+// its archived ones go to runs.json's "removed", marked "purged" → [{ group (where it was), run }, …], or throws
 async function purgeRuns(env, c, user) {
-  let moved = 0;
+  let moved = [];
   const saved = await editRuns(env, (data) => {
-    const gone = ["runs", "pending", "archived"].flatMap((k) => { const list = listIn(data[k], c.n); return list.splice(0, list.length); });
-    moved = gone.length;
-    listIn(data.removed, c.n).push(...gone.map((r) => ({ ...r, purged: true })));
-    return { message: `chore(courses): take course ${c.n} ${c.name}'s ${moved} runs off every board, as it's deleted completely, by ${user.name}` };
+    moved = ["runs", "pending", "archived"].flatMap((group) => { const list = listIn(data[group], c.n); return list.splice(0, list.length).map((run) => ({ group, run })); });
+    listIn(data.removed, c.n).push(...moved.map(({ run }) => ({ ...run, purged: true })));
+    return { message: `chore(courses): take course ${c.n} ${c.name}'s ${moved.length} runs off every board, as it's deleted completely, by ${user.name}` };
   });
   if (saved.error) throw new Error(`runs.json: ${saved.error}`);
   await showSaved(env, saved.text, null).catch((e) => console.error(`course ${c.id}: couldn't update the cached copy after taking its runs off: ${(e && e.message) || e}`));
   return moved;
+}
+// Puts those runs (what purgeRuns took off) back where they were, when the course couldn't be deleted after all
+async function unpurgeRuns(env, c, moved, user) {
+  const saved = await editRuns(env, (data) => {
+    const off = listIn(data.removed, c.n);
+    let back = 0;
+    for (const { group, run } of moved) {
+      const key = JSON.stringify({ ...run, purged: true });
+      const at = off.findIndex((r) => JSON.stringify(r) === key);
+      if (at < 0) continue;
+      off.splice(at, 1);
+      listIn(data[group], c.n).push(run);
+      back++;
+    }
+    return back ? { message: `chore(courses): put course ${c.n} ${c.name}'s ${back} runs back, as it couldn't be deleted, by ${user.name}` } : { skip: true };
+  });
+  if (saved.error) { console.error(`course ${c.id}: its runs were taken off, but it wasn't deleted, and they couldn't be put back`); return; }
+  await showSaved(env, saved.text, null).catch((e) => console.error(`course ${c.id}: couldn't update the cached copy after putting its runs back: ${(e && e.message) || e}`));
 }
 // Its post in COURSE_EDITS_CHANNEL, in red, with the reason quoted at the top (if there is one) and the Map Maker line
 // over it (see pings), and the DM to whoever sent it, when it wasn't them
@@ -3376,6 +3734,12 @@ async function swapArchive(env, headers, c, swap, user) {
   }
   throw new Error("the data branch kept moving");
 }
+// Puts course c's runs back on its boards from the legacy board archiveRuns just made (archived), which goes, when the
+// change they were archived for couldn't be saved
+async function unarchiveRuns(env, headers, c, archived, user) {
+  await swapArchive(env, headers, c, { i: archived.i }, user)
+    .catch((e) => console.error(`course ${c.id}: its runs were archived as legacy board ${archived.i}, but the change wasn't saved, and they couldn't be put back: ${(e && e.message) || e}`));
+}
 // An undo's or redo's swapped runs (see swapArchive), for its post
 function swapField(s, link) {
   const runs = (k) => `${k} run${k === 1 ? "" : "s"}`;
@@ -3688,6 +4052,81 @@ async function startDailyBot(env) {
   if (r.status !== 204) throw new Error(`GitHub said ${r.status} ${(await r.text()).slice(0, 200)}`);
   console.log(`daily bot: started ${DAILY_BOT}`);
 }
+/* ---------- The owner's to-do list ----------
+   Once a day, at 00:00 UTC (BOT_CRON, once the leaderboard bot's daily run is started), Ballkyrie messages the owner
+   of the Discord server what's waiting for them: runs and legacy claims to check, open pull requests on both repos
+   (drafts aside), and workflows whose last run on main or live-data failed in the past week. Nothing goes out on a day
+   with nothing waiting. Like every DM, only with NOTIFY_PLAYERS = "on" (see tellPlayer). */
+const TODO_REPOS = [["Site", "ballhallaa/ballkour.com"], ["Game", REPO]];
+const TODO_SHOWN = 5; // of each, with "and 3 more" after
+async function toDo(env, now, site = "https://ballkour.com") {
+  if (env.NOTIFY_PLAYERS !== "on" || !env.DISCORD_BOT_TOKEN) return;
+  const headers = await runsApi(env);
+  const ago = (when) => {
+    const hours = Math.floor((now - Date.parse(when || "")) / 36e5);
+    return !Number.isFinite(hours) ? "" : hours < 1 ? "just now" : hours < 48 ? `${hours} hour${hours === 1 ? "" : "s"} ago` : `${Math.floor(hours / 24)} days ago`;
+  };
+  const oldest = (a, b) => String(a.sentAt || "").localeCompare(String(b.sentAt || ""));
+  const unread = []; // what couldn't be looked at, so an empty list isn't taken for nothing to do
+  const look = (what, ask) => ask().catch((e) => { console.error(`to-do: couldn't read ${what}: ${(e && e.message) || e}`); unread.push(what); return []; });
+  const ask = async (path) => {
+    const r = await fetch(`https://api.github.com${path}`, { headers, signal: AbortSignal.timeout(8000) });
+    if (!r.ok) throw new Error(`GitHub said ${r.status}`);
+    return r.json();
+  };
+  const [checks, ...github] = await Promise.all([
+    look("the runs and claims", async () => {
+      const { raw } = await readData(env, headers, RUNS_FILE);
+      const data = loadRuns(raw);
+      const names = (await gameInfo(env, { waitUntil() {} }).catch(() => ({}))).names || {};
+      return [
+        ["Runs to check", `${site}/submit`, Object.entries(data.pending).flatMap(([n, list]) => (Array.isArray(list) ? list : []).filter((r) => r && r.id).map((r) => ({ ...r, n }))).sort(oldest)
+          .map((r) => `[${titleSafe(upper(r.name))}, ${r.time}${isAssisted(r) ? " (Assisted)" : ""}](${site}/runs/${r.id}) on ${mdSafe(`${r.n} ${names[r.n] || ""}`.trim())}, sent ${ago(r.sentAt)}`)],
+        ["Legacy claims to check", `${site}/submit`, (Array.isArray(data.claims) ? data.claims : []).filter((c) => c && c.status === "pending").sort(oldest)
+          .map((c) => `[${titleSafe(upper(c.name))}](${site}/profile/${encodeURIComponent(upper(c.name))}), sent ${ago(c.sentAt)}`)],
+      ];
+    }),
+    ...TODO_REPOS.flatMap(([label, repo]) => [
+      look(`${label.toLowerCase()} pull requests`, async () => [[`${label} pull requests`, `https://github.com/${repo}/pulls`,
+        (await ask(`/repos/${repo}/pulls?state=open&sort=created&direction=asc&per_page=100`)).filter((p) => p && !p.draft)
+          .map((p) => `[#${Number(p.number)}](https://github.com/${repo}/pull/${Number(p.number)}) ${mdSafe(oneLine(p.title, 100))}, opened ${ago(p.created_at)}`)]]),
+      look(`${label.toLowerCase()} workflows`, async () => {
+        // The newest finished run of each workflow (they come newest first), on the branches that are live. Only the
+        // last 20 of each branch: every run is 12 KB, and reading them counts towards Cloudflare's limit
+        const seen = new Set(), failed = [];
+        const lists = await Promise.all((repo === REPO ? ["main", dataBranch(env)] : ["main"]).map((branch) => ask(`/repos/${repo}/actions/runs?status=completed&branch=${encodeURIComponent(branch)}&per_page=20`)));
+        for (const r of lists.flatMap((l) => l.workflow_runs || [])) {
+          if (r.event === "pull_request" || seen.has(`${r.workflow_id} ${r.head_branch}`)) continue;
+          seen.add(`${r.workflow_id} ${r.head_branch}`);
+          if (["failure", "timed_out", "startup_failure"].includes(r.conclusion) && now - Date.parse(r.updated_at) < 7 * 864e5) failed.push(`[${titleSafe(oneLine(r.name, 80))}](https://github.com/${repo}/actions/runs/${Number(r.id)}), ${ago(r.updated_at)}`);
+        }
+        return [[`${label} workflows that failed`, `https://github.com/${repo}/actions`, failed]];
+      }),
+    ]),
+  ]);
+  const parts = [checks, ...github].flat().filter(([, , items]) => items.length);
+  if (!parts.length && !unread.length) return;
+  const owner = ((await discord(env.DISCORD_BOT_TOKEN, `/guilds/${GUILD_ID}`)) || {}).owner_id;
+  const count = parts.reduce((sum, [, , items]) => sum + items.length, 0);
+  await tellPlayer(env, owner, {
+    allowed_mentions: { parse: [] },
+    embeds: [{
+      title: count ? `${count} thing${count === 1 ? "" : "s"} waiting for you` : "Couldn’t check everything today",
+      color: count ? YELLOW : RED,
+      fields: parts.map(([title, url, items]) => ({
+        name: `${title} (${items.length})`,
+        value: fitLines([...items.slice(0, TODO_SHOWN).map((x) => `- ${x}`), ...(items.length > TODO_SHOWN ? [`- [and ${items.length - TODO_SHOWN} more](${url})`] : [])]),
+      })),
+      ...(unread.length ? { footer: { text: `Couldn’t look at: ${unread.join(", ")}` } } : {}),
+    }],
+  }, "the to-do list");
+}
+// Lines under Discord's limit for a field (1,024 letters): the ones that don't fit go
+function fitLines(lines) {
+  let out = "";
+  for (const l of lines) { if (out.length + l.length + 1 > 1024) break; out += (out ? "\n" : "") + l; }
+  return out;
+}
 const editLinks = (env, edit) => editData(env, LINKS_FILE, loadLinks, dumpLinks, edit);
 // The players in links.json, from the game data (none when it can't be read)
 function linksIn(files) {
@@ -3816,12 +4255,16 @@ async function setLink(request, env, ctx) {
 /* ---------- Their Discord on their profile ----------
    A player's Discord name and picture, under their name in their panel, open their profile on Discord, in a new tab,
    through /to-discord/<ref>: that sends the browser on to discord.com/users/<id> (which opens the Discord app where
-   it's installed), as the page never has the ID. */
+   it's installed), as the page never has the ID. The address it sends them to has the ID in it, so it's only for
+   someone signed in: anyone else signs in with Discord first, which brings them back here and on to the profile. */
 // GET /to-discord/<ref>: on to their profile on Discord
-async function toDiscord(env, path) {
+async function toDiscord(request, env, path) {
   const m = /^\/to-discord\/([A-Za-z0-9_-]{27})\/?$/.exec(path);
   const id = m && (await idOfRef(env, m[1]));
   if (!id) return new Response("Not found", { status: 404 });
+  if (!(await readSession(request, env))) {
+    return new Response(null, { status: 302, headers: { Location: `/api/login?to=/to-discord/${m[1]}`, "Cache-Control": "no-store" } });
+  }
   return new Response(null, { status: 302, headers: { Location: `https://discord.com/users/${id}`, "Cache-Control": "no-store" } });
 }
 
@@ -5068,12 +5511,7 @@ function previewOf(pathname, data, players) {
     if (!run && /^\d+-/.test(id)) {
       n = Number(id.split("-")[0]);
       const c = data.courses.find((x) => x.n === n);
-      const old = [...fileRuns(c && c.file, c && data.files[c.file]), ...((history[n] && history[n].boards) || []).flat()];
-      run = old.find((r) => {
-        if (!r || typeof r.name !== "string" || typeof r.time !== "string") return false;
-        const key = `${playerKey(r)} ${r.time} ${r.mistakes}`;
-        return pastId(n, r.video || key) === id || pastId(n, `${r.video} ${key}`) === id;
-      }) || null;
+      run = pastRun(c && c.file, c && data.files[c.file], history, n, id);
       group = "runs";
     }
     if (!run) return null;
@@ -5082,7 +5520,7 @@ function previewOf(pathname, data, players) {
     const best = board.find((r) => playerKey(r) === playerKey(run));
     const where = group === "pending" ? "Waiting for a moderator to check it"
       : group === "declined" ? "Turned down"
-      : group === "removed" ? "Taken off the board"
+      : group === "removed" ? (run.takenBack ? "Taken back by its player" : "Taken off the board")
       : group === "archived" ? "On a legacy board, from before the course changed"
       : at >= 0 ? `#${at + 1} of ${board.length} on the board`
       : best ? `Their best there is ${best.time}` : "Taken off the board";
@@ -5485,15 +5923,18 @@ async function handle(request, env, ctx) {
       if (path === "/api/submit") return await submit(request, env, ctx);
       if (path === "/api/pending" && request.method === "GET") return await pending(request, env, ctx);
       if (path === "/api/review") return await review(request, env, ctx);
+      if (path === "/api/run/remove") return await removeRun(request, env, ctx);
+      if (path === "/api/run/restore") return await restoreRun(request, env, ctx);
+      if (path === "/api/run/fix") return await fixRun(request, env, ctx);
       if (path === "/api/claim") return await claim(request, env, ctx);
       if (path === "/api/claim/review") return await reviewClaim(request, env, ctx);
       if (path === "/api/link") return await setLink(request, env, ctx);
       if (path === "/api/name") return await rename(request, env, ctx);
+      if (path === "/api/beaten") return await setBeaten(request, env);
       if (path === "/api/courses/submit") return await submitCourse(request, env, ctx);
       if (path === "/api/courses/edit") return await editCourse(request, env, ctx);
       if (path === "/api/courses/delete") return await deleteCourse(request, env, ctx);
       if (path === "/api/courses/undo") return await undoCourse(request, env, ctx);
-      if (path === "/api/courses/export" && request.method === "GET") return await courseExport(request, env);
       if (path === "/api/members" && request.method === "GET") return await memberSearch(request, env);
       if (path.startsWith("/api/join-roles/") && request.method === "GET") {
         const id = path.slice("/api/join-roles/".length);
@@ -5514,7 +5955,7 @@ async function handle(request, env, ctx) {
   if (request.method !== "GET") return file(request, env);
   if (path.startsWith("/avatar/")) return avatar(request, env, path);
   if (path === "/sitemap.xml") return sitemap(request, env, ctx);
-  if (path.startsWith("/to-discord/")) return toDiscord(env, path);
+  if (path.startsWith("/to-discord/")) return toDiscord(request, env, path);
   const oldId = await oldIdLink(request, env, path);
   if (oldId) return oldId;
   const short = shortLink(path) || oldBoardLink(new URL(request.url));
@@ -5548,6 +5989,13 @@ async function handle(request, env, ctx) {
 
 export default {
   async fetch(request, env, ctx) {
+    // HEAD (link checkers, uptime monitors, some previews): the same answer as GET, without the body. The /api/
+    // addresses only answer the methods they say.
+    if (request.method === "HEAD" && !new URL(request.url).pathname.startsWith("/api/")) {
+      const res = await this.fetch(new Request(request, { method: "GET" }), env, ctx);
+      if (res.body) ctx.waitUntil(res.body.cancel().catch(() => {}));
+      return new Response(null, res);
+    }
     try {
       const path = new URL(request.url).pathname;
       return secure(await withRefs(await handle(await withIds(request, env), env, ctx), env, path), request);
@@ -5560,7 +6008,8 @@ export default {
   // The crons in wrangler.toml. Every minute: one part of the site's data is fetched from GitHub or Discord (see
   // "Refreshing the data"). On the hour and half past: the stats on players' Discord profiles catch up with the
   // boards. At :15 and :45: new players get their numbers (see "Players' own links"). Apart, so each has Cloudflare's
-  // limit on calls to itself. At 00:00 UTC: the leaderboard bot's daily run (see startDailyBot).
+  // limit on calls to itself. At 00:00 UTC: the leaderboard bot's daily run (see startDailyBot), then the owner's
+  // to-do list (see toDo).
   async scheduled(controller, env, ctx) {
     if (controller.cron === REFRESH_CRON) {
       await refresh(env, ctx, controller.scheduledTime).catch((e) => console.error(`refresh: ${(e && e.message) || e}`));
@@ -5572,6 +6021,7 @@ export default {
     }
     if (controller.cron === BOT_CRON) {
       await startDailyBot(env).catch((e) => console.error(`daily bot: ${(e && e.message) || e}`));
+      await toDo(env, controller.scheduledTime).catch((e) => console.error(`to-do: ${(e && e.message) || e}`));
       return;
     }
     await updateProfiles(env, ctx).catch((e) => console.error(`profiles: ${(e && e.message) || e}`));

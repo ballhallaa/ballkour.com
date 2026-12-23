@@ -1,0 +1,220 @@
+/* A stand-in for everything the Worker (cloudflare/worker.js) talks to, so its tests can send it real requests and see
+   what it saved and posted, with nothing leaving this computer: the game repo and the private one on GitHub (files,
+   commits, and what happens when two people save at once), Discord (members, posts, and DMs), Cloudflare's cache, and
+   the PROFILES storage. The Worker's own code runs as it is.
+
+       node --test tools/worker-tests/*.test.mjs
+
+   Needs Node 20 or newer, and no packages. */
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+export const REPO = "ballhallaa/ballkour", PRIVATE_REPO = "ballhallaa/ballkour-private";
+export const RUNS = "leaderboards/runs.json", HISTORY = "leaderboards/history.json", COURSES = "courses.json", LINKS = "links.json", BROKEN = "leaderboards/broken.json";
+const GUILD = "1212553452283101245";
+export const SITE = "https://ballkour.com";
+
+// The Worker, with Cloudflare's own module (only there on Cloudflare) swapped for an empty class
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "ballkour-worker-"));
+process.on("exit", () => fs.rmSync(tmp, { recursive: true, force: true }));
+fs.writeFileSync(path.join(tmp, "package.json"), '{"type":"module"}');
+for (const f of fs.readdirSync(path.join(ROOT, "cloudflare")).filter((x) => x.endsWith(".js"))) {
+  fs.writeFileSync(path.join(tmp, f), fs.readFileSync(path.join(ROOT, "cloudflare", f), "utf8")
+    .replace('import { DurableObject } from "cloudflare:workers";', "class DurableObject { constructor(ctx, env) { this.ctx = ctx; this.env = env; } }"));
+}
+const worker = (await import(pathToFileURL(path.join(tmp, "worker.js")).href)).default;
+
+const b64 = (s) => Buffer.from(s, "utf8").toString("base64");
+const unb64 = (s) => Buffer.from(s, "base64").toString("utf8");
+const reply = (body, status = 200, headers = {}) => new Response(typeof body === "string" || body === null ? body : JSON.stringify(body), { status, headers });
+
+// People to send requests as. The IDs are made up.
+export const PLAYER = { id: "100000000000000001", name: "Player" };
+export const OTHER = { id: "100000000000000002", name: "Other" };
+export const MOD = { id: "100000000000000003", name: "Mod" };
+export const ADMIN = { id: "100000000000000004", name: "Admin" };
+const ROLES = { [MOD.id]: ["1"], [ADMIN.id]: ["2"] };
+
+/* A site of its own, with these files on the data branch ({ path: an object or text }): two courses unless it says
+   otherwise, 1 (Remake) and 100 (Hundred), sent by PLAYER. */
+export const course = (n, name, more = {}) => ({
+  id: String(n), status: "approved", name, author: "Someone", map: "hanamura", difficulty: "", sentAt: "2026-06-01T00:00:00Z", cps: 10, hints: 0, hinted: 0,
+  export: "a".repeat(32), shape: `shape-${n}`, n, slug: `${n}-${name.toLowerCase()}`, flag: "🇯🇵", ...more,
+});
+export const run = (who, time, id, more = {}) => ({
+  name: who.name.toUpperCase(), discord: who.id, time, mistakes: 0, date: "2026-06-02", video: "https://youtu.be/aaaaaaaaaaa", id: String(id), sentAt: "2026-06-02T00:00:00Z", ...more,
+});
+export function makeSite({ files = {}, env = {} } = {}) {
+  const text = (v) => (typeof v === "string" ? v : JSON.stringify(v));
+  const data = new Map(Object.entries({
+    [RUNS]: { runs: {}, pending: {}, declined: {}, removed: {}, archived: {}, lastId: 100 },
+    [HISTORY]: {},
+    [LINKS]: { last: 0, players: {} },
+    [COURSES]: { lastId: 200, courses: [course(1, "Remake"), course(100, "Hundred")] },
+    [BROKEN]: { courses: {} },
+    ...files,
+  }).map(([k, v]) => [k, text(v)]));
+  const repos = {
+    [REPO]: data,
+    [PRIVATE_REPO]: new Map([["courses.json", text({ courses: { 1: { sender: PLAYER.id }, 100: { sender: PLAYER.id } } })]]),
+  };
+  const site = {
+    commits: [], posts: [], edits: [], dms: [], workflows: [], calls: [],
+    // Called before each request goes out: return a Response to answer it instead (say, to have GitHub fail)
+    intercept: null,
+    read: (file, repo = REPO) => { const v = repos[repo].get(file); return v === undefined ? null : v.startsWith("{") || v.startsWith("[") ? JSON.parse(v) : v; },
+    write: (file, v, repo = REPO) => { repos[repo].set(file, text(v)); head++; },
+  };
+  let head = 1, message = 0;
+  const oid = () => String(head).padStart(40, "0");
+  const shaOf = (s) => { let h = 0; for (const c of s) h = (Math.imul(h, 31) + c.codePointAt(0)) >>> 0; return `${h.toString(16)}-${s.length}`; };
+
+  function github(url, init, headers) {
+    if (url.pathname === "/graphql") return graphql(JSON.parse(init.body));
+    let m;
+    if ((m = /^\/repos\/([^/]+\/[^/]+)\/contents\/(.+)$/.exec(url.pathname))) {
+      const files = repos[m[1]], file = decodeURIComponent(m[2]);
+      if (!files) return reply({ message: "Not Found" }, 404);
+      const had = files.get(file);
+      if ((init.method || "GET") === "PUT") {
+        const body = JSON.parse(init.body);
+        if (had !== undefined && !body.sha) return reply({ message: '"sha" wasn\'t supplied.' }, 422);
+        if (had !== undefined && body.sha !== shaOf(had)) return reply({ message: "does not match" }, 409);
+        files.set(file, unb64(body.content));
+        head++;
+        site.commits.push({ repo: m[1], message: body.message, files: [file] });
+        return reply({ content: {} }, had === undefined ? 201 : 200);
+      }
+      if (had === undefined) return reply({ message: "Not Found" }, 404);
+      if (init.method === "HEAD") return reply(null, 200);
+      if (/raw/.test(headers.get("Accept") || "")) return reply(had);
+      return reply({ content: b64(had), sha: shaOf(had), size: had.length });
+    }
+    if ((m = /^\/repos\/[^/]+\/[^/]+\/actions\/workflows\/([^/]+)\/dispatches$/.exec(url.pathname))) {
+      site.workflows.push({ workflow: m[1], ...JSON.parse(init.body) });
+      return new Response(null, { status: 204 });
+    }
+    if (/\/releases$/.test(url.pathname)) return reply([]);
+    return reply({ message: `nothing here for ${url.pathname}` }, 404);
+  }
+  function graphql({ query, variables }) {
+    if (query.includes("createCommitOnBranch")) {
+      const { expectedHeadOid, message: said, fileChanges } = variables.input;
+      if (expectedHeadOid !== oid()) return reply({ errors: [{ message: `Expected branch to point to "${expectedHeadOid}" but it did not.` }] });
+      for (const f of fileChanges.additions || []) data.set(f.path, unb64(f.contents));
+      for (const f of fileChanges.deletions || []) data.delete(f.path);
+      head++;
+      site.commits.push({ repo: REPO, message: said.headline, files: (fileChanges.additions || []).map((f) => f.path) });
+      return reply({ data: { createCommitOnBranch: { commit: { oid: oid() } } } });
+    }
+    if (query.includes("ref(qualifiedName")) return reply({ data: { repository: { ref: { target: { oid: oid() } } } } });
+    if (/:leaderboards$/.test(variables.at || "")) {
+      const entries = [...data].filter(([k]) => /^leaderboards\/[^/]+$/.test(k)).map(([k, v]) => ({ name: k.slice("leaderboards/".length), object: { text: v, isTruncated: false } }));
+      return reply({ data: { repository: { object: { entries } } } });
+    }
+    return reply({ data: { repository: { object: null } } });
+  }
+  function discord(url, init) {
+    const at = url.pathname.replace(/^\/api\/v10/, "");
+    let m;
+    if (at === "/users/@me/channels") return reply({ id: `dm-${JSON.parse(init.body).recipient_id}` });
+    if ((m = /^\/channels\/([^/]+)\/messages$/.exec(at)) && init.method === "POST") {
+      const post = { channel: m[1], id: `m${++message}`, ...JSON.parse(init.body) };
+      if (m[1].startsWith("dm-")) site.dms.push({ to: m[1].slice(3), ...post }); else site.posts.push(post);
+      return reply({ id: post.id });
+    }
+    // The newest posts in a channel, first
+    if (m && (init.method || "GET") === "GET") return reply(site.posts.filter((p) => p.channel === m[1]).reverse());
+    if ((m = /^\/channels\/([^/]+)\/messages\/([^/]+)$/.exec(at)) && init.method === "PATCH") {
+      const change = JSON.parse(init.body);
+      site.edits.push({ channel: m[1], id: m[2], ...change });
+      Object.assign(site.posts.find((p) => p.channel === m[1] && p.id === m[2]) || {}, change);
+      return reply({ id: m[2] });
+    }
+    if ((m = new RegExp(`^/guilds/${GUILD}/members/(\\d+)$`).exec(at))) {
+      const who = [PLAYER, OTHER, MOD, ADMIN].find((p) => p.id === m[1]);
+      return who ? reply({ user: { id: who.id, username: who.name }, roles: ROLES[who.id] || [] }) : reply({}, 404);
+    }
+    if (at === `/guilds/${GUILD}/members/search`) return reply([]);
+    return (init.method || "GET") === "GET" ? reply({}, 404) : new Response(null, { status: 204 });
+  }
+  const fetchFrom = async (input, init = {}) => {
+    const url = new URL(typeof input === "string" ? input : input.url);
+    const headers = new Headers(init.headers || (typeof input === "object" && input.headers) || {});
+    site.calls.push(`${init.method || "GET"} ${url.href}`);
+    const instead = site.intercept && (await site.intercept(url, init));
+    if (instead) return instead;
+    if (url.hostname === "api.github.com") return github(url, init, headers);
+    if (url.hostname === "raw.githubusercontent.com") {
+      const file = decodeURIComponent(url.pathname.split("/").slice(4).join("/"));
+      if (file === "src/engine/faq.opy") return reply("");
+      return url.pathname.includes("/live-data/") && data.has(file) ? reply(data.get(file)) : reply("404", 404);
+    }
+    if (url.hostname === "discord.com") return discord(url, init);
+    throw new Error(`the Worker asked for ${url.href}, which the tests have no stand-in for`);
+  };
+
+  const kept = new Map();
+  const storage = {
+    map: kept,
+    get: async (k, type) => { const v = kept.get(k); return v === undefined ? null : (type === "json" || (type && type.type === "json")) ? JSON.parse(v) : v; },
+    getWithMetadata: async (k, type) => ({ value: await storage.get(k, type), metadata: null }),
+    put: async (k, v) => { kept.set(k, String(v)); },
+    delete: async (k) => { kept.delete(k); },
+    list: async ({ prefix = "" } = {}) => ({ keys: [...kept.keys()].filter((k) => k.startsWith(prefix)).map((name) => ({ name })), list_complete: true }),
+  };
+  const cache = new Map();
+  const caches = { default: {
+    match: async (k) => { const v = cache.get(typeof k === "string" ? k : k.url); return v ? new Response(v.body, { headers: v.headers }) : undefined; },
+    put: async (k, r) => { cache.set(typeof k === "string" ? k : k.url, { body: await r.text(), headers: [...r.headers] }); },
+    delete: async (k) => cache.delete(typeof k === "string" ? k : k.url),
+  } };
+  site.kept = kept;
+  site.env = {
+    DISCORD_CLIENT_ID: "100000000000000009", DISCORD_CLIENT_SECRET: "x", SESSION_SECRET: "a secret for the tests", GITHUB_TOKEN: "x", DISCORD_BOT_TOKEN: "x",
+    REVIEWER_ROLES: "1", ADMIN_ROLES: "2", RUNS_CHANNEL: "runs", CLAIMS_CHANNEL: "claims", COURSES_CHANNEL: "courses", COURSE_EDITS_CHANNEL: "edits", NOTIFY_PLAYERS: "on",
+    PROFILES: storage,
+    ASSETS: { fetch: async (r) => new Response("a file", { status: /\.(txt|xml|js|webp)$/.test(new URL(r.url).pathname) || new URL(r.url).pathname === "/" ? 200 : 404 }) },
+    ...env,
+  };
+  // What the Worker does after it has answered is waited for too, so a test sees the posts it makes
+  const waiting = [];
+  const ctx = { waitUntil: (p) => waiting.push(Promise.resolve(p)), passThroughOnException() {} };
+  const settle = async () => { while (waiting.length) await waiting.shift().catch((e) => { throw e; }); };
+  const during = async (work) => {
+    const had = { fetch: globalThis.fetch, caches: globalThis.caches };
+    globalThis.fetch = fetchFrom;
+    globalThis.caches = caches;
+    try { const out = await work(); await settle(); return out; } finally { globalThis.fetch = had.fetch; globalThis.caches = had.caches; }
+  };
+  const cookieOf = async (who) => {
+    const body = Buffer.from(JSON.stringify({ ...who, avatar: "", exp: Date.now() + 864e5 })).toString("base64url");
+    const key = await crypto.subtle.importKey("raw", Buffer.from(site.env.SESSION_SECRET), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+    return `bk_session=${body}.${Buffer.from(await crypto.subtle.sign("HMAC", key, Buffer.from(body))).toString("base64url")}`;
+  };
+  // Sends the Worker a request, as someone (or nobody) → { status, headers, body (JSON when it is) }
+  site.ask = (method, where, { as = null, body = null, headers = {} } = {}) => during(async () => {
+    const res = await worker.fetch(new Request(SITE + where, {
+      method, redirect: "manual",
+      headers: { ...(method === "GET" || method === "HEAD" ? {} : { Origin: SITE }), ...(as ? { Cookie: await cookieOf(as) } : {}), ...headers },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+    }), site.env, ctx);
+    const got = await res.text();
+    let parsed = got;
+    try { parsed = JSON.parse(got); } catch (e) { /* not JSON */ }
+    return { status: res.status, headers: res.headers, body: parsed };
+  });
+  site.post = (where, as, body) => site.ask("POST", where, { as, body });
+  site.cron = (cron, when = Date.now()) => during(() => worker.scheduled({ cron, scheduledTime: when }, site.env, ctx));
+  return site;
+}
+// The Worker writes what went wrong to its log. The tests that make things go wrong keep it off the screen.
+export async function quietly(work) {
+  const had = console.error;
+  const lines = [];
+  console.error = (...a) => lines.push(a.join(" "));
+  try { return { out: await work(), lines }; } finally { console.error = had; }
+}
