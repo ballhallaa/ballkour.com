@@ -2235,8 +2235,6 @@ async function reviewClaim(request, env, ctx) {
      GET  /api/members?q=<text>   { members: [{ id, name, user, avatar }] }: up to 8 people on our server whose username or
                                 server nickname starts with it, for tagging makers (see readMakers), each name as
                                 makerName has it; or { error }: login, bad or off. Each answer is kept 5 minutes.
-     GET  /api/courses/export?id=<id>   { log }: a published course's export for anyone, and one from before that a
-                                moderator turned down for its sender and reviewers (none for a deleted one)
    Whoever sent a course can change anything about it (1–15: whoever the private data says sent it, see "Private
    data"), and so can admins (ADMIN_ROLES in wrangler.toml), anyone's:
    its name, maker, map (say once Overwatch drops the one it was on), difficulty, description, video and text hints,
@@ -2675,31 +2673,6 @@ async function showList(env, text, user) {
     await saveCopy(env, "game", 60, JSON.stringify(withBroken(withList(d))));
   }
   if (user) await showSaved(env, null, user);
-}
-
-async function courseExport(request, env) {
-  const url = new URL(request.url);
-  const id = url.searchParams.get("id") || "";
-  if (!/^\d{1,9}$/.test(id)) return answer(400, { error: "bad" });
-  let headers, list;
-  try {
-    headers = await runsApi(env);
-    list = loadList((await readData(env, headers, COURSES_FILE)).raw);
-  } catch (e) { console.error(`course export: ${e.message}`); return answer(502, { error: "off" }); }
-  const c = list.courses.find((x) => x && x.id === id);
-  // A deleted one's export is gone from the data branch (see "Deleting a course")
-  if (!c || !/^[0-9a-f]{32}$/.test(c.export || "") || c.status === "deleted") return answer(404, { error: "gone" });
-  if (!isApproved(c)) {
-    const user = await readSession(request, env);
-    const sender = user ? senderIn(await privateCourses(env).catch(() => ({ courses: {} })), c) : "";
-    if (!user || (user.id !== sender && !(await isReviewer(env, user, 60)))) return answer(403, { error: "bad" });
-  }
-  const r = await fetch(`https://api.github.com/repos/${REPO}/contents/${EXPORTS_DIR}/${c.export}.txt?ref=${dataBranch(env)}`, {
-    headers: { ...headers, Accept: "application/vnd.github.raw+json" },
-    signal: AbortSignal.timeout(8000),
-  });
-  if (!r.ok) { console.error(`course ${id}: couldn't read its export, GitHub said ${r.status}`); return answer(502, { error: "off" }); }
-  return answer(200, { log: await r.text() });
 }
 
 // What a change can be to (see editCourse), in the order its post says them. layout is a new export, lobby where
@@ -5464,7 +5437,6 @@ async function handle(request, env, ctx) {
       if (path === "/api/courses/edit") return await editCourse(request, env, ctx);
       if (path === "/api/courses/delete") return await deleteCourse(request, env, ctx);
       if (path === "/api/courses/undo") return await undoCourse(request, env, ctx);
-      if (path === "/api/courses/export" && request.method === "GET") return await courseExport(request, env);
       if (path === "/api/members" && request.method === "GET") return await memberSearch(request, env);
       if (path.startsWith("/api/join-roles/") && request.method === "GET") {
         const id = path.slice("/api/join-roles/".length);
