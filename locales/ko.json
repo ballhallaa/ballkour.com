@@ -1015,7 +1015,7 @@
   "ed.objCount": "{count} × {name}",
   "ed.objGoalOrb": "목표 오브",
   "ed.objAntiOrb": "안티 오브",
-  "ed.objBouncePad": "점프대",
+  "ed.objGrapple": "갈고리 오브",
   "ed.objAntiGrapple": "안티 갈고리 오브",
   "ed.objFreewalkCloud": "자유 이동 구름",
   "ed.language.game": "게임 언어",

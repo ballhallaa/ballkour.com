@@ -1015,7 +1015,7 @@
   "ed.objCount": "{count} × {name}",
   "ed.objGoalOrb": "Целевая сфера",
   "ed.objAntiOrb": "Антисфера",
-  "ed.objBouncePad": "Батут",
+  "ed.objGrapple": "Крюковая сфера",
   "ed.objAntiGrapple": "Антикрюковая сфера",
   "ed.objFreewalkCloud": "Облако свободного хода",
   "ed.language.game": "Язык моей игры",

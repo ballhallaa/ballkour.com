@@ -1015,7 +1015,7 @@
   "ed.objCount": "{count} × {name}",
   "ed.objGoalOrb": "Kula celu",
   "ed.objAntiOrb": "Antykula",
-  "ed.objBouncePad": "Platforma odbijająca",
+  "ed.objGrapple": "Kula hakowa",
   "ed.objAntiGrapple": "Kula antyhakowa",
   "ed.objFreewalkCloud": "Chmura swobodnego biegu",
   "ed.language.game": "Język mojej gry",

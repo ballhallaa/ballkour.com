@@ -1015,7 +1015,7 @@
   "ed.objCount": "{count} × {name}",
   "ed.objGoalOrb": "Zielkugel",
   "ed.objAntiOrb": "Anti-Kugel",
-  "ed.objBouncePad": "Sprungfeld",
+  "ed.objGrapple": "Greifhaken-Kugel",
   "ed.objAntiGrapple": "Anti-Greifhaken-Kugel",
   "ed.objFreewalkCloud": "Freilaufwolke",
   "ed.language.game": "Sprache meines Spiels",

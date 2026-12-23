@@ -24,16 +24,16 @@
   const MAX_GAP = 1;
   // A goal orb's kind in the export, which keeps them with the objects (OBJECT_ORB)
   const OBJECT_ORB = 12;
+  // A bounce pad's kind, gone from the game (2026-12-20): an older log's or code's are left out
+  const OBJECT_BOUNCE_PAD = 9;
   // Objects' codes in cpObjects: kind and size in one number, (kind + OBJECT_CODE_KINDS * size * OBJECT_SIZE_STEPS) /
-  // 100, and a boop-practice bot spot's code (src/declarations.opy)
+  // 100 (src/declarations.opy), and a boop-practice bot spot's code, gone too, which an older code can still have
   const OBJECT_CODE_KINDS = 14;
   const OBJECT_SIZE_STEPS = 20;
   const OBJECT_BOT = -1;
-  // The kinds whose value is their size: anti-orb, anti-grapple orb, freewalk cloud. The rest have their strength there.
-  const SIZE_VALUE_KINDS = [0, 11, 13];
   const NO_ORB = [0, 0, 0];
   // The last CP's abilities when its cps line has none (Checkpoint: Expand Data)
-  const LAST_ABILITIES = [7, 1, 1];
+  const LAST_ABILITIES = [7, 0, 1];
   const CPS_PER_RULE = 10;
   // cpDefaults[3] to [5]: a white ring and a Color Cycle end ring with a gray light shaft, for an export made before
   // them
@@ -49,6 +49,9 @@
   const roundVect = (v) => v.map(round2);
   const close = (a, b) => (Array.isArray(a) ? a.every((x, i) => Math.abs(x - b[i]) <= SAME) : Math.abs(a - b) <= SAME);
   const sameVect = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+  // A CP's [grapples, 0, piledriver] from its logged abilities. The 0 was its shield bounces, gone from the game
+  // (2026-12-20), which an older log, code, or course data can still have.
+  const abilitiesOf = ([grapples, , piledriver]) => [roundHalfEven(grapples), 0, roundHalfEven(piledriver)];
 
   /* ---------- Reading the log ---------- */
 
@@ -156,13 +159,13 @@
   }
 
   // The course a log's newest export starts, with the edits logged after it played onto it (latestExport). Each CP:
-  // its cp or last line, its objects' lines (with their kind, object or an older export's orb), its bot line, and its
-  // hint's lines (start to end), each without its CP number.
+  // its cp or last line, its objects' lines (with their kind, object or an older export's orb), and its hint's lines
+  // (start to end), each without its CP number.
   const HEADER_KINDS = ["course", "author", "map", "mode", "team", "point", "lobby"];
   const VECTOR_RE = /\([^()]*\)/g;
   function liveCourse() {
     const header = {}, cps = [], open = {};
-    const newCp = () => ({ row: null, objects: [], bot: null, hint: null });
+    const newCp = () => ({ row: null, objects: [], hint: null });
     const course = { blank: false };
     const cpOf = (rest) => {
       const space = rest.indexOf(" ");
@@ -186,17 +189,14 @@
         // The whole course's CPs come in order, then the last
         if (whole) while (cps.length <= Math.trunc(numbers(rest)[0])) cps.push(newCp());
         const [i, tail] = cpOf(rest);
-        Object.assign(cps[i], { row: ["cp", tail], objects: [], bot: null });
+        Object.assign(cps[i], { row: ["cp", tail], objects: [] });
       } else if (kind === "last") {
         if (whole) cps.push(newCp());
         if (!cps.length) throw new Error("no CPs");
-        Object.assign(cps[cps.length - 1], { row: ["last", rest], objects: [], bot: null });
+        Object.assign(cps[cps.length - 1], { row: ["last", rest], objects: [] });
       } else if (kind === "object" || kind === "orb") {
         const [i, tail] = cpOf(rest);
         cps[i].objects.push([kind, tail]);
-      } else if (kind === "bot") {
-        const [i, tail] = cpOf(rest);
-        cps[i].bot = tail;
       } else if (kind === "hint") {
         // By the number its lines carry, as a CP can come in or go out between them
         const [n, step = "", ...more] = rest.split(" ");
@@ -251,7 +251,6 @@
           out.push(["cp", `${i} ${vectors[0]} ${vectors[2]} ${scalars[0]} ${defaults[3]} ${next} ${scalars[1]} (${numbers(vectors[1])[0]}, 0.00, 0.00)`]);
         }
         for (const [k, t] of cp.objects) out.push([k, `${i} ${t}`]);
-        if (cp.bot !== null) out.push(["bot", `${i} ${cp.bot}`]);
         if (cp.hint && !isLast) for (const line of cp.hint) out.push(["hint", `${i} ${line}`]);
       });
       out.push(["end", ""]);
@@ -293,7 +292,7 @@
   // defaults, hint recordings and what it says about itself
   function parseExport(lines) {
     const ex = { defaults: {}, courseId: -1, name: "", author: "", map: "", mode: "", team: 0, point: 0, lobby: null };
-    const cpLines = {}, orbs = {}, objects = {}, bots = {}, hintLines = [];
+    const cpLines = {}, orbs = {}, objects = {}, hintLines = [];
     const push = (to, i, item) => (to[i] = to[i] || []).push(item);
     let last = null;
     for (const [kind, rest] of lines) {
@@ -321,10 +320,9 @@
       else if (kind === "object" && v.length < 7) continue;
       // A goal orb, which the editor keeps with the objects: kind, size, strength, location
       else if (kind === "object" && Math.trunc(v[1]) === OBJECT_ORB) push(orbs, Math.trunc(v[0]), [roundVect(v.slice(4, 7)), round2(v[2])]);
-      // kind, size, strength, location
+      else if (kind === "object" && Math.trunc(v[1]) === OBJECT_BOUNCE_PAD) continue;
+      // kind, size, strength (its size again, once a bounce pad's), location
       else if (kind === "object") push(objects, Math.trunc(v[0]), [Math.trunc(v[1]), round2(v[2]), roundVect(v.slice(4, 7)), round2(v[3])]);
-      // Its boop-practice bot spot's location
-      else if (kind === "bot") bots[Math.trunc(v[0])] = roundVect(v.slice(1, 4));
       else if (kind === "hint") hintLines.push("hint " + rest);
       else if (kind === "last") last = v;
     }
@@ -339,14 +337,13 @@
       const size = round2(v[6]), endSize = round2(v[7]), landing = roundVect(v.slice(8, 11));
       return {
         loc: locs[i],
-        abilities: v.slice(3, 6).map(roundHalfEven),
+        abilities: abilitiesOf(v.slice(3, 6)),
         orbs: orbsOf(i),
         size: close(size, d[0] ?? 0) ? null : size,
         endSize: close(endSize, d[2] ?? 0) ? null : endSize,
         landing: close(landing, locs[i + 1]) ? null : landing,
         rules: v.length > 11 ? roundHalfEven(v[11]) : 0,
         objects: objects[i] || [],
-        bot: bots[i] || null,
         // Its own ring, end ring and light shaft colors (CP_COLOR_SLOT), each a ringColors index + 1, 0 for the
         // course's
         colors: v.length > 14 ? v.slice(12, 15).map(roundHalfEven) : [0, 0, 0],
@@ -362,9 +359,8 @@
       // Orbs and objects placed for its next CP's jump before that CP exists, which only editor builds load
       orbs: orbsOf(order.length),
       objects: objects[order.length] || [],
-      bot: bots[order.length] || null,
       // Its abilities and rules, for its next CP's jump, which only editor builds load
-      abilities: last.length > 9 ? last.slice(7, 10).map(roundHalfEven) : null,
+      abilities: last.length > 9 ? abilitiesOf(last.slice(7, 10)) : null,
       rules: last.length > 10 ? roundHalfEven(last[10]) : 0,
     });
     ex.hints = recordings(hintLines);
@@ -528,18 +524,16 @@
       const orb = !last && cps[i * 3 + 2];
       ex.cps.push({
         loc: cps[i * 3],
-        abilities: last ? cps[i * 3 + 1] || null : cps[i * 3 + 1].map(roundHalfEven),
+        abilities: last && !cps[i * 3 + 1] ? null : abilitiesOf(cps[i * 3 + 1]),
         orbs: orb && orb.some((c) => c) ? [[orb, 0]] : [],
         size: null,
         endSize: null,
         landing: null,
         rules: 0,
         objects: [],
-        bot: null,
         colors: last ? [0, 0] : [0, 0, 0],
       });
     }
-    if (ex.cps[lastCp].abilities) ex.cps[lastCp].abilities = ex.cps[lastCp].abilities.map(roundHalfEven);
     const cpAt = (n) => { const cp = ex.cps[Math.trunc(n)]; if (!cp) throw new Error("code"); return cp; };
     const pairs = (list) => { const out = []; for (let k = 0; k + 1 < list.length; k += 2) out.push([list[k], list[k + 1]]); return out; };
     for (const [[n, size], orb] of pairs(block("cpExtraOrbs"))) cpAt(n).orbs.push([orb, size]);
@@ -548,10 +542,10 @@
     for (const [[n], landing] of pairs(block("cpLandings"))) cpAt(n - 1).landing = landing;
     for (const [n, rules] of block("cpRules")) cpAt(n).rules = roundHalfEven(rules);
     for (const [[n, value, code], pos] of pairs(block("cpObjects"))) {
-      if (code === OBJECT_BOT) { cpAt(n).bot = pos; continue; }
+      if (code === OBJECT_BOT) continue;
       const packed = Math.round(code * 100);
       const kind = packed % OBJECT_CODE_KINDS, size = round2(Math.floor(packed / OBJECT_CODE_KINDS) / OBJECT_SIZE_STEPS);
-      // Kinds whose value is their size keep it as their strength too, as the game's Expand Data does
+      if (kind === OBJECT_BOUNCE_PAD) continue;
       cpAt(n).objects.push([kind, size, pos, value]);
     }
     if (typeof defaults[7] === "string") for (const [n, which, color] of unpack(defaults[7])) cpAt(n).colors[Math.trunc(which)] = roundHalfEven(color);
@@ -709,7 +703,7 @@ rule "Leaderboard":
     assistedLb = []
 `;
   const checkpointsTemplate = (main) => `#!mainFile "${main}"
-# Written by tools/editor.py import from the editor's Export Course.
+# Written by tools/editor.py import from the course the editor logged.
 # 1 once a checkpoint has other objects (cpObjects) or rules (cpRules:
 # freewalk, bhops), which Expand Data then reads (HAS_OBJECTS, HAS_FREEWALK)
 #!define CP_OBJECTS 0
@@ -727,15 +721,15 @@ rule "Checkpoints":
     cpDefaults[4] = 16
     cpDefaults[5] = 13
     # cps is one compressed vector array, which Expand Data unpacks. Each line is a checkpoint:
-    # its location, vect(grapples, shield bounces, isPiledriverAllowed), and its
+    # its location, vect(grapples, 0, isPiledriverAllowed), and its
     # orb location, or vect(0, 0, 0) without an orb. The final checkpoint only has its location,
-    # then its abilities for editor builds unless they're a new CP's (vect(7, 1, 1)).
-    # Grapples and shield bounces: how many each attempt gets (0 to 5, 7 for any number), + 8
-    # times the seconds between them (0 to 5).
+    # then its abilities for editor builds unless they're a new CP's (vect(7, 0, 1)).
+    # Grapples: how many each attempt gets (0 to 5, 7 for any number), + 8 times the seconds
+    # between them (0 to 5). The 0 was the shield bounces', gone.
     # Sizes come from cpDefaults. hintPack() keeps 2 decimals.
     cps = hintPack(
         [
-            vect(0, 0, 0), vect(7, 1, 1), vect(0, 0, 0),
+            vect(0, 0, 0), vect(7, 0, 1), vect(0, 0, 0),
             vect(0, 0, 0)
         ]
     )
@@ -762,9 +756,8 @@ rule "Checkpoints":
     ]],
     ["cpObjects", [
       "# Other objects, as pairs: vect(checkpoint, value, code), then where it is. The code is",
-      "# (kind + 14 * size * 20) / 100. Kinds: 0 anti-orb, 9 bounce pad, 11 anti-grapple orb,",
-      "# 13 freewalk cloud. The value is a bounce pad's strength, or the others' size. Code -1 is",
-      "# a boop-practice bot's spot.",
+      "# (kind + 14 * size * 20) / 100. Kinds: 0 anti-orb, 10 grapple orb, 11 anti-grapple orb,",
+      "# 13 freewalk cloud. The value is its size.",
     ]],
     ["cpDefaults[7]", [
       "# Checkpoints' own colors: vect(checkpoint, which, color), which 0 its ring, 1 its end ring,",
@@ -776,7 +769,7 @@ rule "Checkpoints":
   // then cpDefaults[9] (its spot), [6] (its angle) and [8] (its tilt), each only when set
   const LOBBY_COMMENT =
     "    # The lobby (tools/editor.py lobby): [9] where it holds players' eyes, 0 for\n" +
-    "    # 100 m above CP 0, [6] the horizontal angle they face, and [8] how many degrees\n" +
+    "    # 500 m above CP 0, [6] the horizontal angle they face, and [8] how many degrees\n" +
     "    # lower than usual they look\n";
   function withLobby(text, lobby) {
     const lines = (lobby.spot ? `    cpDefaults[9] = ${vect(lobby.spot)}\n` : "") + (lobby.angle ? `    cpDefaults[6] = ${fmtG(lobby.angle)}\n` : "") +
@@ -809,11 +802,9 @@ rule "Checkpoints":
         rows.cps.push(a && !sameVect(a, LAST_ABILITIES) ? [cp.loc, a] : [cp.loc]);
       } else if (cp.landing) rows.cpLandings.push([[i + 1, 0, 0], cp.landing]);
       if (cp.rules) rows.cpRules.push([[i, cp.rules, 0]]);
-      if (cp.bot) rows.cpObjects.push([[i, 0, OBJECT_BOT], cp.bot]);
-      for (const [kind, size, pos, strength] of cp.objects || []) {
-        const value = SIZE_VALUE_KINDS.includes(kind) ? size : strength;
+      for (const [kind, size, pos] of cp.objects || []) {
         const code = (kind + OBJECT_CODE_KINDS * roundHalfEven(size * OBJECT_SIZE_STEPS)) / 100;
-        rows.cpObjects.push([[i, value, code], pos]);
+        rows.cpObjects.push([[i, size, code], pos]);
       }
     });
     // cpSizes and the colors are 4 to a line, the rest a checkpoint or orb to a line
@@ -946,22 +937,6 @@ rule "Checkpoints":
 #!allowMacroRedeclaration
 #!define CONTROL_POINT ${point}
 `;
-  // Boop-practice bots: every editor build, and a course with a bot spot. They take the Spawn More Dummy Bots
-  // extension, whose 2 extension points the lobby only has with 11 player slots. Right before the settings line.
-  const BOTS_RE = /# Boop-practice bots: [\s\S]*?#!extension spawnMoreDummyBots\n/;
-  function withBots(text, on = true) {
-    text = text.replace(BOTS_RE, "");
-    if (!on) return text;
-    const slots = text.includes("#!define PLAYER_TEAM Team.2") ? '"team1Slots": 0, "team2Slots": 11' : '"team1Slots": 11, "team2Slots": 0';
-    const lines = `# Boop-practice bots: bot spots on its CPs (tools/editor.py import), so the Spawn More Dummy
-# Bots extension, and a player slot less for its 2 extension points
-#!allowMacroRedeclaration
-#!define BOTS 1
-#!define TEAM_SLOTS ${slots}
-#!extension spawnMoreDummyBots
-`;
-    return text.replace(/^settings /m, (m) => lines + m);
-  }
 
   // The course file: its name, author, team, control point and game mode (tools/course_import.py write_template and
   // update_main)
@@ -1006,7 +981,7 @@ rule "Checkpoints":
     const mapKey = ex.mapKey || keyByName(options.mapKw, ex.map);
     const modeKey = ex.modeKey || keyByName(options.gamemodes, ex.mode) || defaultMode(options.mapKw, mapKey);
     const hints = courseHints(ex);
-    const main = withBots(mainOpy({ name, author, team: ex.team, point: ex.point, mapKey, modeKey }), ex.cps.slice(0, -1).some((cp) => cp.bot));
+    const main = mainOpy({ name, author, team: ex.team, point: ex.point, mapKey, modeKey });
     return {
       slug: s,
       name,
@@ -1104,6 +1079,8 @@ rule "Checkpoints":
   const TEMPLATE_DEFAULTS = [2.5, 1, 2.5, 0, 16, 13];
   const SIZE_KEYS = ["ring", "goalOrb", "endRing"];
   const COLOR_KEYS = ["ring", "endRing", "lightShaft"];
+  // "bot" is a boop-practice bot's spot, gone from the game (2026-12-20): course data from before then can have it, and
+  // it's left out, like its bounce pads and shield bounces
   const CP_KEYS = ["at", "abilities", "ring", "endRing", "landing", "rules", "colors", "goalOrbs", "objects", "bot"];
   const isCourseData = (text) => /^\s*\{/.test(String(text)) && String(text).includes(`"${DATA_MARK}"`);
   // A value on one line, with a space after each comma and colon
@@ -1123,7 +1100,6 @@ rule "Checkpoints":
       if ((cp.colors || []).some((c) => c)) row.colors = cp.colors;
       if ((cp.orbs || []).length) row.goalOrbs = cp.orbs.map(([at, size]) => (size ? { at, size } : { at }));
       if ((cp.objects || []).length) row.objects = cp.objects.map(([kind, size, at, value]) => ({ kind, size, at, value }));
-      if (cp.bot) row.bot = cp.bot;
       return row;
     });
     const head = {
@@ -1186,13 +1162,13 @@ rule "Checkpoints":
       const isLast = i === last;
       if (isLast && row.landing !== undefined) wrong(`${at} is the finish, which has no "landing"`);
       if (isLast && row.endRing !== undefined) wrong(`${at} is the finish, which has no "endRing"`);
-      const abilities = row.abilities === undefined ? (isLast ? null : wrong(`${at} needs "abilities", like [7, 1, 1]`)) : vec(row.abilities, `${at}'s "abilities"`, "[7, 1, 1]").map(roundHalfEven);
+      const abilities = row.abilities === undefined ? (isLast ? null : wrong(`${at} needs "abilities", like [7, 0, 1]`)) : vec(row.abilities, `${at}'s "abilities"`, "[7, 0, 1]");
       const list = (v, where) => (v === undefined ? [] : Array.isArray(v) ? v : wrong(`${at}'s "${where}" should be a list [ … ]`));
       const colorsOf = row.colors === undefined ? Array(isLast ? 2 : 3).fill(0) : Array.isArray(row.colors) && row.colors.length === (isLast ? 2 : 3)
         ? row.colors.map((c) => int(c, `${at}'s "colors"`, 0, 99)) : wrong(`${at}'s "colors" should be ${isLast ? 2 : 3} whole numbers`);
       return {
         loc: vec(row.at, `${at}'s "at"`),
-        abilities,
+        abilities: abilities && abilitiesOf(abilities),
         orbs: list(row.goalOrbs, "goalOrbs").map((o, k) => { obj(o, `${at}'s goal orb ${k}`, ["at", "size"]); return [vec(o.at, `${at}'s goal orb ${k}'s "at"`), num(o.size ?? 0, `${at}'s goal orb ${k}'s "size"`, 0)]; }),
         size: row.ring === undefined ? null : num(row.ring, `${at}'s "ring"`, 0),
         endSize: row.endRing === undefined ? null : num(row.endRing, `${at}'s "endRing"`, 0),
@@ -1202,8 +1178,7 @@ rule "Checkpoints":
           const w = `${at}'s object ${k}`;
           obj(o, w, ["kind", "size", "at", "value"]);
           return [int(o.kind, `${w}'s "kind"`, 0, OBJECT_CODE_KINDS - 1), num(o.size, `${w}'s "size"`, 0), vec(o.at, `${w}'s "at"`), num(o.value ?? o.size, `${w}'s "value"`)];
-        }),
-        bot: row.bot === undefined || row.bot === null ? null : vec(row.bot, `${at}'s "bot"`),
+        }).filter(([kind]) => kind !== OBJECT_BOUNCE_PAD),
         colors: colorsOf,
       };
     });
@@ -1251,7 +1226,6 @@ rule "Checkpoints":
       }
       for (const [at, size] of cp.orbs || []) out.push(["object", `${i} ${OBJECT_ORB} ${n(size || d(1))} ${n(size || d(1))} ${v(at)}`]);
       for (const [kind, size, at, value] of cp.objects || []) out.push(["object", `${i} ${kind} ${n(size)} ${n(value)} ${v(at)}`]);
-      if (cp.bot) out.push(["bot", `${i} ${v(cp.bot)}`]);
       const h = i < last && hints[i];
       if (!h) return;
       const [, points, times, actions, anchors] = h;
@@ -1264,7 +1238,7 @@ rule "Checkpoints":
     return out;
   }
 
-  const api = { latestExport, clearedCps, latestLobby, parseExport, parseCode, courseFiles, codeFiles, newCourseFiles, withBots, simplify, slug, gamemodeSetting, defaultMode, opyString, hintLines, withHintTexts, cpLocs, isCourseData, courseData, readCourseData, exportLines };
+  const api = { latestExport, clearedCps, latestLobby, parseExport, parseCode, courseFiles, codeFiles, newCourseFiles, simplify, slug, gamemodeSetting, defaultMode, opyString, hintLines, withHintTexts, cpLocs, isCourseData, courseData, readCourseData, exportLines };
   // Node (the tests) by its own process object, as the worker has a module stand-in of its own for OverPy
   if (typeof process === "object" && process.versions && process.versions.node) module.exports = api;
   else root.BallkourImport = api;
