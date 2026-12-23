@@ -2548,6 +2548,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
           </div>
           <div class="field field-wide" id="sc-ok-field">
             <label class="sub-check" for="sc-ok"><input id="sc-ok" type="checkbox" required><span data-i18n="sc.ok">I made this course, or its maker said I can send it</span></label>
+            <label class="sub-check" for="sc-done"><input id="sc-done" type="checkbox" required><span data-i18n="sc.done">Someone has verified this course can be finished</span></label>
           </div>
           <!-- What Undo and Redo would do, each with its button under it (see renderScLast) -->
           <div class="sc-last field-wide" id="sc-last" hidden>
@@ -3341,6 +3342,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "sc.detailsWrong": "That’s not a course’s details. Copy them with Copy details first.",
   "sc.found": "Export found: {cps} checkpoints and {hints} hints, made on {map}",
   "sc.makerRemove": "Remove {name}",
+  "sc.cleared": "You’ve cleared every checkpoint since you last changed it",
+  "sc.clearedNone": "This log has no checkpoints you’ve cleared since you last changed them, so make sure someone has finished the course before you publish it",
+  "sc.notCleared": "Not cleared since you last changed them: CP {cps}",
   "sc.checking": "Checking that it compiles…",
   "sc.compiling": "Compiling…",
   "sc.sending": "Sending…",
@@ -3443,6 +3447,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "sc.err.desc": "Keep the description to 200 characters.",
   "sc.err.video": "That video link doesn’t look right. Paste the full link, like https://youtu.be/….",
   "sc.err.ok": "Tick the box to say it’s yours to send.",
+  "sc.err.done": "Someone has to finish your course first, from start to finish, so you know it can be done. Then tick the box.",
   "sc.err.big": "It’s {count} elements, over the Workshop’s {max}, so it wouldn’t paste. Cut it down in the editor and pick that game’s log.",
   "sc.err.overpy": "It doesn’t compile, so it can’t be sent:",
   "sc.err.engine": "Couldn’t check it just now. Try again in a minute.",
@@ -11269,7 +11274,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       const ex = lib.parseExport(lines);
       scLog = lines.map(([k, r]) => `editor export ${k}${r ? ` ${r}` : ""}`).join("\n") + "\n";
       scEx = { name: ex.name, author: ex.author, mapName: ex.map, cps: ex.cps.length - 1, hints: ex.hints.length,
-        locs: ex.cps.map((c) => c.loc), layout: ++scLayoutN };
+        locs: ex.cps.map((c) => c.loc), layout: ++scLayoutN, clears: lib.clearedCps(text) };
+      // Cleared from start to finish as it is now, by the game's own log: the tick box for that ticks itself. It's off
+      // again for a log that says some checkpoints aren't, to tick when it was finished another time, or by someone else.
+      if (scEx.clears) scf("done").checked = scEx.clears.of > 0 && scEx.clears.cleared.length === scEx.clears.of;
       scExportLocs.set(scEx.layout, scEx.locs);
     } catch (e) { scEx = { error: "sc.err.incomplete" }; renderScFound(); return; }
     // The lobby finder's log for this course pasted with it (one after the other): its lobby moves too. Another
@@ -11289,6 +11297,17 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       if (k && !scMap && mine === scReading) setScMap(k);
     }
   }
+  // Which checkpoints the maker hasn't cleared since they last changed (import.js clearedCps), as "3, 7–9", up to 12 of
+  // those, or that it's all of them. "" when the log doesn't say.
+  function scClearsText(x) {
+    if (!x || !x.of) return "";
+    const left = Array.from({ length: x.of }, (_, i) => i).filter((i) => !x.cleared.includes(i));
+    if (!left.length) return t("sc.cleared");
+    if (left.length === x.of) return t("sc.clearedNone");
+    const spans = [];
+    left.forEach((i) => { const s = spans[spans.length - 1]; if (s && s[1] === i - 1) s[1] = i; else spans.push([i, i]); });
+    return t("sc.notCleared", { cps: spans.slice(0, 12).map(([a, b]) => (a === b ? `${a}` : `${a}–${b}`)).join(", ") + (spans.length > 12 ? ", …" : "") });
+  }
   function renderScFound() {
     renderScReason();
     scMoveHints();
@@ -11299,6 +11318,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     p.innerHTML = scEx.error ? `${icon("help")}<span>${esc(t(scEx.error, { detail: scEx.detail || "" }))}</span>`
       : `${icon("check")}<span>${[
         scEx.cps !== undefined && esc(t("sc.found", { cps: scEx.cps.toLocaleString(htmlLang()), hints: scEx.hints.toLocaleString(htmlLang()), map: scEx.mapName || "?" })),
+        !scEdit && esc(scClearsText(scEx.clears)), // a change's log has the rest of the course too, cleared long ago
         scEx.lobby && esc(t(scEx.usual ? "sc.foundLobbyUsual" : "sc.foundLobby")),
       ].filter(Boolean).join("<br>")}</span>`;
   }
@@ -11919,6 +11939,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scSetAuthor("");
     scTagShow([]);
     scf("ok").checked = false;
+    scf("done").checked = false;
     scf("archive").checked = false;
     scLog = null;
     scEx = null;
@@ -12371,7 +12392,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     // Marked broken (true) or fixed (false) with the rest, or neither (null)
     const broken = editing ? scBrokenNow() : null, brokenReason = scLine(scf("broken-reason").value);
     const bad = !scLog && !editing ? "log" : !COURSE_NAME_OK.test(name) ? "name" : author && !COURSE_TEXT_OK.test(author) ? "author"
-      : !scMap ? "map" : desc.length > 200 ? "desc" : rawVideo && !video ? "video" : !editing && !scf("ok").checked ? "ok"
+      : !scMap ? "map" : desc.length > 200 ? "desc" : rawVideo && !video ? "video" : !editing && !scf("ok").checked ? "ok" : !editing && !scf("done").checked ? "done"
       : editing && scNeedsReason() && !reason ? "reason" : broken && !brokenReason ? "brokenReason" : "";
     if (bad) return scShow("err", esc(t(SC_ERRORS[bad] || `sc.err.${bad}`)), SC_FIELDS[bad] || bad);
     const hintBad = scHintsBad();

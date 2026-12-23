@@ -113,6 +113,48 @@
     return edits.length ? course.lines() : all.slice(found[0], found[1] + 1);
   }
 
+  /* Which checkpoints the maker has cleared in the editor since each was last changed, from a log's text: { of (how many
+     there are to clear), cleared: [CP numbers] }, or null when it can't tell (course data, a log from before the game
+     logged clears, December 2026, or edits that don't add up). The game logs "editor cleared <cp> <whether goal orbs
+     were being recorded>" for each one, and "editor cleared none" before each whole course (its
+     src/engine/editor/export.opy). A CP counts while its spot, jump, rings, abilities, rules, and objects are what
+     they were when it was cleared, so a new color or hint doesn't take it away. Goal orbs recorded on the clear are put on
+     the CP just after it, so they don't either. The clears before a new whole course in the same log (a new host's, or
+     Log Course's) still count for the CPs that are the same. */
+  const CLEAR_RE = /\beditor cleared (\w+)\b ?(\w*)/;
+  function clearedCps(text) {
+    if (isCourseData(text) || !CLEAR_RE.test(text)) return null;
+    const lines = String(text).split(/\r?\n/);
+    return replayCleared(lines) || replayCleared(lines.slice().reverse());
+  }
+  function replayCleared(lines) {
+    let course = null, next = null, early = []; // the course so far, a whole one being logged, and clears before there's one
+    try {
+      for (const line of lines) {
+        const c = CLEAR_RE.exec(line);
+        if (c) {
+          if (!/^\d+$/.test(c[1])) continue;
+          const clear = [Number(c[1]), /^true$/i.test(c[2])];
+          if (course) course.clear(...clear); else early.push(clear);
+          continue;
+        }
+        const m = EXPORT_RE.exec(line);
+        if (!m) continue;
+        if (m[1] === "start") next = liveCourse();
+        if (next) {
+          next.apply(m[1], m[2], true);
+          if (m[1] !== "end") continue;
+          if (course) next.keepClears(course);
+          course = next;
+          next = null;
+          for (const clear of early) course.clear(...clear);
+          early = [];
+        } else if (course) course.apply(m[1], m[2], false);
+      }
+    } catch (e) { return null; }
+    return course && course.cleared();
+  }
+
   // The course a log's newest export starts, with the edits logged after it played onto it (latestExport). Each CP:
   // its cp or last line, its objects' lines (with their kind, object or an older export's orb), its bot line, and its
   // hint's lines (start to end), each without its CP number.
@@ -176,6 +218,16 @@
         else cps.splice(at, 1);
       }
     };
+    // What a CP's clear depends on (clearedCps): its line but its colors, and its objects, goal orbs aside for one cleared
+    // while they were being recorded
+    const goalOrb = ([kind, tail]) => kind === "orb" || Math.trunc(numbers(tail)[0]) === OBJECT_ORB;
+    const jumpOf = (cp, orbs) => JSON.stringify([cp.row && cp.row[0] === "cp" ? cp.row[1].replace(/\([^()]*\)\s*$/, "").trim() : null,
+      cp.objects.filter((o) => !orbs || !goalOrb(o)).map((o) => o.join(" ")).sort()]);
+    course.clear = (i, orbs) => { if (cps[i] && cps[i].row && i < cps.length - 1) cps[i].clear = { orbs, jump: jumpOf(cps[i], orbs) }; };
+    course.keepClears = (old) => old.clears().forEach((clear, i) => { if (clear && cps[i]) cps[i].clear = clear; });
+    course.clears = () => cps.map((cp) => cp.clear);
+    course.cleared = () => ({ of: Math.max(0, cps.length - 1),
+      cleared: cps.map((cp, i) => (i < cps.length - 1 && cp.clear && cp.clear.jump === jumpOf(cp, cp.clear.orbs) ? i : -1)).filter((i) => i >= 0) });
     // The course as one export's lines, as Export Course logged it: a CP made the last or no longer the last by an
     // edit has its line written over as the other
     course.lines = () => {
@@ -1212,7 +1264,7 @@ rule "Checkpoints":
     return out;
   }
 
-  const api = { latestExport, latestLobby, parseExport, parseCode, courseFiles, codeFiles, newCourseFiles, withBots, simplify, slug, gamemodeSetting, defaultMode, opyString, hintLines, withHintTexts, cpLocs, isCourseData, courseData, readCourseData, exportLines };
+  const api = { latestExport, clearedCps, latestLobby, parseExport, parseCode, courseFiles, codeFiles, newCourseFiles, withBots, simplify, slug, gamemodeSetting, defaultMode, opyString, hintLines, withHintTexts, cpLocs, isCourseData, courseData, readCourseData, exportLines };
   // Node (the tests) by its own process object, as the worker has a module stand-in of its own for OverPy
   if (typeof process === "object" && process.versions && process.versions.node) module.exports = api;
   else root.BallkourImport = api;
