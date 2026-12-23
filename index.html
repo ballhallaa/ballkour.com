@@ -553,29 +553,31 @@ main:focus { outline: none; }
 /* Understood waiting out its 3 seconds (see okAfterWait), with the seconds left after its word */
 .sc-warn-ok .btn[aria-disabled="true"] { opacity: .55; cursor: not-allowed; transform: none; box-shadow: none; }
 .ok-wait { min-width: 1ch; font: 600 13px/1 var(--mono); font-variant-numeric: tabular-nums; }
-.sc-howto-clip { position: relative; max-width: 640px; }
+.sc-howto-clip { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); max-width: 640px; }
 .sc-howto video { display: block; width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--line); background: #000; cursor: pointer; }
-/* Pause/play, in the clip's bottom left corner (the game's Escape Back, pressed in the paste clip, is bottom right): a pause sign while it plays, a play sign while it's paused */
-.sc-howto-pause { position: absolute; left: 48px; bottom: 8px; width: 32px; height: 32px; display: grid; place-items: center; padding: 0; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .25); background: rgba(0, 0, 0, .6); color: #fff; cursor: pointer; }
-.sc-howto-pause:hover { background: rgba(0, 0, 0, .8); }
-.sc-howto-pause .icon { width: 14px; height: 14px; }
+/* The clip's buttons, in its bottom left corner (the game's Escape Back, pressed in the paste clip, is bottom right):
+   Restart, Back 5 seconds and 1, pause/play (a pause sign while it plays, a play sign while it's paused), and Forward 1
+   second and 5. They shrink to fit across a small clip, on a phone. Sticky, over the video in the same grid cell, so with the clip's bottom scrolled out of
+   view (in Get code, say) they stay at the bottom of what shows of it. */
+.sc-howto-clip > video, .sc-howto-bar { grid-area: 1 / 1; }
+.sc-howto-bar { position: sticky; bottom: 8px; align-self: end; justify-self: start; display: flex; gap: 6px; max-width: calc(100% - 16px); margin: 8px; pointer-events: none; }
+.sc-howto-bar button { width: 32px; min-width: 0; aspect-ratio: 1; display: grid; place-items: center; padding: 0; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .25); background: rgba(0, 0, 0, .6); color: #fff; cursor: pointer; pointer-events: auto; }
+.sc-howto-bar button:hover { background: rgba(0, 0, 0, .8); }
+.sc-howto-bar .icon { width: 14px; height: 14px; }
 .sc-howto-pause .i-play, .sc-howto-pause[aria-pressed="true"] .i-pause { display: none; }
 .sc-howto-pause[aria-pressed="true"] .i-play { display: block; }
-/* Back 1 second, beside pause (paused, it steps back a second at a time). A click on the clip opens it big in
-   #clip-big. */
+/* A click on the clip opens it big in #clip-big */
 .sc-howto video { cursor: zoom-in; }
-.sc-howto-back { position: absolute; left: 8px; bottom: 8px; width: 32px; height: 32px; display: grid; place-items: center; padding: 0; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .25); background: rgba(0, 0, 0, .6); color: #fff; cursor: pointer; }
-.sc-howto-back:hover { background: rgba(0, 0, 0, .8); }
-.sc-howto-back .icon { width: 15px; height: 15px; }
+.sc-howto-step .icon { width: 20px; height: 20px; }
 .clip-big { width: min(1440px, calc(100vw - 32px), calc((100dvh - 32px) * 16 / 9)); max-width: none; max-height: none; margin: auto; padding: 0; border: 0; background: none; overflow: visible; }
 .clip-big[open] { animation: pop .18s ease-out; }
 .clip-big::backdrop { background: rgba(2, 5, 4, .85); }
 .clip-big .sc-howto-clip { max-width: none; }
 .clip-big video { cursor: pointer; border-color: var(--line-hi); box-shadow: 0 30px 80px rgba(0, 0, 0, .6); }
-.clip-big .sc-howto-pause { left: 60px; bottom: 12px; width: 40px; height: 40px; }
-.clip-big .sc-howto-pause .icon { width: 17px; height: 17px; }
-.clip-big .sc-howto-back { left: 12px; bottom: 12px; width: 40px; height: 40px; }
-.clip-big .sc-howto-back .icon { width: 18px; height: 18px; }
+.clip-big .sc-howto-bar { bottom: 12px; gap: 8px; max-width: calc(100% - 24px); margin: 12px; }
+.clip-big .sc-howto-bar button { width: 40px; }
+.clip-big .sc-howto-bar .icon { width: 17px; height: 17px; }
+.clip-big .sc-howto-bar .sc-howto-step .icon { width: 25px; height: 25px; }
 .clip-big .clip-big-close { position: absolute; top: 12px; right: 12px; border-color: rgba(255, 255, 255, .25); background: rgba(0, 0, 0, .6); color: #fff; }
 .clip-big .clip-big-close:hover { background: rgba(0, 0, 0, .8); color: #fff; }
 /* Show me how, under the steps: the paste clip, there only once it's pressed (it loads then) */
@@ -2247,7 +2249,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     <symbol id="i-dots" viewBox="0 0 24 24"><g fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></g></symbol>
     <symbol id="i-map" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.1 5.55a2 2 0 0 0 1.8 0l3.65-1.83A1 1 0 0 1 21 4.62v12.76a1 1 0 0 1-.55.9l-4.55 2.27a2 2 0 0 1-1.8 0l-4.2-2.1a2 2 0 0 0-1.8 0l-3.65 1.83A1 1 0 0 1 3 19.38V6.62a1 1 0 0 1 .55-.9L8.1 3.45a2 2 0 0 1 1.8 0z"/><path d="M15 5.76v15"/><path d="M9 3.24v15"/></g></symbol>
     <symbol id="i-image" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></g></symbol>
-    <symbol id="i-back" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5"/></symbol>
+    <symbol id="i-restart" viewBox="0 0 24 24"><path fill="currentColor" d="M20 4.5v15a1 1 0 0 1-1.52.85l-10.98-6.9V18.5a1.25 1.25 0 0 1-2.5 0v-13a1.25 1.25 0 0 1 2.5 0v5.05l10.98-6.9A1 1 0 0 1 20 4.5Z"/></symbol>
+    <symbol id="i-back-5" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path stroke-width="1.9" d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5"/><path stroke-width="1.7" d="M14.2 8.5h-3.7l-.35 3.3c.5-.35 1.1-.5 1.75-.5a2.3 2.3 0 0 1 0 4.6c-.85 0-1.55-.3-2.05-.95"/></g></symbol>
+    <symbol id="i-back-1" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path stroke-width="1.9" d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5"/><path stroke-width="1.7" d="M10.4 9.9 12.4 8.5v7.4"/></g></symbol>
+    <symbol id="i-forward-1" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path stroke-width="1.9" d="M21 12a9 9 0 1 1-9-9 9.75 9.75 0 0 1 6.74 2.74L21 8M21 3v5h-5"/><path stroke-width="1.7" d="M10.4 9.9 12.4 8.5v7.4"/></g></symbol>
+    <symbol id="i-forward-5" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path stroke-width="1.9" d="M21 12a9 9 0 1 1-9-9 9.75 9.75 0 0 1 6.74 2.74L21 8M21 3v5h-5"/><path stroke-width="1.7" d="M14.2 8.5h-3.7l-.35 3.3c.5-.35 1.1-.5 1.75-.5a2.3 2.3 0 0 1 0 4.6c-.85 0-1.55-.3-2.05-.95"/></g></symbol>
     <symbol id="i-x" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M18 6 6 18M6 6l12 12"/></symbol>
     <symbol id="i-stats" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M8 17v-4"/><path d="M13 17V6"/><path d="M18 17v-7"/></g></symbol>
     <symbol id="i-calendar" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></g></symbol>
@@ -2353,8 +2359,14 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         <figure class="sc-howto paste-howto" id="steps-clip" hidden>
           <div class="sc-howto-clip">
             <video data-src="/assets/paste-settings.mp4?v=2" width="1440" height="810" muted loop playsinline disablepictureinpicture aria-hidden="true"></video>
-            <button class="sc-howto-pause" type="button" aria-pressed="false" data-i18n-aria="sc.videoPause" aria-label="Pause"><svg class="icon i-pause" aria-hidden="true"><use href="#i-pause-bars"/></svg><svg class="icon i-play" aria-hidden="true"><use href="#i-play"/></svg></button>
-            <button class="sc-howto-back" type="button" data-i18n-aria="sc.videoBack" aria-label="Rewind 1 second"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg></button>
+            <div class="sc-howto-bar">
+              <button class="sc-howto-restart" type="button" data-i18n-aria="sc.videoRestart" aria-label="Restart video"><svg class="icon" aria-hidden="true"><use href="#i-restart"/></svg></button>
+              <button class="sc-howto-step" type="button" data-step="-5" data-i18n-aria="sc.videoBack5" aria-label="Rewind 5 seconds"><svg class="icon" aria-hidden="true"><use href="#i-back-5"/></svg></button>
+              <button class="sc-howto-step" type="button" data-step="-1" data-i18n-aria="sc.videoBack" aria-label="Rewind 1 second"><svg class="icon" aria-hidden="true"><use href="#i-back-1"/></svg></button>
+              <button class="sc-howto-pause" type="button" aria-pressed="false" data-i18n-aria="sc.videoPause" aria-label="Pause"><svg class="icon i-pause" aria-hidden="true"><use href="#i-pause-bars"/></svg><svg class="icon i-play" aria-hidden="true"><use href="#i-play"/></svg></button>
+              <button class="sc-howto-step" type="button" data-step="1" data-i18n-aria="sc.videoForward" aria-label="Fast forward 1 second"><svg class="icon" aria-hidden="true"><use href="#i-forward-1"/></svg></button>
+              <button class="sc-howto-step" type="button" data-step="5" data-i18n-aria="sc.videoForward5" aria-label="Fast forward 5 seconds"><svg class="icon" aria-hidden="true"><use href="#i-forward-5"/></svg></button>
+            </div>
           </div>
         </figure>
       </div>
@@ -2396,8 +2408,14 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
           <figure class="sc-howto">
             <div class="sc-howto-clip">
               <video id="sc-howto-video" data-src="/assets/inspector-settings-zoom.mp4" width="1440" height="810" muted loop playsinline disablepictureinpicture aria-hidden="true"></video>
-              <button class="sc-howto-pause" id="sc-howto-pause" type="button" aria-pressed="false" data-i18n-aria="sc.videoPause" aria-label="Pause"><svg class="icon i-pause" aria-hidden="true"><use href="#i-pause-bars"/></svg><svg class="icon i-play" aria-hidden="true"><use href="#i-play"/></svg></button>
-              <button class="sc-howto-back" type="button" data-i18n-aria="sc.videoBack" aria-label="Rewind 1 second"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg></button>
+              <div class="sc-howto-bar">
+                <button class="sc-howto-restart" type="button" data-i18n-aria="sc.videoRestart" aria-label="Restart video"><svg class="icon" aria-hidden="true"><use href="#i-restart"/></svg></button>
+                <button class="sc-howto-step" type="button" data-step="-5" data-i18n-aria="sc.videoBack5" aria-label="Rewind 5 seconds"><svg class="icon" aria-hidden="true"><use href="#i-back-5"/></svg></button>
+                <button class="sc-howto-step" type="button" data-step="-1" data-i18n-aria="sc.videoBack" aria-label="Rewind 1 second"><svg class="icon" aria-hidden="true"><use href="#i-back-1"/></svg></button>
+                <button class="sc-howto-pause" id="sc-howto-pause" type="button" aria-pressed="false" data-i18n-aria="sc.videoPause" aria-label="Pause"><svg class="icon i-pause" aria-hidden="true"><use href="#i-pause-bars"/></svg><svg class="icon i-play" aria-hidden="true"><use href="#i-play"/></svg></button>
+                <button class="sc-howto-step" type="button" data-step="1" data-i18n-aria="sc.videoForward" aria-label="Fast forward 1 second"><svg class="icon" aria-hidden="true"><use href="#i-forward-1"/></svg></button>
+                <button class="sc-howto-step" type="button" data-step="5" data-i18n-aria="sc.videoForward5" aria-label="Fast forward 5 seconds"><svg class="icon" aria-hidden="true"><use href="#i-forward-5"/></svg></button>
+              </div>
             </div>
           </figure>
           <div class="sc-warn-ok">
@@ -2834,8 +2852,14 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   <figure class="sc-howto">
     <div class="sc-howto-clip">
       <video width="1440" height="810" muted loop playsinline disablepictureinpicture aria-hidden="true"></video>
-      <button class="sc-howto-pause" type="button" aria-pressed="false" data-i18n-aria="sc.videoPause" aria-label="Pause"><svg class="icon i-pause" aria-hidden="true"><use href="#i-pause-bars"/></svg><svg class="icon i-play" aria-hidden="true"><use href="#i-play"/></svg></button>
-      <button class="sc-howto-back" type="button" data-i18n-aria="sc.videoBack" aria-label="Rewind 1 second"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg></button>
+      <div class="sc-howto-bar">
+        <button class="sc-howto-restart" type="button" data-i18n-aria="sc.videoRestart" aria-label="Restart video"><svg class="icon" aria-hidden="true"><use href="#i-restart"/></svg></button>
+        <button class="sc-howto-step" type="button" data-step="-5" data-i18n-aria="sc.videoBack5" aria-label="Rewind 5 seconds"><svg class="icon" aria-hidden="true"><use href="#i-back-5"/></svg></button>
+        <button class="sc-howto-step" type="button" data-step="-1" data-i18n-aria="sc.videoBack" aria-label="Rewind 1 second"><svg class="icon" aria-hidden="true"><use href="#i-back-1"/></svg></button>
+        <button class="sc-howto-pause" type="button" autofocus aria-pressed="false" data-i18n-aria="sc.videoPause" aria-label="Pause"><svg class="icon i-pause" aria-hidden="true"><use href="#i-pause-bars"/></svg><svg class="icon i-play" aria-hidden="true"><use href="#i-play"/></svg></button>
+        <button class="sc-howto-step" type="button" data-step="1" data-i18n-aria="sc.videoForward" aria-label="Fast forward 1 second"><svg class="icon" aria-hidden="true"><use href="#i-forward-1"/></svg></button>
+        <button class="sc-howto-step" type="button" data-step="5" data-i18n-aria="sc.videoForward5" aria-label="Fast forward 5 seconds"><svg class="icon" aria-hidden="true"><use href="#i-forward-5"/></svg></button>
+      </div>
       <button class="pl-close clip-big-close" type="button" data-i18n-aria="pl.close" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button>
     </div>
   </figure>
@@ -2851,8 +2875,14 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     <figure class="sc-howto">
       <div class="sc-howto-clip">
         <video data-src="/assets/inspector-settings-zoom.mp4" width="1440" height="810" muted loop playsinline disablepictureinpicture aria-hidden="true"></video>
-        <button class="sc-howto-pause" type="button" aria-pressed="false" data-i18n-aria="sc.videoPause" aria-label="Pause"><svg class="icon i-pause" aria-hidden="true"><use href="#i-pause-bars"/></svg><svg class="icon i-play" aria-hidden="true"><use href="#i-play"/></svg></button>
-        <button class="sc-howto-back" type="button" data-i18n-aria="sc.videoBack" aria-label="Rewind 1 second"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg></button>
+        <div class="sc-howto-bar">
+          <button class="sc-howto-restart" type="button" data-i18n-aria="sc.videoRestart" aria-label="Restart video"><svg class="icon" aria-hidden="true"><use href="#i-restart"/></svg></button>
+          <button class="sc-howto-step" type="button" data-step="-5" data-i18n-aria="sc.videoBack5" aria-label="Rewind 5 seconds"><svg class="icon" aria-hidden="true"><use href="#i-back-5"/></svg></button>
+          <button class="sc-howto-step" type="button" data-step="-1" data-i18n-aria="sc.videoBack" aria-label="Rewind 1 second"><svg class="icon" aria-hidden="true"><use href="#i-back-1"/></svg></button>
+          <button class="sc-howto-pause" type="button" aria-pressed="false" data-i18n-aria="sc.videoPause" aria-label="Pause"><svg class="icon i-pause" aria-hidden="true"><use href="#i-pause-bars"/></svg><svg class="icon i-play" aria-hidden="true"><use href="#i-play"/></svg></button>
+          <button class="sc-howto-step" type="button" data-step="1" data-i18n-aria="sc.videoForward" aria-label="Fast forward 1 second"><svg class="icon" aria-hidden="true"><use href="#i-forward-1"/></svg></button>
+          <button class="sc-howto-step" type="button" data-step="5" data-i18n-aria="sc.videoForward5" aria-label="Fast forward 5 seconds"><svg class="icon" aria-hidden="true"><use href="#i-forward-5"/></svg></button>
+        </div>
       </div>
     </figure>
     <div class="sc-warn-ok">
@@ -2866,8 +2896,14 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   <figure class="sc-howto paste-howto">
     <div class="sc-howto-clip">
       <video data-src="/assets/paste-settings.mp4?v=2" width="1440" height="810" muted loop playsinline disablepictureinpicture aria-hidden="true"></video>
-      <button class="sc-howto-pause" type="button" aria-pressed="false" data-i18n-aria="sc.videoPause" aria-label="Pause"><svg class="icon i-pause" aria-hidden="true"><use href="#i-pause-bars"/></svg><svg class="icon i-play" aria-hidden="true"><use href="#i-play"/></svg></button>
-      <button class="sc-howto-back" type="button" data-i18n-aria="sc.videoBack" aria-label="Rewind 1 second"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg></button>
+      <div class="sc-howto-bar">
+        <button class="sc-howto-restart" type="button" data-i18n-aria="sc.videoRestart" aria-label="Restart video"><svg class="icon" aria-hidden="true"><use href="#i-restart"/></svg></button>
+        <button class="sc-howto-step" type="button" data-step="-5" data-i18n-aria="sc.videoBack5" aria-label="Rewind 5 seconds"><svg class="icon" aria-hidden="true"><use href="#i-back-5"/></svg></button>
+        <button class="sc-howto-step" type="button" data-step="-1" data-i18n-aria="sc.videoBack" aria-label="Rewind 1 second"><svg class="icon" aria-hidden="true"><use href="#i-back-1"/></svg></button>
+        <button class="sc-howto-pause" type="button" aria-pressed="false" data-i18n-aria="sc.videoPause" aria-label="Pause"><svg class="icon i-pause" aria-hidden="true"><use href="#i-pause-bars"/></svg><svg class="icon i-play" aria-hidden="true"><use href="#i-play"/></svg></button>
+        <button class="sc-howto-step" type="button" data-step="1" data-i18n-aria="sc.videoForward" aria-label="Fast forward 1 second"><svg class="icon" aria-hidden="true"><use href="#i-forward-1"/></svg></button>
+        <button class="sc-howto-step" type="button" data-step="5" data-i18n-aria="sc.videoForward5" aria-label="Fast forward 5 seconds"><svg class="icon" aria-hidden="true"><use href="#i-forward-5"/></svg></button>
+      </div>
     </div>
   </figure>
 </div>
@@ -8840,8 +8876,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     ? `<p class="cc-intro">${safeHtml(t("cc.editMine"))}</p><img class="cc-shot" src="/assets/copy-all-log.webp" width="225" height="59" alt="" loading="lazy">`
     : `<p class="cc-intro">${esc(t("cc.editIntro")).replace("ballkour.com/make-course", '<a href="/make-course" target="_blank" rel="noopener">ballkour.com/make-course</a>')}</p>`;
   /* The game's clips: where the log file is turned on (Submit your course's and Get code's), and how a code is pasted
-     (Show me how's and Get code's, after the code). Each loops until it's paused with its button, and Back 1 second
-     steps back. A pause is kept on this device for all of them ("ballkour-howto" in localStorage), and with Reduce
+     (Show me how's and Get code's, after the code). Each loops until it's paused with its button, Back and Forward
+     step 5 seconds or 1, and Restart plays it from the start. A pause is kept on this device for all of them ("ballkour-howto" in localStorage), and with Reduce
      motion they start paused. Paused, a clip shows its last frame: both settings on, or the course's menu in-game.
      A click on a clip opens it big in #clip-big (the game's menu text is small) on the same frame, and
      a click on the big one pauses it; closing it plays the small one on from there unless it was paused there (then it
@@ -8851,7 +8887,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
 
      A clip loads the first time it's shown, as a whole file (data-src, fetched into a blob), not from its address:
      Cloudflare serves assets/ without range requests, and without those Chromium can't seek in a video, so pausing on
-     the last frame and Back 1 second would go back to the start. Each file loads once, for its small and big clip. */
+     the last frame, Back, and Forward would go back to the start. Each file loads once, for its small and big clip. */
   const clipSets = [];
   const clipSetOf = new Map(); // a clip's video → its set
   function clipKept() { try { return localStorage.getItem("ballkour-howto") === "paused"; } catch (e) { return false; } }
@@ -8868,7 +8904,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   /* A clip's buttons are icons only, so hovering one says what it does: its name (aria-label), and pause's says Play
      while it's paused */
   function clipTitles(fig) {
-    fig.querySelectorAll(".sc-howto-back, .clip-big-close").forEach((el) => { el.title = el.getAttribute("aria-label"); });
+    fig.querySelectorAll(".sc-howto-restart, .sc-howto-step, .clip-big-close").forEach((el) => { el.title = el.getAttribute("aria-label"); });
     const b = fig.querySelector(".sc-howto-pause");
     b.title = b.getAttribute("aria-pressed") === "true" ? t("sc.videoPlay") : b.getAttribute("aria-label");
   }
@@ -8897,8 +8933,13 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     v.addEventListener("loadedmetadata", () => { if (v.paused && isPaused() && !v.currentTime) v.currentTime = v.duration - 0.05; });
     const toggle = () => set(!isPaused(), true);
     b.addEventListener("click", toggle);
-    // Back 1 second: playing, it plays on from there; paused, it shows that frame
-    fig.querySelector(".sc-howto-back").addEventListener("click", () => wakeClip(v).then(() => { v.currentTime = Math.max(0, v.currentTime - 1); }));
+    // Back and Forward, 5 seconds and 1 (data-step), as far as the first and last frames: playing, it plays on from there;
+    // paused, it shows that frame
+    fig.querySelectorAll(".sc-howto-step").forEach((el) => el.addEventListener("click", () => wakeClip(v).then(() => {
+      if (v.duration) v.currentTime = Math.max(0, Math.min(v.duration - 0.05, v.currentTime + Number(el.dataset.step)));
+    })));
+    // Restart: from the start, playing, even if it was paused
+    fig.querySelector(".sc-howto-restart").addEventListener("click", () => wakeClip(v).then(() => { v.currentTime = 0; set(false, true); }));
     if (big) v.addEventListener("click", toggle);
     else {
       v.addEventListener("click", () => openClipBig(v, isPaused()));
