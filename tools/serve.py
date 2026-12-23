@@ -16,6 +16,7 @@ count), /api/run (a run's numbers from when it was sent), /api/comments (a run's
 (the page views in Stats), /api/course-views (a course's Views), and players' Discord pictures (/avatar/…) from ballkour.com, so you see your changes with real data.
 Signing in and sending runs only work on the real site, so the form shows the Discord ticket instead.
 """
+import functools
 import http.server
 import json
 import os
@@ -24,19 +25,32 @@ import re
 import sys
 import urllib.request
 
+AGENT = {"User-Agent": "ballkour.com preview"}
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8000
 # The addresses that are the home page, like the Worker and Cloudflare's rules serve them
-PAGES = re.compile(r"^/(?:(courses|submit|features|faq|source-code|translations|runs|my-stats|players)(/[^/]+(/runs)?)?"
+PAGES = re.compile(r"^/(?:(courses|submit|submit-course|features|faq|source-code|translations|runs|my-stats|players)(/[^/]+(/runs)?)?"
                    r"|courses/\d+(?:-[\w-]*)?(/get-code|/leaderboard(/legacy(/\d+(/assisted)?)?|/assisted|/views|/\d+)?)?"
                    r"|ratings(/unassisted|/assisted|/global|/legacy|/legacy-assisted)?"
                    r"|stats(/\d{4}-\d{2}-\d{2})?(/day|/week|/3-months|/6-months|/12-months)?)/?$", re.I)
 
 
-# Only the remakes (remaker: in the page's course list) have Assist Mode, so another course's /assisted link is a 404,
-# like on ballkour.com (noAssistedBoard in cloudflare/worker.js)
-REMAKES = {int(n) for n in re.findall(r"\{ n: (\d+),[^\n]*\bremaker:", (ROOT / "index.html").read_text(encoding="utf-8"))}
+# Only the courses on Ballkour's engine (the game data's remake) have Assist Mode, so another course's /assisted link is a
+# 404, like on ballkour.com (noAssistedBoard in cloudflare/worker.js). Asked once, and when ballkour.com can't be reached,
+# every course's opens.
 NO_ASSIST = re.compile(r"^/courses/(\d+)(?:-[\w-]*)?/leaderboard/assisted/?$", re.I)
+
+
+@functools.lru_cache(maxsize=1)
+def without_assist():
+    try:
+        with urllib.request.urlopen(urllib.request.Request("https://ballkour.com/data/game.json", headers=AGENT), timeout=10) as r:
+            return {c["n"] for c in json.load(r)["courses"] if not c.get("remake")}
+    except Exception as e:
+        print(f"Couldn't ask ballkour.com which courses have Assist Mode: {e}")
+        return set()
+
+
 # The boards' links until November 2026, redirected like on ballkour.com (oldBoardLink in cloudflare/worker.js)
 OLD_BOARD = re.compile(r"^/leaderboards(?:/(ratings|\d+)(?:-[\w-]*)?(/(?:legacy|assisted|unassisted|global|\d+))?)?/?$", re.I)
 
@@ -119,7 +133,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if path.startswith(("/data/", "/avatar/")) or path in ("/api/run", "/api/comments", "/api/visits", "/api/course-views"):
             try:
                 live = path if path.startswith(("/data/", "/avatar/")) else self.path  # /api/run?id=…, /api/comments?v=…
-                req = urllib.request.Request("https://ballkour.com" + live, headers={"User-Agent": "ballkour.com preview"})
+                req = urllib.request.Request("https://ballkour.com" + live, headers=AGENT)
                 with urllib.request.urlopen(req, timeout=10) as r:
                     body = r.read()
                     kind = r.headers.get("Content-Type") or "application/json; charset=utf-8"
@@ -152,7 +166,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             self.end_headers()
             return
         m = NO_ASSIST.match(path)
-        if m and int(m.group(1)) not in REMAKES:
+        if m and int(m.group(1)) in without_assist():
             return self.send_error(404)
         if PAGES.match(path) or PROFILE.match(path):
             self.path = "/index.html"
