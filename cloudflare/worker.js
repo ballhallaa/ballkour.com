@@ -954,8 +954,10 @@ async function editData(env, path, load, dump, edit, where = null) {
       headers: { ...headers, "Content-Type": "application/json" },
       body: JSON.stringify({ message: out.message, content: base64(utf8.encode(saved)), branch, ...(sha ? { sha } : {}) }),
       signal: AbortSignal.timeout(8000),
-    });
+    }).catch((e) => ({ ok: false, status: 0, text: async () => String((e && e.message) || e) }));
     if (put.ok) return { ...out, text: next };
+    // No answer in time: it can be saved all the same, which reading it again tells
+    if (!put.status && (await readData(env, headers, path, where).catch(() => ({}))).raw === next) return { ...out, text: next };
     why = `saving it: ${put.status} ${(await put.text()).slice(0, 300)}`;
     if (put.status !== 409) break; // 409: the file changed since it was read, so read it again
   }
@@ -2867,6 +2869,11 @@ async function editCourse(request, env, ctx) {
   });
   // Nothing else to change (someone else saved the same just now) is fine when it's marked broken or fixed with it
   const edited = !saved.error;
+  // Its runs back on its boards, as the course isn't changed
+  if (!edited && archived) {
+    await unarchiveRuns(env, headers, before, archived, mine ? { ...user, name: "its sender" } : user);
+    archived = null;
+  }
   if (!edited && !(saved.error === "nothing" && breaking)) return answer(saved.status, { error: saved.error });
   if (edited) {
     await logPrivately(env, course, sender, user, editAt, "edit");
@@ -2943,9 +2950,9 @@ async function deleteCourse(request, env, ctx) {
   // alone, their own courses too.
   if ((purge || !mine) && !(await isAdmin(env, user))) return answer(403, { error: "mine" });
   if (!mine && !reason) return answer(400, { error: "reason" });
-  let archived = null, removed = 0;
+  let archived = null, purged = [];
   try {
-    if (purge) removed = await purgeRuns(env, before, who);
+    if (purge) purged = await purgeRuns(env, before, who);
     else archived = await archiveRuns(env, headers, before, reason, who, true);
   } catch (e) { console.error(`course ${id}: couldn't ${purge ? "take off" : "archive"} its runs: ${(e && e.message) || e}`); return answer(502, { error: "off" }); }
   let course = null;
@@ -2956,7 +2963,13 @@ async function deleteCourse(request, env, ctx) {
     delete course.discord;
     return { message: `chore(courses): delete course ${course.n} ${course.name}${purge ? " completely" : ""}, from ballkour.com by ${who.name}` };
   });
-  if (saved.error) return answer(saved.status, { error: saved.error });
+  if (saved.error) {
+    // Its runs back as they were, as the course isn't deleted
+    if (archived) await unarchiveRuns(env, headers, before, archived, who);
+    if (purged.length) await unpurgeRuns(env, before, purged, who);
+    return answer(saved.status, { error: saved.error });
+  }
+  const removed = purged.length;
   await logPrivately(env, course, sender, user, course.downAt, "delete");
   await showList(env, saved.text, null).catch((e) => console.error(`course delete: couldn't update the cached copy: ${(e && e.message) || e}`));
   ctx.waitUntil(startCourseWorkflow(env, course, "delete"));
@@ -2964,18 +2977,35 @@ async function deleteCourse(request, env, ctx) {
   return answer(200, { ok: true, course, ...(purge ? { removed } : { archived }) });
 }
 // Takes course c's runs off every board for a complete deletion (see above): its runs, the ones waiting for a check and
-// its archived ones go to runs.json's "removed", marked "purged" → how many, or throws
+// its archived ones go to runs.json's "removed", marked "purged" → [{ group (where it was), run }, …], or throws
 async function purgeRuns(env, c, user) {
-  let moved = 0;
+  let moved = [];
   const saved = await editRuns(env, (data) => {
-    const gone = ["runs", "pending", "archived"].flatMap((k) => { const list = listIn(data[k], c.n); return list.splice(0, list.length); });
-    moved = gone.length;
-    listIn(data.removed, c.n).push(...gone.map((r) => ({ ...r, purged: true })));
-    return { message: `chore(courses): take course ${c.n} ${c.name}'s ${moved} runs off every board, as it's deleted completely, by ${user.name}` };
+    moved = ["runs", "pending", "archived"].flatMap((group) => { const list = listIn(data[group], c.n); return list.splice(0, list.length).map((run) => ({ group, run })); });
+    listIn(data.removed, c.n).push(...moved.map(({ run }) => ({ ...run, purged: true })));
+    return { message: `chore(courses): take course ${c.n} ${c.name}'s ${moved.length} runs off every board, as it's deleted completely, by ${user.name}` };
   });
   if (saved.error) throw new Error(`runs.json: ${saved.error}`);
   await showSaved(env, saved.text, null).catch((e) => console.error(`course ${c.id}: couldn't update the cached copy after taking its runs off: ${(e && e.message) || e}`));
   return moved;
+}
+// Puts those runs (what purgeRuns took off) back where they were, when the course couldn't be deleted after all
+async function unpurgeRuns(env, c, moved, user) {
+  const saved = await editRuns(env, (data) => {
+    const off = listIn(data.removed, c.n);
+    let back = 0;
+    for (const { group, run } of moved) {
+      const key = JSON.stringify({ ...run, purged: true });
+      const at = off.findIndex((r) => JSON.stringify(r) === key);
+      if (at < 0) continue;
+      off.splice(at, 1);
+      listIn(data[group], c.n).push(run);
+      back++;
+    }
+    return back ? { message: `chore(courses): put course ${c.n} ${c.name}'s ${back} runs back, as it couldn't be deleted, by ${user.name}` } : { skip: true };
+  });
+  if (saved.error) { console.error(`course ${c.id}: its runs were taken off, but it wasn't deleted, and they couldn't be put back`); return; }
+  await showSaved(env, saved.text, null).catch((e) => console.error(`course ${c.id}: couldn't update the cached copy after putting its runs back: ${(e && e.message) || e}`));
 }
 // Its post in COURSE_EDITS_CHANNEL, in red, with the reason quoted at the top (if there is one) and the Map Maker line
 // over it (see pings), and the DM to whoever sent it, when it wasn't them
@@ -3350,6 +3380,12 @@ async function swapArchive(env, headers, c, swap, user) {
     return { i, back: back.length, away: away.length, from, to, removed, before };
   }
   throw new Error("the data branch kept moving");
+}
+// Puts course c's runs back on its boards from the legacy board archiveRuns just made (archived), which goes, when the
+// change they were archived for couldn't be saved
+async function unarchiveRuns(env, headers, c, archived, user) {
+  await swapArchive(env, headers, c, { i: archived.i }, user)
+    .catch((e) => console.error(`course ${c.id}: its runs were archived as legacy board ${archived.i}, but the change wasn't saved, and they couldn't be put back: ${(e && e.message) || e}`));
 }
 // An undo's or redo's swapped runs (see swapArchive), for its post
 function swapField(s, link) {
