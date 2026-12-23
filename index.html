@@ -6207,7 +6207,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (plView === "runs" && runsIn(shown)) return html + modesHtml + allRunsHtml(shown);
     // Their name on the boards, their link and their stats on Discord profile in their own panel (Remove the name in
     // someone else's, for moderators) are about the player, not the runs a tab shows, so they're under the name, above the tabs
-    const account = mine ? (ranNone ? "" : nameHtml(named.name)) + linkHtml() + profileHtml() + (ranNone ? "" : beatenHtml()) : modLinkHtml(key);
+    const account = mine ? (ranNone ? "" : nameHtml(named.name)) + linkHtml() + (ranNone ? "" : beatenHtml()) + profileHtml() : modLinkHtml(key);
     html += (account ? `<div class="pl-account">${account}</div>` : "") + modesHtml;
     // Rating, Place and Top % open the Player ratings (on the view's tab) with their row marked (see openBoard), and
     // Runs lists every run of theirs here. Before they're rated, or before their first run, there's nothing to open.
