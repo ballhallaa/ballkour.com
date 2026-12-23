@@ -578,6 +578,8 @@
   "cl.cps": "{range} เช็กพอยต์",
   "cl.hideBroken": "ซ่อนที่ใช้ไม่ได้",
   "cl.hideEmpty": "ซ่อนกระดานที่ว่าง",
+  "cl.notRun": "ยังไม่ได้วิ่ง",
+  "cl.random": "สุ่มคอร์ส",
   "cl.sort.n": "หมายเลข",
   "cl.sort.cps": "เช็กพอยต์",
   "cl.sort.hints": "คำใบ้",

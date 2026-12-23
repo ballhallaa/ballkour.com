@@ -578,6 +578,8 @@
   "cl.cps": "{range} points de passage",
   "cl.hideBroken": "Masquer les cassés",
   "cl.hideEmpty": "Masquer les classements vides",
+  "cl.notRun": "Pas encore joués",
+  "cl.random": "Parcours au hasard",
   "cl.sort.n": "Numéro",
   "cl.sort.cps": "Points de passage",
   "cl.sort.hints": "Indices",

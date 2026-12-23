@@ -578,6 +578,8 @@
   "cl.cps": "{range} 个检查点",
   "cl.hideBroken": "隐藏已失效",
   "cl.hideEmpty": "隐藏空排行榜",
+  "cl.notRun": "还没跑过",
+  "cl.random": "随机关卡",
   "cl.sort.n": "编号",
   "cl.sort.cps": "检查点",
   "cl.sort.hints": "提示",

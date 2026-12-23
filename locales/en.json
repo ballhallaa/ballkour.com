@@ -555,6 +555,8 @@
   "cl.cps": "{range} checkpoints",
   "cl.hideBroken": "Hide broken",
   "cl.hideEmpty": "Hide empty boards",
+  "cl.notRun": "Not run yet",
+  "cl.random": "Random course",
   "cl.sort.n": "Number",
   "cl.sort.cps": "Checkpoints",
   "cl.sort.hints": "Hints",

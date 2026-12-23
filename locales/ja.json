@@ -578,6 +578,8 @@
   "cl.cps": "チェックポイント {range}",
   "cl.hideBroken": "動作不可を隠す",
   "cl.hideEmpty": "空のランキングを隠す",
+  "cl.notRun": "まだ走っていない",
+  "cl.random": "ランダムなコース",
   "cl.sort.n": "番号",
   "cl.sort.cps": "チェックポイント",
   "cl.sort.hints": "ヒント",

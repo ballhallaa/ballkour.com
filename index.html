@@ -724,6 +724,8 @@ main:focus { outline: none; }
 .cl-menu { left: 0; right: auto; min-width: 100%; width: max-content; max-width: min(320px, 80vw); max-height: 320px; display: grid; gap: 2px; overflow-y: auto; overscroll-behavior: contain; transform-origin: top left; }
 .cl-hide[aria-pressed="true"] { color: var(--ink); background: rgba(255, 106, 79, .1); border-color: rgba(255, 106, 79, .4); }
 .cl-hide .icon { color: var(--coral); }
+.cl-hide.cl-only[aria-pressed="true"] { background: rgba(0, 230, 151, .1); border-color: rgba(0, 230, 151, .4); }
+.cl-hide.cl-only .icon, .cl-random .icon { color: var(--volt); }
 /* A difficulty no course has yet */
 .cl-menu .opt[aria-disabled="true"] { opacity: .4; cursor: default; }
 /* Filter by and Sort by, as wide as each other, so the buttons after them start in line: each has the other's words
@@ -2266,6 +2268,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     <symbol id="i-forward-1" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path stroke-width="1.9" d="M21 12a9 9 0 1 1-9-9 9.75 9.75 0 0 1 6.74 2.74L21 8M21 3v5h-5"/><path stroke-width="1.7" d="M10.4 9.9 12.4 8.5v7.4"/></g></symbol>
     <symbol id="i-forward-5" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path stroke-width="1.9" d="M21 12a9 9 0 1 1-9-9 9.75 9.75 0 0 1 6.74 2.74L21 8M21 3v5h-5"/><path stroke-width="1.7" d="M14.2 8.5h-3.7l-.35 3.3c.5-.35 1.1-.5 1.75-.5a2.3 2.3 0 0 1 0 4.6c-.85 0-1.55-.3-2.05-.95"/></g></symbol>
     <symbol id="i-x" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M18 6 6 18M6 6l12 12"/></symbol>
+    <symbol id="i-dice" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path stroke-width="2.6" d="M8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01"/></g></symbol>
     <symbol id="i-stats" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M8 17v-4"/><path d="M13 17V6"/><path d="M18 17v-7"/></g></symbol>
     <symbol id="i-calendar" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></g></symbol>
     <symbol id="i-pause-bars" viewBox="0 0 24 24"><g fill="currentColor"><rect x="6" y="4.5" width="4" height="15" rx="1"/><rect x="14" y="4.5" width="4" height="15" rx="1"/></g></symbol>
@@ -3330,6 +3333,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "cl.cps": "{range} checkpoints",
   "cl.hideBroken": "Hide broken",
   "cl.hideEmpty": "Hide empty boards",
+  "cl.notRun": "Not run yet",
+  "cl.random": "Random course",
   "cl.sort.n": "Number",
   "cl.sort.cps": "Checkpoints",
   "cl.sort.hints": "Hints",
@@ -5122,13 +5127,16 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
      Over the list, after Filter by: a map, a maker, difficulties (Easy, Medium, Hard, Expert, and Progressive, as many as
      they like), and how many checkpoints (1–50, 51–100, … up to 250, as many of those as they like, so 101–150 and
      151–200 show 101–200) to show only those (All maps, All makers, All difficulties, and All checkpoints show every
-     one), Hide broken, which is on to start with, and Hide empty boards (the courses nobody has a time on yet). Then
+     one), Hide broken, which is on to start with, Hide empty boards (the courses nobody has a time on yet), and, signed
+     in, Not run yet (the courses they have no run on, assisted or not). Random course opens one of those listed. Then
      Sort by: Number (the list's own order), Difficulty (easiest first, a Progressive course after its floor's),
      Checkpoints, Hints (how many have one), and Best time (its #1's). Pressing the pressed one again turns it around.
      A course without one (no difficulty given, no times yet) goes last either way, and ties go by number. The makers
      are the names in Made by (credit, or else by). It's for this visit only, and picking one only redraws the rows
      (see renderCourseRows), so the button keeps the focus. */
-  let clMap = "", clMaker = "", clDiffs = new Set(), clCps = new Set(), clHideBroken = true, clHideEmpty = false, clSort = "n", clRev = false;
+  let clMap = "", clMaker = "", clDiffs = new Set(), clCps = new Set(), clHideBroken = true, clHideEmpty = false, clNotRun = false, clSort = "n", clRev = false;
+  let clMe = ""; // who's signed in, for Not run yet (see signedIn)
+  let clLast = 0; // the course Random course opened last, so it isn't the next one too
   // The difficulties: each of DIFFICULTIES, and Progressive for every course that gets harder as it goes
   const CL_DIFFS = [...DIFFICULTIES, "progressive"];
   const diffIn = (c, k) => (k === "progressive" ? String(c.difficulty || "").includes("-") : c.difficulty === k);
@@ -5155,15 +5163,27 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   const runSecs = (time) => String(time).split(":").reduce((sum, part) => sum * 60 + Number(part), 0);
   const clValue = (c, k) => (k === "n" ? c.n : k === "diff" ? diffRank(c.difficulty) : k === "cps" ? (Number.isInteger(c.cps) ? c.cps : null)
     : k === "hints" ? (Number.isInteger(c.hinted) ? c.hinted : null) : (bestRun(c) ? runSecs(bestRun(c).time) : null));
-  const clFiltered = () => !!clMap || !!clMaker || clDiffs.size > 0 || clCps.size > 0 || clHideBroken || clHideEmpty;
+  const clFiltered = () => !!clMap || !!clMaker || clDiffs.size > 0 || clCps.size > 0 || clHideBroken || clHideEmpty || clNotRun;
+  // Whether the one signed in has a run on a course: on its board or its assisted one, or waiting for a check
+  const ranIt = (c) => ["runs", "pending"].some((g) => { const l = RUNS_DATA && RUNS_DATA[g] && RUNS_DATA[g][c.n]; return Array.isArray(l) && l.some((r) => r && r.discord === clMe); })
+    || standingsOf(c).top.concat(standingsOf(c).rest).some((r) => r.discord === clMe);
   // Back to how the list starts: every course but the broken ones (all: the broken ones too)
   function clReset(all = false) {
-    clMap = ""; clMaker = ""; clDiffs.clear(); clCps.clear(); clHideBroken = !all; clHideEmpty = false;
+    clMap = ""; clMaker = ""; clDiffs.clear(); clCps.clear(); clHideBroken = !all; clHideEmpty = false; clNotRun = false;
   }
   function clCourses() {
-    const list = COURSES.filter((c) => (!clMap || c.map === clMap) && (!clMaker || makersOf(c).includes(clMaker)) && (!clDiffs.size || [...clDiffs].some((k) => diffIn(c, k))) && (!clCps.size || [...clCps].some((r) => cpsIn(c, r))) && !(clHideBroken && c.broken) && !(clHideEmpty && !bestRun(c)))
+    const list = COURSES.filter((c) => (!clMap || c.map === clMap) && (!clMaker || makersOf(c).includes(clMaker)) && (!clDiffs.size || [...clDiffs].some((k) => diffIn(c, k))) && (!clCps.size || [...clCps].some((r) => cpsIn(c, r))) && (!clNotRun || !ranIt(c)) && !(clHideBroken && c.broken) && !(clHideEmpty && !bestRun(c)))
       .map((c) => ({ c, v: clValue(c, clSort) }));
     return list.sort((a, b) => (a.v === null) - (b.v === null) || (a.v === null ? 0 : (a.v - b.v) * (clRev ? -1 : 1)) || a.c.n - b.c.n).map((x) => x.c);
+  }
+  // Signed in or out: Not run yet shows, or goes
+  function clSignedIn(id) {
+    if (id === clMe) return;
+    const was = clNotRun;
+    clMe = id;
+    clNotRun = false;
+    renderCourseBar();
+    if (was) renderCourseRows();
   }
   // The pickers are made once, so their listeners stay, and put back each time the list is drawn (see renderCourses)
   function clPicker(key, ico, label) {
@@ -5195,7 +5215,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   clBar.className = "cl-bar lb-bar";
   clBar.innerHTML = `<div class="cl-filters" role="group"><span class="lb-sort-label cl-label" aria-hidden="true"></span><div class="cl-filter-btns"></div></div><div class="cl-sort-slot"></div>`;
   $(".cl-filter-btns", clBar).append(clMapPick.wrap, clMakerPick.wrap, clDiffPick.wrap, clCpsPick.wrap);
-  $(".cl-filter-btns", clBar).insertAdjacentHTML("beforeend", ["broken", "empty"].map((k) => `<button class="cl-hide" type="button" data-cl-hide="${k}" aria-pressed="false">${icon("x")}<span></span></button>`).join(""));
+  $(".cl-filter-btns", clBar).insertAdjacentHTML("beforeend", ["broken", "empty", "run"].map((k) => `<button class="cl-hide${k === "run" ? " cl-only" : ""}" type="button" data-cl-hide="${k}" aria-pressed="false">${icon(k === "run" ? "flag" : "x")}<span></span></button>`).join("") +
+    `<button class="cl-hide cl-random" type="button" data-cl-random>${icon("dice")}<span></span></button>`);
   // value: the one picked ("" for all), or for How many checkpoints, the list of those picked, and shown, what the
   // button says then
   function fillClPick(p, all, items, value, shown) {
@@ -5224,17 +5245,27 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       CL_DIFFS.filter((k) => clDiffs.has(k)).map((k) => t(`diff.${k}`)).join(", "));
     fillClPick(clCpsPick, "cl.allCps", CL_CPS.map((r) => [r.join("-"), "", t("cl.cps", { range: cpsText(r) })]), [...clCps],
       t("cl.cps", { range: cpsSpans().map(cpsText).join(", ") }));
-    for (const [k, on, key] of [["broken", clHideBroken, "cl.hideBroken"], ["empty", clHideEmpty, "cl.hideEmpty"]]) {
+    for (const [k, on, key] of [["broken", clHideBroken, "cl.hideBroken"], ["empty", clHideEmpty, "cl.hideEmpty"], ["run", clNotRun, "cl.notRun"]]) {
       const b = $(`[data-cl-hide="${k}"]`, clBar);
       b.setAttribute("aria-pressed", String(on));
       $("span", b).textContent = t(key);
+      if (k === "run") b.hidden = !clMe;
     }
+    $("[data-cl-random] span", clBar).textContent = t("cl.random");
     const b = ([key, ico, label]) => `<button type="button" data-cl-sort="${key}" aria-pressed="${clSort === key}">${icon(ico)}<span>${esc(t(label))}</span>${clSort === key ? sortArrow(key, clRev) : ""}</button>`;
     $(".cl-sort-slot", clBar).innerHTML = `<div class="lb-sort" role="group" aria-label="${esc(t("lb.sortBy"))}"><span class="lb-sort-label cl-label" aria-hidden="true">${label("lb.sortBy", "cl.filterBy")}</span>` +
       `<span class="sort-btns">${CL_SORTS.map(b).join("")}</span></div>`;
     fitSorts(clBar);
   }
   clBar.addEventListener("click", (e) => {
+    if (e.target.closest("[data-cl-random]")) {
+      const all = clCourses(), list = all.length > 1 ? all.filter((c) => c.n !== clLast) : all;
+      if (!list.length) return;
+      clLast = list[Math.floor(Math.random() * list.length)].n;
+      openBoard(clLast);
+      $(`#course-${clLast} .rec`).focus({ preventScroll: true });
+      return;
+    }
     const sort = e.target.closest("[data-cl-sort]");
     if (sort) {
       const k = sort.dataset.clSort;
@@ -5242,6 +5273,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     }
     const hide = !sort && e.target.closest("[data-cl-hide]");
     if (hide && hide.dataset.clHide === "broken") clHideBroken = !clHideBroken;
+    else if (hide && hide.dataset.clHide === "run") clNotRun = !clNotRun;
     else if (hide) clHideEmpty = !clHideEmpty;
     else if (!sort) return;
     renderCourseBar();
@@ -8769,6 +8801,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   function signedIn(user) {
     me = user && isRef(user.id) ? user : null;
     meKnown = true;
+    clSignedIn(me ? me.id : "");
     // Their Discord name and picture show on their runs before the hourly lookup has them
     if (me && !PLAYERS.has(me.id)) PLAYERS.set(me.id, { name: me.name, avatar: me.avatar });
     renderSubmit();
