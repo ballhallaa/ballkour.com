@@ -215,8 +215,7 @@ function hostSettings(host) {
 // Compiles the course whose main file is at `main` on the disk, once per build kind ("play", "editor", "lobby"),
 // each with its tag on the end of VERSION (BUILD_TAGS) and its own host's settings, if it has some (settings[kind],
 // see hostSettings). OverPy only runs the course's #!postCompileHook (src/minify.js) in Node, so the line
-// is blanked (kept, for OverPy's line numbers) and the hook run here instead, on each build. An editor build gets the
-// boop-practice bots, as every one does (tools/course_import.py compile_builds).
+// is blanked (kept, for OverPy's line numbers) and the hook run here instead, on each build.
 const BUILD_TAGS = { play: "", editor: "+editor", lobby: "+lobby-finder" };
 async function compileBuilds(engineFiles, main, kinds, settings = {}, extraTag = "") {
   const folder = path.dirname(main) + "/", name = path.basename(main);
@@ -234,7 +233,7 @@ async function compileBuilds(engineFiles, main, kinds, settings = {}, extraTag =
     const tags = BUILD_TAGS[kind] + extraTag;
     disk.set("/src/VERSION", version.replace(/"([^"+]*)[^"]*"/, `"$1${tags}"`));
     if (settings[kind] || noSettings !== undefined) disk.set("/src/host-settings.opy", settings[kind] || noSettings);
-    const result = await overpy.compile(kind === "editor" ? BallkourImport.withBots(source) : source, "en-US", folder, name);
+    const result = await overpy.compile(source, "en-US", folder, name);
     builds[kind] = { text: postCompile(result.result, engineFiles["src/minify.js"]), elements: result.nbElements };
   }
   return builds;
@@ -273,7 +272,7 @@ async function compileRequest(msg) {
 /* ---------- A preview of a change ----------
    A course's files (officialCourse's) as its Edit form on the site would change them, the way the game repo's
    tools/course.py update writes a change: a new export's checkpoints and hints in
-   checkpoints.opy and hints.opy (and its bot spots' extension in the main file), and the form's name, Made by, and
+   checkpoints.opy and hints.opy, and the form's name, Made by, and
    map in the main file (COURSE_NAME, COURSE_AUTHOR, and courseSettings, on the map's own mode, only where the map is
    another one), and its text hints in hint-texts.opy (see withHintTexts in import.js). Its team and control point
    stay as the file has them. preview: { log?, name, author, map, hintTexts? ([{ cp, text }], the form's) }. */
@@ -287,7 +286,6 @@ function previewFiles(official, preview) {
     const own = (file) => made.files[file].replace(/^#!mainFile .*$/m, `#!mainFile "${main.slice(folder.length)}"`);
     files[`${folder}checkpoints.opy`] = own("checkpoints.opy");
     files[`${folder}hints.opy`] = own("hints.opy");
-    text = BallkourImport.withBots(text, /^#!define BOTS 1$/m.test(made.files[`${made.slug}.opy`]));
   }
   const define = (macro, value) => { text = text.replace(new RegExp(`^#!define ${macro} .*$`, "m"), () => `#!define ${macro} ${BallkourImport.opyString(value)}`); };
   if (preview.name) define("COURSE_NAME", preview.name);

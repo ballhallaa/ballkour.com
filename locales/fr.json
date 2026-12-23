@@ -1015,7 +1015,7 @@
   "ed.objCount": "{count} × {name}",
   "ed.objGoalOrb": "Orbe objectif",
   "ed.objAntiOrb": "Anti-orbe",
-  "ed.objBouncePad": "Tremplin",
+  "ed.objGrapple": "Orbe à grappin",
   "ed.objAntiGrapple": "Orbe anti-grappin",
   "ed.objFreewalkCloud": "Nuage de passage libre",
   "ed.language.game": "La langue de mon jeu",

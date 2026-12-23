@@ -484,7 +484,7 @@ html[data-motion="reduce"] #logo { transition: none; }
   "ed.objCount": "{count} × {name}",
   "ed.objGoalOrb": "Goal Orb",
   "ed.objAntiOrb": "Anti-Orb",
-  "ed.objBouncePad": "Bounce Pad",
+  "ed.objGrapple": "Grapple Orb",
   "ed.objAntiGrapple": "Anti-Grapple Orb",
   "ed.objFreewalkCloud": "Freewalk Cloud",
   "ed.language.game": "My game’s language",
@@ -917,7 +917,7 @@ html[data-motion="reduce"] #logo { transition: none; }
       const map = m ? mapName(m) : c.map;
       const sameMap = [map, c.map].some((name) => c.name.toLowerCase() === name.toLowerCase());
       found.textContent = t(sameMap ? "ed.foundSameMap" : "ed.found", { ...c, map, objects: total })
-        // Then each kind it has, on its own line: 45 × Goal Orb · 3 × Bounce Pad
+        // Then each kind it has, on its own line: 45 × Goal Orb · 3 × Anti-Orb
         + (kinds.length ? "\n" + kinds.map(([key, count]) => t("ed.objCount", { count, name: t(key) })).join(" · ") : "");
     }
     showStatus(status, state.reading ? { step: "course" } : state.run === "import" ? state : {});
@@ -977,8 +977,8 @@ html[data-motion="reduce"] #logo { transition: none; }
   // A log, from a file picked or dropped (fileName) or pasted from the Workshop Inspector, which copies its log as text
   // on Windows (under Proton the clipboard copy fails, hence the file)
   // How many of each kind of object a course has, goal orbs included, as [ed.obj… key, count] in the editor's Objects
-  // page order (OBJECT_* in the game's src/declarations.opy; kinds 1–8 and 10 are gone)
-  const OBJECT_KINDS = { 0: "ed.objAntiOrb", 9: "ed.objBouncePad", 11: "ed.objAntiGrapple", 13: "ed.objFreewalkCloud" };
+  // page order (OBJECT_* in the game's src/declarations.opy; kinds 1–9 are gone)
+  const OBJECT_KINDS = { 0: "ed.objAntiOrb", 10: "ed.objGrapple", 11: "ed.objAntiGrapple", 13: "ed.objFreewalkCloud" };
   function objectCounts(ex) {
     const counts = new Map([["ed.objGoalOrb", 0], ...Object.values(OBJECT_KINDS).map((k) => [k, 0])]);
     for (const cp of ex.cps) {
