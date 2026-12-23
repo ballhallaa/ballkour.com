@@ -4157,8 +4157,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     $$("[data-i18n-placeholder]").forEach((el) => { el.setAttribute("placeholder", t(el.dataset.i18nPlaceholder)); });
     $$(".sc-howto").forEach(clipTitles);
     document.documentElement.lang = htmlLang();
-    // A run's, a board's, or a player's link keeps the title the Worker gave it ("COLDSKIN · Ballkour")
-    if (!document.querySelector("title[data-own]")) document.title = `Ballkour · ${t("hero.tagline")}`;
+    queueTitle();
   }
   function storedLang() { try { return localStorage.getItem("ballkour-lang"); } catch (e) { return null; } }
   function storeLang(code) {
@@ -6540,6 +6539,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const spot = focusSel || (pl.contains(document.activeElement) && document.activeElement.dataset.plCourse ? `[data-pl-course="${document.activeElement.dataset.plCourse}"]` : null);
     const scroll = pl.scrollTop;
     pl.innerHTML = statBackHtml() + playerHtml();
+    queueTitle();
     fitSorts(pl);
     pl.scrollTop = scroll;
     const back = spot && pl.querySelector(spot);
@@ -13736,6 +13736,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // reviewers' box, the tabs) redraws on its own, so a video that's playing keeps playing.
   function renderRun() {
     if (!runId || !pl.open) return;
+    queueTitle();
     const x = sentRun(runId);
     const close = runClose();
     if (!x) { pl.innerHTML = statBackHtml() + runEmpty(`<p class="run-missing">${esc(t("run.missing"))}</p>`); return; }
@@ -14228,6 +14229,71 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     }
   });
 
+  /* ---------- The tab's title ----------
+     It follows the address: "FAQ · Ballkour" at the FAQ, a course's, a board's, a run's, or a player's name at theirs,
+     and the site's own at the top. The Worker's title for a link (see "Link previews" in cloudflare/worker.js) shows
+     until the page knows the name itself. */
+  const TITLES = { courses: "courses.title", leaderboards: "nav.leaderboards", submit: "nav.submit", "submit-course": "sc.title", runs: "runs.title", features: "run.title", faq: "faq.title", discord: "dc.title", "source-code": "src.title", translations: "tr.title", stats: "stats.title" };
+  // What comes before "· Ballkour": "" for the site's own title, or null while it isn't known (a run or a player that's
+  // still loading), which leaves the title as it is
+  function titleOfPage() {
+    const path = location.pathname;
+    const numbered = (c) => `${c.n} ${c.flag ? `${c.flag} ` : ""}${c.name}`;
+    if (/^\/runs\/./i.test(path)) {
+      const x = runId && sentRun(runId);
+      if (!x) return null;
+      const run = cleanRun(x.run);
+      return `${caps(run.name)} · ${run.time} · ${numbered(course(x.n))}${x.assisted ? ` (${t("lb.tab.assisted")})` : ""}`;
+    }
+    if (MINE_LINK.test(path)) return t("me.button");
+    if (/^\/(?:profile|players)\/./i.test(path)) {
+      const name = plKey && pl.open && $("#pl-name", pl);
+      return (name && name.textContent.trim()) || null;
+    }
+    const ratingsLink = RATINGS_LINK.exec(path);
+    if (ratingsLink) {
+      const tab = { unassisted: "unassisted", assisted: "assisted", legacy: "legacy", "legacy-assisted": "legacyAssisted" }[(ratingsLink[1] || "").toLowerCase()] || "global";
+      return `${t("rt.title")} · ${t(`lb.tab.${tab}`)}`;
+    }
+    const link = COURSE_LINK.exec(path);
+    const c = link && course(Number(link[1]));
+    if (c) {
+      if (link[2]) return `${numbered(c)} · ${t("cc.get")}`;
+      if (!link[3]) return numbered(c);
+      const tab = (link[4] || "").toLowerCase();
+      const boards = /^\d+$/.test(tab) ? boardsOf(c) : null;
+      return `${numbered(c)} · ${tab === "views" ? t("stats.views")
+        : tab === "assisted" ? t("pic.assistedTop")
+        : /^legacy\/\d+\/assisted$/.test(tab) ? t("lb.tab.legacyAssisted")
+        : tab.startsWith("legacy") ? t("pic.legacyTop")
+        : boards && Number(tab) < boards.length ? t("lb.boardOf", { n: Number(tab), total: boards.length })
+        : t("lb.tab.top")}`;
+    }
+    const route = routeOf(path) || hashRoute(location.hash);
+    return route ? t(TITLES[route]) : "";
+  }
+  let titleQueued = false;
+  // Once whatever changed the address is done, so the panel it opened is drawn
+  function queueTitle() {
+    if (titleQueued) return;
+    titleQueued = true;
+    queueMicrotask(() => {
+      titleQueued = false;
+      const name = titleOfPage();
+      if (name === null) return;
+      const title = name ? `${name} · Ballkour` : `Ballkour · ${t("hero.tagline")}`;
+      if (document.title !== title) document.title = title;
+    });
+  }
+  // Every change of the address goes through these two, wherever it's made
+  ["pushState", "replaceState"].forEach((k) => {
+    const change = history[k].bind(history);
+    history[k] = (...args) => { change(...args); queueTitle(); };
+  });
+  ["popstate", "hashchange"].forEach((ev) => window.addEventListener(ev, queueTitle));
+  // An older board's "Board 3 of 12" needs the history
+  Promise.allSettled(LOADS).then(queueTitle);
+
   /* ---------- Section bar: highlights the section on screen ---------- */
   const sectionBar = $("#sections");
   const sectionLinks = $$("a", sectionBar);
@@ -14413,6 +14479,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   }
   spy();
   updateMore();
+  queueTitle();
 })();
 </script>
 <div id="ready" hidden></div>
