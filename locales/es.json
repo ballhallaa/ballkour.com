@@ -175,6 +175,7 @@
   "sc.videoForward5": "Avanzar 5 segundos",
   "sc.detailsBox": "Pega los detalles aquí",
   "sc.videoRestart": "Reiniciar el video",
+  "sc.videoSeek": "Posición del video",
   "sub.label": "Enviar una carrera",
   "tr.langs": "Idiomas",
   "cc.get": "Obtener código",
