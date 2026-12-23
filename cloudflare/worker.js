@@ -1772,25 +1772,35 @@ async function checkedPost(env, info) {
       }],
     };
   }
-  const res = await fetch(`${DISCORD_API}/channels/${kept.channel}/messages/${kept.id}`, {
-    method: "PATCH",
-    headers: { "Content-Type": "application/json", Authorization: `Bot ${env.DISCORD_BOT_TOKEN}` },
-    body: JSON.stringify({ embeds: message.embeds, components: message.components, allowed_mentions: { parse: [] } }),
-    signal: AbortSignal.timeout(5000),
-  }).catch((e) => ({ ok: false, status: String((e && e.message) || e), text: async () => "" }));
+  const res = await tellDiscord(env, "PATCH", `/channels/${kept.channel}/messages/${kept.id}`, { embeds: message.embeds, components: message.components, allowed_mentions: { parse: [] } });
   if (!res.ok) { console.error(`run ${run.id}: Ballkyrie couldn't change its post, Discord said ${res.status} ${(await res.text()).slice(0, 200)}`); return; }
   await env.PROFILES.delete(postKey(run.id)).catch(() => {});
   if (info.stats) await startPicture(env, { channel: kept.channel, id: kept.id, message, blocks: runBlocks(info, { post: true }), sentBy: sentByLine(run), what: `run ${run.id}` });
 }
+// Sends something to Discord as Ballkyrie, up to three times: again after as long as Discord asks when it's too busy
+// (429), and after a moment when it's having trouble (5xx) or doesn't answer. Anything longer than POST_WAIT isn't
+// waited for, as Cloudflare only lets a request's leftover work run for about 30 seconds. → Discord's answer, or one
+// with ok: false when there was none
+const POST_WAIT = 8; // seconds
+async function tellDiscord(env, method, route, body) {
+  for (let attempt = 0; ; attempt++) {
+    const res = await fetch(DISCORD_API + route, {
+      method,
+      headers: { "Content-Type": "application/json", Authorization: `Bot ${env.DISCORD_BOT_TOKEN}` },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(5000),
+    }).catch((e) => ({ ok: false, status: 0, headers: new Headers(), text: async () => String((e && e.message) || e) }));
+    const wait = res.status === 429 ? Number(res.headers.get("Retry-After")) || 1 : 1 + attempt;
+    if (res.ok || attempt === 2 || wait > POST_WAIT || (res.status && res.status !== 429 && res.status < 500)) return res;
+    await sleep(wait * 1000 + 100);
+  }
+}
 // Ballkyrie posts a message in a channel. what says what it's about, for the log if it can't. → the message Discord
-// made ({ id, … }), or null if it didn't
+// made ({ id, … }), or null if it didn't. The nonce is the same each time it's tried, so one that did go through
+// before Discord could say so isn't posted twice.
 async function postIn(env, channel, message, what) {
-  const res = await fetch(`${DISCORD_API}/channels/${channel}/messages`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bot ${env.DISCORD_BOT_TOKEN}` },
-    body: JSON.stringify(message),
-    signal: AbortSignal.timeout(5000),
-  }).catch((e) => ({ ok: false, status: String((e && e.message) || e), text: async () => "" }));
+  const nonce = crypto.randomUUID().replace(/-/g, "").slice(0, 25);
+  const res = await tellDiscord(env, "POST", `/channels/${channel}/messages`, { ...message, nonce, enforce_nonce: true });
   if (!res.ok) { console.error(`${what}: Ballkyrie couldn't post in channel ${channel}, Discord said ${res.status} ${(await res.text()).slice(0, 200)}`); return null; }
   return res.json().catch(() => null);
 }
@@ -1800,12 +1810,7 @@ async function postIn(env, channel, message, what) {
    Only with NOTIFY_PLAYERS = "on" in wrangler.toml, so the test copy never messages anyone. */
 async function tellPlayer(env, id, message, what) {
   if (env.NOTIFY_PLAYERS !== "on" || !env.DISCORD_BOT_TOKEN || !/^\d{17,20}$/.test(id || "")) return;
-  const dm = await fetch(`${DISCORD_API}/users/@me/channels`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bot ${env.DISCORD_BOT_TOKEN}` },
-    body: JSON.stringify({ recipient_id: id }),
-    signal: AbortSignal.timeout(5000),
-  }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  const dm = await tellDiscord(env, "POST", "/users/@me/channels", { recipient_id: id }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   if (!dm || !dm.id) { console.error(`${what}: Ballkyrie couldn't open a DM with ${id}`); return null; }
   const sent = await postIn(env, dm.id, message, what);
   return sent && sent.id ? { channel: dm.id, id: sent.id } : null;
