@@ -1844,7 +1844,7 @@ a.tag-tier:focus-visible { outline-offset: 2px; }
    row is its own line, so a long one can't squeeze the others: Most runs' course ("1 🇬🇮 Watchpoint: Gibraltar · 1")
    goes on the next line, on the right, when it and the name don't fit on one. */
 .stats-rows { list-style: none; margin: 14px -8px 0; padding: 0; }
-.stats-row { width: 100%; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 16px; padding: 2px 8px; border: 0; border-radius: 6px; background: none; font: 500 14.5px/1.35 var(--body); color: var(--ink-2); text-align: left; cursor: pointer; transition: background-color .15s, color .15s; }
+.stats-row { width: 100%; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 16px; min-height: 24px; padding: 2px 8px; border: 0; border-radius: 6px; background: none; font: 500 14.5px/1.35 var(--body); color: var(--ink-2); text-align: left; cursor: pointer; transition: background-color .15s, color .15s; }
 .stats-row { text-decoration: none; }
 @media (hover: hover) { .stats-row:hover { background: var(--glass-hi); color: var(--ink); } }
 div.stats-row { cursor: default; }
