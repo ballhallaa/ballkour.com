@@ -3283,6 +3283,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "dcpi.linkedRoles": "Linked Roles",
   "dcpi.finish": "Finish",
   "dcpi.authorize": "Authorize",
+  "beaten.what": "Want to know when someone beats your time on a course? Ballkyrie can message you on Discord.",
+  "beaten.on": "Ballkyrie messages you on Discord when someone beats your time on a course.",
+  "beaten.turnOn": "Tell me",
+  "beaten.turnOff": "Turn off",
+  "beaten.dm": "Ballkyrie couldn’t message you. Join our Discord server, allow direct messages from it in Discord’s privacy settings, then try again.",
   "dcp.role": "To finish showing your stats on your profile, get the Discord Profile App role on our Discord server:",
   "me.signin": "Sign in with Discord to see your stats",
   "signin.forMine": "See your rating, your rank on every course, and all your runs.",
@@ -6197,7 +6202,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (plView === "runs" && runsIn(shown)) return html + modesHtml + allRunsHtml(shown);
     // Their name on the boards, their link and their stats on Discord profile in their own panel (Remove the name in
     // someone else's, for moderators) are about the player, not the runs a tab shows, so they're under the name, above the tabs
-    const account = mine ? (ranNone ? "" : nameHtml(named.name)) + linkHtml() + profileHtml() : modLinkHtml(key);
+    const account = mine ? (ranNone ? "" : nameHtml(named.name)) + linkHtml() + profileHtml() + (ranNone ? "" : beatenHtml()) : modLinkHtml(key);
     html += (account ? `<div class="pl-account">${account}</div>` : "") + modesHtml;
     // Rating, Place and Top % open the Player ratings (on the view's tab) with their row marked (see openBoard), and
     // Runs lists every run of theirs here. Before they're rated, or before their first run, there's nothing to open.
@@ -6371,6 +6376,34 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     return `<p class="pl-dcp"><span class="pl-dcp-text">${withBot("dcp.what")}</span>` +
       `<a class="btn btn-sm btn-discord" href="${esc(loginFor("profile"))}" data-login-for="profile" data-dcp-info>${icon("discord")}<span>${esc(t("dcp.add"))}</span></a></p>`;
   }
+  /* Whether Ballkyrie messages them when someone beats their time (see "Someone beat your time" in cloudflare/worker.js),
+     in their own panel once they have a run: what it does, and Tell me or Turn off. */
+  let beatenNote = "";
+  function beatenHtml() {
+    if (typeof me.beaten !== "boolean") return "";
+    return `<div class="pl-claim pl-url"><p class="pl-claim-text">${esc(t(me.beaten ? "beaten.on" : "beaten.what"))}</p>` +
+      (me.beaten ? `<button class="pl-signout" type="button" data-beaten="off">${esc(t("beaten.turnOff"))}</button>`
+        : `<button class="btn btn-sm" type="button" data-beaten="on">${icon("bolt")}<span>${esc(t("beaten.turnOn"))}</span></button>`) +
+      (beatenNote ? `<p class="pl-claim-note" role="alert">${esc(t(beatenNote))}</p>` : "") + `</div>`;
+  }
+  pl.addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-beaten]");
+    if (!b || !me) return;
+    const on = b.dataset.beaten === "on";
+    b.disabled = true;
+    let out = {};
+    try {
+      const res = await fetch("/api/beaten", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ on }) });
+      out = await res.json().catch(() => ({}));
+    } catch (err) { out = {}; }
+    if (out.error === "login") { openSignIn("mine"); return; }
+    if (!me) return;
+    if (out.ok) me.beaten = on;
+    beatenNote = out.ok ? "" : out.error === "dm" ? "beaten.dm" : out.error === "rate" ? "link.rate" : "rev.fail";
+    renderPlayer("[data-beaten]");
+    beatenNote = "";
+    if (out.ok) announce.textContent = t(on ? "beaten.on" : "beaten.what");
+  });
   // How many boards a player is in the top 10, top 3 and #1 of, broken courses too, and the name on their first run:
   // their Top 10s, Podiums and Records, worked out like profilesFrom() in cloudflare/worker.js
   // assisted: on the assisted boards (see "Assisted boards")

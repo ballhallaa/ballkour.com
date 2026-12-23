@@ -711,6 +711,8 @@ async function whoAmI(request, env, ctx) {
   }
   const user = await readSession(request, env);
   const profile = user && profileOn(env) ? !!(await env.PROFILES.get(profileKey(user.id)).catch(() => null)) : null;
+  // Whether Ballkyrie tells them when someone beats their time (setBeaten), or null when that isn't set up
+  const beaten = user && beatenOn(env) ? !!(await env.PROFILES.get(beatenKey(user.id)).catch(() => null)) : null;
   const maxAge = new URL(request.url).searchParams.has("fresh") ? 10 : 60;
   const member = user && env.DISCORD_BOT_TOKEN ? await memberOf(env, user.id, maxAge).catch((e) => {
     console.error(`me ${user.id}: couldn't see their roles: ${(e && e.message) || e}`);
@@ -724,7 +726,7 @@ async function whoAmI(request, env, ctx) {
     return { courses: {} };
   }) : null;
   const courses = priv ? Object.entries(priv.courses).filter(([, c]) => c && c.sender === user.id).map(([id]) => id) : [];
-  return answer(200, { on: loginOn(env), user: user && { id: user.id, name: user.name, avatar: user.avatar, reviewer, admin, profile, role, courses } });
+  return answer(200, { on: loginOn(env), user: user && { id: user.id, name: user.name, avatar: user.avatar, reviewer, admin, profile, role, beaten, courses } });
 }
 // A member of our server as Discord has them ({ roles }), or null when they aren't on it, for the reviewer check and
 // the Discord Profile App role. Every page load asks (/api/me), so an answer is kept here for a minute, and reused
@@ -1817,6 +1819,75 @@ async function tellPlayer(env, id, message, what) {
   const sent = await postIn(env, dm.id, message, what);
   return sent && sent.id ? { channel: dm.id, id: sent.id } : null;
 }
+/* Someone beat your time: a player can ask Ballkyrie to message them when a run passes theirs on a course (My profile,
+   off until they turn it on). beaten:<Discord ID> in PROFILES is there while it's on. Turning it on sends them a message
+   right away, so if Discord won't let Ballkyrie message them, they find out then, and it stays off.
+     POST /api/beaten { on } → { ok, on } or { error }: login, dm (it couldn't message them), rate, bad, or off */
+const beatenKey = (id) => `beaten:${id}`;
+const beatenOn = (env) => env.NOTIFY_PLAYERS === "on" && !!env.DISCORD_BOT_TOKEN && !!env.PROFILES;
+async function setBeaten(request, env) {
+  if (request.method !== "POST") return answer(405, { error: "bad" });
+  const { origin } = new URL(request.url);
+  if (request.headers.get("Origin") !== origin) return answer(403, { error: "bad" });
+  if (!loginOn(env) || !beatenOn(env)) return answer(503, { error: "off" });
+  const user = await readSession(request, env);
+  if (!user) return answer(401, { error: "login" });
+  if (env.SUBMIT_LIMIT && !(await env.SUBMIT_LIMIT.limit({ key: `beaten:${user.id}` })).success) return answer(429, { error: "rate" });
+  let body;
+  try {
+    const raw = await request.text();
+    body = raw.length <= 256 ? JSON.parse(raw) : null;
+  } catch (e) { body = null; }
+  if (!body || typeof body.on !== "boolean") return answer(400, { error: "bad" });
+  if (!body.on) await env.PROFILES.delete(beatenKey(user.id));
+  else {
+    const sent = await tellPlayer(env, user.id, {
+      allowed_mentions: { parse: [] },
+      embeds: [{ title: "You’ll hear from me when someone beats your time", url: `${origin}/profile`, color: GREEN, description: `It’s for every course you have a time on. You can turn it off any time in [My profile](${origin}/profile).` }],
+    }, `beaten ${user.id}`);
+    if (!sent) return answer(409, { error: "dm" });
+    await env.PROFILES.put(beatenKey(user.id), stamp());
+  }
+  return answer(200, { ok: true, on: body.on });
+}
+// Once a run is on the board (sent, or approved): the players it passed who asked to hear about it, up to the 10 right
+// under it. Before it, they were ahead of its player's best there (or of nobody, when it's their first). before:
+// runs.json just before it.
+async function tellBeaten(env, ctx, { run, n, before, site }) {
+  if (!beatenOn(env) || !before) return;
+  const asked = new Set((await env.PROFILES.list({ prefix: beatenKey("") })).keys.map((k) => k.name.slice(beatenKey("").length)));
+  asked.delete(run.discord);
+  if (!asked.size) return;
+  const { files, names, flags } = await gameInfo(env, ctx);
+  const file = courseFile(files, n), removed = ofMode(before.removed[n], run);
+  const pool = [...(isAssisted(run) ? [] : [...fileRuns(file, file && files[file]), ...historyRuns(files, n)]), ...ofMode(before.runs[n], run)];
+  const best = new Map(); // each player's fastest there
+  for (const r of pool) {
+    if (!r || typeof r.time !== "string" || typeof r.name !== "string" || removed.some((x) => sameRunAs(x, r))) continue;
+    const had = best.get(runKey(r));
+    if (!had || runByTime(r, had) < 0) best.set(runKey(r), r);
+  }
+  const mine = best.get(runKey(run));
+  if (mine && (sameRunAs(mine, run) || runByTime(run, mine) >= 0)) return; // not their new best, so nobody was passed
+  best.delete(runKey(run));
+  const board = [...best.values(), run].sort(runByTime);
+  const passed = board.map((r, i) => ({ r, place: i + 1 })).slice(board.indexOf(run) + 1)
+    .filter(({ r }) => (!mine || runByTime(r, mine) < 0) && asked.has(r.discord) && runByTime(r, run) > 0).slice(0, 10);
+  const kind = isAssisted(run) ? "assisted " : "";
+  await Promise.all(passed.map(({ r, place }) => tellPlayer(env, r.discord, {
+    allowed_mentions: { parse: [] },
+    embeds: [{
+      title: `${titleSafe(upper(run.name))} beat your ${kind}time on ${courseText(n, names[n], flags[n], titleSafe)}`,
+      url: `${site}/runs/${run.id}`,
+      color: YELLOW,
+      description: `Their **${run.time}** beats your **${r.time}**${r.time === run.time ? ` with ${isAssisted(run) ? "less ground time" : "fewer mistakes"}` : ` by ${gapText(toSeconds(r.time) - toSeconds(run.time))}`}. You’re **#${place}** there now.\n-# You can turn these off in [My profile](${site}/profile) on ballkour.com`, // not a footer: those can't have links
+    }],
+    components: [{ type: 1, components: [
+      { type: 2, style: 5, label: "View run", url: `${site}/runs/${run.id}` },
+      { type: 2, style: 5, label: "See the board", url: `${site}/courses/${n}/leaderboard${isAssisted(run) ? "/assisted" : ""}` },
+    ] }],
+  }, `beaten ${r.discord}`)));
+}
 // What it says to a player about their run a moderator checked: the same blocks as its post (runBlocks), worked out
 // as it's checked (see afterCheck), then who checked it and when, as on the post, and the post's buttons. Without
 // stats, the blocks just have the run.
@@ -1845,6 +1916,7 @@ async function afterCheck(env, ctx, { run, n, approve, before, by, site }) {
   const dm = env.NOTIFY_PLAYERS === "on" && !!env.DISCORD_BOT_TOKEN;
   const post = !!env.PROFILES && !!env.DISCORD_BOT_TOKEN;
   if (!dm && !post) return;
+  if (approve) ctx.waitUntil(tellBeaten(env, ctx, { run, n, before, site }).catch((e) => console.error(`run ${run.id}: couldn't tell who it beat: ${(e && e.message) || e}`)));
   const { files, names, flags } = await gameInfo(env, ctx);
   const file = courseFile(files, n);
   // An assisted run's board has none of the course file's runs, or of its old boards (see ofMode)
@@ -1885,6 +1957,8 @@ function checkedClaimMessage({ claim, approve, site }) {
 // post, and in the post too. Without them, the post still goes, with just its place on the course.
 async function afterSend(env, ctx, info) {
   const fail = (what) => (e) => { console.error(`run ${info.run.id}: couldn't ${what}: ${(e && e.message) || e}`); return null; };
+  // One waiting for a check tells them once it's approved (afterCheck)
+  if (!info.pending) ctx.waitUntil(tellBeaten(env, ctx, info).catch(fail("tell who it beat")));
   const stats = await sentStats(env, ctx, info).catch(fail("work out what it did"));
   if (stats && env.PROFILES) await env.PROFILES.put(statsKey(info.run.id), JSON.stringify(stats)).catch(fail("save what it did"));
   await postRun(env, { ...info, stats });
@@ -5827,6 +5901,7 @@ async function handle(request, env, ctx) {
       if (path === "/api/claim/review") return await reviewClaim(request, env, ctx);
       if (path === "/api/link") return await setLink(request, env, ctx);
       if (path === "/api/name") return await rename(request, env, ctx);
+      if (path === "/api/beaten") return await setBeaten(request, env);
       if (path === "/api/courses/submit") return await submitCourse(request, env, ctx);
       if (path === "/api/courses/edit") return await editCourse(request, env, ctx);
       if (path === "/api/courses/delete") return await deleteCourse(request, env, ctx);
