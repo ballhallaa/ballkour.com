@@ -7173,16 +7173,16 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     }
     return { cv, ctx };
   }
+  const picTitleFont = (ctx, size) => picFont(ctx, `italic 800 ${size}px "Barlow Condensed", "Arial Narrow", sans-serif`, size * 0.005);
   // A title, with the site's orange and blue edges, shrunk to fit max when there is one
-  function picTitle(ctx, title, x, cy, max) {
-    let size = 54;
-    picFont(ctx, `italic 800 ${size}px "Barlow Condensed", "Arial Narrow", sans-serif`, size * 0.005);
-    while (max && ctx.measureText(title).width > max && size > 30) { size -= 1; picFont(ctx, `italic 800 ${size}px "Barlow Condensed", "Arial Narrow", sans-serif`, size * 0.005); }
+  function picTitle(ctx, title, x, cy, max, size = 54, color = "#ecf6f2") {
+    picTitleFont(ctx, size);
+    while (max && ctx.measureText(title).width > max && size > 30) picTitleFont(ctx, size -= 1);
     ctx.save();
     picText(ctx, title, x + 1.9, cy, "rgba(255,154,46,.8)");
     picText(ctx, title, x - 1.9, cy, "rgba(51,198,255,.75)");
     ctx.shadowColor = "rgba(0,230,151,.3)"; ctx.shadowBlur = 24;
-    const w = picText(ctx, title, x, cy, "#ecf6f2");
+    const w = picText(ctx, title, x, cy, color);
     ctx.restore();
     return w;
   }
@@ -7304,10 +7304,22 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const unassisted = !d.assisted && !d.legacy && hasAssistMode(c);
     const chip = d.assisted ? up(t("lb.tab.assisted")) : unassisted ? up(t("lb.tab.unassisted")) : "";
     const chipW = chip ? (picFont(ctx, PIC_CHIP, 2.4), ctx.measureText(chip).width + 24) : 0;
+    // "COURSE 16" in green, its flag, and its name, like the courses list, all shrunk together to fit beside the chip
+    // and the logo
+    const no = up(courseNo(c.n)), title = c.name.toUpperCase();
     picFont(ctx, `40px ${EMOJI}`);
-    const flagW = c.flag ? picText(ctx, c.flag, PIC.pad, titleY, "#fff") + 16 : 0;
-    const titleW = picTitle(ctx, c.name.toUpperCase(), PIC.pad + flagW, titleY, chip ? W - 2 * PIC.pad - PIC.head - 24 - flagW - chipW - 16 : 0);
-    if (chip) picChip(ctx, chip, PIC.pad + flagW + titleW + 16, titleY, chipW, unassisted ? "230,151,0" : undefined);
+    const flagAt = c.flag ? ctx.measureText(c.flag).width / 54 : 0; // its width for each pixel of the title's size
+    const room = W - 2 * PIC.pad - PIC.head - 24 - (chip ? chipW + 16 : 0) - (c.flag ? 32 : 16);
+    let size = 54;
+    picTitleFont(ctx, size);
+    while (ctx.measureText(no).width + flagAt * size + ctx.measureText(title).width > room && size > 24) picTitleFont(ctx, size -= 1);
+    let titleW = picTitle(ctx, no, PIC.pad, titleY, 0, size, "#00e697") + 16;
+    if (c.flag) {
+      picFont(ctx, `${size * 40 / 54}px ${EMOJI}`);
+      titleW += picText(ctx, c.flag, PIC.pad + titleW, titleY, "#fff") + 16;
+    }
+    titleW += picTitle(ctx, title, PIC.pad + titleW, titleY, 0, size);
+    if (chip) picChip(ctx, chip, PIC.pad + titleW + 16, titleY, chipW, unassisted ? "230,151,0" : undefined);
     const line = (parts, cy) => picLine(ctx, parts, cy, W - 2 * PIC.pad - PIC.head - 24);
     const sorted = d.byMiss ? up(t(d.assisted ? "pic.leastGround" : "pic.fewest")) : "";
     // Top 10, which board it is, then its date, like the bar over the board. An assisted board's and a remake's regular
@@ -7540,7 +7552,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   function openPicture(c) {
     const d = picBoard(c);
     const filename = `${c.n}-${slugOf(c.name)}${d.legacy ? `-legacy${d.archive ? `-${d.archive.i}` : ""}${d.assisted ? "-assisted" : ""}` : `${d.assisted ? "-assisted" : ""}${d.board ? `-board-${d.board}` : ""}`}${d.byMiss ? (d.assisted ? "-by-ground-time" : "-by-mistakes") : ""}.png`;
-    const alt = `${c.name} · ${t(d.legacy ? "pic.legacyTop" : d.assisted ? "pic.assistedTop" : hasAssistMode(c) ? "pic.unassistedTop" : "lb.tab.top")}: ` + d.runs.map((r, i) => `${i + 1}. ${r.name} ${r.time}, ${missLabel(r)}`).join("; ");
+    const alt = `${courseNo(c.n)} ${c.name} · ${t(d.legacy ? "pic.legacyTop" : d.assisted ? "pic.assistedTop" : hasAssistMode(c) ? "pic.unassistedTop" : "lb.tab.top")}: ` + d.runs.map((r, i) => `${i + 1}. ${r.name} ${r.time}, ${missLabel(r)}`).join("; ");
     pictureWindow(esc(t("pic.title", { n: c.n, course: "\u0000" })).replace("\u0000", flagName(c)), (code) => drawPicture(c, d, code), filename, alt);
   }
 
@@ -7597,7 +7609,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const day = run.date ? formatDate(run.date) : "";
     picFont(ctx, '600 10.5px "JetBrains Mono", monospace', 1.05);
     const tagW = tag ? ctx.measureText(tag).width + 12 : 0;
-    let place = c ? `${c.n} ${c.flag ? c.flag + " " : ""}${c.name}` : "";
+    let place = c ? `${courseNo(c.n)} ${c.flag ? c.flag + " " : ""}${c.name}` : "";
     picFont(ctx, `500 14px Barlow, ${EMOJI}`);
     const lineW = W - 2 * (pad + 4), tagRoom = tag ? tagW + 9 : 0;
     const two = !!place || !!tag;
@@ -7761,7 +7773,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const { run, n, assisted } = entry.meta;
     const c = course(n);
     const model = resModel(card);
-    const alt = `${run.name} · ${c ? `${c.n} ${c.name}` : ""}${assisted ? ` (${t("lb.tab.assisted")})` : ""} · ${run.time}: ` +
+    const alt = `${run.name} · ${c ? `${courseNo(c.n)} ${c.name}` : ""}${assisted ? ` (${t("lb.tab.assisted")})` : ""} · ${run.time}: ` +
       model.map((sc) => `${sc.heading}: ` + sc.rows.map((r) => `${r.label} ${r.from ? `${r.from} → ` : ""}${r.value}${r.chip && r.chip.tone !== "same" ? ` (${r.chip.text})` : ""}`).join(", ")).join(". ");
     const filename = `${slugOf(run.name)}-${n}${c ? `-${slugOf(c.name)}` : ""}${assisted ? "-assisted" : ""}-${String(run.time).replace(/[^0-9]+/g, "-")}.png`;
     pictureWindow(esc(t("pic.button")), (code) => drawRunPicture(entry, code), filename, alt);
@@ -7874,39 +7886,43 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       ctx.lineWidth = 1;
       ctx.strokeStyle = tint ? `rgba(${rgb(tint)},.3)` : "rgba(196,255,232,.11)";
       ctx.stroke();
-      const left = x + 16, right = x + colW - 16, midY = y + PIC.rowH / 2;
-      picFont(ctx, '700 22px "JetBrains Mono", monospace');
-      picText(ctx, String(c.n), left, midY, tint || "#76867f");
+      const left = x + 16, right = x + colW - 16;
       const blockTop = y + (PIC.rowH - (27.5 + 8 + 20)) / 2;
       const y1 = blockTop + 13.75, y2 = blockTop + 27.5 + 8 + 10;
-      const nameLeft = left + 34 + 12;
-      // On top: the flag and the course's name (shrunk to fit), Assisted on an assisted board's, Broken, and their place
-      // there at the right (or that it's a legacy run, or not run yet)
+      const nameLeft = left;
+      // On top: "Course 16", its flag, and its name (shrunk to fit), Assisted on an assisted board's, Broken, and their
+      // place there at the right (or that it's a legacy run, or not run yet)
       const place = best ? t("res.of", { rank: at + 1, total }) : old ? t("pl.legacy") : "";
       picFit(ctx, place, (right - nameLeft) * 0.42, (size) => `600 ${size}px "JetBrains Mono", monospace`, 15, 10, 0.04);
       const placeW = place ? picText(ctx, place, right, y1, best ? tint || "#a7b6b0" : "#76867f", "right") : -14;
       picFont(ctx, `22px ${EMOJI}`);
-      const flagW = c.flag ? picText(ctx, c.flag, nameLeft, y1, "#fff") + 9 : 0;
+      const no = courseNo(c.n), flagAt = c.flag ? ctx.measureText(c.flag).width / 22 : 0; // its width for each pixel of size
       picFont(ctx, '700 11px "JetBrains Mono", monospace', 1.1);
       const broken = up(t("code.broken")), assisted = up(t("lb.tab.assisted"));
       const brokenW = c.broken ? ctx.measureText(broken).width + 12 : 0;
       const assistedW = tagged ? ctx.measureText(assisted).width + 12 : 0;
-      const nameMax = right - placeW - 14 - nameLeft - flagW - (brokenW ? brokenW + 9 : 0) - (assistedW ? assistedW + 9 : 0);
+      // What the number, the flag, and the name have between them, with a gap after the number and the flag
+      const nameMax = right - placeW - 14 - nameLeft - 8 - (c.flag ? 9 : 0) - (brokenW ? brokenW + 9 : 0) - (assistedW ? assistedW + 9 : 0);
       let size = 23;
       picFont(ctx, `700 ${size}px Barlow, sans-serif`, size * 0.03);
-      while (ctx.measureText(c.name).width > nameMax && size > 15) { size -= 0.5; picFont(ctx, `700 ${size}px Barlow, sans-serif`, size * 0.03); }
-      ctx.save(); ctx.beginPath(); ctx.rect(nameLeft + flagW, y, Math.max(0, nameMax), PIC.rowH); ctx.clip();
-      const nw = Math.min(nameMax, picText(ctx, c.name, nameLeft + flagW, y1, tint || (run ? "#ecf6f2" : "#76867f")));
+      while (ctx.measureText(no).width + flagAt * (size - 1) + ctx.measureText(c.name).width > nameMax && size > 13) { size -= 0.5; picFont(ctx, `700 ${size}px Barlow, sans-serif`, size * 0.03); }
+      const noW = picText(ctx, no, nameLeft, y1, tint || (run ? "#00e697" : "#76867f")) + 8;
+      const flagW = c.flag ? flagAt * (size - 1) + 9 : 0, nameX = nameLeft + noW + flagW;
+      const room = nameLeft + 8 + (c.flag ? 9 : 0) + nameMax - nameX;
+      ctx.save(); ctx.beginPath(); ctx.rect(nameX, y, Math.max(0, room), PIC.rowH); ctx.clip();
+      const nw = Math.min(room, picText(ctx, c.name, nameX, y1, tint || (run ? "#ecf6f2" : "#76867f")));
       ctx.restore();
+      picFont(ctx, `${size - 1}px ${EMOJI}`);
+      if (c.flag) picText(ctx, c.flag, nameLeft + noW, y1, "#fff");
       if (assistedW) {
-        const ax = nameLeft + flagW + nw + 9;
+        const ax = nameX + nw + 9;
         picFont(ctx, '700 11px "JetBrains Mono", monospace', 1.1);
         picBox(ctx, ax, y1 - 8.5, assistedW, 17, 5);
         ctx.fillStyle = "rgba(255,128,192,.1)"; ctx.fill(); ctx.strokeStyle = "rgba(255,128,192,.45)"; ctx.stroke();
         picText(ctx, assisted, ax + 6, y1, "#ff80c0");
       }
       if (brokenW) {
-        const bx = nameLeft + flagW + nw + 9 + (assistedW ? assistedW + 9 : 0);
+        const bx = nameX + nw + 9 + (assistedW ? assistedW + 9 : 0);
         picFont(ctx, '700 11px "JetBrains Mono", monospace', 1.1);
         picBox(ctx, bx, y1 - 8.5, brokenW, 17, 5);
         ctx.fillStyle = "rgba(255,106,79,.12)"; ctx.fill(); ctx.strokeStyle = "rgba(255,106,79,.4)"; ctx.stroke();
@@ -7959,7 +7975,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const filename = `${slugOf(d.name) || slugOf(linkOf(key)) || "player"}-stats.png`;
     const alt = `${d.name}: ` + (d.p ? `${t("pl.rating")} ${points(d.p.rating)}, ${t("res.of", { rank: d.p.rank, total: d.total })}, ${shareLabel(topShare(d.p.rank, d.total))}` : t("find.unrated")) +
       `, ${t("pl.courses")} ${d.p ? d.p.courses : 0}/${d.counted}, ${t("pl.runs")} ${localNum(d.runs)}. ` +
-      d.rows.filter((x) => x.best).map(({ c, at, best, total, tagged }) => `${c.n}. ${c.name}${tagged ? ` (${t("lb.tab.assisted")})` : ""}: ${best.time}, ${missLabel(best)}, ${t("res.of", { rank: at + 1, total })}`).join("; ");
+      d.rows.filter((x) => x.best).map(({ c, at, best, total, tagged }) => `${courseNo(c.n)} ${c.name}${tagged ? ` (${t("lb.tab.assisted")})` : ""}: ${best.time}, ${missLabel(best)}, ${t("res.of", { rank: at + 1, total })}`).join("; ");
     pictureWindow(esc(t("pic.player", { player: d.name })), (code) => drawPlayerPicture(d, code), filename, alt);
   }
   /* ---------- Ratings pictures ----------
@@ -14241,7 +14257,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // still loading), which leaves the title as it is
   function titleOfPage() {
     const path = location.pathname;
-    const numbered = (c) => `${c.n} ${c.flag ? `${c.flag} ` : ""}${c.name}`;
+    const numbered = (c) => `${courseNo(c.n)} ${c.flag ? `${c.flag} ` : ""}${c.name}`;
     if (/^\/runs\/./i.test(path)) {
       const x = runId && sentRun(runId);
       if (!x) return null;

@@ -34,7 +34,7 @@ test("the owner hears what's waiting: runs, claims, pull requests, and failed wo
   const [e] = site.dms[0].embeds;
   assert.equal(e.title, "6 things waiting for you");
   assert.deepEqual(e.fields.map((f) => f.name), ["Runs to check (2)", "Legacy claims to check (1)", "Site pull requests (1)", "Game workflows that failed (2)"]);
-  assert.equal(e.fields[0].value, "- [PLAYER, 3:00.00](https://ballkour.com/runs/5) on 1 Remake, sent 2 days ago\n- [OTHER, 4:00.00 (Assisted)](https://ballkour.com/runs/6) on 100 Hundred, sent 1 hour ago");
+  assert.equal(e.fields[0].value, "- [PLAYER, 3:00.00](https://ballkour.com/runs/5) on Course 1 Remake, sent 2 days ago\n- [OTHER, 4:00.00 (Assisted)](https://ballkour.com/runs/6) on Course 100 Hundred, sent 1 hour ago");
   assert.match(e.fields[2].value, /pull\/12\) fix: \\\[a\\\] thing, opened 3 days ago/);
 });
 
