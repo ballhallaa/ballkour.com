@@ -219,7 +219,7 @@ main:focus { outline: none; }
 .opt[aria-selected="true"] { background: rgba(0, 230, 151, .12); color: var(--ink); }
 .opt > .icon { width: 15px; height: 15px; color: var(--volt); visibility: hidden; }
 .opt[aria-selected="true"] > .icon { visibility: visible; }
-.opt-num { width: 20px; flex: none; font: 600 12.5px/1 var(--mono); color: var(--ink-3); text-align: right; font-variant-numeric: tabular-nums; }
+.opt-num { flex: none; font: 600 12.5px/1 var(--mono); color: var(--ink-3); text-align: right; font-variant-numeric: tabular-nums; }
 .opt-flag { flex: none; font: 400 16px/1 var(--emoji); }
 .menu-group { padding: 10px 10px 4px; font: 600 10.5px/1.2 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); }
 .menu-group:first-child { padding-top: 6px; }
@@ -750,13 +750,16 @@ main:focus { outline: none; }
 .cl-none { margin: 0; padding: 18px 18px 14px; color: var(--ink-2); }
 @media (pointer: coarse) { .cl-pick { height: 32px; } }
 .course-list { list-style: none; margin: 0; padding: 0; }
-.course { display: grid; grid-template-columns: 22px 26px minmax(0, 1fr) auto; align-items: center; gap: 8px 10px; padding: 8px 18px; }
+.course { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 10px; padding: 8px 18px; }
 @media (hover: hover) { .course:hover { background: var(--glass-hi); } }
 .num { font: 600 13px/1 var(--mono); color: var(--ink-3); text-align: right; font-variant-numeric: tabular-nums; }
 .flag { font: 400 20px/1 var(--emoji); text-align: center; }
 .course-info { min-width: 0; }
 /* A name with no spaces (25 W's) breaks anywhere, so it never runs under Get code or off a phone's screen */
-.course-name { margin: 0; font: 500 16px/1.25 var(--body); color: var(--ink); overflow-wrap: anywhere; }
+.course-name { margin: 0 0 3px; font: italic 800 21px/1.15 var(--display); letter-spacing: .02em; text-transform: uppercase; color: var(--ink); overflow-wrap: anywhere; }
+/* "Course 16" before its flag and name, so the number says what it is */
+.course-no { color: var(--volt); white-space: nowrap; }
+.course-name .flag { margin-left: 3px; font: 19px/1 var(--emoji); vertical-align: 1px; }
 .course-meta { margin: 2px 0 0; font: 400 12px/1.4 var(--mono); letter-spacing: -.01em; color: var(--ink-2); }
 .course-meta > span { white-space: nowrap; }
 /* Its map, checkpoints, and hints, a dot between each, kept with the one before it, so a new line never starts with
@@ -780,13 +783,13 @@ main:focus { outline: none; }
 .codes { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 /* Below the full column width, a row's two codes (a remake's, or a classic's and its Beta) move under the name */
 @media (max-width: 699px) {
-  .course.two { grid-template-columns: 22px 26px minmax(0, 1fr); }
-  .course.two .codes { grid-column: 3; justify-content: flex-start; }
+  .course.two { grid-template-columns: minmax(0, 1fr); }
+  .course.two .codes { justify-content: flex-start; }
 }
 /* On phones the classic courses' single code moves under the name too, so names and record buttons don't wrap */
 @media (max-width: 520px) {
-  .course { grid-template-columns: 22px 26px minmax(0, 1fr); }
-  .course .codes { grid-column: 3; justify-content: flex-start; }
+  .course { grid-template-columns: minmax(0, 1fr); }
+  .course .codes { justify-content: flex-start; }
 }
 .code {
   display: inline-flex;
@@ -1169,16 +1172,15 @@ button.dc-open { padding: 0; border: 0; background: none; text-align: left; curs
 .pl-back .icon { width: 13px; height: 13px; transform: rotate(90deg); }
 .pl-all .pl-run-list { gap: 0; }
 .pl-all .pl-run { grid-template-areas: "course course course" "time miss tags" "meta meta meta"; row-gap: 5px; padding: 10px 18px; border-top: 1px solid var(--line); border-radius: 0; }
-.pl-run-course { grid-area: course; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 14.5px/1.3 var(--body); color: var(--ink); }
+.pl-run-course { grid-area: course; min-width: 0; overflow-wrap: anywhere; font: 500 14.5px/1.3 var(--body); color: var(--ink); }
 .pl-run-course .tag-broken { vertical-align: 1px; }
 .pl-run-num { font: 600 12.5px/1 var(--mono); color: var(--ink-3); }
 .pl-courses { list-style: none; margin: 0; padding: 0; }
 .pl-course { border-top: 1px solid var(--line); }
 /* The course's name, and under it their place there and their best run's time, mistakes, course rating, and date, the
    date on a line of its own in small, dim type, like under the runs below */
-.pl-course-btn { width: 100%; display: grid; grid-template-columns: 20px 24px minmax(0, 1fr) 15px; grid-template-areas: "num flag name chev" "num flag best chev"; align-items: center; gap: 3px 8px; padding: 10px 18px; border: 0; background: none; text-align: left; cursor: pointer; }
-.pl-course-btn .num { grid-area: num; }
-.pl-course-btn .flag { grid-area: flag; }
+.pl-course-btn { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) 15px; grid-template-areas: "name chev" "best chev"; align-items: center; gap: 3px 8px; padding: 10px 18px; border: 0; background: none; text-align: left; cursor: pointer; }
+.pl-course-btn .flag { margin: 0 2px; font-size: 17px; vertical-align: -1px; }
 .pl-course-btn .chev { grid-area: chev; }
 @media (hover: hover) { .pl-course-btn:hover { background: var(--glass-hi); } }
 .pl-course-btn:focus-visible { outline-offset: -3px; border-radius: 6px; }
@@ -1189,6 +1191,7 @@ button.dc-open { padding: 0; border: 0; background: none; text-align: left; curs
 .pl-course-best .stat .icon { width: 12px; height: 12px; }
 .pl-course-date { flex-basis: 100%; font: 400 11.5px/1.2 var(--mono); color: var(--ink-3); }
 .pl-course.none .pl-course-name, .pl-course.none .pl-course-best { font-weight: 500; color: var(--ink-3); }
+.pl-course.none .course-no { color: inherit; }
 .pl-course-btn .chev { width: 15px; height: 15px; color: var(--ink-3); transition: transform .2s ease; }
 .pl-course-btn[aria-expanded="true"] .chev { transform: rotate(180deg); }
 .tag-broken { height: 16px; padding: 0 4px; font-size: 9px; vertical-align: 2px; color: var(--coral); border: 1px dashed rgba(255, 106, 79, .5); }
@@ -1231,7 +1234,7 @@ button.dc-open { padding: 0; border: 0; background: none; text-align: left; curs
 .sub-check.off { color: var(--ink-3); cursor: not-allowed; }
 .sub-check.off input { cursor: not-allowed; }
 .sub-check.off .tag { opacity: .45; }
-.pl-runs { padding: 0 18px 14px 50px; }
+.pl-runs { padding: 0 18px 14px; }
 .pl-run-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .pl-runs-count { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin: 0 0 6px; padding: 0 10px; font: 600 10.5px/1.2 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); }
 .pl-runs-count b { font: 600 13px/1 var(--mono); letter-spacing: 0; font-variant-numeric: tabular-nums; color: var(--ink); }
@@ -1580,8 +1583,8 @@ html[data-motion="reduce"] .cc-swatch.cycle { animation: none; background: conic
 .rt-group .by-title { color: var(--volt); }
 .rt-group .course { padding: 8px 16px; border-radius: 10px; }
 /* A bigger star, beside the name (not halfway down the row, by the leader's button) */
-.rt-flag { display: grid; place-items: center; align-self: start; margin-top: -3px; color: var(--gold); }
-.rt-flag .icon { width: 26px; height: 26px; filter: drop-shadow(0 0 6px rgba(255, 213, 79, .4)); }
+.course-name .rt-flag { margin-left: 0; color: var(--gold); }
+.rt-flag .icon { width: 22px; height: 22px; vertical-align: -4px; filter: drop-shadow(0 0 6px rgba(255, 213, 79, .4)); }
 /* Each row's rating and courses run are as wide as the widest on the board (--pts and --ran characters, from
    ratingCols()), so the icons line up and sit close to their numbers. 20px is the icon and its gap. */
 .rt-board .run { grid-template-columns: 26px minmax(0, 1fr) auto auto; }
@@ -1647,9 +1650,11 @@ a.tag-tier:focus-visible { outline-offset: 2px; }
 .sub-pick-wrap { position: relative; min-width: 0; }
 .sub-form .sub-pick { display: flex; align-items: center; gap: 10px; text-align: left; cursor: pointer; }
 .sub-pick-current { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; }
-.sub-pick-current .opt-num { width: auto; font-size: 13.5px; }
+.sub-pick-current .opt-num { font-size: 13.5px; }
 /* A line tall enough for descenders (g, y), which the ellipsis's overflow would cut off at the button's line-height 1 */
 .sub-pick-current .opt-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.35; }
+/* "Course 16" leaves a long name less room on a phone, so it goes on two lines */
+.opt-num ~ .opt-label { white-space: normal; }
 .sub-pick-current.empty { color: var(--ink-3); }
 .sub-pick .chev { width: 16px; height: 16px; flex: none; color: var(--ink-3); transition: transform .2s ease; }
 .sub-pick[aria-expanded="true"] .chev { transform: rotate(180deg); }
@@ -1738,13 +1743,12 @@ a.tag-tier:focus-visible { outline-offset: 2px; }
 /* A claim's legacy runs, one per line: the course (like Submitted runs names it), then the time */
 .rev-legacy { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .rev-legacy li { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.rev-legacy .rev-course { min-width: 0; }
 .rev-legacy .stat { flex: none; font: 600 14px/1 var(--mono); }
 .rev-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
 .rev-run { display: grid; gap: 5px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: rgba(0, 0, 0, .25); }
 .rev-run.picked { border-color: rgba(255, 213, 79, .6); box-shadow: 0 0 0 1px rgba(255, 213, 79, .25); }
-/* The course, on one line (a name too long for a small phone ends in …, and its page has all of it) */
-.rev-course { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 11.5px/1.2 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
+/* The course: "Course 16", its flag, and its name, on two lines when they don't fit on a small phone's one */
+.rev-course { min-width: 0; overflow-wrap: anywhere; font: 500 11.5px/1.4 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
 /* A course's flag before its name (flagName) */
 .mini-flag { font: 400 14px/1 var(--emoji); letter-spacing: 0; }
 .rev-name { overflow-wrap: anywhere; font: 700 16px/1.2 var(--body); letter-spacing: .02em; }
@@ -3791,6 +3795,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   const icon = (id, cls = "icon") => `<svg class="${cls}" aria-hidden="true"><use href="#i-${id}"/></svg>`;
   // A course's name with its flag before it, wherever a course is named in a line of text. The flag is set off by a
   // real space, not a margin, so a link's underline runs on under it without a gap.
+  // "Course 16", which goes before a course's flag and name wherever its number shows, so it says what the number is
+  const courseNo = (n) => t("course.number", { n });
+  const courseNoHtml = (n) => `<span class="course-no">${esc(courseNo(n))}</span>`;
   const flagName = (c) => `${c.flag ? `<span class="mini-flag" aria-hidden="true">${c.flag}</span> ` : ""}${esc(c.name)}`;
   // Players' names are in capitals, as Overwatch shows them, but letters in a special font (𝓫𝓸𝓵𝓭, ᴄᴀᴘꜱ, ⓒⓘⓡⓒⓛⓔⓓ,
   // ｗｉｄｅ) stay as they are, and so does one whose capital is longer (ß is SS). Of the small capitals, only ɪ and ʀ
@@ -4324,7 +4331,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   /* ---------- Course list ---------- */
   const COPY_ICONS = icon("copy", "icon i-copy") + icon("check", "icon i-check");
   function codeButton(c, kind, code) {
-    const label = t("code.copy", { code, course: `${c.n} ${c.name}`, kind: t("code." + kind) });
+    const label = t("code.copy", { code, course: `${courseNo(c.n)} ${c.name}`, kind: t("code." + kind) });
     return `<button class="code${kind === "beta" ? " beta" : ""}" type="button" data-code="${esc(code)}" data-kind="${kind}" aria-label="${esc(label)}">` +
       `<span class="code-kind">${esc(t("code." + kind))}</span><span class="code-val">${esc(code)}</span>` + COPY_ICONS + `</button>`;
   }
@@ -4348,7 +4355,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // (see "Players' names on the course list"), and otherwise in the button, as before
   function recordButton(c) {
     const r = bestRun(c);
-    const label = esc(t("lb.toggle", { course: `${c.n} ${c.name}` }));
+    const label = esc(t("lb.toggle", { course: `${courseNo(c.n)} ${c.name}` }));
     const open = openCourse === c.n;
     const ref = r && linkedRef(r);
     const body = r
@@ -4417,7 +4424,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const panel = on === "views" ? viewsHtml(c) : on === "legacy" ? legacyHtml(c) : on === "assisted" ? assistedHtml(c, v)
       : hasAssistMode(c) ? unassistedHtml(c, v) : topHtml(c, v);
     // A remake's regular board is its Unassisted tab, beside Assisted, like the Player ratings'
-    return tabsHtml(c, ids, on, t("lb.toggle", { course: `${c.n} ${c.name}` }), panel, { views: "stats.views", ...(hasAssistMode(c) ? { top: "lb.tab.unassisted" } : {}) }) +
+    return tabsHtml(c, ids, on, t("lb.toggle", { course: `${courseNo(c.n)} ${c.name}` }), panel, { views: "stats.views", ...(hasAssistMode(c) ? { top: "lb.tab.unassisted" } : {}) }) +
       submitHereHtml(c, on);
   }
   /* ---------- A course's views ----------
@@ -4888,16 +4895,14 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       ? `<span class="get-code retired" title="${esc(t("code.retiredTitle"))}">${icon("flag")}<span>${esc(t("code.retired"))}</span></span>`
       : compilable(c)
       ? (c.broken ? broken : "") +
-        `<button class="get-code" type="button" data-get-code="${c.n}" aria-label="${esc(t("cc.getLabel", { course: `${c.n} ${c.name}` }))}">${icon("sliders")}<span>${esc(t("cc.get"))}</span></button>`
+        `<button class="get-code" type="button" data-get-code="${c.n}" aria-label="${esc(t("cc.getLabel", { course: `${courseNo(c.n)} ${c.name}` }))}">${icon("sliders")}<span>${esc(t("cc.get"))}</span></button>`
       : c.broken
       ? broken
       : c.remaker
       ? (latestCode(c) ? codeButton(c, "latest", c.latest) : "") + codeButton(c, "beta", c.beta)
       : codeButton(c, "code", c.code) + (c.beta ? codeButton(c, "beta", c.beta) : "");
     return `<li class="course${two ? " two" : ""}" id="course-${c.n}">` +
-      `<span class="num"><span class="sr-only">${esc(t("course.number", { n: c.n }))}</span><span aria-hidden="true">${c.n}</span></span>` +
-      `<span class="flag" aria-hidden="true">${c.flag}</span>` +
-      `<div class="course-info"><p class="course-name">${esc(c.name)}</p>${courseMeta(c)}${recordButton(c)}</div>` +
+      `<div class="course-info"><p class="course-name">${courseNoHtml(c.n)} <span class="flag" aria-hidden="true">${c.flag}</span> ${esc(c.name)}</p>${courseMeta(c)}${recordButton(c)}</div>` +
       `<div class="codes">${codes}</div>` +
       `<div class="course-board" id="board-${c.n}"${openCourse === c.n ? "" : " hidden"}>${openCourse === c.n ? boardHtml(c) : ""}</div></li>`;
   }
@@ -5844,8 +5849,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       ? `${icon("trophy", "icon i-trophy")}<span class="rec-time">${esc(points(top.rating))}</span><span class="rec-name">${esc(top.name)}</span>`
       : `<span class="rec-none">${esc(t("rt.none"))}</span>`;
     return `<li class="course" id="course-ratings">` +
-      `<span class="num" aria-hidden="true"></span><span class="flag rt-flag" aria-hidden="true">${icon("star")}</span>` +
-      `<div class="course-info"><p class="course-name">${esc(t("rt.group"))}</p><p class="course-meta">${esc(t("rt.meta"))}</p>` +
+      `<div class="course-info"><p class="course-name"><span class="flag rt-flag" aria-hidden="true">${icon("star")}</span> ${esc(t("rt.group"))}</p><p class="course-meta">${esc(t("rt.meta"))}</p>` +
       `<button class="rec" type="button" data-course="${RATINGS.n}" aria-expanded="${open}" aria-controls="board-ratings" aria-label="${esc(t("rt.title"))}">${body}${icon("chev", "icon chev")}</button></div>` +
       `<div class="course-board rt-board" id="board-ratings"${open ? "" : " hidden"}>${open ? ratingsBoardHtml() : ""}</div></li>`;
   }
@@ -5864,7 +5868,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const ran = t("rt.courses", { n: p.courses, total });
     // What it's made of: each course rating, or for the Global rating, what the unassisted and assisted ratings add to it
     const breakdown = r.global ? [t("lb.tab.unassisted"), t("lb.tab.assisted")].map((name, i) => `${name}: ${points(p.parts[i])}`).join("\n")
-      : r.counted.filter((c) => rk(c) in p.points).map((c) => `${c.n} · ${c.name}${c.archive ? ` (${archiveRange(c.archive)})` : ""}: ${points(p.points[rk(c)])}`).join("\n");
+      : r.counted.filter((c) => rk(c) in p.points).map((c) => `${courseNo(c.n)} · ${c.name}${c.archive ? ` (${archiveRange(c.archive)})` : ""}: ${points(p.points[rk(c)])}`).join("\n");
     // Their actual Top % (see topShare), gold when their tier, and role, is the Top 5% or better
     const tier = `<span class="tag tag-tier${p.tier !== null && p.tier <= 5 ? " elite" : ""}">${esc(shareLabel(topShare(p.rank, r.players.length)))}</span>`;
     const mark = !!boardMark && boardMark.n === RATINGS.n && boardMark.key === p.key && boardMark.tab === tabOfRatings(r);
@@ -5935,7 +5939,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const sorted = ratingsOrder(r.players);
     const top = sorted.slice(0, 10);
     const rest = sorted.slice(10);
-    const courses = r.counted.map((c) => `<span class="nowrap">${c.n} ${flagName(c)}${c.archive ? ` (${esc(archiveRange(c.archive))})` : ""}</span>`).join(esc(" · "));
+    const courses = r.counted.map((c) => `<span class="nowrap">${esc(courseNo(c.n))} ${flagName(c)}${c.archive ? ` (${esc(archiveRange(c.archive))})` : ""}</span>`).join(esc(" · "));
     return meta + `<div class="lb-bar">${searchHtml(RATINGS)}<button class="lb-pic" type="button" data-course="${RATINGS.n}">${icon("image")}<span>${esc(t("pic.button"))}</span></button>${ratingsSortHtml()}</div>` +
       rowsHtml(RATINGS, top, rest, (p) => ratingRow(p, r)) +
       `<p class="lb-foot"><span>${esc(t(words.how))}</span><span>${tiersHtml(r)}</span>` +
@@ -6101,7 +6105,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const pts = record && !legacy ? coursePoints(record, r) : null;
     const date = r.date ? formatDate(r.date) : "";
     return `<li class="pl-run${isBest ? " best" : ""}${isGround(r) ? " g" : ""}">` +
-      (c ? `<span class="pl-run-course"><span class="pl-run-num">${c.n}</span> ${flagName(c)}${tagged ? ` ${assistedTag()}` : ""}${c.broken ? ` <span class="tag tag-broken" title="${esc(brokenHover(c))}">${esc(t("code.broken"))}</span>` : ""}${c.retired ? ` ${retiredTag()}` : ""}</span>` : "") +
+      (c ? `<span class="pl-run-course"><span class="pl-run-num">${esc(courseNo(c.n))}</span> ${flagName(c)}${tagged ? ` ${assistedTag()}` : ""}${c.broken ? ` <span class="tag tag-broken" title="${esc(brokenHover(c))}">${esc(t("code.broken"))}</span>` : ""}${c.retired ? ` ${retiredTag()}` : ""}</span>` : "") +
       timeLink(r, time, c && c.n) + missHtml(r) +
       `<span class="pl-run-tags">${isBest ? `<span class="tag tag-latest">${esc(t("pl.best"))}</span>` : ""}${legacy ? `<span class="tag tag-legacy">${esc(t("pl.legacy"))}</span>` : ""}</span>` +
       `<span class="pl-run-meta">` +
@@ -6279,8 +6283,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       : `<span class="pl-course-best">${esc(legacy.length ? t("pl.legacyBest", { time: legacy.slice().sort(byTime)[0].time }) : t("pl.notRun"))}</span>`;
     return `<li class="pl-course${best ? "" : " none"}">` +
       `<button class="pl-course-btn" type="button" data-pl-course="${k}" aria-expanded="${open}" aria-controls="pl-runs-${k}">` +
-        `<span class="num">${c.n}</span><span class="flag" aria-hidden="true">${c.flag}</span>` +
-        `<span class="pl-course-name">${esc(c.name)}${tagged ? ` ${assistedTag()}` : ""}${c.broken ? ` <span class="tag tag-broken" title="${esc(brokenHover(c))}">${esc(t("code.broken"))}</span>` : ""}${c.retired ? ` ${retiredTag()}` : ""}` +
+        `<span class="pl-course-name">${courseNoHtml(c.n)} <span class="flag" aria-hidden="true">${c.flag}</span> ${esc(c.name)}${tagged ? ` ${assistedTag()}` : ""}${c.broken ? ` <span class="tag tag-broken" title="${esc(brokenHover(c))}">${esc(t("code.broken"))}</span>` : ""}${c.retired ? ` ${retiredTag()}` : ""}` +
           `${c.archive ? ` <span class="tag tag-legacy">${esc(archiveRange(c.archive))}</span>` : ""}</span>` +
         summary + icon("chev", "icon chev") +
       `</button>` +
@@ -8681,7 +8684,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     subCoursePicker.select(subCourse);
     const cur = $("#sub-course-current");
     cur.classList.toggle("empty", !c);
-    cur.innerHTML = c ? `<span class="opt-num">${c.n}</span><span class="opt-flag" aria-hidden="true">${c.flag}</span><span class="opt-label">${esc(c.name)}</span>` +
+    cur.innerHTML = c ? `<span class="opt-num">${esc(courseNo(c.n))}</span><span class="opt-flag" aria-hidden="true">${c.flag}</span><span class="opt-label">${esc(c.name)}</span>` +
       (c.broken ? `<span class="tag tag-broken" title="${esc(brokenHover(c))}">${esc(t("code.broken"))}</span>` : "") : esc(t("sub.pick"));
     if (c) subField("course").removeAttribute("aria-invalid");
     // Assist Mode is part of the remakes' Workshop script (the game repo's src/engine), so only they have it. For any
@@ -8820,7 +8823,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     // picked, as a run played before one broke can still be submitted (see takesRuns)
     subCoursePicker.fill(COURSES.filter(takesRuns).map((c) => `<li class="opt" role="option" id="sub-course-opt-${c.n}" data-value="${c.n}" aria-selected="false"` +
       `${c.broken ? ` title="${esc(brokenHover(c))}"` : ""}>` +
-      `<span class="opt-num">${c.n}</span><span class="opt-flag" aria-hidden="true">${c.flag}</span><span class="opt-label">${esc(c.name)}</span>` +
+      `<span class="opt-num">${esc(courseNo(c.n))}</span><span class="opt-flag" aria-hidden="true">${c.flag}</span><span class="opt-label">${esc(c.name)}</span>` +
       `${c.broken ? `<span class="tag tag-broken">${esc(t("code.broken"))}</span>` : ""}${CHECK}</li>`).join(""));
     setSubCourse(subCourse);
     $("#sub-login").href = loginFor("submit");
@@ -9256,7 +9259,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     // Drawn again on every tick, pick, and compile step, so it stays scrolled where it was (closed, it reads 0, so it opens at the top)
     const was = cc.querySelector(".cc-body");
     const scroll = was ? was.scrollTop : 0;
-    cc.innerHTML = `<div class="pf-head"><h2 class="cc-title" id="cc-title">${c.n} <span class="flag" aria-hidden="true">${flag}</span> ${esc(ccPreview ? ccPreview.name : c.name)}` +
+    cc.innerHTML = `<div class="pf-head"><h2 class="cc-title" id="cc-title">${courseNoHtml(c.n)} <span class="flag" aria-hidden="true">${flag}</span> ${esc(ccPreview ? ccPreview.name : c.name)}` +
       (ccPreview ? ` <span class="tag tag-run pending cc-preview-tag">${esc(t("sc.preview"))}</span>` : "") + `</h2>` +
       `<button class="pl-close" type="button" data-cc-close aria-label="${esc(t("pl.close"))}">${icon("x")}</button></div>` +
       `<div class="cc-body">${pickHtml("for", t("cc.for"), ["play", "edit", ...(ccMayEdit(c) && !ccPreview ? ["lobby"] : [])].map((v) => ({ value: v, html: optLabel(t(`cc.for.${v}`)) })), codeFor)}` +
@@ -10444,7 +10447,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
           row("stats.newPlayers", n(add("players")), "players") + row("stats.rated", n(standing.rated), "rated") +
           row("stats.totalGlobal", n(standing.global), "global") + row("stats.changeGlobal", change(standing.global - before.global), "globalChange") +
           row("stats.totalCourse", n(standing.course), "course") + row("stats.changeCourse", change(standing.course - before.course), "courseChange") +
-          (bc ? row("stats.busiest", "", "busiest", `<span class="course-cell">${esc(String(bc.n))} ${flagName(bc)} · ${esc(n(most))}</span>`) : "") +
+          (bc ? row("stats.busiest", "", "busiest", `<span class="course-cell">${esc(courseNo(bc.n))} ${flagName(bc)} · ${esc(n(most))}</span>`) : "") +
         `</ul>` +
         `<p class="rev-note">${esc(t("stats.runsNote"))}</p></div>`;
     }
@@ -10828,7 +10831,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       const c = course(r.course);
       const who = r.discord && PLAYERS.get(r.discord);
       return `<li class="rev-run${r.id === checkParam ? " picked" : ""}" id="rev-${esc(r.id)}">` +
-        `<span class="rev-course">${esc(`${r.course} `)}${c ? flagName(c) : esc(r.courseName)}${isAssistedRun(r) ? ` ${assistedTag()}` : ""}</span>` +
+        `<span class="rev-course">${esc(`${courseNo(r.course)} `)}${c ? flagName(c) : esc(r.courseName)}${isAssistedRun(r) ? ` ${assistedTag()}` : ""}</span>` +
         `<b class="rev-name">${esc(r.name)}</b><span class="rev-line"><span class="stat time">${icon("bolt")}${esc(r.time)}</span>${missHtml(r)}` +
         `<span class="tag tag-wr rev-would">${wouldTag(r, wouldDo(r, c))}</span></span>` +
         `<span class="rev-meta">${sentBy(r.date, who && who.name)}</span>` +
@@ -10937,7 +10940,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const who = r.discord && PLAYERS.get(r.discord);
     const checker = me && me.reviewer && checkerOf(r);
     const checked = checker ? t(x.group === "declined" ? "rev.declinedBy" : "rev.approvedBy", { name: checker.name }) : "";
-    const inner = `<span class="rev-course">${esc(`${x.n} `)}${flagName(c)}${x.assisted ? ` ${assistedTag()}` : ""}</span>` +
+    const inner = `<span class="rev-course">${esc(`${courseNo(x.n)} `)}${flagName(c)}${x.assisted ? ` ${assistedTag()}` : ""}</span>` +
       `${named ? `<b class="rev-name">${esc(r.name)}</b>` : ""}<span class="rev-line"><span class="stat time">${icon("bolt")}${esc(r.time)}</span>${missHtml(r)}` +
       `${extra}${x.status ? statusTag(x) : ""}</span>` +
       [sentBy(r.date, who && who.name), checked && esc(checked)].filter(Boolean).map((h) => `<span class="rev-meta">${h}</span>`).join("");
@@ -11174,7 +11177,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         `<span class="rev-dc">` + (pic ? `<img class="run-pfp" src="${esc(pic)}" alt="" width="16" height="16">` : "") + `<span>${esc(name)}</span></span>` +
         // One run per line: the course, the way Submitted runs names it, then the time
         (runs.length
-          ? `<ul class="rev-legacy">${runs.map(({ c, r }) => `<li><span class="rev-course">${esc(`${c.n} `)}${flagName(c)}</span>` +
+          ? `<ul class="rev-legacy">${runs.map(({ c, r }) => `<li><span class="rev-course">${esc(`${courseNo(c.n)} `)}${flagName(c)}</span>` +
             `<span class="stat time">${icon("bolt")}${esc(r.time)}</span></li>`).join("")}</ul>`
           : `<span class="rev-line"><span class="tag tag-legacy">${esc(t("claim.revLinked"))}</span></span>`) +
         `<span class="rev-meta">${withDate("claim.revOn", { date: formatDate(String(x.sentAt || "").slice(0, 10)) })}</span>` +
@@ -12926,7 +12929,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // A course's number, flag, and name as a link to its board (cls: the link's class), or to its assisted board, with
   // the Assisted tag after it, for an assisted run's (see "Assisted boards")
   const boardLink = (c, assisted, cls = "nowrap") => `<a${cls ? ` class="${cls}"` : ""} href="${boardUrl(c.n, assisted ? "/assisted" : "")}" data-board="${c.n}"${assisted ? ' data-board-tab="assisted"' : ""}>` +
-    `${esc(`${c.n} `)}${flagName(c)}</a>${assisted ? ` ${assistedTag()}` : ""}`;
+    `${esc(`${courseNo(c.n)} `)}${flagName(c)}</a>${assisted ? ` ${assistedTag()}` : ""}`;
   // 6.81 → "6.81s", 62.15 → "1:02.15"
   const gap = (sec) => (sec < 60 ? `${sec.toFixed(2)}s` : `${Math.floor(sec / 60)}:${(sec % 60).toFixed(2).padStart(5, "0")}`);
   // A Top % in a run's result: just the number ("12.5%", as the language writes it), since the row says Top % already
@@ -13229,7 +13232,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       const alone = aloneOf(c.n, cleanRun({ ...run, discord: me.id }), assisted);
       return plain(withCourse(k, { time: after.best.time, rank: after.at + 1 })) +
         `<p class="res-held">${esc(t("res.slowerNote"))}</p>` +
-        aloneRowsHtml(`${c.n} ${flagName(c)}${assisted ? ` ${assistedTag()}` : ""}`, cleanRun(run), alone, after.board.length, { time: after.best.time, miss: runMiss(after.best) },
+        aloneRowsHtml(`${esc(courseNo(c.n))} ${flagName(c)}${assisted ? ` ${assistedTag()}` : ""}`, cleanRun(run), alone, after.board.length, { time: after.best.time, miss: runMiss(after.best) },
           { n: c.n, s: statsFrom(c.n, run, before, after), key, assisted }) + foot();
     };
     // Sent before and on the board, or waiting for a check: what it does (or would) on today's boards
@@ -13274,7 +13277,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     subForm.classList.add("checking");
     subStatus.className = "sub-status field-wide res res-check";
     subStatus.innerHTML = `<p class="res-title">${icon("eye")}<span>${esc(t("sub.check"))}</span></p><div class="res-rows">` +
-      resRow({ html: `${c.n} ${flagName(c)}${assisted ? ` ${assistedTag()}` : ""}` }, "", "") +
+      resRow({ html: `${esc(courseNo(c.n))} ${flagName(c)}${assisted ? ` ${assistedTag()}` : ""}` }, "", "") +
       resRow(t("sub.name"), esc(run.name), "") +
       resRow(t("sub.time"), esc(run.time), "") +
       (assisted ? resRow(t("sub.ground"), esc(groundText(run.ground)), "") : resRow(t("sub.miss"), esc(localNum(run.mistakes)), "")) +
@@ -13649,7 +13652,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const label = t("lb.watch", { time, player: name });
     vid.setAttribute("aria-label", label);
     vid.innerHTML = `<div class="vid-head"><div class="pl-who">` +
-        (c ? `<p class="pl-eyebrow">${icon("play")}<a class="nowrap" href="${boardUrl(c.n)}" data-board="${c.n}">${esc(`${c.n} `)}${flagName(c)}</a></p>` : "") +
+        (c ? `<p class="pl-eyebrow">${icon("play")}<a class="nowrap" href="${boardUrl(c.n)}" data-board="${c.n}">${esc(`${courseNo(c.n)} `)}${flagName(c)}</a></p>` : "") +
         `<div class="vid-line"><h2 class="pl-name is-name">${esc(caps(name))}</h2>` +
           `<span class="vid-stats"><span class="stat time">${icon("bolt")}<span>${esc(time)}</span></span>` +
           missHtml(ground ? { ground: Number(ground) } : { miss: Number(miss) }, true) + `</span></div></div>` +
