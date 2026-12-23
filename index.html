@@ -11771,7 +11771,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         const out = r.ok ? await r.json() : null;
         const members = out && Array.isArray(out.members) ? out.members.filter((x) => isRef(x.id) && makerName(x.name) === x.name)
           .map((x) => ({ id: x.id, name: x.name, avatar: x.avatar, user: typeof x.user === "string" ? x.user.slice(0, 32) : "" })) : [];
-        scFound.set(q, members);
+        if (r.ok) scFound.set(q, members); // one turned down (too many at once) can be asked again
         if (ask === scAsk && fold(scWord().word.slice(1)) === q) show(members);
       } catch (e) { /* the page's own players are listed already */ }
     }, 250);
