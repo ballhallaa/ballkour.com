@@ -574,6 +574,8 @@
   "cl.cps": "{range} checkpoints",
   "cl.hideBroken": "Ocultar quebrados",
   "cl.hideEmpty": "Ocultar classificações vazias",
+  "cl.notRun": "Ainda não feitos",
+  "cl.random": "Percurso aleatório",
   "cl.sort.n": "Número",
   "cl.sort.cps": "Checkpoints",
   "cl.sort.hints": "Dicas",

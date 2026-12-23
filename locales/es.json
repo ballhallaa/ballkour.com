@@ -574,6 +574,8 @@
   "cl.cps": "{range} puntos de control",
   "cl.hideBroken": "Ocultar rotos",
   "cl.hideEmpty": "Ocultar clasificaciones vacías",
+  "cl.notRun": "Sin correr aún",
+  "cl.random": "Recorrido al azar",
   "cl.sort.n": "Número",
   "cl.sort.cps": "Puntos de control",
   "cl.sort.hints": "Pistas",

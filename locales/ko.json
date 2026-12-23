@@ -574,6 +574,8 @@
   "cl.cps": "체크포인트 {range}개",
   "cl.hideBroken": "작동 안 하는 코스 숨기기",
   "cl.hideEmpty": "빈 순위표 숨기기",
+  "cl.notRun": "아직 안 달린 코스",
+  "cl.random": "무작위 코스",
   "cl.sort.n": "번호",
   "cl.sort.cps": "체크포인트",
   "cl.sort.hints": "힌트",

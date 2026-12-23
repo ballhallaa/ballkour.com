@@ -574,6 +574,8 @@
   "cl.cps": "{range} checkpoint",
   "cl.hideBroken": "Nascondi rotti",
   "cl.hideEmpty": "Nascondi classifiche vuote",
+  "cl.notRun": "Non ancora fatti",
+  "cl.random": "Percorso a caso",
   "cl.sort.n": "Numero",
   "cl.sort.cps": "Checkpoint",
   "cl.sort.hints": "Suggerimenti",

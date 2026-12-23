@@ -574,6 +574,8 @@
   "cl.cps": "{range} Checkpoints",
   "cl.hideBroken": "Kaputte ausblenden",
   "cl.hideEmpty": "Leere Bestenlisten ausblenden",
+  "cl.notRun": "Noch nicht gelaufen",
+  "cl.random": "Zufällige Strecke",
   "cl.sort.n": "Nummer",
   "cl.sort.cps": "Checkpoints",
   "cl.sort.hints": "Hinweise",

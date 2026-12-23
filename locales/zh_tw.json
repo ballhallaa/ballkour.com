@@ -574,6 +574,8 @@
   "cl.cps": "{range} 個檢查點",
   "cl.hideBroken": "隱藏已失效",
   "cl.hideEmpty": "隱藏空排行榜",
+  "cl.notRun": "還沒跑過",
+  "cl.random": "隨機關卡",
   "cl.sort.n": "編號",
   "cl.sort.cps": "檢查點",
   "cl.sort.hints": "提示",

@@ -574,6 +574,8 @@
   "cl.cps": "{range} чекпоинтов",
   "cl.hideBroken": "Скрыть сломанные",
   "cl.hideEmpty": "Скрыть пустые таблицы",
+  "cl.notRun": "Ещё не пройдены",
+  "cl.random": "Случайная трасса",
   "cl.sort.n": "Номер",
   "cl.sort.cps": "Чекпоинты",
   "cl.sort.hints": "Подсказки",
