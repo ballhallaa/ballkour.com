@@ -534,7 +534,6 @@
   "beaten.turnOn": "通知我",
   "beaten.turnOff": "關閉",
   "beaten.join": "你不在我們的 Discord 伺服器中，所以 Ballkyrie 無法在那裡 @ 你。請先加入，然後再試。",
-  "beaten.dm": "Ballkyrie 無法私訊你。請加入我們的 Discord 伺服器，在 Discord 的隱私設定中允許來自該伺服器的私訊，然後再試。",
   "dcp.role": "要完成在個人檔案上顯示你的數據，請在我們的 Discord 伺服器中領取 Discord Profile App 身分組：",
   "me.signin": "使用 Discord 登入以查看你的數據",
   "signin.forMine": "查看你的積分、每個關卡的排名以及你的所有成績。",

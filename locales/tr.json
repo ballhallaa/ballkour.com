@@ -534,7 +534,6 @@
   "beaten.turnOn": "Haber ver",
   "beaten.turnOff": "Kapat",
   "beaten.join": "Discord sunucumuzda değilsin, bu yüzden Ballkyrie seni orada etiketleyemez. Sunucuya katıl, sonra tekrar dene.",
-  "beaten.dm": "Ballkyrie sana yazamadı. Discord sunucumuza katıl, Discord’un gizlilik ayarlarında sunucudan gelen direkt mesajlara izin ver, sonra tekrar dene.",
   "dcp.role": "İstatistiklerinin profilinde görünmesini tamamlamak için Discord sunucumuzda Discord Profile App rolünü al:",
   "me.signin": "İstatistiklerini görmek için Discord ile giriş yap",
   "signin.forMine": "Puanını, her parkurdaki sıranı ve tüm koşularını gör.",
