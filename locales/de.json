@@ -534,7 +534,6 @@
   "beaten.turnOn": "Benachrichtigen",
   "beaten.turnOff": "Ausschalten",
   "beaten.join": "Du bist nicht auf unserem Discord-Server, also kann Ballkyrie dich dort nicht anpingen. Tritt ihm bei und versuch es dann noch einmal.",
-  "beaten.dm": "Ballkyrie konnte dir nicht schreiben. Tritt unserem Discord-Server bei, erlaube Direktnachrichten von ihm in den Datenschutzeinstellungen von Discord und versuch es dann noch einmal.",
   "dcp.role": "Um das Anzeigen deiner Stats auf deinem Profil abzuschließen, hol dir auf unserem Discord-Server die Rolle Discord Profile App:",
   "me.signin": "Melde dich mit Discord an, um deine Stats zu sehen",
   "signin.forMine": "Sieh deine Wertung, deinen Platz auf jeder Strecke und alle deine Läufe.",

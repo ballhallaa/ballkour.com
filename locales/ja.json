@@ -534,7 +534,6 @@
   "beaten.turnOn": "知らせる",
   "beaten.turnOff": "オフにする",
   "beaten.join": "私たちのDiscordサーバーに参加していないため、Ballkyrieがメンションできません。参加してから、もう一度お試しください。",
-  "beaten.dm": "Ballkyrieがメッセージを送れませんでした。Discordサーバーに参加し、Discordのプライバシー設定でサーバーからのダイレクトメッセージを許可してから、もう一度お試しください。",
   "dcp.role": "プロフィールへの成績の表示を完了するには、私たちのDiscordサーバーでDiscord Profile Appロールをもらってください：",
   "me.signin": "Discordでログインして成績を見る",
   "signin.forMine": "レーティング、各コースの順位、すべての記録を確認できます。",

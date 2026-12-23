@@ -534,7 +534,6 @@
   "beaten.turnOn": "알림 받기",
   "beaten.turnOff": "끄기",
   "beaten.join": "저희 Discord 서버에 없어서 Ballkyrie가 멘션할 수 없습니다. 서버에 참가한 후 다시 시도하세요.",
-  "beaten.dm": "Ballkyrie가 메시지를 보내지 못했습니다. 저희 Discord 서버에 참가하고 Discord 개인정보 설정에서 서버의 다이렉트 메시지를 허용한 후 다시 시도하세요.",
   "dcp.role": "프로필에 기록 표시를 마치려면 저희 Discord 서버에서 Discord Profile App 역할을 받으세요:",
   "me.signin": "Discord로 로그인해 내 기록 보기",
   "signin.forMine": "레이팅, 코스별 순위, 모든 기록을 확인하세요.",

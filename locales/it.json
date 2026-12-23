@@ -534,7 +534,6 @@
   "beaten.turnOn": "Avvisami",
   "beaten.turnOff": "Disattiva",
   "beaten.join": "Non sei sul nostro server Discord, quindi Ballkyrie non può menzionarti lì. Entra, poi riprova.",
-  "beaten.dm": "Ballkyrie non è riuscita a scriverti. Entra nel nostro server Discord, consenti i suoi messaggi diretti nelle impostazioni sulla privacy di Discord, poi riprova.",
   "dcp.role": "Per finire di mostrare le tue statistiche sul profilo, ottieni il ruolo Discord Profile App sul nostro server Discord:",
   "me.signin": "Accedi con Discord per vedere le tue statistiche",
   "signin.forMine": "Vedi il tuo punteggio, la tua posizione su ogni percorso e tutte le tue run.",
