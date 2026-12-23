@@ -3978,6 +3978,81 @@ async function startDailyBot(env) {
   if (r.status !== 204) throw new Error(`GitHub said ${r.status} ${(await r.text()).slice(0, 200)}`);
   console.log(`daily bot: started ${DAILY_BOT}`);
 }
+/* ---------- The owner's to-do list ----------
+   Once a day, at 00:00 UTC (BOT_CRON, once the leaderboard bot's daily run is started), Ballkyrie messages the owner
+   of the Discord server what's waiting for them: runs and legacy claims to check, open pull requests on both repos
+   (drafts aside), and workflows whose last run on main or live-data failed in the past week. Nothing goes out on a day
+   with nothing waiting. Like every DM, only with NOTIFY_PLAYERS = "on" (see tellPlayer). */
+const TODO_REPOS = [["Site", "ballhallaa/ballkour.com"], ["Game", REPO]];
+const TODO_SHOWN = 5; // of each, with "and 3 more" after
+async function toDo(env, now, site = "https://ballkour.com") {
+  if (env.NOTIFY_PLAYERS !== "on" || !env.DISCORD_BOT_TOKEN) return;
+  const headers = await runsApi(env);
+  const ago = (when) => {
+    const hours = Math.floor((now - Date.parse(when || "")) / 36e5);
+    return !Number.isFinite(hours) ? "" : hours < 1 ? "just now" : hours < 48 ? `${hours} hour${hours === 1 ? "" : "s"} ago` : `${Math.floor(hours / 24)} days ago`;
+  };
+  const oldest = (a, b) => String(a.sentAt || "").localeCompare(String(b.sentAt || ""));
+  const unread = []; // what couldn't be looked at, so an empty list isn't taken for nothing to do
+  const look = (what, ask) => ask().catch((e) => { console.error(`to-do: couldn't read ${what}: ${(e && e.message) || e}`); unread.push(what); return []; });
+  const ask = async (path) => {
+    const r = await fetch(`https://api.github.com${path}`, { headers, signal: AbortSignal.timeout(8000) });
+    if (!r.ok) throw new Error(`GitHub said ${r.status}`);
+    return r.json();
+  };
+  const [checks, ...github] = await Promise.all([
+    look("the runs and claims", async () => {
+      const { raw } = await readData(env, headers, RUNS_FILE);
+      const data = loadRuns(raw);
+      const names = (await gameInfo(env, { waitUntil() {} }).catch(() => ({}))).names || {};
+      return [
+        ["Runs to check", `${site}/submit`, Object.entries(data.pending).flatMap(([n, list]) => (Array.isArray(list) ? list : []).filter((r) => r && r.id).map((r) => ({ ...r, n }))).sort(oldest)
+          .map((r) => `[${titleSafe(upper(r.name))}, ${r.time}${isAssisted(r) ? " (Assisted)" : ""}](${site}/runs/${r.id}) on ${mdSafe(`${r.n} ${names[r.n] || ""}`.trim())}, sent ${ago(r.sentAt)}`)],
+        ["Legacy claims to check", `${site}/submit`, (Array.isArray(data.claims) ? data.claims : []).filter((c) => c && c.status === "pending").sort(oldest)
+          .map((c) => `[${titleSafe(upper(c.name))}](${site}/profile/${encodeURIComponent(upper(c.name))}), sent ${ago(c.sentAt)}`)],
+      ];
+    }),
+    ...TODO_REPOS.flatMap(([label, repo]) => [
+      look(`${label.toLowerCase()} pull requests`, async () => [[`${label} pull requests`, `https://github.com/${repo}/pulls`,
+        (await ask(`/repos/${repo}/pulls?state=open&sort=created&direction=asc&per_page=100`)).filter((p) => p && !p.draft)
+          .map((p) => `[#${Number(p.number)}](https://github.com/${repo}/pull/${Number(p.number)}) ${mdSafe(oneLine(p.title, 100))}, opened ${ago(p.created_at)}`)]]),
+      look(`${label.toLowerCase()} workflows`, async () => {
+        // The newest finished run of each workflow (they come newest first), on the branches that are live. Only the
+        // last 20 of each branch: every run is 12 KB, and reading them counts towards Cloudflare's limit
+        const seen = new Set(), failed = [];
+        const lists = await Promise.all((repo === REPO ? ["main", dataBranch(env)] : ["main"]).map((branch) => ask(`/repos/${repo}/actions/runs?status=completed&branch=${encodeURIComponent(branch)}&per_page=20`)));
+        for (const r of lists.flatMap((l) => l.workflow_runs || [])) {
+          if (r.event === "pull_request" || seen.has(`${r.workflow_id} ${r.head_branch}`)) continue;
+          seen.add(`${r.workflow_id} ${r.head_branch}`);
+          if (["failure", "timed_out", "startup_failure"].includes(r.conclusion) && now - Date.parse(r.updated_at) < 7 * 864e5) failed.push(`[${titleSafe(oneLine(r.name, 80))}](https://github.com/${repo}/actions/runs/${Number(r.id)}), ${ago(r.updated_at)}`);
+        }
+        return [[`${label} workflows that failed`, `https://github.com/${repo}/actions`, failed]];
+      }),
+    ]),
+  ]);
+  const parts = [checks, ...github].flat().filter(([, , items]) => items.length);
+  if (!parts.length && !unread.length) return;
+  const owner = ((await discord(env.DISCORD_BOT_TOKEN, `/guilds/${GUILD_ID}`)) || {}).owner_id;
+  const count = parts.reduce((sum, [, , items]) => sum + items.length, 0);
+  await tellPlayer(env, owner, {
+    allowed_mentions: { parse: [] },
+    embeds: [{
+      title: count ? `${count} thing${count === 1 ? "" : "s"} waiting for you` : "Couldn’t check everything today",
+      color: count ? YELLOW : RED,
+      fields: parts.map(([title, url, items]) => ({
+        name: `${title} (${items.length})`,
+        value: fitLines([...items.slice(0, TODO_SHOWN).map((x) => `- ${x}`), ...(items.length > TODO_SHOWN ? [`- [and ${items.length - TODO_SHOWN} more](${url})`] : [])]),
+      })),
+      ...(unread.length ? { footer: { text: `Couldn’t look at: ${unread.join(", ")}` } } : {}),
+    }],
+  }, "the to-do list");
+}
+// Lines under Discord's limit for a field (1,024 letters): the ones that don't fit go
+function fitLines(lines) {
+  let out = "";
+  for (const l of lines) { if (out.length + l.length + 1 > 1024) break; out += (out ? "\n" : "") + l; }
+  return out;
+}
 const editLinks = (env, edit) => editData(env, LINKS_FILE, loadLinks, dumpLinks, edit);
 // The players in links.json, from the game data (none when it can't be read)
 function linksIn(files) {
@@ -5828,7 +5903,8 @@ export default {
   // The crons in wrangler.toml. Every minute: one part of the site's data is fetched from GitHub or Discord (see
   // "Refreshing the data"). On the hour and half past: the stats on players' Discord profiles catch up with the
   // boards. At :15 and :45: new players get their numbers (see "Players' own links"). Apart, so each has Cloudflare's
-  // limit on calls to itself. At 00:00 UTC: the leaderboard bot's daily run (see startDailyBot).
+  // limit on calls to itself. At 00:00 UTC: the leaderboard bot's daily run (see startDailyBot), then the owner's
+  // to-do list (see toDo).
   async scheduled(controller, env, ctx) {
     if (controller.cron === REFRESH_CRON) {
       await refresh(env, ctx, controller.scheduledTime).catch((e) => console.error(`refresh: ${(e && e.message) || e}`));
@@ -5840,6 +5916,7 @@ export default {
     }
     if (controller.cron === BOT_CRON) {
       await startDailyBot(env).catch((e) => console.error(`daily bot: ${(e && e.message) || e}`));
+      await toDo(env, controller.scheduledTime).catch((e) => console.error(`to-do: ${(e && e.message) || e}`));
       return;
     }
     await updateProfiles(env, ctx).catch((e) => console.error(`profiles: ${(e && e.message) || e}`));
