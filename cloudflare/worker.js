@@ -2165,7 +2165,7 @@ async function reviewClaim(request, env, ctx) {
         const { name: runName, discord: none, ...rest } = run;
         history[n].legacy[i] = { name: runName, discord: id, ...rest };
       }
-      return { message: `chore(leaderboard): link the legacy runs as ${name} to Discord ${id}, checked by ${user.name}` };
+      return { message: `chore(leaderboard): link the legacy runs as ${name} to the player who claimed them, checked by ${user.name}` };
     });
     if (linked.error) return answer(linked.status, { error: linked.error });
   }
