@@ -7096,6 +7096,25 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     picFont(ctx, font(size), size * spacing);
     while (ctx.measureText(text).width > max && size > min) { size -= 0.5; picFont(ctx, font(size), size * spacing); }
   }
+  // Text's lines in the font that's set, each at most max wide. It breaks after a space or, in the languages written
+  // without them (Japanese, Chinese, Thai), between words.
+  function picWrap(ctx, text, max) {
+    const noSpaces = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}]/u;
+    const words = "Segmenter" in Intl ? [...new Intl.Segmenter(htmlLang(), { granularity: "word" }).segment(text)].map((w) => w.segment) : text.match(/\s*\S+\s*/g) || [];
+    const parts = [];
+    words.forEach((w) => {
+      const last = parts[parts.length - 1];
+      if (last === undefined || /\s$/.test(last) || (noSpaces.test(last.slice(-1)) && noSpaces.test(w[0]))) parts.push(w);
+      else parts[parts.length - 1] += w;
+    });
+    const lines = [""];
+    parts.forEach((w) => {
+      const line = lines[lines.length - 1];
+      if (line && ctx.measureText((line + w).trimEnd()).width > max) lines.push(w);
+      else lines[lines.length - 1] += w;
+    });
+    return lines.map((l) => l.trimEnd());
+  }
   // Text at its caps' middle, so mixed fonts line up the way the card's flexboxes do
   function picText(ctx, text, x, cy, color, align = "left") {
     ctx.fillStyle = color;
@@ -7589,14 +7608,18 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // The picture (model: resModel's, meta: resCard's), in the language that's set
   function paintRunPicture(model, meta, logo) {
     const W = 680, pad = 14, gap = 12, colW = (W - 2 * pad - gap) / 2, headH = 58, lineH = 30;
-    const rowH = (r) => 34 + (r.note ? 21 : 0);
+    const cv = document.createElement("canvas");
+    const ctx = cv.getContext("2d");
+    if ("lang" in ctx) ctx.lang = htmlLang();
+    // A note takes as many lines as it needs, as it runs longer in some languages
+    const noteFont = "400 13px Barlow, sans-serif", noteLine = 18;
+    picFont(ctx, noteFont);
+    const notes = new Map(model.flatMap((sc) => sc.rows).filter((r) => r.note).map((r) => [r, picWrap(ctx, r.note, colW - 28)]));
+    const rowH = (r) => 34 + (notes.has(r) ? 21 + noteLine * (notes.get(r).length - 1) : 0);
     const secH = (sc) => 37 + sc.rows.reduce((h, r) => h + rowH(r), 0) + 4;
     const pairs = [];
     for (let i = 0; i < model.length; i += 2) pairs.push(model.slice(i, i + 2));
     const pairH = pairs.map((pr) => Math.max(...pr.map(secH)));
-    const cv = document.createElement("canvas");
-    const ctx = cv.getContext("2d");
-    if ("lang" in ctx) ctx.lang = htmlLang();
     // Whose run it is, measured first, on two lines: the player and the day, with its status at the right, then the
     // course and Assisted under them (no code, as Get code is how to play the courses now). The course only gives way
     // (…) if it's too long even for that.
@@ -7726,24 +7749,34 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
             picText(ctx, r.chip.text, ix + iw - cw + 6, cy, fg);
           }
           const vRight = chipLeft - 12;
-          picFont(ctx, '600 14.5px "JetBrains Mono", monospace');
-          const vw = picText(ctx, r.value, vRight, cy, "#ecf6f2", "right");
-          let fromW = 0;
-          if (r.from) {
-            picFont(ctx, '500 14.5px "JetBrains Mono", monospace');
-            const fromText = `${r.from} → `;
+          // The label, smaller if it would run into the value, then on two lines. The value only gets smaller for a
+          // label whose longest word still has no room.
+          const label = up(r.label), fromText = r.from ? `${r.from} → ` : "";
+          const labelFont = (size) => `600 ${size}px "JetBrains Mono", monospace`;
+          picFont(ctx, labelFont(10), 0.8);
+          const longest = Math.max(...picWrap(ctx, label, 0).map((w) => ctx.measureText(w).width));
+          let vSize = 14.5, vw, fromW, labelRoom;
+          for (; ; vSize -= 0.5) {
+            picFont(ctx, `600 ${vSize}px "JetBrains Mono", monospace`);
+            vw = ctx.measureText(r.value).width;
+            picFont(ctx, `500 ${vSize}px "JetBrains Mono", monospace`);
             fromW = ctx.measureText(fromText).width;
-            picText(ctx, fromText, vRight - vw, cy, "#76867f", "right");
+            labelRoom = vRight - vw - fromW - 12 - ix;
+            if (labelRoom >= longest || vSize <= 11.5) break;
           }
-          // The label, cut short (…) if it would run into the value
-          const labelRoom = vRight - vw - fromW - 12 - ix;
-          let label = up(r.label);
-          picFont(ctx, '600 11.5px "JetBrains Mono", monospace', 0.92);
-          while (label.length > 2 && ctx.measureText(label).width > labelRoom) label = label.slice(0, -2) + "…";
-          picText(ctx, label, ix, cy, "#a7b6b0");
-          if (r.note) {
-            picFont(ctx, "400 13px Barlow, sans-serif");
-            picText(ctx, r.note, ix, cy + 20, "#a7b6b0");
+          if (fromText) picText(ctx, fromText, vRight - vw, cy, "#76867f", "right");
+          picFont(ctx, `600 ${vSize}px "JetBrains Mono", monospace`);
+          picText(ctx, r.value, vRight, cy, "#ecf6f2", "right");
+          picFit(ctx, label, labelRoom, labelFont, 11.5, 10, 0.08);
+          const lines = picWrap(ctx, label, labelRoom);
+          if (lines.length > 2) lines.splice(1, lines.length, lines.slice(1).join(" "));
+          lines.forEach((line, i) => {
+            while (line.length > 2 && ctx.measureText(line).width > labelRoom) line = line.slice(0, -2) + "…";
+            picText(ctx, line, ix, cy + (i - (lines.length - 1) / 2) * 12, "#a7b6b0");
+          });
+          if (notes.has(r)) {
+            picFont(ctx, noteFont);
+            notes.get(r).forEach((line, i) => picText(ctx, line, ix, cy + 20 + noteLine * i, "#a7b6b0"));
           }
           ry += rowH(r);
         });
