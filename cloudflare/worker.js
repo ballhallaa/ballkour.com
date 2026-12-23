@@ -1074,7 +1074,7 @@ const courseFile = (files, n) => files && Object.keys(files).find((k) => k.start
    Ballkyrie posts every run, unassisted and assisted alike, in the runs channel (RUNS_CHANNEL in wrangler.toml), with a
    View run button to its page (see runPost). The post stays as it was
    sent, except that a top-10 run's, which waits for a check, turns green or red once a moderator approves it or turns
-   it down, says who did and when, and gets the numbers as they are then, the same as the DM to its player
+   it down, says who did and when, and gets the numbers as they are then, the same as the ping to its player
    (afterCheck). For that, the post's message on Discord (and its channel) is kept in PROFILES as post:<id> until then.
    Ballkyrie needs to be able to see the channel, send messages and embed links there.
    What a run did when it was sent is worked out here as it's sent (runStats) and kept in PROFILES as run:<id>, so it
@@ -1292,7 +1292,7 @@ function bestBefore({ n, run, before, mine }, stats) {
    Under it: the course, who sent it, their in-game name and the video, then three blocks side by side. New personal
    best is the run: its time, mistakes (or ground time), course rating, the place it takes on the course, the player's
    rating, place and Top % in the player ratings with it, the courses they've run and their Top 10s, Podiums and Records when it changes
-   them, and its date (only in the DM: the post goes up as the run is sent, so Discord's time on it says the same). Under the blocks in the DM to the player, New Discord role names the roles on our Discord it gives them, once it's on the board. Old personal best is the same for their best on the course
+   them, and its date (only in the ping: the post goes up as the run is sent, so Discord's time on it says the same). Under the blocks in the ping to the player, New Discord role names the roles on our Discord it gives them, once it's on the board. Old personal best is the same for their best on the course
    before it, with their place, rating, place and Top % in the ratings as they were. Comparison is what changed between
    the two, and how long after the old one it came. On their first run on a course there's just the run, with what it
    added to their rating, and where it moved them in the ratings, in the same rows. A run that isn't
@@ -1300,10 +1300,10 @@ function bestBefore({ n, run, before, mine }, stats) {
    neither has anything from the player ratings, which it doesn't count toward.
    A top-10 run, which waits for a check, is in yellow, with its numbers as they'd be once approved, and says so at the
    bottom, until a moderator checks it (see checkedPost, which also has what changes then). Every other run is in green. Under it are View run (which
-   the title opens too), Board (the course's) and Profile (the player's panel). The DM to the player once a moderator
+   the title opens too), Board (the course's) and Profile (the player's panel). The ping to the player once a moderator
    checks their run has the same blocks and buttons (checkedRunMessage).
    Without stats (runStats), it has no ratings, and no best from before to compare with: just the run and its place. */
-// The three blocks side by side (see runPost), for the run's post and for the DM to its player once a moderator checks
+// The three blocks side by side (see runPost), for the run's post and for the ping to its player once a moderator checks
 // it (checkedRunMessage), with whether it's its player's best on the course and the place it takes there. A run that's
 // been turned down (checked.approve false) is Turned-down run, beside Personal best: the best it would have replaced,
 // which still is, with what the run would have done.
@@ -1349,7 +1349,7 @@ function runBlocks({ n, run, rank, newBest, stats, before, mine, checked, pendin
   // The player ratings are over every course, so a first run on one can still move a player who's run others.
   const lone = best && !old;
   // When the run was sent, which the post (post) leaves out: the post goes up as the run's sent, so Discord's time on
-  // it says the same, and an old best's date is still there to compare with. The DM goes once it's checked, so it
+  // it says the same, and an old best's date is still there to compare with. The ping goes once it's checked, so it
   // keeps it.
   const runDate = !post;
   const known = (v) => (v === null || v === undefined ? null : v);
@@ -1624,7 +1624,7 @@ function runBlocks({ n, run, rank, newBest, stats, before, mine, checked, pendin
 }
 // What the roles a run gives its player are under: "New Discord role", or "New Discord roles" for more than one
 const roleName = (roles) => (roles.length > 1 ? "New Discord roles" : "New Discord role");
-// The buttons under the run's post and the DM: View run, Board (the course's) and Profile (the player's panel, at their
+// The buttons under the run's post and the ping: View run, Board (the course's) and Profile (the player's panel, at their
 // own link)
 function runButtons({ n, run, site, links }) {
   const button = (label, url) => ({ type: 2, style: 5, label, url });
@@ -1637,7 +1637,7 @@ function runButtons({ n, run, site, links }) {
     ],
   }];
 }
-// Who checked a run and when, at the bottom of its post and the DM: "Approved by NAME • Today at 3:20 PM" (Discord
+// Who checked a run and when, at the bottom of its post and the ping: "Approved by NAME • Today at 3:20 PM" (Discord
 // writes the time, from timestamp, in each reader's own time zone)
 function checkedFooter(run, { approve, by }) {
   const at = Date.parse(run.checkedAt || "");
@@ -1646,7 +1646,7 @@ function checkedFooter(run, { approve, by }) {
     ...(Number.isNaN(at) ? {} : { timestamp: new Date(at).toISOString() }),
   };
 }
-// A course the way the site writes it, in a run's post and the DM: its number, flag and name ("1 🇬🇮 Watchpoint:
+// A course the way the site writes it, in a run's post and the ping: its number, flag and name ("1 🇬🇮 Watchpoint:
 // Gibraltar"), or "Course 1" without its name. safe escapes the name for where it goes (mdSafe, or titleSafe).
 const courseText = (n, name, flag, safe) => (name ? `${n} ${flag ? `${flag} ` : ""}${safe(name)}` : `Course ${n}`);
 // The colours: green for a run on the board, yellow while it waits for a check, red once it's turned down
@@ -1677,7 +1677,7 @@ function runPost(info) {
         { name: "Player name", value: `${mdSafe(run.name)}${GAP}`, inline: true },
         // Only top-10 runs need a video, so the rest can come without one
         { name: "Video", value: `${run.video ? `[Watch](${run.video})` : "None"}${GAP}`, inline: true },
-        // Not New Discord role: only the DM to the player names the roles a run gives them
+        // Not New Discord role: only the ping to the player names the roles a run gives them
         ...fields.filter((f) => !(roles.length && f.name === roleName(roles))),
       ],
       // The embed's footer: small grey text under everything else
@@ -1687,12 +1687,12 @@ function runPost(info) {
   };
 }
 /* ---------- Run pictures ----------
-   A run's post, and the DM to its player once it's checked, go out as text first (runPost, checkedRunMessage). Then
+   A run's post, and the ping to its player once it's checked, go out as text first (runPost, checkedRunMessage). Then
    the game repo's run-picture.yml (started through the GitHub App, which needs Actions: Read and write) draws the
    blocks as a picture, the way the site shows a run's result, and swaps it in for the blocks: Discord's phone app
    puts side-by-side fields one under the other, which made the blocks hard to read there. With the picture, the post
    keeps its title, the course, who sent it, the player's name, and the video on one line, the dates (which Discord
-   writes in each reader's own time zone, so they stay text), and its buttons. The DM also has New Discord role on a
+   writes in each reader's own time zone, so they stay text), and its buttons. The ping also has New Discord role on a
    line of its own when it has one (the post never has it). If the picture can't be made, the text
    stays. The workflow only swaps it in while the message is still as it was sent (the same colour and bottom line),
    so a post a moderator checked in the meantime gets the picture of its new numbers instead. */
@@ -1702,7 +1702,7 @@ function withPicture(message, blocks, { sentBy = "", roles: withRoles = false } 
   const e = message.embeds[0];
   const { run: when, old, oldName } = blocks.dates;
   const dates = [when && `Date: ${when}`, old && `${oldName}: ${old}`].filter(Boolean).join(" · ");
-  // The picture doesn't have the roles the run gives its player, so the DM has them on a line of their own under the
+  // The picture doesn't have the roles the run gives its player, so the ping has them on a line of their own under the
   // dates (withRoles); the post leaves them out
   const roles = withRoles && blocks.roles.length ? `${roleName(blocks.roles)}: ${blocks.roles.join(", ")}` : "";
   const { fields, ...rest } = e;
@@ -1748,7 +1748,7 @@ async function postRun(env, info) {
   }
 }
 // Once a moderator checks a top-10 run, its post is made again (runPost) with what it does to the boards then, the same
-// as the DM to its player (see afterCheck), in green (approved) or red (turned down, with its title struck through),
+// as the ping to its player (see afterCheck), in green (approved) or red (turned down, with its title struck through),
 // and says who checked it and when. Without those numbers (they couldn't be worked out), it keeps the ones from when
 // it was sent. A post that wasn't kept (from before posts were, or one PROFILES couldn't save) stays as it is.
 async function checkedPost(env, info) {
@@ -1808,10 +1808,21 @@ async function postIn(env, channel, message, what) {
   if (!res.ok) { console.error(`${what}: Ballkyrie couldn't post in channel ${channel}, Discord said ${res.status} ${(await res.text()).slice(0, 200)}`); return null; }
   return res.json().catch(() => null);
 }
-/* Ballkyrie tells a player in a direct message when a moderator checks their top-10 run (approved, or turned down) or
-   their claim to legacy runs (linked, or turned down), with a button to the run's page or their stats. Someone who
-   doesn't take DMs from server members, or isn't on the server, just doesn't get one (and `npx wrangler tail` says so).
-   Only with NOTIFY_PLAYERS = "on" in wrangler.toml, so the test copy never messages anyone. */
+/* Ballkyrie tells players things on our Discord by pinging them in a channel, as many don't take DMs from server members
+   (bots too): in VERIFICATIONS_CHANNEL when a moderator checks their top-10 run (approved, or turned down), takes a run
+   of theirs off, or checks their claim to legacy runs (linked, or turned down), and in BEATEN_CHANNEL when someone beats
+   their time (see below), with a button to the run's page or their stats. Someone who isn't on the server just isn't
+   pinged. Only with NOTIFY_PLAYERS = "on" in wrangler.toml, so the test copy never pings anyone.
+   ids: who to ping, over the message. → the message's channel and id, or null if it wasn't sent */
+async function pingPlayers(env, channel, ids, message, what) {
+  const to = [...new Set(ids)].filter((id) => /^\d{17,20}$/.test(id || ""));
+  if (env.NOTIFY_PLAYERS !== "on" || !env.DISCORD_BOT_TOKEN || !channel || !to.length) return null;
+  const sent = await postIn(env, channel, { ...message, content: to.map((id) => `<@${id}>`).join(" "), allowed_mentions: { parse: [], users: to } }, what);
+  return sent && sent.id ? { channel, id: sent.id } : null;
+}
+/* And in a direct message, for what isn't for everyone to see: the owner's to-do list (see toDo), and what an admin did
+   to the course of someone who isn't tagged as its maker, as a ping would name them (see senderOf). Someone who doesn't
+   take DMs from server members, or isn't on the server, just doesn't get one (and `npx wrangler tail` says so). */
 async function tellPlayer(env, id, message, what) {
   if (env.NOTIFY_PLAYERS !== "on" || !env.DISCORD_BOT_TOKEN || !/^\d{17,20}$/.test(id || "")) return;
   const dm = await tellDiscord(env, "POST", "/users/@me/channels", { recipient_id: id }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
@@ -1819,12 +1830,12 @@ async function tellPlayer(env, id, message, what) {
   const sent = await postIn(env, dm.id, message, what);
   return sent && sent.id ? { channel: dm.id, id: sent.id } : null;
 }
-/* Someone beat your time: a player can ask Ballkyrie to message them when a run passes theirs on a course (My profile,
-   off until they turn it on). beaten:<Discord ID> in PROFILES is there while it's on. Turning it on sends them a message
-   right away, so if Discord won't let Ballkyrie message them, they find out then, and it stays off.
-     POST /api/beaten { on } → { ok, on } or { error }: login, dm (it couldn't message them), rate, bad, or off */
+/* Someone beat your time: a player can ask Ballkyrie to ping them in BEATEN_CHANNEL (wrangler.toml) when a run passes
+   theirs on a course (My profile, off until they turn it on). beaten:<Discord ID> in PROFILES is there while it's on. It
+   only turns on for someone who's on our Discord, as nobody else can be pinged there.
+     POST /api/beaten { on } → { ok, on } or { error }: login, join (they're not on our Discord), rate, bad, or off */
 const beatenKey = (id) => `beaten:${id}`;
-const beatenOn = (env) => env.NOTIFY_PLAYERS === "on" && !!env.DISCORD_BOT_TOKEN && !!env.PROFILES;
+const beatenOn = (env) => env.NOTIFY_PLAYERS === "on" && !!env.DISCORD_BOT_TOKEN && !!env.PROFILES && !!env.BEATEN_CHANNEL;
 async function setBeaten(request, env) {
   if (request.method !== "POST") return answer(405, { error: "bad" });
   const { origin } = new URL(request.url);
@@ -1841,17 +1852,14 @@ async function setBeaten(request, env) {
   if (!body || typeof body.on !== "boolean") return answer(400, { error: "bad" });
   if (!body.on) await env.PROFILES.delete(beatenKey(user.id));
   else {
-    const sent = await tellPlayer(env, user.id, {
-      allowed_mentions: { parse: [] },
-      embeds: [{ title: "You’ll hear from me when someone beats your time", url: `${origin}/profile`, color: GREEN, description: `It’s for every course you have a time on. You can turn it off any time in [My profile](${origin}/profile).` }],
-    }, `beaten ${user.id}`);
-    if (!sent) return answer(409, { error: "dm" });
+    const member = await memberOf(env, user.id, 0).catch((e) => { console.error(`beaten ${user.id}: ${(e && e.message) || e}`); return undefined; });
+    if (!member) return answer(member === null ? 409 : 502, { error: member === null ? "join" : "off" });
     await env.PROFILES.put(beatenKey(user.id), stamp());
   }
   return answer(200, { ok: true, on: body.on });
 }
 // Once a run is on the board (sent, or approved): the players it passed who asked to hear about it, up to the 10 right
-// under it. Before it, they were ahead of its player's best there (or of nobody, when it's their first). before:
+// under it, in one post that pings them all. Before it, they were ahead of its player's best there (or of nobody, when it's their first). before:
 // runs.json just before it.
 async function tellBeaten(env, ctx, { run, n, before, site }) {
   if (!beatenOn(env) || !before) return;
@@ -1874,19 +1882,25 @@ async function tellBeaten(env, ctx, { run, n, before, site }) {
   const passed = board.map((r, i) => ({ r, place: i + 1 })).slice(board.indexOf(run) + 1)
     .filter(({ r }) => (!mine || runByTime(r, mine) < 0) && asked.has(r.discord) && runByTime(r, run) > 0).slice(0, 10);
   const kind = isAssisted(run) ? "assisted " : "";
-  await Promise.all(passed.map(({ r, place }) => tellPlayer(env, r.discord, {
-    allowed_mentions: { parse: [] },
+  if (!passed.length) return;
+  const by = (r) => (r.time === run.time ? ` with ${isAssisted(run) ? "less ground time" : "fewer mistakes"}` : ` by ${gapText(toSeconds(r.time) - toSeconds(run.time))}`);
+  const [{ r: first, place }] = passed;
+  await pingPlayers(env, env.BEATEN_CHANNEL, passed.map(({ r }) => r.discord), {
     embeds: [{
       title: `${titleSafe(upper(run.name))} beat your ${kind}time on ${courseText(n, names[n], flags[n], titleSafe)}`,
       url: `${site}/runs/${run.id}`,
       color: YELLOW,
-      description: `Their **${run.time}** beats your **${r.time}**${r.time === run.time ? ` with ${isAssisted(run) ? "less ground time" : "fewer mistakes"}` : ` by ${gapText(toSeconds(r.time) - toSeconds(run.time))}`}. You’re **#${place}** there now.\n-# You can turn these off in [My profile](${site}/profile) on ballkour.com`, // not a footer: those can't have links
+      description: [
+        ...(passed.length === 1 ? [`Their **${run.time}** beats your **${first.time}**${by(first)}. You’re **#${place}** there now.`]
+          : [`Their **${run.time}** beats:`, ...passed.map((p) => `- <@${p.r.discord}>’s **${p.r.time}**${by(p.r)}, now **#${p.place}**`)]),
+        `-# You can turn these off in [My profile](${site}/profile) on ballkour.com`, // not a footer: those can't have links
+      ].join("\n"),
     }],
     components: [{ type: 1, components: [
       { type: 2, style: 5, label: "View run", url: `${site}/runs/${run.id}` },
       { type: 2, style: 5, label: "See the board", url: `${site}/courses/${n}/leaderboard${isAssisted(run) ? "/assisted" : ""}` },
     ] }],
-  }, `beaten ${r.discord}`)));
+  }, `run ${run.id}: who it beat`);
 }
 // What it says to a player about their run a moderator checked: the same blocks as its post (runBlocks), worked out
 // as it's checked (see afterCheck), then who checked it and when, as on the post, and the post's buttons. Without
@@ -1910,12 +1924,12 @@ function checkedRunMessage(info) {
   };
 }
 // Once a moderator checks a top-10 run: what it does to the boards now (or would have, for one turned down), worked out
-// once for both its post (checkedPost) and the DM to its player (checkedRunMessage), so the two always match. before
+// once for both its post (checkedPost) and the ping to its player (checkedRunMessage), so the two always match. before
 // is runs.json just before it went onto the board or into "declined", and by the moderator's name.
 async function afterCheck(env, ctx, { run, n, approve, before, by, site }) {
-  const dm = env.NOTIFY_PLAYERS === "on" && !!env.DISCORD_BOT_TOKEN;
+  const ping = env.NOTIFY_PLAYERS === "on" && !!env.DISCORD_BOT_TOKEN && !!env.VERIFICATIONS_CHANNEL;
   const post = !!env.PROFILES && !!env.DISCORD_BOT_TOKEN;
-  if (!dm && !post) return;
+  if (!ping && !post) return;
   if (approve) ctx.waitUntil(tellBeaten(env, ctx, { run, n, before, site }).catch((e) => console.error(`run ${run.id}: couldn't tell who it beat: ${(e && e.message) || e}`)));
   const { files, names, flags } = await gameInfo(env, ctx);
   const file = courseFile(files, n);
@@ -1930,10 +1944,10 @@ async function afterCheck(env, ctx, { run, n, approve, before, by, site }) {
   const info = { n, courseName: names[n], courseFlag: flags[n], run, before, mine, links: linksIn(files), rank, newBest, stats, site, checked: { approve, by } };
   await Promise.all([
     post && checkedPost(env, info),
-    dm && (async () => {
+    ping && (async () => {
       const message = checkedRunMessage(info);
-      const sent = await tellPlayer(env, run.discord, message, `run ${run.id}`);
-      if (sent && stats) await startPicture(env, { ...sent, message, blocks: runBlocks(info), roles: true, what: `run ${run.id}'s DM` });
+      const sent = await pingPlayers(env, env.VERIFICATIONS_CHANNEL, [run.discord], message, `run ${run.id}`);
+      if (sent && stats) await startPicture(env, { ...sent, message, blocks: runBlocks(info), roles: true, what: `run ${run.id}'s ping` });
     })(),
   ]);
 }
@@ -2103,7 +2117,7 @@ async function review(request, env, ctx) {
     if (at < 0) return { error: "gone", status: 404 }; // someone else checked it already
     // The same run taken off before doesn't keep it off, once a moderator says it's fine
     if (approve) data.removed[n] = listIn(data.removed, n).filter((x) => !(x && !x.purged && sameMode(x, waiting[at]) && sameRunAs(x, waiting[at])));
-    before = structuredClone(data); // for what it does to the boards, in its post and the DM (afterCheck)
+    before = structuredClone(data); // for what it does to the boards, in its post and the ping (afterCheck)
     run = { ...waiting.splice(at, 1)[0], checkedBy: user.id, checkedAt: stamp() };
     // Sent before its course's runs were archived: it was run on that layout, so it goes on that legacy board. Once
     // an undo or redo swapped its course's runs with a legacy board (see swapArchive), it says which itself (0: its
@@ -2118,7 +2132,7 @@ async function review(request, env, ctx) {
   if (done.error) return answer(done.status, { error: done.error });
   await showSaved(env, done.text, null).catch(() => {});
   if (approve && run.discord) ctx.waitUntil(profileAfterRun(env, ctx, run.discord));
-  // Its post changes to say so, and its player gets a DM
+  // Its post changes to say so, and its player is pinged
   ctx.waitUntil(afterCheck(env, ctx, { run, n, approve, before, by: user.name, site: new URL(request.url).origin })
     .catch((e) => console.error(`run ${run.id}: couldn't change its post or tell its player: ${(e && e.message) || e}`)));
   return answer(200, { ok: true, run });
@@ -2126,7 +2140,7 @@ async function review(request, env, ctx) {
 
 /* ---------- Taking a run back, fixing one, and taking one off ----------
    A player can take back any run of theirs, or fix its time, mistakes (or ground time), or video, on its page. A moderator
-   can take anyone's off, with a reason its player gets in a DM. A run that's taken back or off goes to runs.json's
+   can take anyone's off, with a reason its player gets on Discord. A run that's taken back or off goes to runs.json's
    "removed", which keeps it off every board (matched by its player and time, so off the boards posted before too),
    with "takenBack": true, or "by" (the moderator) and "reason", and "at" (when). It keeps its page, which says so, and
    can be put back from there: a player's own by them, and one a moderator took off by a moderator. The runs from
@@ -2136,7 +2150,7 @@ async function review(request, env, ctx) {
    again, even when only its video changed, as that's what a moderator checks. When its time changed, its old time
    goes to "removed" with "fixed": true and no id, so an old board doesn't bring it back.
    Its row in the course's in-game top 10 goes in the same commit (dropFromBoard), as the boards read that file too.
-   Ballkyrie's post for it in the runs channel says what happened (closePost), and the leaderboard bot takes it out of
+   Ballkyrie's posts for it on Discord say what happened (closePost), and the leaderboard bot takes it out of
    the pictures of the boards it's on (tools/leaderboard-bot/redact.mjs in the game repo).
      POST /api/run/remove   { course, id, reason (moderators) } → { ok, run } or { error }: login, gone (no such run on
                             a board or waiting), bad (not theirs, and they're not a moderator), pending (a moderator
@@ -2272,8 +2286,11 @@ async function removeRun(request, env, ctx) {
   });
   if (saved.error) return answer(saved.status, { error: saved.error });
   if (run.discord) ctx.waitUntil(profileAfterRun(env, ctx, run.discord));
-  ctx.waitUntil(closePost(env, run, site, mine ? "Taken back by its player" : `Taken off by ${user.name}`, reason).catch((e) => console.error(`run ${id}: couldn't change its post: ${(e && e.message) || e}`)));
-  if (!mine) ctx.waitUntil(tellPlayer(env, run.discord, takenOffMessage(x, run, reason), `run ${id}`));
+  ctx.waitUntil((async () => {
+    await closePost(env, run, site, mine ? "Taken back by its player" : `Taken off by ${user.name}`, reason).catch((e) => console.error(`run ${id}: couldn't change its post: ${(e && e.message) || e}`));
+    // After its posts are struck through, or this one would be too
+    if (!mine) await pingPlayers(env, env.VERIFICATIONS_CHANNEL, [run.discord], takenOffMessage(x, run, reason), `run ${id}`);
+  })());
   return answer(200, { ok: true, run });
 }
 async function restoreRun(request, env, ctx) {
@@ -2350,31 +2367,41 @@ async function fixRun(request, env, ctx) {
   ctx.waitUntil(profileAfterRun(env, ctx, user.id));
   return answer(200, { ok: true, run, pending: !!saved.pending, rank: saved.rank });
 }
-// Ballkyrie's post for a run in the runs channel, once it's taken back, taken off, or fixed: struck through and grey,
-// with just its course and what happened, and no picture. Posts aren't kept (only one waiting for a check is), so it's
-// looked for among the ones from right after the run was sent.
+// Ballkyrie's posts for a run, once it's taken back, taken off, or fixed: struck through and grey, with just what
+// happened (and its course, on the one in the runs channel), and no picture. That's its post in the runs channel, and
+// the pings about it: that a moderator checked it, and who it beat.
 async function closePost(env, run, site, what, reason = "") {
   if (env.PROFILES) await env.PROFILES.delete(postKey(run.id)).catch(() => {});
-  const channel = env.RUNS_CHANNEL, when = Date.parse(run.fixedAt || run.sentAt || "");
-  if (!channel || !env.DISCORD_BOT_TOKEN || !Number.isFinite(when)) return;
+  if (!env.DISCORD_BOT_TOKEN) return;
+  const sent = run.fixedAt || run.sentAt, pinged = run.checkedAt || sent;
+  const done = await Promise.allSettled([[env.RUNS_CHANNEL, sent], [env.VERIFICATIONS_CHANNEL, pinged], [env.BEATEN_CHANNEL, pinged]]
+    .map(([channel, when], i) => strikePosts(env, channel, Date.parse(when || ""), run, site, what, reason, i === 0)));
+  const failed = done.find((d) => d.status === "rejected");
+  if (failed) throw failed.reason;
+}
+// The posts aren't kept (only one waiting for a check is), so they're looked for among the ones from right after when.
+// first: its post in the runs channel, whose first line is its course, which stays.
+async function strikePosts(env, channel, when, run, site, what, reason, first) {
+  if (!channel || !Number.isFinite(when)) return;
   const after = (BigInt(when - 60000) - 1420070400000n) << 22n; // Discord's IDs start with the time
   const posts = await discord(env.DISCORD_BOT_TOKEN, `/channels/${channel}/messages?after=${after}&limit=100`);
-  const post = (Array.isArray(posts) ? posts : []).find((p) => p && p.embeds && p.embeds[0] && p.embeds[0].url === `${site}/runs/${run.id}` && !/^~~/.test(p.embeds[0].title || "~~"))
-    || (Array.isArray(posts) ? posts : []).find((p) => p && p.embeds && p.embeds[0] && p.embeds[0].url === `${site}/runs/${run.id}`);
-  if (!post) return;
-  const e = post.embeds[0], title = String(e.title || "").replace(/^~~|~~$/g, "");
-  const res = await fetch(`${DISCORD_API}/channels/${channel}/messages/${post.id}`, {
-    method: "PATCH",
-    headers: { "Content-Type": "application/json", Authorization: `Bot ${env.DISCORD_BOT_TOKEN}` },
-    body: JSON.stringify({
-      embeds: [{ title: `~~${title}~~`, url: e.url, color: GREY, description: [String(e.description || "").split("\n")[0], reason ? `>>> ${mdSafe(reason)}` : ""].filter(Boolean).join("\n"), footer: { text: what }, timestamp: new Date().toISOString() }],
-      attachments: [], allowed_mentions: { parse: [] },
-    }),
-    signal: AbortSignal.timeout(5000),
-  });
-  if (!res.ok) throw new Error(`Discord said ${res.status} ${(await res.text()).slice(0, 200)}`);
+  const its = (Array.isArray(posts) ? posts : []).filter((p) => p && p.embeds && p.embeds[0] && p.embeds[0].url === `${site}/runs/${run.id}`);
+  const open = its.filter((p) => !/^~~/.test(p.embeds[0].title || "~~"));
+  for (const post of first ? [open[0] || its[0]].filter(Boolean) : open) {
+    const e = post.embeds[0], title = String(e.title || "").replace(/^~~|~~$/g, "");
+    const res = await fetch(`${DISCORD_API}/channels/${channel}/messages/${post.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", Authorization: `Bot ${env.DISCORD_BOT_TOKEN}` },
+      body: JSON.stringify({
+        embeds: [{ title: `~~${title}~~`, url: e.url, color: GREY, description: [first && String(e.description || "").split("\n")[0], reason ? `>>> ${mdSafe(reason)}` : ""].filter(Boolean).join("\n"), footer: { text: what }, timestamp: new Date().toISOString() }],
+        attachments: [], allowed_mentions: { parse: [] },
+      }),
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!res.ok) throw new Error(`Discord said ${res.status} ${(await res.text()).slice(0, 200)}`);
+  }
 }
-// The DM to a player whose run a moderator took off
+// What it says to a player whose run a moderator took off
 function takenOffMessage({ n, names, flags, site }, run, reason) {
   return {
     allowed_mentions: { parse: [] },
@@ -2534,7 +2561,7 @@ async function reviewClaim(request, env, ctx) {
   });
   await showSaved(env, done.text, null, linked && linked.text).catch((e) => console.error(`claim to ${name}: couldn't update the cached copy: ${(e && e.message) || e}`));
   if (done.error) return answer(done.status, { error: done.error });
-  ctx.waitUntil(tellPlayer(env, id, checkedClaimMessage({ claim: checked, approve, site: new URL(request.url).origin }), `claim to ${name}`));
+  ctx.waitUntil(pingPlayers(env, env.VERIFICATIONS_CHANNEL, [id], checkedClaimMessage({ claim: checked, approve, site: new URL(request.url).origin }), `claim to ${name}`));
   return answer(200, { ok: true, claim: checked });
 }
 
@@ -2771,7 +2798,8 @@ const pings = (c, ids) => {
 // Whoever sent it, as its posts name them: their @name if they tagged themselves as a maker, or else Anonymous, so a
 // maker who left themselves out of Made by isn't named on Discord either. The posts get c with its sender as
 // "discord", from the private data (see "Private data"), which the saved line never has.
-const senderOf = (c) => (Array.isArray(c.makers) && c.makers.some((m) => m.id === c.discord) ? `<@${c.discord}>` : "Anonymous");
+const senderTagged = (c) => Array.isArray(c.makers) && c.makers.some((m) => m.id === c.discord);
+const senderOf = (c) => (senderTagged(c) ? `<@${c.discord}>` : "Anonymous");
 // Who did something to it (changed, archived or deleted it): its sender as senderOf names them, or someone else
 const byWho = (c, user, admin) => (user.id === c.discord ? senderOf(c) : `<@${user.id}>${admin ? " (admin)" : ""}`);
 // Each map a course can be on (Skirmish's, the deathmatch maps, played in Team Deathmatch, and the Practice Range: OverPy's
@@ -3258,7 +3286,7 @@ async function editCourse(request, env, ctx) {
 
 /* ---------- Deleting a course ----------
    Whoever sent a published course can delete it, and so can admins, anyone's (with a reason then, which its maker
-   gets in a DM; their own reason is up to them). It comes out of the game but stays on the site, retired:
+   gets on Discord; their own reason is up to them). It comes out of the game but stays on the site, retired:
      - its runs are archived as a legacy board of their own, like a change of layout's (archiveRuns, marked
        "retired"), with the days from its last archive (or the day it was published) to the day it was deleted: its
        regular runs count in the Legacy rating, and its assisted ones, under that board's Assisted, in the Legacy
@@ -3270,7 +3298,7 @@ async function editCourse(request, env, ctx) {
      - course.yml runs with delete: it takes its files off the data branch (its folder in src/courses/, its
        in-game top 10, and its export), and its role and Onboarding answer off Discord. Its two forums stay, with
        "-retired" on the end of their names.
-   Ballkyrie posts it in COURSE_EDITS_CHANNEL (see editsChannel), and an admin's deletion of someone else's course goes to them in a DM.
+   Ballkyrie posts it in COURSE_EDITS_CHANNEL (see editsChannel), which pings the makers it tags. When an admin deletes the course of someone who isn't one of them, they get a DM.
    An admin can delete one completely instead (purge), say a test or one that broke the rules. Then it's gone from the
    site too: its line keeps "deleted", with "purged": true (so course.yml and the leaderboard bot treat it as
    deleted, and its number is still never given to another course), withList takes it off the list, and its runs
@@ -3364,7 +3392,7 @@ async function unpurgeRuns(env, c, moved, user) {
   await showSaved(env, saved.text, null).catch((e) => console.error(`course ${c.id}: couldn't update the cached copy after putting its runs back: ${(e && e.message) || e}`));
 }
 // Its post in COURSE_EDITS_CHANNEL, in red, with the reason quoted at the top (if there is one) and the Map Maker line
-// over it (see pings), and the DM to whoever sent it, when it wasn't them
+// over it (see pings), and the DM to whoever sent it, when it wasn't them and the post doesn't ping them (mine)
 function deletePost(c, user, admin, archived, removed, site, mine) {
   const board = archived && `${site}/courses/${c.n}/leaderboard/legacy/${archived.i}`;
   const runs = c.purged ? (removed ? `${removed} taken off every board` : "None yet")
@@ -3394,7 +3422,7 @@ function deletePost(c, user, admin, archived, removed, site, mine) {
 async function afterDelete(env, c, user, archived, removed, site) {
   const admin = user.id !== c.discord;
   if (editsChannel(env) && env.DISCORD_BOT_TOKEN) await postIn(env, editsChannel(env), deletePost(c, user, admin, archived, removed, site, false), `course ${c.id}`);
-  if (admin) await tellPlayer(env, c.discord, deletePost(c, user, admin, archived, removed, site, true), `course ${c.id}`);
+  if (admin && !senderTagged(c)) await tellPlayer(env, c.discord, deletePost(c, user, admin, archived, removed, site, true), `course ${c.id}`);
 }
 
 /* ---------- Marking a course broken ----------
@@ -3408,7 +3436,7 @@ async function afterDelete(env, c, user, archived, removed, site) {
      { "courses": { "16": { "reason", "at", "by": "sender" or "admin" (or "maker", before December 2026) }, … } }
    Who did it is kept privately (see "Private data"); Ballkyrie posts each mark and fix in
    COURSE_EDITS_CHANNEL with who did it (in the change's own post, when it came with other changes, see editPost),
-   and an admin's mark or fix of someone else's course goes to its sender in a DM. It's no step for Undo.
+   which pings the makers it tags; a sender who isn't one of them gets an admin's mark or fix in a DM. It's no step for Undo.
    withBroken gives each marked course in the game data its brokenMark ({ reason, at }). Saving it starts the
    leaderboard bot (it's under leaderboards/), which gives out the rating roles again. A course that's broken in
    courses.json is only fixed there, so it can't be marked here (error "hand"). */
@@ -3465,7 +3493,8 @@ async function showBroken(env, text) {
   await saveCopy(env, "game", 60, JSON.stringify(withBroken(d)));
 }
 // Its post in COURSE_EDITS_CHANNEL: in red with the reason quoted at the top when it's marked broken (mark), or in green
-// once it's fixed, with who did it, and the Map Maker line over it (see pings), like a change's. mine: the DM to its sender, when an admin did it.
+// once it's fixed, with who did it, and the Map Maker line over it (see pings), like a change's. mine: the DM
+// to its sender, when an admin did it and the post doesn't ping them.
 function brokenPost(c, mark, reason, user, admin, site, mine) {
   const link = `${site}/courses/${c.n}`;
   const name = courseText(c.n, c.name, c.flag, titleSafe);
@@ -3493,7 +3522,7 @@ function brokenPost(c, mark, reason, user, admin, site, mine) {
 // edited: it came with other changes, whose post says it (see editPost), so only the DM is sent
 async function afterBroken(env, c, mark, reason, user, admin, site, edited = false) {
   if (!edited && editsChannel(env) && env.DISCORD_BOT_TOKEN) await postIn(env, editsChannel(env), brokenPost(c, mark, reason, user, admin, site, false), `course ${c.n}`);
-  if (c.discord && c.discord !== user.id) await tellPlayer(env, c.discord, brokenPost(c, mark, reason, user, admin, site, true), `course ${c.n}`);
+  if (c.discord && c.discord !== user.id && !senderTagged(c)) await tellPlayer(env, c.discord, brokenPost(c, mark, reason, user, admin, site, true), `course ${c.n}`);
 }
 
 /* ---------- Archiving a course's runs ----------

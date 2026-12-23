@@ -55,9 +55,11 @@ test("a moderator needs a reason, the player hears it, and only a moderator can 
   const site = site2();
   assert.deepEqual((await site.post("/api/run/remove", MOD, at)).body, { error: "reason" });
   assert.equal((await site.post("/api/run/remove", MOD, { ...at, reason: "Wrong course" })).status, 200);
-  assert.equal(site.dms.length, 1);
-  assert.equal(site.dms[0].to, PLAYER.id);
-  assert.match(site.dms[0].embeds[0].description, /Wrong course/);
+  const [ping, ...rest] = site.posts.filter((p) => p.channel === "verifications");
+  assert.deepEqual([rest.length, site.dms.length], [0, 0]);
+  assert.equal(ping.content, `<@${PLAYER.id}>`);
+  assert.match(ping.embeds[0].title, /^Your 3:00\.00 .* was taken off the board$/);
+  assert.match(ping.embeds[0].description, /Wrong course/);
   assert.deepEqual((await site.post("/api/run/restore", PLAYER, at)).body, { error: "bad" });
   assert.equal((await site.post("/api/run/restore", MOD, at)).status, 200);
 });
@@ -80,6 +82,22 @@ test("its post on Discord says so, without the picture", async () => {
   assert.equal(edit.embeds[0].footer.text, "Taken back by its player");
   assert.deepEqual(edit.attachments, []);
   assert.equal(edit.embeds[0].fields, undefined);
+});
+
+test("the pings about it are struck through too, but not the one saying it was taken off", async () => {
+  const site = makeSite({ files: { [RUNS]: { runs: { 1: [run(OTHER, "3:10.00", 6)] }, lastId: 6 } } });
+  await site.post("/api/beaten", OTHER, { on: true });
+  await site.post("/api/submit", PLAYER, { course: 1, name: "Player", time: "3:00.00", mistakes: 2, video: "https://youtu.be/bbbbbbbbbbb" });
+  await site.post("/api/review", MOD, { course: 1, id: "7", approve: true });
+  await site.post("/api/run/remove", MOD, { course: 1, id: "7", reason: "Wrong course" });
+  const of = (channel) => site.posts.filter((p) => p.channel === channel).map((p) => p.embeds[0]);
+  const [beaten] = of("beaten"), [approved, off] = of("verifications");
+  for (const e of [of("runs")[0], beaten, approved]) {
+    assert.match(e.title, /^~~.*~~$/);
+    assert.equal(e.footer.text, "Taken off by Mod");
+  }
+  assert.ok(!/3:00|3:10/.test(beaten.description) && !approved.fields);
+  assert.match(off.title, /^Your 3:00\.00 .* was taken off the board$/);
 });
 
 test("sending a run again after taking it back works, and keeps its page", async () => {

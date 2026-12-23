@@ -175,7 +175,7 @@ export function makeSite({ files = {}, env = {} } = {}) {
   site.kept = kept;
   site.env = {
     DISCORD_CLIENT_ID: "100000000000000009", DISCORD_CLIENT_SECRET: "x", SESSION_SECRET: "a secret for the tests", GITHUB_TOKEN: "x", DISCORD_BOT_TOKEN: "x",
-    REVIEWER_ROLES: "1", ADMIN_ROLES: "2", RUNS_CHANNEL: "runs", CLAIMS_CHANNEL: "claims", COURSES_CHANNEL: "courses", COURSE_EDITS_CHANNEL: "edits", NOTIFY_PLAYERS: "on",
+    REVIEWER_ROLES: "1", ADMIN_ROLES: "2", RUNS_CHANNEL: "runs", CLAIMS_CHANNEL: "claims", COURSES_CHANNEL: "courses", COURSE_EDITS_CHANNEL: "edits", VERIFICATIONS_CHANNEL: "verifications", BEATEN_CHANNEL: "beaten", NOTIFY_PLAYERS: "on",
     PROFILES: storage,
     ASSETS: { fetch: async (r) => new Response("a file", { status: /\.(txt|xml|js|webp)$/.test(new URL(r.url).pathname) || new URL(r.url).pathname === "/" ? 200 : 404 }) },
     ...env,

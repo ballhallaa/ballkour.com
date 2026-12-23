@@ -64,7 +64,7 @@ test("two people saving at once both get in", async () => {
   assert.deepEqual(site.read(RUNS).pending[1].map((r) => r.id), ["101", "102"]);
 });
 
-test("moderators approve a run onto the board or turn it down, and its player gets a DM", async () => {
+test("moderators approve a run onto the board or turn it down, and its player is pinged", async () => {
   const site = makeSite({ files: { [RUNS]: { pending: { 1: [run(PLAYER, "3:00.00", 5), run(OTHER, "3:10.00", 6)] }, lastId: 6 } } });
   assert.equal((await site.post("/api/review", PLAYER, { course: 1, id: "5", approve: true })).status, 403);
   assert.equal((await site.post("/api/review", MOD, { course: 1, id: "5", approve: true })).status, 200);
@@ -74,7 +74,10 @@ test("moderators approve a run onto the board or turn it down, and its player ge
   assert.deepEqual(runs.runs[1].map((r) => [r.id, r.checkedBy]), [["5", MOD.id]]);
   assert.deepEqual(runs.declined[1].map((r) => r.id), ["6"]);
   assert.equal(runs.pending[1]?.length ?? 0, 0);
-  assert.deepEqual(site.dms.map((d) => d.to), [PLAYER.id, OTHER.id]);
+  const pings = site.posts.filter((p) => p.channel === "verifications");
+  assert.deepEqual(pings.map((p) => [p.content, p.allowed_mentions.users]), [[`<@${PLAYER.id}>`, [PLAYER.id]], [`<@${OTHER.id}>`, [OTHER.id]]]);
+  assert.match(pings[0].embeds[0].title, /is on the board!$/);
+  assert.equal(site.dms.length, 0);
 });
 
 test("a claim to legacy runs waits, then links them once a moderator says so", async () => {
@@ -154,4 +157,17 @@ test("reading the site's data never shows a Discord ID", async () => {
   assert.equal(status, 200);
   assert.ok(!JSON.stringify(body).includes(PLAYER.id));
   assert.match(JSON.stringify(body), /#[\w-]{27}/);
+});
+
+test("an admin's change to a course only DMs its sender when the post doesn't ping them", async () => {
+  // Tagged as a maker: the post pings them. Not tagged: the post says Anonymous and names nobody
+  for (const makers of [[{ id: PLAYER.id, name: "Player" }], undefined]) {
+    const c = course(1, "Remake", { author: "Player", ...(makers ? { makers } : {}) });
+    const site = makeSite({ files: { [COURSES]: { lastId: 200, courses: [c, course(100, "Hundred")] } } });
+    assert.equal((await site.post("/api/courses/delete", ADMIN, { id: "1", reason: "A test" })).status, 200);
+    const [post] = site.posts.filter((p) => p.channel === "edits");
+    assert.deepEqual(post.allowed_mentions.users, makers ? [PLAYER.id] : []);
+    assert.equal(JSON.stringify(post).includes(PLAYER.id), !!makers);
+    assert.deepEqual(site.dms.map((d) => d.to), makers ? [] : [PLAYER.id]);
+  }
 });
