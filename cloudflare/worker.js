@@ -5446,7 +5446,8 @@ async function comments(request, env, ctx) {
    A link to a run, a board, or a player, pasted on Discord (or anywhere else that reads a page's og: tags), shows its
    own title and a line about it instead of the site's: "COLDSKIN · 4:05.81 on Watchpoint: Gibraltar" and "#2 of 12 on
    the board · 2 mistakes · 2026-08-26" (an assisted run's says "12.34 on the ground" there). They're worked out from the game data as the page is served, in English like
-   Ballkyrie's posts, and the page itself is the same as ever. */
+   Ballkyrie's posts, and the page itself is the same as ever. Each of those pages is its own to search engines too:
+   its canonical link says its address (canonicalOf), where every other page's says the home page. */
 // A run from before the website's form has an id made from its course and video (or its player, time, and mistakes,
 // when it has none), the same as pastId() in index.html: keep the two in step
 function pastId(n, key) {
@@ -5473,6 +5474,21 @@ function noAssistedBoard(path, gameText) {
   } catch (e) { return false; }
 }
 const isPage = (path) => DEEP_LINK.test(path) || PROFILE_LINK.test(path);
+// The one address a page with a preview of its own goes by, for search engines (its canonical link), as it has others:
+// a course's Get code and its name in the address (/courses/9-paraiso), and the players' links from before
+const canonicalOf = (pathname) => pathname.replace(/\/$/, "").replace(/^\/players\//i, "/profile/")
+  .replace(/^(\/courses\/\d+)-[\w-]*/i, "$1").replace(/^(\/courses\/\d+)\/get-code$/i, "$1")
+  .replace(/^(\/ratings)\/global$/i, "$1").replace(/^\/(?:courses|ratings|runs|profile)\b/i, (s) => s.toLowerCase());
+/* /sitemap.xml, for search engines: the home page, the course maker, the ratings, and every course and its boards, from
+   the game data, so a course is on it as soon as it's published. Runs and players are left out: they're linked from
+   the boards. sitemap.xml in the repo is what's served when the game data can't be read. */
+async function sitemap(request, env, ctx) {
+  const { courses } = await gameInfo(env, ctx);
+  if (!courses.length) return file(request, env);
+  const pages = ["/", "/make-course", "/ratings", ...courses.filter((c) => !c.retired).flatMap((c) => [`/courses/${c.n}`, `/courses/${c.n}/leaderboard`, ...(c.remake ? [`/courses/${c.n}/leaderboard/assisted`] : [])])];
+  return new Response(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map((p) => `  <url><loc>https://ballkour.com${p}</loc></url>\n`).join("")}</urlset>\n`,
+    { headers: { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=3600" } });
+}
 function previewOf(pathname, data, players) {
   if (!PREVIEWED.test(pathname) || !data || !data.files || !Array.isArray(data.courses)) return null;
   const loaded = {};
@@ -5514,6 +5530,18 @@ function previewOf(pathname, data, players) {
     return {
       title: `${caps(run.name)} · ${run.time} on ${name(n)}${isAssisted(run) ? " (Assisted)" : ""}`,
       description: [where, missText(run), run.date || ""].filter(Boolean).join(" · "),
+    };
+  }
+  // A course (its row on the courses list, and its Get code): who made it, its map, and its checkpoints
+  if ((m = /^\/courses\/(\d+)(?:-[\w-]*)?(?:\/get-code)?\/?$/i.exec(pathname))) {
+    const n = Number(m[1]);
+    const c = listOf(data.files).courses.find((x) => x && x.n === n && (isApproved(x) || isRetired(x)));
+    if (!c) return null;
+    const by = c.remaker && c.by ? `${c.by}, remade by ${c.remaker}` : c.author;
+    return {
+      title: name(n),
+      description: [`A Wrecking Ball parkour course for Overwatch${by ? `, by ${by}` : ""}`, MAP_FLAGS[c.map][1],
+        Number.isInteger(c.cps) ? `${c.cps} checkpoints` : "", isRetired(c) ? "Retired" : ""].filter(Boolean).join(" · "),
     };
   }
   // A board: the top 3 on it (the newest board, an older one from its history, the legacy one, or the assisted one),
@@ -5689,7 +5717,8 @@ async function page(request, env, ctx) {
       .on("title", { element(el) { el.setInnerContent(`${preview.title} · Ballkour`); el.setAttribute("data-own", ""); } })
       .on('meta[property="og:title"]', { element(el) { el.setAttribute("content", preview.title); } })
       .on('meta[name="description"], meta[property="og:description"]', { element(el) { el.setAttribute("content", preview.description); } })
-      .on('meta[property="og:url"]', { element(el) { el.setAttribute("content", link); } });
+      .on('meta[property="og:url"]', { element(el) { el.setAttribute("content", link); } })
+      .on('link[rel="canonical"]', { element(el) { el.setAttribute("href", `https://ballkour.com${canonicalOf(where)}`); } });
   }
   const count = widget && JSON.parse(widget).member_count;
   if (typeof count === "number") {
@@ -5928,6 +5957,7 @@ async function handle(request, env, ctx) {
   }
   if (request.method !== "GET") return file(request, env);
   if (path.startsWith("/avatar/")) return avatar(request, env, path);
+  if (path === "/sitemap.xml") return sitemap(request, env, ctx);
   if (path.startsWith("/to-discord/")) return toDiscord(request, env, path);
   const oldId = await oldIdLink(request, env, path);
   if (oldId) return oldId;

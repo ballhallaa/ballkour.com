@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url>
-    <loc>https://ballkour.com/</loc>
-    <changefreq>weekly</changefreq>
-  </url>
+  <!-- The Worker adds every course and its boards (sitemap() in cloudflare/worker.js). This is what's served when it
+       can't read the courses. -->
+  <url><loc>https://ballkour.com/</loc></url>
+  <url><loc>https://ballkour.com/make-course</loc></url>
+  <url><loc>https://ballkour.com/ratings</loc></url>
 </urlset>
