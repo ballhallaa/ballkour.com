@@ -2464,6 +2464,14 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
             <img class="run-pfp" id="sc-pfp" src="data:," alt="" width="22" height="22">
             <span id="sc-me-name"></span>
           </div>
+          <!-- Changing a course: Get editor code opens its Get code on To edit (see ccFor), over the export its log goes in -->
+          <div class="field field-wide" id="sc-layout-field" hidden>
+            <span class="field-label" data-i18n="sc.layout">Layout</span>
+            <div class="sc-file-row">
+              <button class="btn btn-sm" type="button" id="sc-layout" aria-describedby="sc-layout-hint"><svg class="icon" aria-hidden="true"><use href="#i-sliders"/></svg><span data-i18n="sc.layoutGet">Get editor code</span></button>
+            </div>
+            <span class="field-hint" id="sc-layout-hint" data-i18n="sc.layoutHint">The course with the editor in it, to change it in a custom game. When you’re done, put that game’s log in Export below.</span>
+          </div>
           <div class="field field-wide" id="sc-log-field">
             <label class="field-label" for="sc-log" data-i18n="sc.export">Export</label>
             <textarea id="sc-log" rows="3" spellcheck="false" autocomplete="off" aria-describedby="sc-log-hint sc-log-linux" placeholder="[00:00:35] editor export start …&#10;[00:00:38] editor export last …&#10;[00:00:38] editor export end 0"></textarea>
@@ -9274,6 +9282,13 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   const ccWarn = $("#cc-warn-home .cc-warn");
   let ccWarnPlay = null;
   let ccOk = false; // its Understood, pressed since the dialog opened (see "The warning's Understood")
+  let ccOkId = ""; // the course it was pressed for, until its Edit is pressed again or Get code opens afresh
+  // As the dialog opens: the warning asks again, or doesn't (ok)
+  function ccAsk(ok) {
+    ccOk = ok;
+    ccWarn.classList.toggle("ok", ok);
+    if (!ok) ccOkWait.reset();
+  }
   function placeCcWarn() {
     const slot = cc.querySelector("[data-cc-warn]");
     if (!slot) { $("#cc-warn-home").append(ccWarn); ccWarn.querySelector("video").pause(); return; }
@@ -9370,7 +9385,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     } catch (e) { ccPresetNote = "cc.preset.error"; }
     return null;
   }
-  // codeFor: the code it opens on ("lobby" from the Edit form's Move the lobby), or else the one picked last
+  // codeFor: the code it opens on ("edit" from the Edit form's Get editor code, "lobby" from its Move the lobby), or else the one picked last
   function openCc(n, codeFor = "") {
     const c = course(n);
     if (!c || !compilable(c)) return;
@@ -9379,11 +9394,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     ccCourse = c;
     ccPreview = null;
     ccPresetNote = "";
-    // Opening it, its warning asks again
+    // Opening it, its warning asks again, but only once from the same Edit form (its Get editor code and Move the lobby)
     if (!cc.open) {
-      ccOk = false;
-      ccWarn.classList.remove("ok");
-      ccOkWait.reset();
+      if (!codeFor) ccOkId = "";
+      ccAsk(ccOkId === c.id);
     }
     renderCc();
     if (!cc.open) cc.showModal();
@@ -9401,6 +9415,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     ccCourse = c;
     ccPreview = preview;
     ccPresetNote = "";
+    if (!cc.open) ccAsk(ccOkId === c.id);
     renderCc();
     if (!cc.open) cc.showModal();
     if (me && !ccPresets) loadPresets();
@@ -9426,13 +9441,13 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   /* The warning's Understood: To edit and To move the lobby have no Make Workshop code until it's pressed, as the
      editor page's beta warning asks (user, 2026-11-29; in one box with the log settings since 2026-12-21, and the
      button only after it, so it can't be pressed first). It asks again each time the dialog opens (user, 2026-12-21:
-     see openCc). */
+     see openCc), but once pressed, not again from that course's Edit form (user, 2026-12-24). */
   const ccOkWait = okAfterWait(ccWarn.querySelector("[data-cc-ok]"));
   ccWarn.querySelector("[data-cc-ok]").addEventListener("click", () => {
     if (ccOkWait.waiting()) return;
     ccOk = true;
-    // The course form's warning is the same one, so it's done there too, and Edit course goes straight to the form
-    // (opening the form any other way asks again: see scLock)
+    ccOkId = ccCourse.id;
+    // The course form's warning is the same one, so it's done there too (opening that form again asks again: see scLock)
     scUnlock();
     ccWarn.classList.add("ok");
     renderCc();
@@ -9572,13 +9587,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (e.target.closest("[data-cc-edit]")) {
       const c = ccCourse;
       cc.close();
-      // Pressed before the dialog's Understood: the form's warning asks
-      if (!ccOk) scLock();
       if (scEdit && scEdit.id === c.id) {
-        scWhenOk(() => {
-          scf("log").scrollIntoView({ block: "center", behavior: reduced ? "auto" : "smooth" });
-          scf("log").focus({ preventScroll: true });
-        });
+        scf("log").scrollIntoView({ block: "center", behavior: reduced ? "auto" : "smooth" });
+        scf("log").focus({ preventScroll: true });
       } else scStartEdit(c.id, "log");
       return;
     }
@@ -11347,32 +11358,22 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // The clip of where the log file is turned on (see wireClip)
   const scClipPlay = wireClip($("#sc-body .sc-howto"));
   // The warning's Understood: until it's pressed, the rest of the form is hidden (.sc-locked, there from the start).
-  // Something that opens the form before then (Edit course) waits for it and goes on after. It asks every time
-  // (user, 2026-12-21), so it locks again when the form opens and on each Edit button (scLock); only the Get code
-  // dialog's own Understood, just pressed, lets its Edit course straight in.
+  // It asks every time the form opens for a new course (user, 2026-12-21: scLock). Changing a course, there's no
+  // warning (user, 2026-12-24): only its Get editor code and Move the lobby ask, in the dialog they open (see ccAsk).
   const scBody = $("#sc-body");
-  let scAfterOk = null;
-  function scWhenOk(fn) {
-    if (!scBody.classList.contains("sc-locked")) { fn(); return; }
-    scAfterOk = fn;
-    scBody.querySelector(".sc-warn").scrollIntoView({ block: "start", behavior: reduced ? "auto" : "smooth" });
-    $("#sc-warn-ok").focus({ preventScroll: true });
-  }
+  const scWarn = scBody.querySelector(".sc-warn");
   function scUnlock() {
     scBody.classList.remove("sc-locked");
   }
   function scLock() {
+    if (scEdit) return;
     scBody.classList.add("sc-locked");
-    scAfterOk = null;
     scOkWait.reset();
   }
   const scOkWait = okAfterWait($("#sc-warn-ok"));
   $("#sc-warn-ok").addEventListener("click", () => {
     if (scOkWait.waiting()) return;
     scUnlock();
-    const go = scAfterOk;
-    scAfterOk = null;
-    if (go) { go(); return; }
     // The button's gone, so focus moves on to what's next: the Export box, or Sign in
     const next = !scForm.hidden ? scf("log") : !$("#sc-signin").hidden ? $("#sc-login") : null;
     if (next) next.focus({ preventScroll: true });
@@ -11722,6 +11723,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     }
     return null;
   }
+  scf("layout").addEventListener("click", () => { if (scEdit) openCc(scEdit.n, "edit"); });
   scf("lobby").addEventListener("click", () => { if (scEdit) openCc(scEdit.n, "lobby"); });
   scf("log").addEventListener("input", () => { scf("file").value = ""; scf("log").removeAttribute("aria-invalid"); scLogRead = scUseLog(scf("log").value); });
   scf("file").addEventListener("change", async () => {
@@ -12011,8 +12013,14 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     hideScSure();
     scf("editing").hidden = !editing;
     if (editing) scf("editing-text").textContent = t("sc.editing", { n: scEdit.n, name: scEdit.name });
+    // The log warning is only for a new course (see scLock); its clip stops while it's hidden
+    if (scWarn.hidden !== editing) {
+      scWarn.hidden = editing;
+      if (editing) scWarn.querySelector("video").pause(); else scClipPlay();
+    }
     scf("log-keep").hidden = !editing;
     scf("lobby-field").hidden = !editing || !compilable(course(scEdit.n) || {});
+    scf("layout-field").hidden = scf("lobby-field").hidden;
     // Text hints: for one whose files are in the game, as they go in its files
     scf("hints-field").hidden = scf("lobby-field").hidden;
     scf("ok-field").hidden = editing;
@@ -12185,9 +12193,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scCount();
     renderScEditing();
   }
-  // focus: the field it starts in (the export box, from the Get code dialog's Edit course). lock: the warning asks
-  // again first, as it does for an Edit button (not Undo and Redo, which run this too; see scLock)
-  function scStartEdit(id, focus = "name", lock = false) {
+  // focus: the field it starts in (the export box, from the Get code dialog's Edit course)
+  function scStartEdit(id, focus = "name") {
     const c = [...scSent, ...scList].find((x) => x && x.id === id && x.status === "approved");
     if (!c || !me || (!sentByMe(c) && !me.admin)) return;
     scClear();
@@ -12205,16 +12212,16 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     renderScPicks();
     scCount();
     renderScEditing();
-    if (lock) scLock();
+    scUnlock();
     openSubmitCourse();
-    scWhenOk(() => {
-      scForm.scrollIntoView({ block: "start", behavior: reduced ? "auto" : "smooth" });
-      scf(focus).focus({ preventScroll: true });
-    });
+    scForm.scrollIntoView({ block: "start", behavior: reduced ? "auto" : "smooth" });
+    scf(focus).focus({ preventScroll: true });
   }
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-sc-edit]");
-    if (b) scStartEdit(b.dataset.scEdit, "name", true);
+    if (!b) return;
+    ccOkId = ""; // its Get editor code and Move the lobby ask again
+    scStartEdit(b.dataset.scEdit);
   });
   scf("edit-cancel").addEventListener("click", () => {
     const id = scEdit && scEdit.id;
