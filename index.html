@@ -63,7 +63,7 @@
 @font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 700; font-display: swap; src: url("/assets/fonts/jetbrains-mono-cyrillic-700-normal.woff2") format("woff2"); unicode-range: U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116; }
 @font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 700; font-display: swap; src: url("/assets/fonts/jetbrains-mono-latin-ext-700-normal.woff2") format("woff2"); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
 @font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 700; font-display: swap; src: url("/assets/fonts/jetbrains-mono-latin-700-normal.woff2") format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
-@font-face { font-family: "Ballkour Emoji"; font-style: normal; font-weight: 400; font-display: swap; src: url("/assets/fonts/ballkour-emoji.woff2?v=2") format("woff2"); unicode-range: U+1F1E6-1F1FF, U+1F319, U+1F3AF, U+FE0F; }
+@font-face { font-family: "Ballkour Emoji"; font-style: normal; font-weight: 400; font-display: swap; src: url("/assets/fonts/ballkour-emoji.woff2?v=3") format("woff2"); unicode-range: U+1F1E6-1F1FF, U+1F319, U+1F3AF, U+FE0F; }
 </style>
 <!-- Hold the first paint until the page script below has run (#ready sits right after it). Otherwise, when the
      HTML arrives in pieces, the browser can draw the bare markup for a frame: no warp background, the course
@@ -227,7 +227,7 @@ main:focus { outline: none; }
 /* Languages: a two-column grid that drops down over the page from the language button at the top right, lined up
    with its right edge, so nothing below moves when it opens */
 .lang-wrap { position: relative; }
-.lang-menu { width: 244px; max-width: calc(100vw - 32px); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; }
+.lang-menu { width: 304px; max-width: calc(100vw - 32px); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; }
 
 /* ---------- Hero ---------- */
 .hero {
@@ -1391,7 +1391,7 @@ button.dc-open { padding: 0; border: 0; background: none; text-align: left; curs
 .pic-lang-wrap, .pic-btns { display: contents; }
 .pic-lang { width: 36px; padding: 0; color: var(--ink-2); }
 .pic-lang[aria-expanded="true"] { border-color: var(--volt); color: var(--ink); }
-.pic-lang-menu { width: 244px; max-width: calc(100% - 32px); top: auto; bottom: calc(100% - 6px); left: 16px; right: auto; transform-origin: bottom left; order: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; }
+.pic-lang-menu { width: 304px; max-width: calc(100% - 32px); top: auto; bottom: calc(100% - 6px); left: 16px; right: auto; transform-origin: bottom left; order: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; }
 @media (max-width: 520px) { .pic-lang-menu { position: static; flex: 1 0 100%; width: auto; max-width: none; } }
 .pic-busy .pic-img, .pic-busy .pic-btns > * { opacity: .45; pointer-events: none; }
 /* A run's video: a window as big as the screen leaves room for (its height too, so the whole video fits), with the
@@ -1470,7 +1470,9 @@ button.dc-open { padding: 0; border: 0; background: none; text-align: left; curs
 .cc-pick-btn .chev { width: 16px; height: 16px; flex: none; color: var(--ink-3); transition: transform .15s; }
 .cc-pick-btn[aria-expanded="true"] .chev { transform: rotate(180deg); }
 .cc-menu { left: 0; right: auto; transform-origin: top left; min-width: 100%; width: max-content; max-width: min(300px, calc(100vw - 64px)); max-height: 300px; overflow-y: auto; overscroll-behavior: contain; display: grid; gap: 2px; }
-.cc-menu.two { grid-template-columns: repeat(2, minmax(0, 1fr)); width: 280px; }
+.cc-menu.two { grid-template-columns: repeat(2, minmax(0, 1fr)); width: 304px; max-width: calc(100vw - 64px); max-height: 320px; }
+/* My game's language, which has no flag, on a row of its own, so it isn't cut off */
+.cc-menu.two > :first-child { grid-column: 1 / -1; }
 /* A right-hand field's menu lines up with its right edge, so it stays in the dialog */
 .cc-grid:not(.three) > .cc-field:last-child .cc-menu, .cc-grid.three > .cc-field:last-child .cc-menu { left: auto; right: 0; transform-origin: top right; }
 .cc-menu .cc-swatch { width: 16px; height: 16px; }
@@ -2990,6 +2992,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "cc.start.4": "Spectator Mode",
   "cc.language": "Language",
   "cc.language.game": "My game’s language",
+  "cc.language.host": "Language (only for you, the host)",
   "cc.assist": "Assist Mode on",
   "cc.hints": "Hints on",
   "cc.colors": "Colors",
@@ -4123,11 +4126,13 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   const retiredTag = () => `<span class="tag tag-retired">${esc(t("code.retired"))}</span>`;
 
   /* ---------- Translations ---------- */
+  // [code, its own name, its lang tag, its flag in the menus: English is American, Portuguese Brazilian]
   const LANGS = [
-    ["en", "English", "en"], ["de", "Deutsch", "de"], ["es", "Español", "es"], ["fr", "Français", "fr"],
-    ["it", "Italiano", "it"], ["pl", "Polski", "pl"], ["pt", "Português", "pt-BR"], ["tr", "Türkçe", "tr"],
-    ["ru", "Русский", "ru"], ["th", "ไทย", "th"], ["ja", "日本語", "ja"], ["ko", "한국어", "ko"],
-    ["zh_cn", "简体中文", "zh-Hans"], ["zh_tw", "繁體中文", "zh-Hant"]
+    ["en", "English", "en", "🇺🇸"], ["de", "Deutsch", "de", "🇩🇪"], ["es", "Español", "es", "🇪🇸"],
+    ["fr", "Français", "fr", "🇫🇷"], ["it", "Italiano", "it", "🇮🇹"], ["pl", "Polski", "pl", "🇵🇱"],
+    ["pt", "Português", "pt-BR", "🇧🇷"], ["tr", "Türkçe", "tr", "🇹🇷"], ["ru", "Русский", "ru", "🇷🇺"],
+    ["th", "ไทย", "th", "🇹🇭"], ["ja", "日本語", "ja", "🇯🇵"], ["ko", "한국어", "ko", "🇰🇷"],
+    ["zh_cn", "简体中文", "zh-Hans", "🇨🇳"], ["zh_tw", "繁體中文", "zh-Hant", "🇹🇼"]
   ];
   const EN = JSON.parse($("#i18n-dynamic").textContent);
   $$("[data-i18n]").forEach((el) => { EN[el.dataset.i18n] = el.textContent.trim(); });
@@ -4318,10 +4323,12 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   }
   const CHECK = icon("check");
 
+  // A language as the language menus show it: its flag, then its own name
+  const langHtml = ([, name, tag, flag]) => `<span class="opt-flag" aria-hidden="true">${flag}</span><span class="opt-label" lang="${tag}">${esc(name)}</span>`;
   const langMenu = $("#lang-menu");
   const langPicker = makeMenu($("#lang-wrap"), $("#lang-btn"), langMenu, 2, (code) => { if (code !== lang) setLang(code, true); });
-  langPicker.fill(LANGS.map(([code, name, tag]) =>
-    `<li class="opt" role="option" id="lang-opt-${code}" data-value="${code}" lang="${tag}" aria-selected="false"><span class="opt-label">${esc(name)}</span>${CHECK}</li>`).join(""));
+  langPicker.fill(LANGS.map((l) =>
+    `<li class="opt" role="option" id="lang-opt-${l[0]}" data-value="${l[0]}" aria-selected="false">${langHtml(l)}${CHECK}</li>`).join(""));
   $("#lang-chips").innerHTML = LANGS.map(([code, name, tag]) =>
     `<li><button type="button" data-lang="${code}" lang="${tag}" aria-pressed="false">${esc(name)}</button></li>`).join("");
   $("#lang-chips").addEventListener("click", (e) => {
@@ -7524,8 +7531,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   let picNow = null; // the picture in the window: { draw(code), filename, alt }
   let picJob = 0; // which drawing is the latest, so an older one that finishes later doesn't replace it
   const picLangPicker = makeMenu($("#pic-lang-wrap"), $("#pic-lang-btn"), $("#pic-lang-menu"), 2, (code) => { if (code !== picLang) drawPictureIn(code); });
-  picLangPicker.fill(LANGS.map(([code, name, tag]) =>
-    `<li class="opt" role="option" id="pic-lang-opt-${code}" data-value="${code}" lang="${tag}" aria-selected="false"><span class="opt-label">${esc(name)}</span>${CHECK}</li>`).join(""));
+  picLangPicker.fill(LANGS.map((l) =>
+    `<li class="opt" role="option" id="pic-lang-opt-${l[0]}" data-value="${l[0]}" aria-selected="false">${langHtml(l)}${CHECK}</li>`).join(""));
   function renderPicLang() {
     const cur = LANGS.find((l) => l[0] === picLang) || LANGS[0];
     const btn = $("#pic-lang-btn");
@@ -8982,8 +8989,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   let ccPresetNote = ""; // a key: what saving said
   let ccCourse = null;
   let ccBack = null; // the address from before it opened, while it's open (see openCc)
-  // Which code the dialog makes: "play" (with the host's settings), "edit" (the editor's build, user, 2026-11-29), or
-  // "lobby" (the lobby finder, whose log moves the course's lobby in its Edit form, so only for who can change it)
+  // Which code the dialog makes: "play" (with the host's settings), "edit" (the editor's build, user, 2026-11-29, with
+  // just the host's language, as it has no lobby to pick one in, user, 2026-12-24), or "lobby" (the lobby finder, whose
+  // log moves the course's lobby in its Edit form, so only for who can change it)
   let ccFor = "play";
   // The one it makes now: a preview is To play or To edit (user, 2026-12-14, to keep editing a course that's halfway
   // changed), and To move the lobby is To play for anyone else
@@ -9326,7 +9334,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       `<input type="checkbox" data-cc-hud="${n}"${n === HUD_LOCKED || !host.hud.includes(n) ? " checked" : ""}${n === HUD_LOCKED ? " disabled" : ""}><span>${esc(t(`cc.hud.${n}`))}</span></label>`).join("")}</div>`;
     const colorField = (k, key, shaft) => pickHtml(`color${k}`, t(key), colorOptions(shaft), host.colors[k]);
     const resetField = (k, key) => pickHtml(`reset${k}`, t(key), ["hold", "press"].map((v) => ({ value: v, html: optLabel(t(`cc.reset.${v}`)) })), host.resetPress[k] ? "press" : "hold");
-    const langName = (code) => (LANGS.find((l) => l[0] === code) || [code, code])[1];
+    // To play's and To edit's, one pick for both. To edit's label says it's only for the host, as To play's intro does.
+    const languageField = pickHtml("language", t(codeFor === "edit" ? "cc.language.host" : "cc.language"), [{ value: -1, html: optLabel(t("cc.language.game")) },
+      ...GAME_LANGS.map((code, i) => ({ value: i, html: langHtml(LANGS.find((l) => l[0] === code)) }))], host.language, 2);
     // Drawn again on every tick, pick, and compile step, so it stays scrolled where it was (closed, it reads 0, so it opens at the top)
     const was = cc.querySelector(".cc-body");
     const scroll = was ? was.scrollTop : 0;
@@ -9337,12 +9347,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       (ccPreview && codeFor === "play" ? `<p class="cc-intro">${esc(t("cc.previewIntro"))}</p>` : "") +
       // To edit's and To move the lobby's warning box (see placeCcWarn) last, right over Make Workshop code, so its
       // Understood turns into that button just under it
-      (codeFor === "edit" ? `${ccPreview ? `<p class="cc-intro">${safeHtml(t("cc.previewEdit"))}</p><img class="cc-shot" src="/assets/copy-all-log.webp" width="225" height="59" alt="" loading="lazy">` : ccEditIntro()}<div data-cc-warn></div></div>`
+      (codeFor === "edit" ? `${ccPreview ? `<p class="cc-intro">${safeHtml(t("cc.previewEdit"))}</p><img class="cc-shot" src="/assets/copy-all-log.webp" width="225" height="59" alt="" loading="lazy">` : ccEditIntro()}${languageField}<div data-cc-warn></div></div>`
       : codeFor === "lobby" ? `<p class="cc-intro">${safeHtml(t("cc.lobbyMine"))}</p><img class="cc-shot" src="/assets/copy-all-log.webp" width="225" height="59" alt="" loading="lazy"><div data-cc-warn></div></div>` : `<p class="cc-intro">${esc(t("cc.intro"))}</p>${presetsHtml()}` +
       `<fieldset class="cc-group"><legend>${esc(t("cc.start"))}</legend><div class="cc-grid">` +
       pickHtml("start", t("cc.startIn"), [0, 1, 2, 3, 4].map((v) => ({ value: v, html: optLabel(t(`cc.start.${v}`)) })), host.start) +
-      pickHtml("language", t("cc.language"), [{ value: -1, html: optLabel(t("cc.language.game")) },
-        ...GAME_LANGS.map((code, i) => ({ value: i, html: `<span class="opt-label" lang="${(LANGS.find((l) => l[0] === code) || [0, 0, code])[2]}">${esc(langName(code))}</span>` }))], host.language, 2) + `</div>` +
+      languageField + `</div>` +
       `<div class="cc-toggles"><label class="cc-check"><input type="checkbox" data-cc="assist"${host.assist ? " checked" : ""}><span>${esc(t("cc.assist"))}</span></label>` +
       `<label class="cc-check"><input type="checkbox" data-cc="hints"${host.hints ? " checked" : ""}><span>${esc(t("cc.hints"))}</span></label></div></fieldset>` +
       `<fieldset class="cc-group"><legend>${esc(t("cc.colors"))}</legend><div class="cc-grid three">${colorField(0, "cc.cpRing", false)}${colorField(1, "cc.endRing", false)}${colorField(2, "cc.shaft", true)}</div></fieldset>` +

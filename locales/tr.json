@@ -214,6 +214,7 @@
   "cc.start.4": "İzleyici modu",
   "cc.language": "Dil",
   "cc.language.game": "Oyunumun dili",
+  "cc.language.host": "Dil (yalnızca senin için, yani sunucu)",
   "cc.assist": "Yardım modu açık",
   "cc.hints": "İpuçları açık",
   "cc.colors": "Renkler",

@@ -214,6 +214,7 @@
   "cc.start.4": "观战模式",
   "cc.language": "语言",
   "cc.language.game": "我的游戏语言",
+  "cc.language.host": "语言（只作用于你，房主）",
   "cc.assist": "辅助模式已开启",
   "cc.hints": "提示已开启",
   "cc.colors": "颜色",

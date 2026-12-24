@@ -38,7 +38,7 @@
 </style>
 <style>
 /* The flags' emoji font, as on the home page (it has the flags the site shows: Windows' own emoji font has none) */
-@font-face { font-family: "Ballkour Emoji"; font-style: normal; font-weight: 400; font-display: swap; src: url("/assets/fonts/ballkour-emoji.woff2?v=2") format("woff2"); unicode-range: U+1F1E6-1F1FF, U+1F319, U+1F3AF, U+FE0F; }
+@font-face { font-family: "Ballkour Emoji"; font-style: normal; font-weight: 400; font-display: swap; src: url("/assets/fonts/ballkour-emoji.woff2?v=3") format("woff2"); unicode-range: U+1F1E6-1F1FF, U+1F319, U+1F3AF, U+FE0F; }
 /* The 404 page's look: the same colours, fonts, glass panels and link rows */
 :root {
   --void: #030605;
@@ -425,7 +425,7 @@ html[data-motion="reduce"] #logo { transition: none; }
       <div class="field"><span id="lang-label" data-i18n="ed.language">Language</span>
         <div class="picker" id="lang-wrap">
           <button class="picker-btn" id="lang-btn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="lang-menu" aria-labelledby="lang-label lang-btn">
-            <span class="picker-val" id="lang-val">My game’s language</span>
+            <span class="opt-flag" id="lang-flag" aria-hidden="true" hidden></span><span class="picker-val" id="lang-val">My game’s language</span>
             <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></svg>
           </button>
           <ul class="menu lang-menu" id="lang-menu" role="listbox" tabindex="-1" aria-labelledby="lang-label" hidden></ul>
@@ -815,7 +815,7 @@ html[data-motion="reduce"] #logo { transition: none; }
      Values are the game's language numbers (ballkour.opy's #!translations, as on the home page), or -1 for the host's
      game's own, which the finder finds by itself. A pick once the codes are made compiles the finder's again, from what
      they were made from. */
-  const GAME_LANGS = [["en", "English"], ["de", "Deutsch"], ["es", "Español"], ["fr", "Français"], ["it", "Italiano"], ["ja", "日本語"], ["ko", "한국어"], ["pl", "Polski"], ["pt", "Português"], ["ru", "Русский"], ["th", "ไทย"], ["tr", "Türkçe"], ["zh_cn", "简体中文"], ["zh_tw", "繁體中文"]];
+  const GAME_LANGS = [["en", "English", "🇺🇸"], ["de", "Deutsch", "🇩🇪"], ["es", "Español", "🇪🇸"], ["fr", "Français", "🇫🇷"], ["it", "Italiano", "🇮🇹"], ["ja", "日本語", "🇯🇵"], ["ko", "한국어", "🇰🇷"], ["pl", "Polski", "🇵🇱"], ["pt", "Português", "🇧🇷"], ["ru", "Русский", "🇷🇺"], ["th", "ไทย", "🇹🇭"], ["tr", "Türkçe", "🇹🇷"], ["zh_cn", "简体中文", "🇨🇳"], ["zh_tw", "繁體中文", "🇹🇼"]];
   let pickedLang = -1;
   const langMenu = $("lang-menu");
   const langCols = () => getComputedStyle(langMenu).gridTemplateColumns.split(" ").length;
@@ -829,10 +829,12 @@ html[data-motion="reduce"] #logo { transition: none; }
     worker.postMessage({ ...state.compiling, only: "lobby" });
   });
   function fillLangs() {
-    const option = (n, label, code) => `<li class="opt" role="option" id="lang-opt-${n}" data-value="${n}" aria-selected="false"><span class="opt-label"${code ? ` lang="${LANGS[code]}"` : ""}>${escHtml(label)}</span>${CHECK}</li>`;
-    langPicker.fill(option(-1, t("ed.language.game")) + GAME_LANGS.map(([code, name], n) => option(n, name, code)).join(""));
+    const option = (n, label, code, flag) => `<li class="opt" role="option" id="lang-opt-${n}" data-value="${n}" aria-selected="false">${flag ? `<span class="opt-flag" aria-hidden="true">${flag}</span>` : ""}<span class="opt-label"${code ? ` lang="${LANGS[code]}"` : ""}>${escHtml(label)}</span>${CHECK}</li>`;
+    langPicker.fill(option(-1, t("ed.language.game")) + GAME_LANGS.map(([code, name, flag], n) => option(n, name, code, flag)).join(""));
     langPicker.select(String(pickedLang));
     $("lang-val").textContent = pickedLang < 0 ? t("ed.language.game") : GAME_LANGS[pickedLang][1];
+    $("lang-flag").hidden = pickedLang < 0;
+    $("lang-flag").textContent = pickedLang < 0 ? "" : GAME_LANGS[pickedLang][2];
     $("lang-btn").disabled = !!busy;
   }
 

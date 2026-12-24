@@ -214,6 +214,7 @@
   "cc.start.4": "관전 모드",
   "cc.language": "언어",
   "cc.language.game": "게임 언어",
+  "cc.language.host": "언어(호스트인 나에게만 적용)",
   "cc.assist": "어시스트 모드 켜짐",
   "cc.hints": "힌트 켜짐",
   "cc.colors": "색상",
