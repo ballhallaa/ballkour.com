@@ -241,12 +241,17 @@ a:focus-visible { outline: 2px solid var(--volt); outline-offset: 3px; }
 .clip-pause .i-play, .clip-pause[aria-pressed="true"] .i-pause { display: none; }
 .clip-pause[aria-pressed="true"] .i-play { display: block; }
 /* The seek bar, along the clip's bottom edge under the buttons: thin, so it stays under the game's Escape Back too, in a
-   taller strip that's easier to press. --at (0 to 1) is how far in the clip is (see wireSeek). */
-.clip-seek { -webkit-appearance: none; appearance: none; grid-column: 1 / -1; width: 100%; height: 16px; margin: 0; padding: 0; border: 0; border-radius: 8px; background: none; cursor: pointer; pointer-events: auto; touch-action: pan-y; --fill: linear-gradient(var(--volt), var(--volt)) 0 / calc(6px + (100% - 12px) * var(--at, 0)) 100% no-repeat rgba(255, 255, 255, .45); }
-.clip-seek::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--fill); box-shadow: 0 0 0 1px rgba(0, 0, 0, .55); }
-.clip-seek::-moz-range-track { height: 4px; border-radius: 2px; background: var(--fill); box-shadow: 0 0 0 1px rgba(0, 0, 0, .55); }
-.clip-seek::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; margin-top: -4px; border: 0; border-radius: 50%; background: var(--volt); box-shadow: 0 0 0 1.5px rgba(0, 0, 0, .6); }
-.clip-seek::-moz-range-thumb { width: 12px; height: 12px; border: 0; border-radius: 50%; background: var(--volt); box-shadow: 0 0 0 1.5px rgba(0, 0, 0, .6); }
+   taller strip that's easier to press. --at (0 to 1) is how far in the clip is (see wireSeek). The knob is drawn in the
+   track's background, over the browser's own (there, but see-through, to drag): browsers only put theirs on whole pixels,
+   and a long clip moves it about 13 a second, so it hopped along instead of gliding. */
+.clip-seek { -webkit-appearance: none; appearance: none; grid-column: 1 / -1; width: 100%; height: 16px; margin: 0; padding: 0; border: 0; border-radius: 8px; background: none; cursor: pointer; pointer-events: auto; touch-action: pan-y; --x: calc(6px + (100% - 12px) * var(--at, 0));
+  --look: radial-gradient(circle at var(--x) 50%, var(--volt) 5.5px, rgba(0, 0, 0, .6) 6.5px 7px, transparent 8px),
+    linear-gradient(90deg, var(--volt) var(--x), rgba(255, 255, 255, .45) 0) 50% / 100% 4px no-repeat,
+    linear-gradient(rgba(0, 0, 0, .55) 1px, transparent 0 5px, rgba(0, 0, 0, .55) 0) 50% / 100% 6px no-repeat; }
+.clip-seek::-webkit-slider-runnable-track { height: 16px; background: var(--look); }
+.clip-seek::-moz-range-track { height: 16px; background: var(--look); }
+.clip-seek::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; margin-top: 2px; border: 0; opacity: 0; }
+.clip-seek::-moz-range-thumb { width: 12px; height: 12px; border: 0; opacity: 0; }
 .clip-seek:focus-visible { outline: 2px solid var(--volt); outline-offset: -1px; }
 @media (pointer: coarse) { .clip-seek { height: 24px; } }
 .clip-big { width: min(1440px, calc(100vw - 32px), calc((100dvh - 32px) * 16 / 9)); max-width: none; max-height: none; margin: auto; padding: 0; border: 0; background: none; overflow: visible; }
@@ -324,7 +329,7 @@ html[data-motion="reduce"] #logo { transition: none; }
       </div>
       <figure class="clip">
         <div class="clip-box">
-          <video data-src="/assets/paste-settings.mp4?v=2" width="1440" height="810" muted loop playsinline disablepictureinpicture aria-hidden="true"></video>
+          <video data-src="/assets/paste-settings.mp4?v=3" width="1440" height="810" muted loop playsinline disablepictureinpicture aria-hidden="true"></video>
           <div class="clip-bar">
             <button class="clip-restart" type="button" data-i18n-aria="sc.videoRestart" aria-label="Restart video"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20 4.5v15a1 1 0 0 1-1.52.85l-10.98-6.9V18.5a1.25 1.25 0 0 1-2.5 0v-13a1.25 1.25 0 0 1 2.5 0v5.05l10.98-6.9A1 1 0 0 1 20 4.5Z"/></svg></button>
             <button class="clip-step" type="button" data-step="-5" data-i18n-aria="sc.videoBack5" aria-label="Rewind 5 seconds"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path stroke-width="1.9" d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5"/><path stroke-width="1.7" d="M14.2 8.5h-3.7l-.35 3.3c.5-.35 1.1-.5 1.75-.5a2.3 2.3 0 0 1 0 4.6c-.85 0-1.55-.3-2.05-.95"/></g></svg></button>
@@ -380,7 +385,7 @@ html[data-motion="reduce"] #logo { transition: none; }
     <p data-i18n-html="ed.paste" data-path-icon="paste-settings">Paste it in-game with <b>Settings → Paste settings</b>.</p>
     <figure class="clip">
       <div class="clip-box">
-        <video data-src="/assets/paste-settings.mp4?v=2" width="1440" height="810" muted loop playsinline disablepictureinpicture aria-hidden="true"></video>
+        <video data-src="/assets/paste-settings.mp4?v=3" width="1440" height="810" muted loop playsinline disablepictureinpicture aria-hidden="true"></video>
         <div class="clip-bar">
           <button class="clip-restart" type="button" data-i18n-aria="sc.videoRestart" aria-label="Restart video"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20 4.5v15a1 1 0 0 1-1.52.85l-10.98-6.9V18.5a1.25 1.25 0 0 1-2.5 0v-13a1.25 1.25 0 0 1 2.5 0v5.05l10.98-6.9A1 1 0 0 1 20 4.5Z"/></svg></button>
           <button class="clip-step" type="button" data-step="-5" data-i18n-aria="sc.videoBack5" aria-label="Rewind 5 seconds"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path stroke-width="1.9" d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5"/><path stroke-width="1.7" d="M14.2 8.5h-3.7l-.35 3.3c.5-.35 1.1-.5 1.75-.5a2.3 2.3 0 0 1 0 4.6c-.85 0-1.55-.3-2.05-.95"/></g></svg></button>
@@ -460,7 +465,7 @@ html[data-motion="reduce"] #logo { transition: none; }
   <dialog class="clip-big" id="clip-big">
     <figure class="clip">
       <div class="clip-box">
-        <video data-src="/assets/paste-settings.mp4?v=2" width="1440" height="810" muted loop playsinline disablepictureinpicture aria-hidden="true"></video>
+        <video data-src="/assets/paste-settings.mp4?v=3" width="1440" height="810" muted loop playsinline disablepictureinpicture aria-hidden="true"></video>
         <div class="clip-bar">
           <button class="clip-restart" type="button" data-i18n-aria="sc.videoRestart" aria-label="Restart video"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20 4.5v15a1 1 0 0 1-1.52.85l-10.98-6.9V18.5a1.25 1.25 0 0 1-2.5 0v-13a1.25 1.25 0 0 1 2.5 0v5.05l10.98-6.9A1 1 0 0 1 20 4.5Z"/></svg></button>
           <button class="clip-step" type="button" data-step="-5" data-i18n-aria="sc.videoBack5" aria-label="Rewind 5 seconds"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path stroke-width="1.9" d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5"/><path stroke-width="1.7" d="M14.2 8.5h-3.7l-.35 3.3c.5-.35 1.1-.5 1.75-.5a2.3 2.3 0 0 1 0 4.6c-.85 0-1.55-.3-2.05-.95"/></g></svg></button>
@@ -1205,7 +1210,9 @@ html[data-motion="reduce"] #logo { transition: none; }
   }
   /* A clip's seek bar: it follows the clip, and pressing, dragging, or its keys (arrows 1 second, Page Up and Down 5, Home
      and End) move the clip. While it's dragged the clip holds still on the frame under it, then plays on from there unless
-     it was paused. One seek at a time, the newest next: asked for more, a browser shows none of them until the drag ends. */
+     it was paused. One seek at a time, the newest next: asked for more, a browser shows none of them until the drag ends.
+     The clips' files have a full frame (keyframe) every second (ffmpeg's -g 30) for this: a seek has to work through every
+     frame since the last one, and with them up to 6 seconds apart, dragging was jerky. */
   function wireSeek(fig, v, play) {
     const bar = fig.querySelector(".clip-seek");
     let held = false; // being dragged

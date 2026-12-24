@@ -570,12 +570,17 @@ main:focus { outline: none; }
 .sc-howto video { cursor: zoom-in; }
 .sc-howto-step .icon { width: 20px; height: 20px; }
 /* The seek bar, along the clip's bottom edge under the buttons: thin, so it stays under the game's Escape Back too, in a
-   taller strip that's easier to press. --at (0 to 1) is how far in the clip is (see wireSeek). */
-.sc-howto-seek { -webkit-appearance: none; appearance: none; grid-column: 1 / -1; width: 100%; height: 16px; margin: 0; padding: 0; border: 0; border-radius: 8px; background: none; cursor: pointer; pointer-events: auto; touch-action: pan-y; --fill: linear-gradient(var(--volt), var(--volt)) 0 / calc(6px + (100% - 12px) * var(--at, 0)) 100% no-repeat rgba(255, 255, 255, .45); }
-.sc-howto-seek::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--fill); box-shadow: 0 0 0 1px rgba(0, 0, 0, .55); }
-.sc-howto-seek::-moz-range-track { height: 4px; border-radius: 2px; background: var(--fill); box-shadow: 0 0 0 1px rgba(0, 0, 0, .55); }
-.sc-howto-seek::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; margin-top: -4px; border: 0; border-radius: 50%; background: var(--volt); box-shadow: 0 0 0 1.5px rgba(0, 0, 0, .6); }
-.sc-howto-seek::-moz-range-thumb { width: 12px; height: 12px; border: 0; border-radius: 50%; background: var(--volt); box-shadow: 0 0 0 1.5px rgba(0, 0, 0, .6); }
+   taller strip that's easier to press. --at (0 to 1) is how far in the clip is (see wireSeek). The knob is drawn in the
+   track's background, over the browser's own (there, but see-through, to drag): browsers only put theirs on whole pixels,
+   and a long clip moves it about 13 a second, so it hopped along instead of gliding. */
+.sc-howto-seek { -webkit-appearance: none; appearance: none; grid-column: 1 / -1; width: 100%; height: 16px; margin: 0; padding: 0; border: 0; border-radius: 8px; background: none; cursor: pointer; pointer-events: auto; touch-action: pan-y; --x: calc(6px + (100% - 12px) * var(--at, 0));
+  --look: radial-gradient(circle at var(--x) 50%, var(--volt) 5.5px, rgba(0, 0, 0, .6) 6.5px 7px, transparent 8px),
+    linear-gradient(90deg, var(--volt) var(--x), rgba(255, 255, 255, .45) 0) 50% / 100% 4px no-repeat,
+    linear-gradient(rgba(0, 0, 0, .55) 1px, transparent 0 5px, rgba(0, 0, 0, .55) 0) 50% / 100% 6px no-repeat; }
+.sc-howto-seek::-webkit-slider-runnable-track { height: 16px; background: var(--look); }
+.sc-howto-seek::-moz-range-track { height: 16px; background: var(--look); }
+.sc-howto-seek::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; margin-top: 2px; border: 0; opacity: 0; }
+.sc-howto-seek::-moz-range-thumb { width: 12px; height: 12px; border: 0; opacity: 0; }
 .sc-howto-seek:focus-visible { outline: 2px solid var(--volt); outline-offset: -1px; }
 @media (pointer: coarse) { .sc-howto-seek { height: 24px; } }
 .clip-big { width: min(1440px, calc(100vw - 32px), calc((100dvh - 32px) * 16 / 9)); max-width: none; max-height: none; margin: auto; padding: 0; border: 0; background: none; overflow: visible; }
@@ -2384,7 +2389,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         <button class="btn btn-sm" id="steps-how" type="button" aria-expanded="false" aria-controls="steps-clip"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg><span data-i18n="steps.how">Show me how</span><svg class="icon chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
         <figure class="sc-howto paste-howto" id="steps-clip" hidden>
           <div class="sc-howto-clip">
-            <video data-src="/assets/paste-settings.mp4?v=2" width="1440" height="810" muted loop playsinline disablepictureinpicture aria-hidden="true"></video>
+            <video data-src="/assets/paste-settings.mp4?v=3" width="1440" height="810" muted loop playsinline disablepictureinpicture aria-hidden="true"></video>
             <div class="sc-howto-bar">
               <button class="sc-howto-restart" type="button" data-i18n-aria="sc.videoRestart" aria-label="Restart video"><svg class="icon" aria-hidden="true"><use href="#i-restart"/></svg></button>
               <button class="sc-howto-step" type="button" data-step="-5" data-i18n-aria="sc.videoBack5" aria-label="Rewind 5 seconds"><svg class="icon" aria-hidden="true"><use href="#i-back-5"/></svg></button>
@@ -2434,7 +2439,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
           <p class="sc-warn-text" data-i18n-html="sc.logSetting">The editor saves your changes to the game’s log only while <b>Enable Workshop Inspector</b> and <b>Enable Workshop Inspector Log File</b> are on, in <b>Options → Gameplay → General</b>. Changes made while they’re off are lost: turn them on, restart the match, and make those changes again.</p>
           <figure class="sc-howto">
             <div class="sc-howto-clip">
-              <video id="sc-howto-video" data-src="/assets/inspector-settings-zoom.mp4" width="1440" height="810" muted loop playsinline disablepictureinpicture aria-hidden="true"></video>
+              <video id="sc-howto-video" data-src="/assets/inspector-settings-zoom.mp4?v=2" width="1440" height="810" muted loop playsinline disablepictureinpicture aria-hidden="true"></video>
               <div class="sc-howto-bar">
                 <button class="sc-howto-restart" type="button" data-i18n-aria="sc.videoRestart" aria-label="Restart video"><svg class="icon" aria-hidden="true"><use href="#i-restart"/></svg></button>
                 <button class="sc-howto-step" type="button" data-step="-5" data-i18n-aria="sc.videoBack5" aria-label="Rewind 5 seconds"><svg class="icon" aria-hidden="true"><use href="#i-back-5"/></svg></button>
@@ -2912,7 +2917,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     <p class="sc-warn-text" data-i18n-html="sc.logSetting">The editor saves your changes to the game’s log only while <b>Enable Workshop Inspector</b> and <b>Enable Workshop Inspector Log File</b> are on, in <b>Options → Gameplay → General</b>. Changes made while they’re off are lost: turn them on, restart the match, and make those changes again.</p>
     <figure class="sc-howto">
       <div class="sc-howto-clip">
-        <video data-src="/assets/inspector-settings-zoom.mp4" width="1440" height="810" muted loop playsinline disablepictureinpicture aria-hidden="true"></video>
+        <video data-src="/assets/inspector-settings-zoom.mp4?v=2" width="1440" height="810" muted loop playsinline disablepictureinpicture aria-hidden="true"></video>
         <div class="sc-howto-bar">
           <button class="sc-howto-restart" type="button" data-i18n-aria="sc.videoRestart" aria-label="Restart video"><svg class="icon" aria-hidden="true"><use href="#i-restart"/></svg></button>
           <button class="sc-howto-step" type="button" data-step="-5" data-i18n-aria="sc.videoBack5" aria-label="Rewind 5 seconds"><svg class="icon" aria-hidden="true"><use href="#i-back-5"/></svg></button>
@@ -2934,7 +2939,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
 <div id="cc-paste-home" hidden>
   <figure class="sc-howto paste-howto">
     <div class="sc-howto-clip">
-      <video data-src="/assets/paste-settings.mp4?v=2" width="1440" height="810" muted loop playsinline disablepictureinpicture aria-hidden="true"></video>
+      <video data-src="/assets/paste-settings.mp4?v=3" width="1440" height="810" muted loop playsinline disablepictureinpicture aria-hidden="true"></video>
       <div class="sc-howto-bar">
         <button class="sc-howto-restart" type="button" data-i18n-aria="sc.videoRestart" aria-label="Restart video"><svg class="icon" aria-hidden="true"><use href="#i-restart"/></svg></button>
         <button class="sc-howto-step" type="button" data-step="-5" data-i18n-aria="sc.videoBack5" aria-label="Rewind 5 seconds"><svg class="icon" aria-hidden="true"><use href="#i-back-5"/></svg></button>
@@ -9084,7 +9089,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   }
   /* A clip's seek bar: it follows the clip, and pressing, dragging, or its keys (arrows 1 second, Page Up and Down 5, Home
      and End) move the clip. While it's dragged the clip holds still on the frame under it, then plays on from there unless
-     it was paused. One seek at a time, the newest next: asked for more, a browser shows none of them until the drag ends. */
+     it was paused. One seek at a time, the newest next: asked for more, a browser shows none of them until the drag ends.
+     The clips' files have a full frame (keyframe) every second (ffmpeg's -g 30) for this: a seek has to work through every
+     frame since the last one, and with them up to 6 seconds apart, dragging was jerky. */
   function wireSeek(fig, v, play) {
     const bar = fig.querySelector(".sc-howto-seek");
     let held = false; // being dragged
