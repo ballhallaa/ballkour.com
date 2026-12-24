@@ -1185,9 +1185,9 @@ html[data-motion="reduce"] #logo { transition: none; }
 
   /* The paste clips, under each "Paste it in-game": as the home page's (see wireClip there). Each loops until it's
      paused with its button (Back and Forward step 5 seconds or 1, and Restart plays it from the start), a pause kept on this device for every clip ("ballkour-howto" in localStorage, the home
-     page's too), and with Reduce motion they start paused. Paused, a clip shows its last frame, the course's menu
-     in-game. It loads and plays only while it's on screen, so not before its code is made. A click on it opens it
-     big (#clip-big) on the same frame; closing that plays it on from there, unless it was paused there (then
+     page's too), and with Reduce motion they start paused. Pausing keeps the frame it's on. Hidden with its
+     code, it's back on its first frame the next time, playing or paused. It loads and plays only while it's on screen,
+     so not before its code is made. A click on it opens it big (#clip-big) on the same frame; closing that plays it on from there, unless it was paused there (then
      it stays on that frame). Its "Loading the code" note, while the game freezes, is part of the video. Its file loads
      whole (data-src, into a blob), once for every clip, as the home page's do: Cloudflare serves assets/ without range
      requests, and Chromium can't seek in a video without them. */
@@ -1294,15 +1294,14 @@ html[data-motion="reduce"] #logo { transition: none; }
       if (!shown() || isPaused()) return;
       wake().then(() => { if (shown() && !isPaused()) v.play().catch((e) => { if (e.name === "NotAllowedError") press(true); }); });
     };
-    // stay: paused, it keeps the frame it's on (one stepped back to, or the big one's) instead of going to the last
-    function set(paused, keep, stay) {
+    // keep: pressed by the visitor, so it's kept on this device. Paused, it stays on the frame it's on.
+    function set(paused, keep) {
       press(paused);
       if (keep) try { if (paused) localStorage.setItem("ballkour-howto", "paused"); else localStorage.removeItem("ballkour-howto"); } catch (e) { /* private mode */ }
-      if (!paused) { play(); return; }
-      v.pause();
-      if (v.duration && !stay) v.currentTime = v.duration - 0.05;
+      if (paused) v.pause(); else play();
     }
-    v.addEventListener("loadedmetadata", () => { if (v.paused && isPaused() && !v.currentTime) v.currentTime = v.duration - 0.05; });
+    // Starting out paused, it shows its first frame: an iPhone draws none until it's played or moved
+    v.addEventListener("loadedmetadata", () => { if (isPaused() && !v.currentTime) v.currentTime = 0.001; });
     wireSeek(fig, v, play);
     const toggle = () => set(!isPaused(), true);
     b.addEventListener("click", toggle);
@@ -1318,7 +1317,12 @@ html[data-motion="reduce"] #logo { transition: none; }
       v.addEventListener("click", () => openClipBig(v, isPaused()));
       new IntersectionObserver(([e]) => {
         seen = e.isIntersecting;
-        if (!seen) { if (!clipBig.open) v.pause(); return; }
+        if (!seen) {
+          if (!clipBig.open) v.pause();
+          // Hidden, not only scrolled away: it starts from its first frame the next time, playing or paused
+          if (!e.boundingClientRect.width) v.currentTime = 0;
+          return;
+        }
         wake();
         play();
       }).observe(v);
@@ -1337,8 +1341,8 @@ html[data-motion="reduce"] #logo { transition: none; }
     const at = from.currentTime;
     clipBig.showModal();
     bigClip.wake().then(() => {
-      if (at) bigClip.v.currentTime = at;
-      bigClip.set(paused, false, !!at);
+      bigClip.v.currentTime = at;
+      bigClip.set(paused, false);
     });
   }
   document.querySelectorAll(".clip").forEach((fig) => { if (!fig.closest("#clip-big")) wireClip(fig); });
@@ -1353,8 +1357,8 @@ html[data-motion="reduce"] #logo { transition: none; }
     bigClip.v.pause();
     // The others take on whether it was paused here, the one it came from going on from where the big one was (or
     // staying on its frame)
-    if (clipFrom) clipFrom.currentTime = bigClip.v.currentTime;
-    clips.forEach((c) => c !== bigClip && c.set(paused, false, c.v === clipFrom));
+    if (clipFrom && bigClip.v.readyState) clipFrom.currentTime = bigClip.v.currentTime;
+    clips.forEach((c) => c !== bigClip && c.set(paused, false));
     clipFrom = null;
   });
 

@@ -9065,7 +9065,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   /* The game's clips: where the log file is turned on (Submit your course's and Get code's), and how a code is pasted
      (Show me how's and Get code's, after the code). Each loops until it's paused with its button, Back and Forward
      step 5 seconds or 1, and Restart plays it from the start. A pause is kept on this device for all of them ("ballkour-howto" in localStorage), and with Reduce
-     motion they start paused. Paused, a clip shows its last frame: both settings on, or the course's menu in-game.
+     motion they start paused. Pausing keeps the frame it's on. Closed with its form or dialog (clipAway), it's back
+     on its first frame the next time, playing or paused.
      A click on a clip opens it big in #clip-big (the game's menu text is small) on the same frame, and
      a click on the big one pauses it; closing it plays the small one on from there unless it was paused there (then it
      stays on that frame). The paste clip's "Loading the code" note, while the game freezes, is part of the video, so
@@ -9073,10 +9074,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
      or shown, unless it was paused. One only plays while it can be seen: not in a closed form or dialog.
 
      A clip loads the first time it's shown, as a whole file (data-src, fetched into a blob), not from its address:
-     Cloudflare serves assets/ without range requests, and without those Chromium can't seek in a video, so pausing on
-     the last frame, Back, and Forward would go back to the start. Each file loads once, for its small and big clip. */
+     Cloudflare serves assets/ without range requests, and without those Chromium can't seek in a video, so its
+     seek bar, Back, and Forward would go back to the start. Each file loads once, for its small and big clip. */
   const clipSets = [];
-  const clipSetOf = new Map(); // a clip's video → its set
   function clipKept() { try { return localStorage.getItem("ballkour-howto") === "paused"; } catch (e) { return false; } }
   const clipFiles = new Map(); // data-src → the blob's address, once fetched (its own address if that fails)
   const clipWoken = new WeakMap(); // video → when its file is in
@@ -9164,6 +9164,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     });
     draw();
   }
+  // Closed or put away: it stops, and starts from its first frame the next time it's shown, playing or paused
+  function clipAway(v) {
+    v.pause();
+    v.currentTime = 0;
+  }
   function wireClip(fig, big) {
     const v = fig.querySelector("video");
     const b = fig.querySelector(".sc-howto-pause");
@@ -9178,15 +9183,14 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         if (seen() && !isPaused()) v.play().catch((e) => { if (e.name === "NotAllowedError") press(true); });
       });
     };
-    // stay: paused, it keeps the frame it's on (one stepped back to, or the big one's) instead of going to the last
-    function set(paused, keep, stay) {
+    // keep: pressed by the visitor, so it's kept on this device. Paused, it stays on the frame it's on.
+    function set(paused, keep) {
       press(paused);
       if (keep) try { if (paused) localStorage.setItem("ballkour-howto", "paused"); else localStorage.removeItem("ballkour-howto"); } catch (e) { /* private mode */ }
-      if (!paused) { play(); return; }
-      v.pause();
-      if (v.duration && !stay) v.currentTime = v.duration - 0.05;
+      if (paused) v.pause(); else play();
     }
-    v.addEventListener("loadedmetadata", () => { if (v.paused && isPaused() && !v.currentTime) v.currentTime = v.duration - 0.05; });
+    // Starting out paused, it shows its first frame: an iPhone draws none until it's played or moved
+    v.addEventListener("loadedmetadata", () => { if (isPaused() && !v.currentTime) v.currentTime = 0.001; });
     wireSeek(fig, v, play);
     const toggle = () => set(!isPaused(), true);
     b.addEventListener("click", toggle);
@@ -9203,8 +9207,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     }
     set(reduced || clipKept(), false);
     clipSets.push(set);
-    clipSetOf.set(v, set);
-    // Shown: its file loads (so a paused one shows its last frame), and it plays unless it's paused
+    // Shown: its file loads (so a paused one shows its first frame), and it plays unless it's paused
     const playOn = () => { if (seen()) wakeClip(v); if (!isPaused()) play(); };
     playOn.set = set;
     playOn.isPaused = isPaused;
@@ -9262,7 +9265,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const open = stepsClip.hidden;
     stepsClip.hidden = !open;
     e.currentTarget.setAttribute("aria-expanded", String(open));
-    if (open) stepsClipPlay(); else $("video", stepsClip).pause();
+    if (open) stepsClipPlay(); else clipAway($("video", stepsClip));
   });
   function openClipBig(from, paused) {
     clipFrom = from;
@@ -9272,8 +9275,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const at = from.currentTime;
     clipBig.showModal();
     wakeClip(clipBigVideo).then(() => {
-      if (at) clipBigVideo.currentTime = at;
-      clipBigPlay.set(paused, false, !!at);
+      clipBigVideo.currentTime = at;
+      clipBigPlay.set(paused, false);
     });
   }
   clipBig.addEventListener("click", (e) => {
@@ -9287,9 +9290,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     clipBigVideo.pause();
     // The others take on whether it was paused here, the small one going on from where the big one was (or staying on
     // its frame)
-    if (clipFrom) clipFrom.currentTime = clipBigVideo.currentTime;
-    const fromSet = clipSetOf.get(clipFrom);
-    clipSets.forEach((set) => set !== clipBigPlay.set && set(paused, false, set === fromSet));
+    if (clipFrom && clipBigVideo.readyState) clipFrom.currentTime = clipBigVideo.currentTime;
+    clipSets.forEach((set) => set !== clipBigPlay.set && set(paused, false));
     clipFrom = null;
   });
   // Get code's warning box (#cc-warn-home): moved into To edit and To move the lobby each time the dialog is drawn
@@ -9306,7 +9308,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   }
   function placeCcWarn() {
     const slot = cc.querySelector("[data-cc-warn]");
-    if (!slot) { $("#cc-warn-home").append(ccWarn); ccWarn.querySelector("video").pause(); return; }
+    if (!slot) { $("#cc-warn-home").append(ccWarn); clipAway(ccWarn.querySelector("video")); return; }
     slot.replaceWith(ccWarn);
     if (!ccWarnPlay) ccWarnPlay = wireClip(ccWarn.querySelector(".sc-howto"));
     // After the caller's showModal (openCc draws the dialog before it opens it)
@@ -9318,7 +9320,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   let ccPastePlay = null;
   function placeCcPaste() {
     const slot = cc.querySelector("[data-cc-paste-clip]");
-    if (!slot) { $("#cc-paste-home").append(ccPaste); ccPaste.querySelector("video").pause(); return; }
+    if (!slot) { $("#cc-paste-home").append(ccPaste); clipAway(ccPaste.querySelector("video")); return; }
     slot.replaceWith(ccPaste);
     if (!ccPastePlay) ccPastePlay = wireClip(ccPaste);
     queueMicrotask(ccPastePlay);
@@ -9569,9 +9571,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   cc.addEventListener("cancel", (e) => { if (ccMenu) { e.preventDefault(); ccCloseMenu(true); } });
   cc.addEventListener("close", () => {
     ccCloseMenu(false);
-    // Its clips stop while it's closed, and play on when it's drawn again
-    ccWarn.querySelector("video").pause();
-    ccPaste.querySelector("video").pause();
+    // Its clips stop, and start over when it's opened again
+    clipAway(ccWarn.querySelector("video"));
+    clipAway(ccPaste.querySelector("video"));
     if (ccBack === null) return;
     // Opened from its own link, it goes back to the course's row (/courses/9)
     const back = ccBack.replace(/\/get-code\/?(?=[?#]|$)/i, "");
@@ -12032,7 +12034,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     // The log warning is only for a new course (see scLock); its clip stops while it's hidden
     if (scWarn.hidden !== editing) {
       scWarn.hidden = editing;
-      if (editing) scWarn.querySelector("video").pause(); else scClipPlay();
+      if (editing) clipAway(scWarn.querySelector("video")); else scClipPlay();
     }
     scf("log-keep").hidden = !editing;
     scf("lobby-field").hidden = !editing || !compilable(course(scEdit.n) || {});
@@ -12767,7 +12769,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // The row opens the rest, and so does a link to /submit-course (see openSubmitCourse's callers)
   function openSubmitCourse(open = true) {
     $("#sc-body").hidden = !open;
-    if (open) scClipPlay(); else $("#sc-howto-video").pause();
+    if (open) scClipPlay(); else clipAway($("#sc-howto-video"));
     $("#sc-open").setAttribute("aria-expanded", String(open));
   }
   $("#sc-open").addEventListener("click", () => {
