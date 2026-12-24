@@ -214,6 +214,7 @@
   "cc.start.4": "観戦モード",
   "cc.language": "言語",
   "cc.language.game": "ゲームの言語",
+  "cc.language.host": "言語（ホストのあなただけに適用）",
   "cc.assist": "アシストモード ON",
   "cc.hints": "ヒント ON",
   "cc.colors": "色",

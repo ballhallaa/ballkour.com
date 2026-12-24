@@ -214,6 +214,7 @@
   "cc.start.4": "โหมดผู้ชม",
   "cc.language": "ภาษา",
   "cc.language.game": "ภาษาในเกมของฉัน",
+  "cc.language.host": "ภาษา (เฉพาะคุณซึ่งเป็นโฮสต์)",
   "cc.assist": "เปิดโหมดช่วยเหลือ",
   "cc.hints": "เปิดคำใบ้",
   "cc.colors": "สี",

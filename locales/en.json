@@ -191,6 +191,7 @@
   "cc.start.4": "Spectator Mode",
   "cc.language": "Language",
   "cc.language.game": "My game’s language",
+  "cc.language.host": "Language (only for you, the host)",
   "cc.assist": "Assist Mode on",
   "cc.hints": "Hints on",
   "cc.colors": "Colors",

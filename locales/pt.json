@@ -214,6 +214,7 @@
   "cc.start.4": "Modo espectador",
   "cc.language": "Idioma",
   "cc.language.game": "O idioma do meu jogo",
+  "cc.language.host": "Idioma (só para você, o anfitrião)",
   "cc.assist": "Modo assistido ativado",
   "cc.hints": "Dicas ativadas",
   "cc.colors": "Cores",

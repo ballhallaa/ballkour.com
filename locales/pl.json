@@ -214,6 +214,7 @@
   "cc.start.4": "Tryb obserwatora",
   "cc.language": "Język",
   "cc.language.game": "Język mojej gry",
+  "cc.language.host": "Język (tylko dla ciebie, gospodarza)",
   "cc.assist": "Tryb wspomagany włączony",
   "cc.hints": "Podpowiedzi włączone",
   "cc.colors": "Kolory",

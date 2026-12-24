@@ -214,6 +214,7 @@
   "cc.start.4": "Zuschauermodus",
   "cc.language": "Sprache",
   "cc.language.game": "Sprache meines Spiels",
+  "cc.language.host": "Sprache (nur für dich, den Host)",
   "cc.assist": "Assistenzmodus an",
   "cc.hints": "Hinweise an",
   "cc.colors": "Farben",
