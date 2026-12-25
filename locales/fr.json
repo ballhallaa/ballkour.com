@@ -612,7 +612,7 @@
   "sc.detailsCopied": "Copié. Collez-les dans le formulaire d’un autre parcours avec « Coller les détails ».",
   "sc.detailsPasted": "Collé. Vérifiez-les avant d’enregistrer.",
   "sc.detailsWrong": "Ce ne sont pas les détails d’un parcours. Copiez-les d’abord avec « Copier les détails ».",
-  "sc.found": "Export trouvé : {cps} points de contrôle et {hints} indices, fait sur {map}",
+  "sc.found": "Export trouvé : {cps} points de contrôle, {hints} indices et {objects} objets, fait sur {map}",
   "sc.makerRemove": "Retirer {name}",
   "sc.cleared": "Vous avez réussi chaque point de contrôle depuis sa dernière modification",
   "sc.clearedNone": "Ce journal ne contient aucun point de contrôle réussi depuis sa dernière modification, alors assurez-vous que quelqu’un a terminé le parcours avant de le publier",

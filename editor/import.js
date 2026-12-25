@@ -1066,6 +1066,19 @@ rule "Checkpoints":
     const lastCp = Math.floor((vects.length - 1) / 3);
     return lastCp < 1 ? null : Array.from({ length: lastCp + 1 }, (_, i) => vects[i * 3]);
   }
+  // How many of each kind of object a course has, goal orbs included, as [ed.obj… key, count] in the editor's Objects
+  // page order (OBJECT_* in the game's src/declarations.opy; kinds 1–9 are gone), for the course maker and Submit your
+  // course
+  const OBJECT_KINDS = { 0: "ed.objAntiOrb", 10: "ed.objGrapple", 11: "ed.objAntiGrapple", 13: "ed.objFreewalkCloud" };
+  function objectCounts(ex) {
+    const counts = new Map([["ed.objGoalOrb", 0], ...Object.values(OBJECT_KINDS).map((k) => [k, 0])]);
+    for (const cp of ex.cps) {
+      counts.set("ed.objGoalOrb", counts.get("ed.objGoalOrb") + cp.orbs.length);
+      for (const [kind] of cp.objects) if (OBJECT_KINDS[kind]) counts.set(OBJECT_KINDS[kind], counts.get(OBJECT_KINDS[kind]) + 1);
+    }
+    return [...counts];
+  }
+
   /* ---------- Course data ----------
      A course as text to read, change by hand, copy, and paste back (ballkour.com/make-course's Course data box): JSON,
      marked with "ballkourCourse", one checkpoint a line. courseData writes it from what parseExport or parseCode gives,
@@ -1238,7 +1251,7 @@ rule "Checkpoints":
     return out;
   }
 
-  const api = { latestExport, clearedCps, latestLobby, parseExport, parseCode, courseFiles, codeFiles, newCourseFiles, simplify, slug, gamemodeSetting, defaultMode, opyString, hintLines, withHintTexts, cpLocs, isCourseData, courseData, readCourseData, exportLines };
+  const api = { latestExport, clearedCps, latestLobby, parseExport, parseCode, courseFiles, codeFiles, newCourseFiles, simplify, slug, gamemodeSetting, defaultMode, opyString, hintLines, withHintTexts, cpLocs, objectCounts, isCourseData, courseData, readCourseData, exportLines };
   // Node (the tests) by its own process object, as the worker has a module stand-in of its own for OverPy
   if (typeof process === "object" && process.versions && process.versions.node) module.exports = api;
   else root.BallkourImport = api;

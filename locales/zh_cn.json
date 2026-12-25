@@ -612,7 +612,7 @@
   "sc.detailsCopied": "已复制。请在另一个关卡的表单中用“粘贴详情”粘贴。",
   "sc.detailsPasted": "已粘贴。保存前请检查一下。",
   "sc.detailsWrong": "这不是关卡的详情。请先用“复制详情”复制。",
-  "sc.found": "找到导出：{cps} 个检查点和 {hints} 条提示，制作于{map}",
+  "sc.found": "找到导出：{cps} 个检查点、{hints} 条提示和 {objects} 个物体，制作于{map}",
   "sc.makerRemove": "移除 {name}",
   "sc.cleared": "自上次更改以来，你已通过所有检查点",
   "sc.clearedNone": "此日志中没有你在上次更改后通过的检查点，请在发布前确认已有人完成这个关卡",

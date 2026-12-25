@@ -612,7 +612,7 @@
   "sc.detailsCopied": "Copiado. Pégalos en el formulario de otro recorrido con «Pegar detalles».",
   "sc.detailsPasted": "Pegado. Revísalos antes de guardar.",
   "sc.detailsWrong": "Esos no son los detalles de un recorrido. Cópialos primero con «Copiar detalles».",
-  "sc.found": "Exportación encontrada: {cps} puntos de control y {hints} pistas, hecho en {map}",
+  "sc.found": "Exportación encontrada: {cps} puntos de control, {hints} pistas y {objects} objetos, hecho en {map}",
   "sc.makerRemove": "Quitar a {name}",
   "sc.cleared": "Has superado todos los puntos de control desde su último cambio",
   "sc.clearedNone": "En este registro no hay puntos de control que hayas superado desde su último cambio, así que asegúrate de que alguien haya terminado el recorrido antes de publicarlo",

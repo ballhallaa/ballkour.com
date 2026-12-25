@@ -993,21 +993,8 @@ html[data-motion="reduce"] #logo { transition: none; }
     if (b[0] === 0xfe && b[1] === 0xff) return new TextDecoder("utf-16be").decode(b);
     return new TextDecoder("utf-8").decode(b);
   };
-  // A log, from a file picked or dropped (fileName) or pasted from the Workshop Inspector, which copies its log as text
-  // on Windows (under Proton the clipboard copy fails, hence the file)
-  // How many of each kind of object a course has, goal orbs included, as [ed.obj… key, count] in the editor's Objects
-  // page order (OBJECT_* in the game's src/declarations.opy; kinds 1–9 are gone)
-  const OBJECT_KINDS = { 0: "ed.objAntiOrb", 10: "ed.objGrapple", 11: "ed.objAntiGrapple", 13: "ed.objFreewalkCloud" };
-  function objectCounts(ex) {
-    const counts = new Map([["ed.objGoalOrb", 0], ...Object.values(OBJECT_KINDS).map((k) => [k, 0])]);
-    for (const cp of ex.cps) {
-      counts.set("ed.objGoalOrb", counts.get("ed.objGoalOrb") + cp.orbs.length);
-      for (const [kind] of cp.objects) if (OBJECT_KINDS[kind]) counts.set(OBJECT_KINDS[kind], counts.get(OBJECT_KINDS[kind]) + 1);
-    }
-    return [...counts];
-  }
   // The course in an export (BallkourImport.parseExport) or a code (parseCode), as the page shows it
-  const courseOf = (ex) => ({ name: ex.name || "New Course", courseId: ex.courseId, cps: ex.cps.length - 1, objects: objectCounts(ex), hints: ex.hints.length, map: ex.map || "?", mapKey: ex.mapKey || null });
+  const courseOf = (ex) => ({ name: ex.name || "New Course", courseId: ex.courseId, cps: ex.cps.length - 1, objects: BallkourImport.objectCounts(ex), hints: ex.hints.length, map: ex.map || "?", mapKey: ex.mapKey || null });
   // A Workshop code rather than a log: its settings' opening line ("settings {", in the game's language), and long
   const isCode = (text) => text.length > 2000 && /^\s*[^\s{}]+\s*\{/.test(text);
   let reads = 0;
@@ -1026,6 +1013,8 @@ html[data-motion="reduce"] #logo { transition: none; }
     if (state.fromData) return;
     dataText.value = state.ex ? BallkourImport.courseData(state.ex) : "";
   }
+  // A log, from a file picked or dropped (fileName) or pasted from the Workshop Inspector, which copies its log as text
+  // on Windows (under Proton the clipboard copy fails, hence the file)
   function useLog(text, fileName, error, fromData = false) {
     if (filledAuthor !== null && importAuthor.value() === filledAuthor) importAuthor.set("");
     filledAuthor = null;

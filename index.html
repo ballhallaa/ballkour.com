@@ -3397,7 +3397,13 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "sc.detailsCopied": "Copied. Paste them into another course’s form with Paste details.",
   "sc.detailsPasted": "Pasted. Check them before you save.",
   "sc.detailsWrong": "That’s not a course’s details. Copy them with Copy details first.",
-  "sc.found": "Export found: {cps} checkpoints and {hints} hints, made on {map}",
+  "sc.found": "Export found: {cps} checkpoints, {hints} hints, and {objects} objects, made on {map}",
+  "ed.objCount": "{count} × {name}",
+  "ed.objGoalOrb": "Goal Orb",
+  "ed.objAntiOrb": "Anti-Orb",
+  "ed.objGrapple": "Grapple Orb",
+  "ed.objAntiGrapple": "Anti-Grapple Orb",
+  "ed.objFreewalkCloud": "Freewalk Cloud",
   "sc.makerRemove": "Remove {name}",
   "sc.cleared": "You’ve cleared every checkpoint since you last changed it",
   "sc.clearedNone": "This log has no checkpoints you’ve cleared since you last changed them, so make sure someone has finished the course before you publish it",
@@ -11373,7 +11379,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // One line of free text, like the Worker's oneLine()
   const scLine = (v) => String(v || "").replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g, " ").replace(/\s+/g, " ").trim();
   let scLog = null; // the export's own lines, as they're sent
-  let scEx = null; // what's in it: { name, author, mapName, cps, hints }, { lobby, usual } for a lobby finder's, or { error }
+  let scEx = null; // what's in it: { name, author, mapName, cps, hints, objects }, { lobby, usual } for a lobby finder's, or { error }
   // While a course is changed, the lobby its lobby finder set, from a log with no export in it, as it's sent (see
   // cleanLobby in cloudflare/worker.js): { spot ([x, y, z], or null for the usual one), angle, tilt }
   let scLobby = null;
@@ -11526,7 +11532,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     try {
       const ex = lib.parseExport(lines);
       scLog = lines.map(([k, r]) => `editor export ${k}${r ? ` ${r}` : ""}`).join("\n") + "\n";
-      scEx = { name: ex.name, author: ex.author, mapName: ex.map, cps: ex.cps.length - 1, hints: ex.hints.length,
+      scEx = { name: ex.name, author: ex.author, mapName: ex.map, cps: ex.cps.length - 1, hints: ex.hints.length, objects: lib.objectCounts(ex),
         locs: ex.cps.map((c) => c.loc), layout: ++scLayoutN, clears: lib.clearedCps(text) };
       // Cleared from start to finish as it is now, by the game's own log: the tick box for that ticks itself. It's off
       // again for a log that says some checkpoints aren't, to tick when it was finished another time, or by someone else.
@@ -11568,9 +11574,12 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     p.hidden = !scEx;
     if (!scEx) return;
     p.className = `sc-found ${scEx.error ? "err" : "ok"}`;
+    const count = (n) => n.toLocaleString(htmlLang()), kinds = (scEx.objects || []).filter(([, k]) => k);
     p.innerHTML = scEx.error ? `${icon("help")}<span>${esc(t(scEx.error, { detail: scEx.detail || "" }))}</span>`
       : `${icon("check")}<span>${[
-        scEx.cps !== undefined && esc(t("sc.found", { cps: scEx.cps.toLocaleString(htmlLang()), hints: scEx.hints.toLocaleString(htmlLang()), map: scEx.mapName || "?" })),
+        scEx.cps !== undefined && esc(t("sc.found", { cps: count(scEx.cps), hints: count(scEx.hints), objects: count(kinds.reduce((n, [, k]) => n + k, 0)), map: scEx.mapName || "?" })),
+        // Each kind of object it has, as the course maker shows them: 45 × Goal Orb · 3 × Anti-Orb
+        kinds.map(([key, k]) => esc(t("ed.objCount", { count: count(k), name: t(key) }))).join(" · "),
         !scEdit && esc(scClearsText(scEx.clears)), // a change's log has the rest of the course too, cleared long ago
         scEx.lobby && esc(t(scEx.usual ? "sc.foundLobbyUsual" : "sc.foundLobby")),
       ].filter(Boolean).join("<br>")}</span>`;

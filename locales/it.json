@@ -612,7 +612,7 @@
   "sc.detailsCopied": "Copiati. Incollali nel modulo di un altro percorso con “Incolla i dettagli”.",
   "sc.detailsPasted": "Incollati. Controllali prima di salvare.",
   "sc.detailsWrong": "Questi non sono i dettagli di un percorso. Copiali prima con “Copia i dettagli”.",
-  "sc.found": "Esportazione trovata: {cps} checkpoint e {hints} suggerimenti, creato su {map}",
+  "sc.found": "Esportazione trovata: {cps} checkpoint, {hints} suggerimenti e {objects} oggetti, creato su {map}",
   "sc.makerRemove": "Rimuovi {name}",
   "sc.cleared": "Hai superato ogni checkpoint dopo la sua ultima modifica",
   "sc.clearedNone": "In questo log non ci sono checkpoint superati dopo la loro ultima modifica, quindi assicurati che qualcuno abbia completato il percorso prima di pubblicarlo",
