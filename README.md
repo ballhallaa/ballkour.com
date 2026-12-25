@@ -38,7 +38,7 @@ The older `#9-temple-of-anubis` and `#pause` forms still work too.
 The browser tab's title follows the address (`titleOfPage()` in `index.html`): **FAQ · Ballkour** at the FAQ, and a course's, a board's, a run's, or a player's name at theirs, in the visitor's language.
 
 A link to a run, a board, or a player shows its own preview when it's pasted on Discord (or anywhere else that reads a page's `og:` tags), instead of the site's: the run's player, time, course, and where it is now ("COLDSKIN · 4:05.81 on Course 1 🇬🇮 Watchpoint: Gibraltar", "#2 of 15 on the board · 2 mistakes · 2026-08-26"), a board's top 3, or a player's place, rating, and Top %. The Worker works them out as it serves the page (`previewOf()` in `cloudflare/worker.js`), in English like Ballkyrie's posts.
-- **A language:** `ballkour.com/?lang=ja` opens the page in Japanese; it works with any of the links above. Picking a language, with the language button at the top right (by Reduce motion), puts it in the address.
+- **A language:** `ballkour.com/?lang=ja` opens the page in Japanese; it works with any of the links above, and with `ballkour.com/make-course`. Picking a language, with the language button at the top right (by Reduce motion), puts it in the address.
 
 ## The course importer
 

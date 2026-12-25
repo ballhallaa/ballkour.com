@@ -585,7 +585,26 @@ html[data-motion="reduce"] .logo-link::before { animation-play-state: paused; }
   "use strict";
   /* ---------- Language: the same choice as the main page (see 404.html) ---------- */
   const LANGS = { en: "en", de: "de", es: "es", fr: "fr", it: "it", pl: "pl", pt: "pt-BR", tr: "tr", ru: "ru", th: "th", ja: "ja", ko: "ko", zh_cn: "zh-Hans", zh_tw: "zh-Hant" };
+  // ballkour.com/make-course?lang=ja opens the page in Japanese, and codes like zh-CN or pt-BR work too, as on the home
+  // page (its langParam(): keep the two in step)
+  function langParam() {
+    const q = (new URLSearchParams(location.search).get("lang") || "").trim().toLowerCase().replace(/_/g, "-");
+    if (!q) return null;
+    const codes = Object.keys(LANGS);
+    return codes.find((c) => c.replace("_", "-") === q || LANGS[c].toLowerCase() === q) ||
+      (q === "zh-hk" || q === "zh-mo" ? "zh_tw" : codes.find((c) => c === q.split("-")[0])) || null;
+  }
+  // Picking a language puts it in the address (English leaves it out), ready to copy
+  function putLangInAddress(code) {
+    try {
+      const u = new URL(location.href);
+      if (code === "en") u.searchParams.delete("lang"); else u.searchParams.set("lang", code);
+      history.replaceState(history.state, "", u.pathname + u.search + u.hash);
+    } catch (e) { /* address stays as it is */ }
+  }
   function pickLang() {
+    const linked = langParam();
+    if (linked) return linked;
     try { const saved = localStorage.getItem("ballkour-lang"); if (saved && LANGS[saved]) return saved; } catch (e) { /* private mode */ }
     for (const raw of navigator.languages || [navigator.language || "en"]) {
       const l = String(raw).toLowerCase();
@@ -944,7 +963,8 @@ html[data-motion="reduce"] .logo-link::before { animation-play-state: paused; }
 
   /* ---------- The page's language: the button at the top right, as on the home page ----------
      A pick is kept on this device for the whole site ("ballkour-lang" in localStorage), and in the bk_lang cookie for
-     the Worker, which puts its translation into the page from then on. One that can't be fetched changes nothing. */
+     the Worker, which puts its translation into the page from then on. It goes in the address too. One that can't be
+     fetched changes nothing. */
   const pageLangs = Object.keys(LANGS).map((code) => GAME_LANGS.find((l) => l[0] === code));
   const dicts = { en: {} }; // each language's translation, once it's here
   let langAsked = "";
@@ -962,6 +982,7 @@ html[data-motion="reduce"] .logo-link::before { animation-play-state: paused; }
     if (save) {
       try { localStorage.setItem("ballkour-lang", code); } catch (e) { /* private mode */ }
       try { document.cookie = `bk_lang=${code}; Path=/; Max-Age=31536000; SameSite=Lax; Secure`; } catch (e) { /* no cookies */ }
+      putLangInAddress(code);
     }
     translate(dicts[code]);
   }
