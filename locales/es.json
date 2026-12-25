@@ -163,7 +163,7 @@
   "sc.logWarn": "Actívalas antes de empezar a editar",
   "cc.logBeta": "El editor está en beta.",
   "sc.logSetting": "El editor solo guarda tus cambios en el registro del juego mientras <b>Enable Workshop Inspector</b> y <b>Enable Workshop Inspector Log File</b> están activadas, en <b>Options → Gameplay → General</b>. Los cambios que hagas con ellas desactivadas se pierden: actívalas, reinicia la partida y vuelve a hacer esos cambios.",
-  "sc.logLag": "Si los jugadores empiezan a tener lag porque el Workshop Inspector ha registrado muchos datos del recorrido, reinicia la partida con los datos del recorrido más recientes.",
+  "sc.logLag": "Si los jugadores empiezan a tener lag porque el Workshop Inspector ha registrado muchos datos del recorrido, exporta los datos de tu recorrido a ballkour.com/make-course y reinicia la partida con el código nuevo.",
   "faq.intro": "Las mismas respuestas que el FAQ del juego, que se abre en partida con <b><kbd>Definitiva</kbd> + <kbd>Cuerpo a cuerpo</kbd></b>.",
   "foot.disclaimer": "Ballkour es un modo del Workshop de {overwatch} creado por fans. No está afiliado a {blizzard}.",
   "motion.label": "Reducir movimiento",

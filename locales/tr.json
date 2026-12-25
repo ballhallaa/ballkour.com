@@ -163,7 +163,7 @@
   "sc.logWarn": "Düzenlemeye başlamadan önce bunları aç",
   "cc.logBeta": "Editör beta aşamasında.",
   "sc.logSetting": "Editör, değişikliklerini oyunun günlüğüne yalnızca <b>Options → Gameplay → General</b> altında <b>Enable Workshop Inspector</b> ve <b>Enable Workshop Inspector Log File</b> açıkken kaydeder. Bunlar kapalıyken yaptığın değişiklikler kaybolur: bunları aç, maçı yeniden başlat ve o değişiklikleri tekrar yap.",
-  "sc.logLag": "Workshop Inspector çok fazla parkur verisi kaydettiği için oyuncular lag yaşamaya başlarsa maçı en yeni parkur verisiyle yeniden başlat.",
+  "sc.logLag": "Workshop Inspector çok fazla parkur verisi kaydettiği için oyuncular lag yaşamaya başlarsa parkur verini ballkour.com/make-course adresine aktar ve maçı yeni kodla yeniden başlat.",
   "faq.intro": "Oyun içi SSS ile aynı cevaplar; maçta <b><kbd>Ulti</kbd> + <kbd>Yakın dövüş</kbd></b> ile açılır.",
   "foot.disclaimer": "Ballkour, hayranlar tarafından yapılmış bir {overwatch} Workshop modudur. {blizzard} ile bağlantılı değildir.",
   "motion.label": "Hareketi azalt",
