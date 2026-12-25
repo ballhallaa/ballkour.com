@@ -163,6 +163,7 @@
   "sc.logWarn": "Attivale prima di iniziare a modificare",
   "cc.logBeta": "L’editor è in beta.",
   "sc.logSetting": "L’editor salva le tue modifiche nel log del gioco solo mentre <b>Enable Workshop Inspector</b> e <b>Enable Workshop Inspector Log File</b> sono attive, in <b>Options → Gameplay → General</b>. Le modifiche fatte mentre sono disattivate vanno perse: attivale, riavvia la partita e rifai quelle modifiche.",
+  "sc.logLag": "Se i giocatori iniziano a laggare perché il Workshop Inspector ha registrato molti dati del percorso, riavvia la partita con i dati del percorso più recenti.",
   "faq.intro": "Le stesse risposte della FAQ del gioco, che si apre in partita con <b><kbd>Ultra</kbd> + <kbd>Corpo a corpo</kbd></b>.",
   "foot.disclaimer": "Ballkour è una modalità del Workshop di {overwatch} creata da fan. Non è affiliata a {blizzard}.",
   "motion.label": "Riduci movimento",
