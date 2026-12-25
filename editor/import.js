@@ -32,7 +32,7 @@
   const OBJECT_SIZE_STEPS = 20;
   const OBJECT_BOT = -1;
   const NO_ORB = [0, 0, 0];
-  // The last CP's abilities when its cps line has none (Checkpoint: Expand Data)
+  // The last CP's abilities when its cps line has none (Checkpoint: Expand Data). New CPs get 1 grapple, 5 s apart
   const LAST_ABILITIES = [7, 0, 1];
   const CPS_PER_RULE = 10;
   // cpDefaults[3] to [5]: a white ring and a Color Cycle end ring with a gray light shaft, for an export made before
@@ -723,14 +723,14 @@ rule "Checkpoints":
     # cps is one compressed vector array, which Expand Data unpacks. Each line is a checkpoint:
     # its location, vect(grapples, 0, isPiledriverAllowed), and its
     # orb location, or vect(0, 0, 0) without an orb. The final checkpoint only has its location,
-    # then its abilities for editor builds unless they're a new CP's (vect(7, 0, 1)).
+    # then its abilities for editor builds unless they're vect(7, 0, 1).
     # Grapples: how many each attempt gets (0 to 5, 7 for any number), + 8 times the seconds
     # between them (0 to 5). The 0 was the shield bounces', gone.
     # Sizes come from cpDefaults. hintPack() keeps 2 decimals.
     cps = hintPack(
         [
-            vect(0, 0, 0), vect(7, 0, 1), vect(0, 0, 0),
-            vect(0, 0, 0)
+            vect(0, 0, 0), vect(41, 0, 1), vect(0, 0, 0),
+            vect(0, 0, 0), vect(41, 0, 1)
         ]
     )
 `;
@@ -797,7 +797,7 @@ rule "Checkpoints":
       if (!last) rows.cps.push([cp.loc, cp.abilities, inLine ? orbs[0][0] : NO_ORB]);
       for (const [orb, size] of orbs.slice(inLine ? 1 : 0)) rows.cpExtraOrbs.push([[i, size, 0], orb]);
       if (last) {
-        // Then its abilities, which only editor builds load, unless they're the ones a new CP gets
+        // Then its abilities, which only editor builds load, unless they're the ones Expand Data gives it without them
         const a = cp.abilities;
         rows.cps.push(a && !sameVect(a, LAST_ABILITIES) ? [cp.loc, a] : [cp.loc]);
       } else if (cp.landing) rows.cpLandings.push([[i + 1, 0, 0], cp.landing]);
