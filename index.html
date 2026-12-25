@@ -17,21 +17,21 @@
 <title>Ballkour · Wrecking Ball parkour courses for Overwatch</title>
 <meta name="description" content="Wrecking Ball parkour courses for Overwatch. Grab a course code, run through every checkpoint, and get your time on the leaderboard!">
 <link rel="canonical" href="https://ballkour.com/">
-<meta name="theme-color" content="#00e697">
+<meta name="theme-color" content="#00dfb0">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Ballkour">
 <meta property="og:title" content="Ballkour">
 <meta property="og:description" content="Wrecking Ball parkour courses for Overwatch. Grab a course code, run through every checkpoint, and get your time on the leaderboard!">
 <meta property="og:url" content="https://ballkour.com/">
-<meta property="og:image" content="https://ballkour.com/assets/og.jpg?v=7">
+<meta property="og:image" content="https://ballkour.com/assets/og.jpg?v=8">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:alt" content="The Ballkour hamster logo next to the Ballkour wordmark on a neon speed-line background">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png?v=6">
-<link rel="icon" type="image/png" sizes="192x192" href="/assets/icon-192.png?v=6">
-<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=6">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png?v=7">
+<link rel="icon" type="image/png" sizes="192x192" href="/assets/icon-192.png?v=7">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=7">
 <!-- Fonts are served from ballkour.com (assets/fonts, Open Font License): no Google request, so the page draws
      straight away everywhere, Google never sees visitors, and it works where Google is blocked. The wordmark font
      (Exo 2) is preloaded so the title doesn't flash in a fallback font first. -->
@@ -85,10 +85,10 @@
   --ink: #ecf6f2;
   --ink-2: #a7b6b0;
   --ink-3: #76867f;
-  --volt: #00e697;
-  --volt-hi: #4ff0b8;
+  --volt: #00dfb0;
+  --volt-hi: #55e9ca;
   --on-volt: #001a10;
-  --ember: #ff9a2e;
+  --ember: #f99e1a;
   --arc: #33c6ff;
   --coral: #ff6a4f;
   --gold: #ffd54f;
@@ -98,10 +98,10 @@
   --bronze: #e8a066;
   /* Assist Mode's pink, as in the game: its runs, boards, and ratings (see "Assisted boards") */
   --assist: #ff80c0;
-  --unassist: #e69700;
+  --unassist: #f99e1a;
   /* The game's HUD orange (its Unassisted orange too), hints violet, and Spectate blue, for the
      Features icons of the parts of the game that use them */
-  --hud: #e69700;
+  --hud: #f99e1a;
   --violet: #6432ff;
   --spectate: #00beff;
   --discord: #7c86ff;
@@ -182,7 +182,7 @@ main:focus { outline: none; }
    everything around it, so a course's whole card lit up for a moment when one of its board's buttons was tapped. */
 @media (hover: hover) { .top-btn:hover { border-color: var(--volt); } }
 /* Reduce motion is on: lit up in green, over the button's own glass */
-.motion-btn[aria-pressed="true"] { border-color: var(--volt); background-image: linear-gradient(rgba(0, 230, 151, .14), rgba(0, 230, 151, .14)); }
+.motion-btn[aria-pressed="true"] { border-color: var(--volt); background-image: linear-gradient(rgba(0, 223, 176, .14), rgba(0, 223, 176, .14)); }
 .motion-btn[aria-pressed="true"] .icon { color: var(--volt); }
 .menu {
   position: absolute;
@@ -216,7 +216,7 @@ main:focus { outline: none; }
 }
 .opt > .opt-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .opt.active { background: var(--glass-hi); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
-.opt[aria-selected="true"] { background: rgba(0, 230, 151, .12); color: var(--ink); }
+.opt[aria-selected="true"] { background: rgba(0, 223, 176, .12); color: var(--ink); }
 .opt > .icon { width: 15px; height: 15px; color: var(--volt); visibility: hidden; }
 .opt[aria-selected="true"] > .icon { visibility: visible; }
 .opt-num { flex: none; font: 600 12.5px/1 var(--mono); color: var(--ink-3); text-align: right; font-variant-numeric: tabular-nums; }
@@ -256,7 +256,7 @@ main:focus { outline: none; }
   position: absolute;
   inset: -9%;
   border-radius: 50%;
-  background: conic-gradient(#ff4b3e, #ff9a2e, #ffd23f, #00e697, #33c6ff, #5a6bff, #a54bd8, #ff4b3e);
+  background: conic-gradient(#ff4b3e, #f99e1a, #ffd23f, #00dfb0, #33c6ff, #5a6bff, #a54bd8, #ff4b3e);
   filter: blur(28px);
   opacity: .5;
   animation: turn 10s linear infinite;
@@ -279,8 +279,8 @@ main:focus { outline: none; }
   font: italic 900 clamp(40px, 15vw, 124px)/.8 "Exo 2", var(--display);
   text-transform: uppercase;
 }
-.wm-ball { color: #fff; text-shadow: .035em .035em 0 var(--ember), 0 0 .45em rgba(0, 230, 151, .3); }
-.wm-kour { color: var(--volt); text-shadow: .035em .035em 0 #075c3e, 0 0 .45em rgba(0, 230, 151, .35); }
+.wm-ball { color: #fff; text-shadow: .035em .035em 0 var(--ember), 0 0 .45em rgba(0, 223, 176, .3); }
+.wm-kour { color: var(--volt); text-shadow: .035em .035em 0 #075746, 0 0 .45em rgba(0, 223, 176, .35); }
 .tagline { margin: 16px 0 0; font: 500 16px/1.35 var(--body); color: var(--ink-2); text-wrap: balance; }
 /* Medium blurs the dot of an i into its stem from 16.5px to 18px (see "Small bold text"), so it skips them */
 @media (min-width: 760px) { .tagline { font-size: clamp(18.5px, 2.4vw, 21px); } }
@@ -311,7 +311,7 @@ main:focus { outline: none; }
   transition: transform .15s ease, border-color .15s ease, background-color .15s ease;
 }
 @media (hover: hover) { .btn:hover { transform: translateY(-1px); border-color: rgba(196, 255, 232, .42); background-color: rgba(16, 30, 25, .8); } }
-.btn-primary { background: var(--volt); border-color: var(--volt); color: var(--on-volt); box-shadow: 0 10px 30px -8px rgba(0, 230, 151, .55); }
+.btn-primary { background: var(--volt); border-color: var(--volt); color: var(--on-volt); box-shadow: 0 10px 30px -8px rgba(0, 223, 176, .55); }
 @media (hover: hover) { .btn-primary:hover { background-color: var(--volt-hi); border-color: var(--volt-hi); } }
 .btn-sm { min-height: 36px; padding: 0 12px; border-radius: 10px; font-size: 14.5px; }
 .btn .count { display: inline-flex; align-items: center; gap: 6px; font: 500 13px/1 var(--mono); color: var(--ink-2); }
@@ -393,7 +393,7 @@ main:focus { outline: none; }
 @media (hover: hover) { .sections-find:hover { color: var(--volt); } }
 .sections-me { color: var(--arc); }
 @media (hover: hover) { .sections-me:hover { color: var(--arc); } }
-.sections a[aria-current="true"] { color: var(--ink); background: rgba(0, 230, 151, .12); box-shadow: inset 0 0 0 1px rgba(0, 230, 151, .35); }
+.sections a[aria-current="true"] { color: var(--ink); background: rgba(0, 223, 176, .12); box-shadow: inset 0 0 0 1px rgba(0, 223, 176, .35); }
 /* On a phone there's only room for a link or two beside the icons, so the links fold into a menu instead. Its button
    says which section is on screen, and the menu drops down over the page from the bar's left end. */
 .sections-pick { display: none; }
@@ -409,15 +409,15 @@ main:focus { outline: none; }
     padding: 0 10px 0 12px;
     border: 0;
     border-radius: 8px;
-    background: rgba(0, 230, 151, .12);
-    box-shadow: inset 0 0 0 1px rgba(0, 230, 151, .35);
+    background: rgba(0, 223, 176, .12);
+    box-shadow: inset 0 0 0 1px rgba(0, 223, 176, .35);
     color: var(--ink);
     font: 500 15px/1.1 var(--body);
     cursor: pointer;
     transition: background-color .15s;
   }
-  .sections-pick[aria-expanded="true"] { background: rgba(0, 230, 151, .2); }
-  @media (hover: hover) { .sections-pick:hover { background: rgba(0, 230, 151, .2); } }
+  .sections-pick[aria-expanded="true"] { background: rgba(0, 223, 176, .2); }
+  @media (hover: hover) { .sections-pick:hover { background: rgba(0, 223, 176, .2); } }
   .sections-pick:focus-visible { outline-offset: -2px; }
   .sections-pick-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
   .sections-pick .icon { width: 16px; height: 16px; color: var(--ink-2); transition: transform .15s; }
@@ -479,7 +479,7 @@ main:focus { outline: none; }
   display: grid;
   gap: 10px;
   counter-reset: step;
-  background: rgba(0, 230, 151, .035);
+  background: rgba(0, 223, 176, .035);
 }
 .steps li { min-width: 0; display: flex; align-items: baseline; gap: 10px; counter-increment: step; font: 500 14.5px/1.55 var(--body); color: var(--ink-2); }
 .steps li::before {
@@ -515,7 +515,7 @@ main:focus { outline: none; }
 .make-own-go:focus-visible { outline: 2px solid var(--volt); outline-offset: 2px; }
 @media (hover: hover) {
   .make-own-row:hover:not(:has(.link-copy:hover)) { background: var(--glass-hi); }
-  .make-own-row:hover:not(:has(.link-copy:hover)) .get-code { background: rgba(0, 230, 151, .2); }
+  .make-own-row:hover:not(:has(.link-copy:hover)) .get-code { background: rgba(0, 223, 176, .2); }
 }
 /* On phones the button moves under the words, as a course's codes do */
 @media (max-width: 520px) {
@@ -536,11 +536,11 @@ main:focus { outline: none; }
 .sc-form textarea::placeholder { color: var(--ink-3); opacity: 1; }
 @media (hover: hover) { .sc-form textarea:hover { border-color: rgba(196, 255, 232, .42); } }
 .sc-form textarea:focus-visible { outline: 2px solid var(--volt); outline-offset: 1px; border-color: var(--volt); }
-.sc-form .field.over textarea { border-color: var(--volt); background: rgba(0, 230, 151, .06); }
+.sc-form .field.over textarea { border-color: var(--volt); background: rgba(0, 223, 176, .06); }
 .sc-file-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 /* Turn the game's log on before editing: a warning at the top of the form, in the ember orange, with the clip of
    where it's turned on. Edits made while it's off are never logged, so they're lost. */
-.sc-warn { margin: 0 18px 16px; padding: 12px 14px 14px; border: 1px solid rgba(255, 154, 46, .5); border-radius: 10px; background: rgba(255, 154, 46, .08); }
+.sc-warn { margin: 0 18px 16px; padding: 12px 14px 14px; border: 1px solid rgba(249, 158, 26, .5); border-radius: 10px; background: rgba(249, 158, 26, .08); }
 .sc-warn-title { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font: 600 15px/1.3 var(--body); color: var(--ember); }
 .sc-warn-title .icon { flex: none; width: 18px; height: 18px; }
 .sc-warn-text { margin: 0 0 10px; font: 400 14px/1.45 var(--body); color: var(--ink-2); }
@@ -596,7 +596,7 @@ main:focus { outline: none; }
 .clip-big .clip-big-close { position: absolute; top: 12px; right: 12px; border-color: rgba(255, 255, 255, .25); background: rgba(0, 0, 0, .6); color: #fff; }
 .clip-big .clip-big-close:hover { background: rgba(0, 0, 0, .8); color: #fff; }
 /* Show me how, under the steps: the paste clip, there only once it's pressed (it loads then) */
-.steps-how { display: grid; justify-items: start; gap: 10px; padding: 0 18px 14px 50px; background: rgba(0, 230, 151, .035); }
+.steps-how { display: grid; justify-items: start; gap: 10px; padding: 0 18px 14px 50px; background: rgba(0, 223, 176, .035); }
 .steps-how .sc-howto { width: 100%; }
 #steps-how .chev { width: 14px; height: 14px; transition: transform .15s; }
 #steps-how[aria-expanded="true"] .chev { transform: rotate(180deg); }
@@ -670,7 +670,7 @@ main:focus { outline: none; }
 .course-meta a { color: var(--ink-2); text-underline-offset: 3px; }
 .course-desc { margin: 3px 0 0; font: 400 13px/1.4 var(--body); color: var(--ink-2); overflow-wrap: anywhere; }
 .tag-diff { height: 17px; padding: 0 5px; font-size: 9.5px; color: var(--ink-2); border: 1px solid var(--line-hi); }
-.tag-diff.easy { color: var(--volt); border-color: rgba(0, 230, 151, .32); }
+.tag-diff.easy { color: var(--volt); border-color: rgba(0, 223, 176, .32); }
 .tag-diff.medium { color: var(--gold); border-color: rgba(255, 213, 79, .34); }
 .tag-diff.hard { color: var(--coral); border-color: rgba(255, 106, 79, .4); }
 .tag-diff.expert { color: var(--violet); border-color: rgba(203, 135, 255, .45); }
@@ -735,11 +735,11 @@ main:focus { outline: none; }
 .cl-pick .chev { width: 14px; height: 14px; color: var(--ink-3); transition: transform .2s ease; }
 .cl-pick[aria-expanded="true"] .chev { transform: rotate(180deg); }
 .cl-pick-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.cl-pick.on { border-color: rgba(0, 230, 151, .35); background: rgba(0, 230, 151, .1); }
+.cl-pick.on { border-color: rgba(0, 223, 176, .35); background: rgba(0, 223, 176, .1); }
 .cl-menu { left: 0; right: auto; min-width: 100%; width: max-content; max-width: min(320px, 80vw); max-height: 320px; display: grid; gap: 2px; overflow-y: auto; overscroll-behavior: contain; transform-origin: top left; }
 .cl-hide[aria-pressed="true"] { color: var(--ink); background: rgba(255, 106, 79, .1); border-color: rgba(255, 106, 79, .4); }
 .cl-hide .icon { color: var(--coral); }
-.cl-hide.cl-only[aria-pressed="true"] { background: rgba(0, 230, 151, .1); border-color: rgba(0, 230, 151, .4); }
+.cl-hide.cl-only[aria-pressed="true"] { background: rgba(0, 223, 176, .1); border-color: rgba(0, 223, 176, .4); }
 .cl-hide.cl-only .icon, .cl-random .icon { color: var(--volt); }
 /* A difficulty no course has yet */
 .cl-menu .opt[aria-disabled="true"] { opacity: .4; cursor: default; }
@@ -781,7 +781,7 @@ main:focus { outline: none; }
 .course-meta.course-tags:not(:has(> :not(.course-edit))) { margin-top: 0; }
 .course-tags:not(:has(> :not(.course-edit))) > .course-edit { margin-top: 5px; }
 /* Save changes' box, which asks first (see scSureNow), in green */
-.sc-del.sc-sure-box { border-color: rgba(0, 230, 151, .45); }
+.sc-del.sc-sure-box { border-color: rgba(0, 223, 176, .45); }
 .sc-sure-box .field-label { color: var(--ink-2); }
 .lb-broken { padding-top: 12px; }
 .lb-broken .tag-broken { margin-right: 4px; }
@@ -948,11 +948,11 @@ a.stat .play { width: 11px; height: 11px; color: var(--ink-3); transition: color
   transition: color .15s, background-color .15s, box-shadow .15s;
 }
 @media (hover: hover) { .lb-tab:hover { color: var(--ink); background: var(--glass-hi); } }
-.lb-tab[aria-selected="true"], .lb-tab[aria-pressed="true"] { color: var(--ink); background: rgba(0, 230, 151, .12); box-shadow: inset 0 0 0 1px rgba(0, 230, 151, .35); }
+.lb-tab[aria-selected="true"], .lb-tab[aria-pressed="true"] { color: var(--ink); background: rgba(0, 223, 176, .12); box-shadow: inset 0 0 0 1px rgba(0, 223, 176, .35); }
 .lb-hist { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 11px 12px 4px; }
 .lb-hist-head { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; font: 500 11.5px/1.3 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); }
 .lb-hist-date { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--ink-2); letter-spacing: .02em; font-variant-numeric: tabular-nums; }
-.tag-latest { height: 18px; color: var(--volt); background: rgba(0, 230, 151, .1); border: 1px solid rgba(0, 230, 151, .32); }
+.tag-latest { height: 18px; color: var(--volt); background: rgba(0, 223, 176, .1); border: 1px solid rgba(0, 223, 176, .32); }
 .tag-wr { height: 18px; color: var(--gold); background: rgba(255, 213, 79, .1); border: 1px solid rgba(255, 213, 79, .3); }
 .lb-step {
   width: 30px;
@@ -978,7 +978,7 @@ a.stat .play { width: 11px; height: 11px; color: var(--ink-3); transition: color
 .lb-tick.wr::before { background: rgba(255, 213, 79, .6); }
 @media (hover: hover) { .lb-tick:hover::before { height: 15px; background: var(--ink-3); } }
 @media (hover: hover) { .lb-tick.wr:hover::before { background: var(--gold); } }
-.lb-ticks .lb-tick[aria-current="true"]::before { height: 22px; background: var(--volt); box-shadow: 0 0 10px rgba(0, 230, 151, .55); }
+.lb-ticks .lb-tick[aria-current="true"]::before { height: 22px; background: var(--volt); box-shadow: 0 0 10px rgba(0, 223, 176, .55); }
 .lb-tick:focus-visible { outline-offset: -1px; }
 .lb-congrats {
   margin: 8px 12px 2px;
@@ -996,11 +996,11 @@ a.stat .play { width: 11px; height: 11px; color: var(--ink-3); transition: color
 .lb-congrats b { font-weight: 700; letter-spacing: .02em; color: var(--ink); }
 .run-line { min-width: 0; display: flex; align-items: center; gap: 7px; }
 .run-line .run-name { min-width: 0; }
-.tag-new { flex: none; height: 17px; padding: 0 5px; font-size: 9.5px; color: var(--volt); background: rgba(0, 230, 151, .1); border: 1px solid rgba(0, 230, 151, .32); }
+.tag-new { flex: none; height: 17px; padding: 0 5px; font-size: 9.5px; color: var(--volt); background: rgba(0, 223, 176, .1); border: 1px solid rgba(0, 223, 176, .32); }
 .run.fresh { box-shadow: inset 2px 0 0 var(--volt); }
 /* The run "See it on the board" opened its board for (from its page), on every board of the history it's on */
-.run.mark { background: rgba(0, 230, 151, .08); box-shadow: inset 0 0 0 1px rgba(0, 230, 151, .45); }
-.run.mark.fresh { box-shadow: inset 2px 0 0 var(--volt), inset 0 0 0 1px rgba(0, 230, 151, .45); }
+.run.mark { background: rgba(0, 223, 176, .08); box-shadow: inset 0 0 0 1px rgba(0, 223, 176, .45); }
+.run.mark.fresh { box-shadow: inset 2px 0 0 var(--volt), inset 0 0 0 1px rgba(0, 223, 176, .45); }
 .tag-this { flex: none; height: 17px; padding: 0 5px; font-size: 9.5px; color: var(--on-volt); background: var(--volt); border: 1px solid var(--volt); }
 .stat .na { color: var(--ink-3); }
 .lb-foot { margin: 0; display: grid; gap: 3px; padding: 9px 12px 11px; border-top: 1px solid var(--line); font: 400 12.5px/1.45 var(--body); word-spacing: .12em; color: var(--ink-3); }
@@ -1029,7 +1029,7 @@ a.stat .play { width: 11px; height: 11px; color: var(--ink-3); transition: color
 .lb-sort button[data-sort="rating"] .icon { color: var(--gold); }
 .lb-sort button[data-sort="date"] .icon { color: var(--lilac); }
 @media (hover: hover) { .lb-sort button:hover, .lb-pic:hover, .cl-hide:hover { color: var(--ink); border-color: var(--line-hi); } }
-.lb-sort button[aria-pressed="true"] { color: var(--ink); background: rgba(0, 230, 151, .1); border-color: rgba(0, 230, 151, .35); }
+.lb-sort button[aria-pressed="true"] { color: var(--ink); background: rgba(0, 223, 176, .1); border-color: rgba(0, 223, 176, .35); }
 /* Find a player on a board by their in-game or Discord name: first in the bar, taking the room the buttons leave */
 .lb-search { position: relative; flex: 1 1 170px; min-width: 0; display: flex; align-items: center; }
 .lb-search .icon { position: absolute; inset-inline-start: 9px; width: 13px; height: 13px; color: var(--volt); pointer-events: none; }
@@ -1059,7 +1059,7 @@ a.stat .play { width: 11px; height: 11px; color: var(--ink-3); transition: color
 /* Found only past the top 10: no line between the bar and them */
 .lb-rows > .board-rest:first-child { border-top: 0; }
 /* Places 4–10 stand out from 11 on: a faint mint and brighter text, while past the top 10 the text dims a little */
-.board:not(.board-rest) .run:not(.p1, .p2, .p3) { background: linear-gradient(90deg, rgba(0, 230, 151, .085), transparent 70%); }
+.board:not(.board-rest) .run:not(.p1, .p2, .p3) { background: linear-gradient(90deg, rgba(0, 223, 176, .085), transparent 70%); }
 .board:not(.board-rest) .run:not(.p1, .p2, .p3) .run-name { color: var(--ink); }
 .board:not(.board-rest) .run:not(.p1, .p2, .p3) .run-rank { color: var(--ink-2); }
 .board-rest .run:not(.p1, .p2, .p3) .run-rank, .board-rest .run:not(.p1, .p2, .p3) .stat { color: var(--ink-3); }
@@ -1206,12 +1206,12 @@ button.dc-open { padding: 0; border: 0; background: none; text-align: left; curs
 /* A run played in Assist Mode, and the assisted boards and ratings (see "Assisted boards") */
 .tag-assisted { height: 17px; padding: 0 5px; font-size: 9.5px; color: var(--assist); background: rgba(255, 128, 192, .1); border: 1px solid rgba(255, 128, 192, .45); }
 /* A remake's regular board, which has an assisted one beside it, in the game's orange */
-.tag-unassisted { height: 17px; padding: 0 5px; font-size: 9.5px; color: var(--unassist); background: rgba(230, 151, 0, .1); border: 1px solid rgba(230, 151, 0, .45); }
+.tag-unassisted { height: 17px; padding: 0 5px; font-size: 9.5px; color: var(--unassist); background: rgba(249, 158, 26, .1); border: 1px solid rgba(249, 158, 26, .45); }
 .lb-tab[data-tab="assisted"][aria-selected="true"] { background: rgba(255, 128, 192, .12); box-shadow: inset 0 0 0 1px rgba(255, 128, 192, .4); }
 /* And the Legacy tab in the Legacy chip's grey */
 .lb-tab[data-tab="legacy"][aria-selected="true"], .lb-tab[data-tab="legacyAssisted"][aria-selected="true"] { background: rgba(167, 182, 176, .12); box-shadow: inset 0 0 0 1px rgba(167, 182, 176, .4); }
 /* And an Unassisted tab (a remake's regular board, the Player ratings' Unassisted) in the Unassisted chip's orange */
-.lb-tab[data-unassisted][aria-selected="true"] { background: rgba(230, 151, 0, .12); box-shadow: inset 0 0 0 1px rgba(230, 151, 0, .4); }
+.lb-tab[data-unassisted][aria-selected="true"] { background: rgba(249, 158, 26, .12); box-shadow: inset 0 0 0 1px rgba(249, 158, 26, .4); }
 /* Which legacy board a course's Legacy tab shows, when it has more than one (see legacyHtml), and why the course changed
    after an archive's */
 .lb-archives { display: flex; flex-wrap: wrap; gap: 4px; padding: 14px 18px 0; }
@@ -1226,13 +1226,13 @@ button.dc-open { padding: 0; border: 0; background: none; text-align: left; curs
 .pl-modes { display: flex; flex-wrap: wrap; gap: 4px; padding: 14px 18px 0; }
 .pl-modes .lb-tab[data-pl-mode="assisted"][aria-pressed="true"] { background: rgba(255, 128, 192, .12); box-shadow: inset 0 0 0 1px rgba(255, 128, 192, .4); }
 .pl-modes .lb-tab[data-pl-mode="legacy"][aria-pressed="true"], .pl-modes .lb-tab[data-pl-mode="legacyAssisted"][aria-pressed="true"] { background: rgba(167, 182, 176, .12); box-shadow: inset 0 0 0 1px rgba(167, 182, 176, .4); }
-.pl-modes .lb-tab[data-pl-mode=""][aria-pressed="true"] { background: rgba(230, 151, 0, .12); box-shadow: inset 0 0 0 1px rgba(230, 151, 0, .4); }
+.pl-modes .lb-tab[data-pl-mode=""][aria-pressed="true"] { background: rgba(249, 158, 26, .12); box-shadow: inset 0 0 0 1px rgba(249, 158, 26, .4); }
 /* Legacy's Unassisted and Assisted, under the row */
 .pl-modes.pl-legacy-modes { padding-top: 4px; }
 /* Submitted runs' All, Unassisted, and Assisted, beside its box */
 .runs-mode { display: inline-flex; flex-wrap: wrap; gap: 4px; }
 .runs-mode .lb-tab[data-runs-mode="assisted"][aria-pressed="true"] { background: rgba(255, 128, 192, .12); box-shadow: inset 0 0 0 1px rgba(255, 128, 192, .4); }
-.runs-mode .lb-tab[data-runs-mode="regular"][aria-pressed="true"] { background: rgba(230, 151, 0, .12); box-shadow: inset 0 0 0 1px rgba(230, 151, 0, .4); }
+.runs-mode .lb-tab[data-runs-mode="regular"][aria-pressed="true"] { background: rgba(249, 158, 26, .12); box-shadow: inset 0 0 0 1px rgba(249, 158, 26, .4); }
 /* The form's Played in Assist Mode */
 .sub-check { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font: 500 14.5px/1.25 var(--body); color: var(--ink); cursor: pointer; }
 .sub-check input { flex: none; width: 16px; height: 16px; margin: 0; accent-color: var(--assist); cursor: pointer; }
@@ -1254,7 +1254,7 @@ button.dc-open { padding: 0; border: 0; background: none; text-align: left; curs
 .pl-run.g { grid-template-columns: auto 82px minmax(0, 1fr); }
 .pl-run-tags { grid-area: tags; justify-self: end; display: flex; gap: 5px; }
 .pl-run-meta { grid-area: meta; display: flex; align-items: center; gap: 10px; font: 400 11.5px/1.2 var(--mono); color: var(--ink-3); }
-.pl-run.best { background: rgba(0, 230, 151, .06); box-shadow: inset 2px 0 0 var(--volt); }
+.pl-run.best { background: rgba(0, 223, 176, .06); box-shadow: inset 2px 0 0 var(--volt); }
 .pl-run.best .stat { color: var(--ink); }
 .pl-empty { margin: 0; padding: 4px 10px; font: 400 14px/1.4 var(--body); color: var(--ink-3); }
 /* Their own panel before their first run */
@@ -1295,7 +1295,7 @@ button.dc-open { padding: 0; border: 0; background: none; text-align: left; curs
 .dcp-card-stats span { white-space: nowrap; }
 .pl-why .dcp-card-note { margin-top: 10px; font-size: 13.5px; color: var(--ink-3); }
 /* While Discord keeps hiding app boxes now and then: a heads-up in the panel and the explainer (DISCORD_FLAKY) */
-.dcp-flaky { display: block; flex: 1 1 100%; padding: 9px 11px; border: 1px solid rgba(255, 154, 46, .32); border-radius: 8px; background: rgba(255, 154, 46, .07); font: 400 13.5px/1.45 var(--body); color: var(--ink-2); }
+.dcp-flaky { display: block; flex: 1 1 100%; padding: 9px 11px; border: 1px solid rgba(249, 158, 26, .32); border-radius: 8px; background: rgba(249, 158, 26, .07); font: 400 13.5px/1.45 var(--body); color: var(--ink-2); }
 .pl-why .dcp-flaky { margin-top: 12px; }
 /* The short one in the panel, smaller */
 .pl-dcp .dcp-flaky { padding: 6px 9px; font-size: 12.5px; line-height: 1.4; }
@@ -1339,7 +1339,7 @@ button.dc-open { padding: 0; border: 0; background: none; text-align: left; curs
 /* The site and Discord, joined */
 .pl-link { display: flex; align-items: center; justify-content: center; padding: 24px 0 8px; }
 .pl-link img, .pl-link-dc { flex: none; width: 60px; height: 60px; border-radius: 50%; }
-.pl-link img { box-shadow: 0 0 0 1px var(--line-hi), 0 10px 28px -10px rgba(0, 230, 151, .6); }
+.pl-link img { box-shadow: 0 0 0 1px var(--line-hi), 0 10px 28px -10px rgba(0, 223, 176, .6); }
 .pl-link-dc { display: grid; place-items: center; background: #5865f2; color: #fff; box-shadow: 0 10px 28px -10px rgba(88, 101, 242, .9); }
 .pl-link-dc .icon { width: 30px; height: 30px; }
 .pl-link-path { position: relative; flex: 0 1 112px; height: 2px; margin: 0 12px; background: repeating-linear-gradient(90deg, var(--line-hi) 0 6px, transparent 6px 12px); animation: pl-flow .9s linear infinite; }
@@ -1363,9 +1363,9 @@ button.dc-open { padding: 0; border: 0; background: none; text-align: left; curs
 .pl-shares .mark { flex: none; width: 21px; height: 21px; display: grid; place-items: center; border-radius: 50%; }
 .pl-shares .mark .icon { width: 12px; height: 12px; }
 .pl-shares .yes { color: var(--ink); }
-.pl-shares .yes .mark { background: rgba(0, 230, 151, .14); color: var(--volt); }
+.pl-shares .yes .mark { background: rgba(0, 223, 176, .14); color: var(--volt); }
 .pl-shares .no { color: var(--ink-2); }
-.pl-shares .no .mark { background: rgba(255, 154, 46, .14); color: var(--ember); }
+.pl-shares .no .mark { background: rgba(249, 158, 26, .14); color: var(--ember); }
 .pl-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; counter-reset: step; }
 .pl-steps li { display: flex; align-items: baseline; gap: 12px; counter-increment: step; font: 400 15px/1.5 var(--body); color: var(--ink-2); }
 .pl-steps li::before { content: counter(step); flex: none; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 6px; background: var(--volt); color: var(--on-volt); font: 700 12px/1 var(--mono); }
@@ -1428,9 +1428,9 @@ button.dc-open { padding: 0; border: 0; background: none; text-align: left; curs
 /* Find a player: a search box over everyone, each row like the Player ratings' (place, name, Top %, Discord, rating,
    courses run). Near the top of the screen like a command palette; the whole screen on phones. */
 /* Get code: a remake's code with the host's settings (see "Get code" in the script). The button looks like a code. */
-.get-code { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px 0 10px; border: 1px solid var(--volt); border-radius: 9px; background: rgba(0, 230, 151, .1); color: var(--volt-hi); font: 600 14px/1 var(--body); white-space: nowrap; cursor: pointer; transition: background-color .15s, transform .1s; }
+.get-code { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px 0 10px; border: 1px solid var(--volt); border-radius: 9px; background: rgba(0, 223, 176, .1); color: var(--volt-hi); font: 600 14px/1 var(--body); white-space: nowrap; cursor: pointer; transition: background-color .15s, transform .1s; }
 .get-code .icon { width: 15px; height: 15px; }
-@media (hover: hover) { .get-code:hover { background: rgba(0, 230, 151, .2); } }
+@media (hover: hover) { .get-code:hover { background: rgba(0, 223, 176, .2); } }
 .get-code:active { transform: scale(.97); }
 /* A broken course's chip in place of Get code: the same shape, in coral and dashed, and nothing to click or copy */
 .get-code.broken { border-style: dashed; border-color: rgba(255, 106, 79, .5); background: none; color: var(--coral); cursor: default; transform: none; }
@@ -1560,7 +1560,7 @@ html[data-motion="reduce"] .cc-swatch.cycle { animation: none; background: conic
 /* Legacy's Unassisted and Assisted, under the row while Legacy is picked */
 .pf-views.pf-split { border-bottom: 0; padding-bottom: 0; }
 .pf-legacy-views[hidden] { display: none; }
-.pf-views .lb-tab[data-pf-view="top"][aria-pressed="true"] { background: rgba(230, 151, 0, .12); box-shadow: inset 0 0 0 1px rgba(230, 151, 0, .4); }
+.pf-views .lb-tab[data-pf-view="top"][aria-pressed="true"] { background: rgba(249, 158, 26, .12); box-shadow: inset 0 0 0 1px rgba(249, 158, 26, .4); }
 .pf-views .lb-tab[data-pf-view="assisted"][aria-pressed="true"] { background: rgba(255, 128, 192, .12); box-shadow: inset 0 0 0 1px rgba(255, 128, 192, .4); }
 .pf-views .lb-tab[data-pf-view="legacy"][aria-pressed="true"], .pf-views .lb-tab[data-pf-view="legacyAssisted"][aria-pressed="true"] { background: rgba(167, 182, 176, .12); box-shadow: inset 0 0 0 1px rgba(167, 182, 176, .4); }
 .pf-count { margin-left: 7px; font: 500 12px/1 var(--mono); color: var(--ink-3); }
@@ -1585,7 +1585,7 @@ html[data-motion="reduce"] .cc-swatch.cycle { animation: none; background: conic
 /* Player ratings: a row like a course's, its board with each player's rating, courses run and Top % tier */
 /* Its group is a faint green card at the top of the course list, headed Player ratings, so it stands out and isn't
    read as one more course */
-.rt-group { margin: 14px 12px 6px; padding: 0 0 6px; border: 1px solid rgba(0, 230, 151, .32); border-radius: 14px; background: rgba(0, 230, 151, .045); box-shadow: 0 0 28px -14px rgba(0, 230, 151, .5); }
+.rt-group { margin: 14px 12px 6px; padding: 0 0 6px; border: 1px solid rgba(0, 223, 176, .32); border-radius: 14px; background: rgba(0, 223, 176, .045); box-shadow: 0 0 28px -14px rgba(0, 223, 176, .5); }
 .rt-group + .group { border-top: 0; }
 .rt-group .by { padding: 16px 16px 4px; }
 .rt-group .by-title { color: var(--volt); }
@@ -1682,7 +1682,7 @@ a.tag-tier:focus-visible { outline-offset: 2px; }
 .sc-chip .sc-tag-pic { width: 18px; height: 18px; margin-left: -5px; }
 .sc-chip-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Someone tagged with @, who gets Map Maker, in green */
-.sc-chip.tagged { border-color: rgba(0, 230, 151, .45); background: rgba(0, 230, 151, .08); color: var(--volt); }
+.sc-chip.tagged { border-color: rgba(0, 223, 176, .45); background: rgba(0, 223, 176, .08); color: var(--volt); }
 .sc-chip-x { display: grid; place-items: center; width: 22px; height: 22px; flex: none; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--ink-3); cursor: pointer; }
 .sc-chip-x .icon { width: 12px; height: 12px; }
 @media (hover: hover) { .sc-chip-x:hover { background: rgba(255, 255, 255, .08); color: var(--ink); } }
@@ -1720,11 +1720,11 @@ a.tag-tier:focus-visible { outline-offset: 2px; }
 .sc-diff-sign { text-align: center; user-select: none; }
 .sc-diff-del { background: rgba(255, 106, 79, .1); }
 .sc-diff-del .sc-diff-sign { color: var(--coral); }
-.sc-diff-add { background: rgba(0, 230, 151, .08); }
+.sc-diff-add { background: rgba(0, 223, 176, .08); }
 .sc-diff-add .sc-diff-sign { color: var(--volt); }
 .sc-diff-w { color: inherit; border-radius: 3px; }
 .sc-diff-del .sc-diff-w { background: rgba(255, 106, 79, .34); }
-.sc-diff-add .sc-diff-w { background: rgba(0, 230, 151, .28); }
+.sc-diff-add .sc-diff-w { background: rgba(0, 223, 176, .28); }
 .sc-last-why { margin: 2px 0 0; }
 .sc-last-part { display: grid; gap: 4px; }
 .sc-last-part[hidden] { display: none; }
@@ -1789,7 +1789,7 @@ a.tag-tier:focus-visible { outline-offset: 2px; }
 /* Submitted runs, over the form for everyone: every run sent from the website, newest first, each opening its page */
 .sub-runs { padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: rgba(255, 255, 255, .02); }
 .sub-runs .rev-title .icon { color: var(--volt); }
-.sub-runs .rev-count { background: rgba(0, 230, 151, .12); color: var(--volt); }
+.sub-runs .rev-count { background: rgba(0, 223, 176, .12); color: var(--volt); }
 .sub-runs-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
 /* Its search, under the title and sort: a board's box, across the card, and on its right the menu for the days the
    runs were sent in (see runsRangePicker), which goes under the box when they don't fit side by side */
@@ -1857,9 +1857,9 @@ a.tag-tier:focus-visible { outline-offset: 2px; }
 .stats-chart { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; margin-top: 14px; }
 .stats-bars { display: flex; align-items: stretch; gap: 3px; height: 64px; }
 .stats-bar { flex: 1; min-width: 0; display: flex; align-items: flex-end; padding: 0; border: 0; border-radius: 3px 3px 0 0; background: none; cursor: pointer; }
-.stats-bar > span { width: 100%; border-radius: 3px 3px 0 0; background: rgba(0, 230, 151, .35); transition: background-color .15s; }
-@media (hover: hover) { .stats-bar:hover > span { background: rgba(0, 230, 151, .6); } }
-.stats-bar[aria-pressed="true"] { background: rgba(0, 230, 151, .08); }
+.stats-bar > span { width: 100%; border-radius: 3px 3px 0 0; background: rgba(0, 223, 176, .35); transition: background-color .15s; }
+@media (hover: hover) { .stats-bar:hover > span { background: rgba(0, 223, 176, .6); } }
+.stats-bar[aria-pressed="true"] { background: rgba(0, 223, 176, .08); }
 .stats-bar[aria-pressed="true"] > span { background: var(--volt); }
 .stats-bar:focus-visible { outline: 2px solid var(--volt); outline-offset: 2px; }
 .stats-axis { display: flex; justify-content: space-between; margin: 6px 38px 0; font: 500 11px/1.2 var(--mono); color: var(--ink-3); }
@@ -1867,7 +1867,7 @@ a.tag-tier:focus-visible { outline-offset: 2px; }
 .cv-part { padding-top: 10px; }
 .cv-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 8px; }
 .cv-tile { text-align: left; font: inherit; color: inherit; cursor: pointer; transition: border-color .15s, background-color .15s; }
-.cv-tile[aria-pressed="true"] { border-color: rgba(0, 230, 151, .45); background: rgba(0, 230, 151, .08); }
+.cv-tile[aria-pressed="true"] { border-color: rgba(0, 223, 176, .45); background: rgba(0, 223, 176, .08); }
 .cv-tile:focus-visible { outline: 2px solid var(--volt); outline-offset: 2px; }
 @media (hover: hover) { .cv-tile:hover { border-color: var(--line-hi); } }
 .cv-bars { margin-top: 14px; gap: 2px; }
@@ -1916,7 +1916,7 @@ button.rev-run { width: 100%; font: inherit; text-align: left; cursor: pointer; 
 .nowrap { white-space: nowrap; }
 /* A run's status: on the board, waiting for a check, turned down, taken off, or not its player's best */
 .tag-run { height: 18px; border: 1px solid var(--line-hi); color: var(--ink-2); }
-.tag-run.up { color: var(--volt); background: rgba(0, 230, 151, .1); border-color: rgba(0, 230, 151, .32); }
+.tag-run.up { color: var(--volt); background: rgba(0, 223, 176, .1); border-color: rgba(0, 223, 176, .32); }
 .tag-run.pending { color: var(--gold); background: rgba(255, 213, 79, .1); border-color: rgba(255, 213, 79, .3); }
 .tag-run.declined { color: var(--coral); background: rgba(255, 106, 79, .1); border-color: rgba(255, 106, 79, .34); }
 /* A run's page, in the player panel's place: the run, its video, what it did, and for reviewers, Approve and Turn down */
@@ -1934,8 +1934,8 @@ button.rev-run { width: 100%; font: inherit; text-align: left; cursor: pointer; 
 .run-frame { position: relative; aspect-ratio: 16 / 9; border: 1px solid var(--line-hi); border-radius: 12px; overflow: hidden; background: #000; }
 .run-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 /* Nothing loads from the video's site until Play is pressed, so it's a plain box until then */
-.run-play { position: absolute; inset: 0; width: 100%; display: grid; place-content: center; justify-items: center; gap: 9px; padding: 16px; border: 0; background: radial-gradient(120% 90% at 50% 40%, rgba(0, 230, 151, .1), transparent 60%), #050a08; color: var(--ink); text-align: center; cursor: pointer; }
-.run-play-btn { width: 58px; height: 58px; display: grid; place-items: center; border-radius: 50%; background: var(--volt); color: var(--on-volt); box-shadow: 0 10px 30px -8px rgba(0, 230, 151, .55); transition: transform .15s ease; }
+.run-play { position: absolute; inset: 0; width: 100%; display: grid; place-content: center; justify-items: center; gap: 9px; padding: 16px; border: 0; background: radial-gradient(120% 90% at 50% 40%, rgba(0, 223, 176, .1), transparent 60%), #050a08; color: var(--ink); text-align: center; cursor: pointer; }
+.run-play-btn { width: 58px; height: 58px; display: grid; place-items: center; border-radius: 50%; background: var(--volt); color: var(--on-volt); box-shadow: 0 10px 30px -8px rgba(0, 223, 176, .55); transition: transform .15s ease; }
 .run-play-btn .icon { width: 24px; height: 24px; margin-inline-start: 3px; }
 @media (hover: hover) { .run-play:hover .run-play-btn { transform: scale(1.06); } }
 .run-play:focus-visible { outline: 2px solid var(--volt); outline-offset: -3px; }
@@ -1982,7 +1982,7 @@ button.rev-run { width: 100%; font: inherit; text-align: left; cursor: pointer; 
 .sub-status { margin: 0; display: flex; gap: 9px; align-items: flex-start; padding: 9px 11px; border: 1px solid var(--line); border-radius: 9px; font: 500 14.5px/1.45 var(--body); color: var(--ink-2); }
 .sub-status:empty { display: none; }
 .sub-status .icon { width: 16px; height: 16px; margin-top: 2px; }
-.sub-status.ok { border-color: rgba(0, 230, 151, .3); background: rgba(0, 230, 151, .07); color: var(--ink); }
+.sub-status.ok { border-color: rgba(0, 223, 176, .3); background: rgba(0, 223, 176, .07); color: var(--ink); }
 .sub-status.ok .icon { color: var(--volt); }
 .sub-status.err { border-color: rgba(255, 106, 79, .34); background: rgba(255, 106, 79, .07); color: var(--ink); }
 .sub-status.err .icon { color: var(--coral); }
@@ -2009,7 +2009,7 @@ button.rev-run { width: 100%; font: inherit; text-align: left; cursor: pointer; 
 .res-value { font: 600 14.5px/1.3 var(--mono); font-variant-numeric: tabular-nums; color: var(--ink); text-align: right; white-space: nowrap; }
 .res-value .was { font-weight: 500; color: var(--ink-3); }
 .res-delta { justify-self: end; padding: 3px 6px; border-radius: 6px; font: 600 12px/1 var(--mono); white-space: nowrap; }
-.res-delta.up { color: var(--volt); background: rgba(0, 230, 151, .12); }
+.res-delta.up { color: var(--volt); background: rgba(0, 223, 176, .12); }
 .res-delta.down { color: var(--coral); background: rgba(255, 106, 79, .12); }
 .res-delta.new { color: var(--arc); background: rgba(51, 198, 255, .12); }
 /* A number the run didn't change: ▲ 0 in grey, so it's plain nothing was lost */
@@ -2074,7 +2074,7 @@ a.res-row:hover .res-label, a.res-row:focus-visible .res-label { color: var(--in
 .src-group { margin: 0; font-weight: 600; padding: 18px 18px 4px; }
 .link-row + .src-group { border-top: 1px solid var(--line); }
 @media (hover: hover) { .link-row:hover { background: var(--glass-hi); } }
-.lr-icon { width: 38px; height: 38px; flex: none; display: grid; place-items: center; border-radius: 10px; background: rgba(0, 230, 151, .12); color: var(--volt); }
+.lr-icon { width: 38px; height: 38px; flex: none; display: grid; place-items: center; border-radius: 10px; background: rgba(0, 223, 176, .12); color: var(--volt); }
 .lr-text { flex: 1; min-width: 0; }
 .lr-title { display: block; font: 500 16px/1.25 var(--body); }
 .lr-sub { display: block; margin-top: 3px; overflow-wrap: anywhere; font: 400 12.5px/1.4 var(--mono); color: var(--ink-2); }
@@ -2210,7 +2210,7 @@ a.res-row:hover .res-label, a.res-row:focus-visible .res-label { color: var(--in
 .langs { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .langs button { padding: 5px 10px; border: 1px solid var(--line); border-radius: 8px; background: rgba(255, 255, 255, .025); color: var(--ink-2); font: 500 14.5px/1.2 var(--body); cursor: pointer; transition: border-color .15s, color .15s, background-color .15s; }
 @media (hover: hover) { .langs button:hover { border-color: var(--line-hi); color: var(--ink); } }
-.langs button[aria-pressed="true"] { border-color: var(--volt); background: rgba(0, 230, 151, .1); color: var(--ink); }
+.langs button[aria-pressed="true"] { border-color: var(--volt); background: rgba(0, 223, 176, .1); color: var(--ink); }
 
 /* Footer */
 .foot { max-width: var(--col); margin: 0 auto; padding-block: 8px 44px; text-align: center; font: 400 13.5px/1.5 var(--body); color: var(--ink-3); }
@@ -2335,7 +2335,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
 
   <header class="hero">
     <button class="badge" id="badge" type="button" data-i18n-aria="badge.label" aria-label="Give the hamster a boost">
-      <img src="/assets/logo.webp?v=6" width="560" height="560" data-i18n-alt="logo.alt" alt="Ballkour logo: a hamster in goggles riding a black and orange ball">
+      <img src="/assets/logo.webp?v=7" width="560" height="560" data-i18n-alt="logo.alt" alt="Ballkour logo: a hamster in goggles riding a black and orange ball">
     </button>
     <h1 class="wordmark"><span class="wm-ball">Ball</span><span class="wm-kour">kour</span></h1>
     <p class="tagline" data-i18n="hero.tagline">Wrecking Ball parkour courses for Overwatch</p>
@@ -3781,7 +3781,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "faq.counts.q": "What do <b>Runs</b> and <b>Attempts</b> count?",
   "faq.counts.a": "<b>Runs</b> counts the runs you've finished or restarted. <b>Attempts</b> counts your mistakes (<b>Redos</b> in <fgFF80C0FF>Assist Mode</fg>) and clears on this checkpoint, over all your runs.",
   "faq.attempt.q": "What do <b>Attempt</b> and <b>Split</b> mean?",
-  "faq.attempt.a": "<b>Attempt</b> is timed from leaving the checkpoint. <b>Split</b> is timed from reaching it, so the time you were inside the checkpoint counts, as well as mistakes. Each turns red once it's slower than your best. After a clear, they show your times for 2 seconds: <fgFFFF00FF>yellow</fg> on your first clear, then <fg00E092FF>green</fg> if faster or <fgFF4646FF>red</fg> if slower than your average. A new best is compared with your old best.",
+  "faq.attempt.a": "<b>Attempt</b> is timed from leaving the checkpoint. <b>Split</b> is timed from reaching it, so the time you were inside the checkpoint counts, as well as mistakes. Each turns red once it's slower than your best. After a clear, they show your times for 2 seconds: <fgFFFF00FF>yellow</fg> on your first clear, then <fg00DFB0FF>green</fg> if faster or <fgFF4646FF>red</fg> if slower than your average. A new best is compared with your old best.",
   "faq.best.q": "What are <b>Best</b> and <b>Avg</b>?",
   "faq.best.a": "They are your own times on that checkpoint, over all your runs. They reset when you leave or when the server restarts.",
   "faq.pace.q": "What is <b>Pace</b>?",
@@ -3789,7 +3789,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "faq.grayed.q": "Why are some controls <fg808080FF>grayed out</fg>?",
   "faq.grayed.a": "They can't be used right now: <b>Prev. CP</b> on the first checkpoint, <b>Next CP</b> on the last, and the <fg00BEFFFF>spectator</fg> controls while there's nobody to <fg00BEFFFF>spectate</fg>. <b>Reattach</b> needs <b>Freecam</b> while watching a player. <b>X-Hair Player</b> needs <b>Freecam</b>.",
   "faq.scorecard.q": "What's on the scorecard?",
-  "faq.scorecard.a": "Each player's checkpoint, time, and mistakes (ground time for <fgFF80C0FF>assisted</fg> runs), sorted by furthest and then fastest. Runners come first, then <fgFF4646FF>disqualified</fg> runners in <fgFF4646FF>red</fg>, players in <fgFF80C0FF>Assist Mode</fg> in <fgFF80C0FF>pink</fg>, players in <fgCB87FFFF>Freemode</fg> in <fgCB87FFFF>purple</fg>, players in <fg00BEFFFF>Spectate</fg> in <fg00BEFFFF>blue</fg>, and players in the lobby in <fg808080FF>gray</fg>. <fgFF4646FF>Disqualified</fg> runs are marked <fgFF4646FF>×</fg>, runs that were in <fgFF80C0FF>Assist Mode</fg> <fgFF80C0FF>•</fg>, and players on a checkpoint they skipped to <fgFF4646FF>»</fg>, which turns into <fgFF4646FF>×</fg> once they leave it. Finished runs are marked <fg00E092FF>√</fg> until the player starts a new run.",
+  "faq.scorecard.a": "Each player's checkpoint, time, and mistakes (ground time for <fgFF80C0FF>assisted</fg> runs), sorted by furthest and then fastest. Runners come first, then <fgFF4646FF>disqualified</fg> runners in <fgFF4646FF>red</fg>, players in <fgFF80C0FF>Assist Mode</fg> in <fgFF80C0FF>pink</fg>, players in <fgCB87FFFF>Freemode</fg> in <fgCB87FFFF>purple</fg>, players in <fg00BEFFFF>Spectate</fg> in <fg00BEFFFF>blue</fg>, and players in the lobby in <fg808080FF>gray</fg>. <fgFF4646FF>Disqualified</fg> runs are marked <fgFF4646FF>×</fg>, runs that were in <fgFF80C0FF>Assist Mode</fg> <fgFF80C0FF>•</fg>, and players on a checkpoint they skipped to <fgFF4646FF>»</fg>, which turns into <fgFF4646FF>×</fg> once they leave it. Finished runs are marked <fg00DFB0FF>√</fg> until the player starts a new run.",
   "faq.hints.q": "What do the hint colors mean?",
   "faq.hints.a": "<fgCB87FFFF>Movement</fg> <fgFFFFFFFF>Jump</fg> <fgFFD200FF>Grapple</fg> <fgFF4646FF>Piledrive</fg> Hints turn on by themselves after 10 mistakes on one checkpoint, and off again when you move on to another, until you turn them off yourself.",
   "faq.freemode.q": "What are <fgCB87FFFF>Freemode</fg> and <fgFF80C0FF>Assist Mode</fg> for?",
@@ -6486,7 +6486,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // Ballkyrie's picture, or the site's logo when the Worker doesn't have it
   const botPic = () => {
     const bot = botId && PLAYERS.get(botId);
-    return bot && isPic(bot.avatar) ? bot.avatar : "/assets/logo.webp?v=6";
+    return bot && isPic(bot.avatar) ? bot.avatar : "/assets/logo.webp?v=7";
   };
   // The steps' little pictures of where to click, drawn the way Discord shows them. Continue with Discord and Authorize
   // stand in for their own words, so screen readers read those. Steps 4 to 6's are the server name, Linked Roles, the
@@ -6498,7 +6498,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     return html
       .replace("{continue}", `<span class="dcp-ui dcp-ui-btn">${icon("discord")}${esc(t("signin.continue"))}</span>`)
       .replace("{authorize}", `<span class="dcp-ui dcp-ui-btn">${esc(t("dcpi.authorize"))}</span>`)
-      .replace("{server}", pic(`<img src="/assets/logo.webp?v=6" alt="" width="16" height="16">Ballkour${icon("chev")}`))
+      .replace("{server}", pic(`<img src="/assets/logo.webp?v=7" alt="" width="16" height="16">Ballkour${icon("chev")}`))
       .replace("{linkedRoles}", pic(`${linkSvg}${esc(t("dcpi.linkedRoles"))}`))
       .replace("{role}", pic(`<span class="dcp-ui-role">${linkSvg}</span>Discord Profile App`))
       .replace("{bot}", pic(`<img src="${esc(botPic())}" alt="" width="16" height="16">Ballkyrie<span class="dcp-ui-app" lang="en">APP</span>${icon("chev", "icon dcp-ui-next")}`))
@@ -7185,11 +7185,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     ctx.fillStyle = "#030605"; ctx.fillRect(0, 0, W, H);
     const ox = W - PIC.pad - PIC.head / 2, oy = PIC.top + PIC.head / 2;
     const glow = ctx.createRadialGradient(ox, oy, 0, ox, oy, W * 0.8);
-    glow.addColorStop(0, "rgba(0,230,151,0.22)"); glow.addColorStop(0.3, "rgba(0,150,100,0.07)"); glow.addColorStop(1, "rgba(4,6,4,0)");
+    glow.addColorStop(0, "rgba(0,223,176,0.22)"); glow.addColorStop(0.3, "rgba(1,144,115,0.07)"); glow.addColorStop(1, "rgba(4,6,4,0)");
     ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
     let seed = 7;
     const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-    const PAL = [[0, 230, 151], [0, 230, 151], [0, 230, 151], [110, 255, 205], [255, 154, 46], [51, 198, 255]];
+    const PAL = [[0, 223, 176], [0, 223, 176], [0, 223, 176], [115, 247, 221], [249, 158, 26], [51, 198, 255]];
     ctx.globalCompositeOperation = "lighter"; ctx.lineCap = "round";
     for (let i = 0; i < 150; i++) {
       const a = rnd() * Math.PI * 2, dist = 70 + rnd() * Math.hypot(W, H), len = (0.12 + rnd() * 0.2) * dist + 4, col = PAL[(rnd() * PAL.length) | 0];
@@ -7208,7 +7208,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       if (ctx.createConicGradient && "filter" in ctx) {
         ctx.save();
         const halo = ctx.createConicGradient(-Math.PI / 2, ox, oy);
-        ["#ff4b3e", "#ff9a2e", "#ffd23f", "#00e697", "#33c6ff", "#5a6bff", "#a54bd8", "#ff4b3e"].forEach((s, i, all) => halo.addColorStop(i / (all.length - 1), s));
+        ["#ff4b3e", "#f99e1a", "#ffd23f", "#00dfb0", "#33c6ff", "#5a6bff", "#a54bd8", "#ff4b3e"].forEach((s, i, all) => halo.addColorStop(i / (all.length - 1), s));
         ctx.filter = "blur(18px)"; ctx.globalAlpha = 0.5; ctx.fillStyle = halo;
         ctx.beginPath(); ctx.arc(ox, oy, PIC.head * 0.62, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
@@ -7223,9 +7223,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     picTitleFont(ctx, size);
     while (max && ctx.measureText(title).width > max && size > 30) picTitleFont(ctx, size -= 1);
     ctx.save();
-    picText(ctx, title, x + 1.9, cy, "rgba(255,154,46,.8)");
+    picText(ctx, title, x + 1.9, cy, "rgba(249,158,26,.8)");
     picText(ctx, title, x - 1.9, cy, "rgba(51,198,255,.75)");
-    ctx.shadowColor = "rgba(0,230,151,.3)"; ctx.shadowBlur = 24;
+    ctx.shadowColor = "rgba(0,223,176,.3)"; ctx.shadowBlur = 24;
     const w = picText(ctx, title, x, cy, color);
     ctx.restore();
     return w;
@@ -7329,7 +7329,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       '600 15px "JetBrains Mono"', '400 13.5px "JetBrains Mono"', `40px ${EMOJI}`,
     ], c.flag, code);
     const people = d.runs.map((r) => (r.discord && PLAYERS.get(r.discord)) || null);
-    const [logo, ...pfps] = await Promise.all([loadImg("/assets/logo.webp?v=6"), ...people.map((p) => (p && isPic(p.avatar) ? loadImg(p.avatar, true) : null))]);
+    const [logo, ...pfps] = await Promise.all([loadImg("/assets/logo.webp?v=7"), ...people.map((p) => (p && isPic(p.avatar) ? loadImg(p.avatar, true) : null))]);
     return inLang(code, () => paintPicture(c, d, logo, people, pfps));
   }
   function paintPicture(c, d, logo, people, pfps) {
@@ -7357,13 +7357,13 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     let size = 54;
     picTitleFont(ctx, size);
     while (ctx.measureText(no).width + flagAt * size + ctx.measureText(title).width > room && size > 24) picTitleFont(ctx, size -= 1);
-    let titleW = picTitle(ctx, no, PIC.pad, titleY, 0, size, "#00e697") + 16;
+    let titleW = picTitle(ctx, no, PIC.pad, titleY, 0, size, "#00dfb0") + 16;
     if (c.flag) {
       picFont(ctx, `${size * 40 / 54}px ${EMOJI}`);
       titleW += picText(ctx, c.flag, PIC.pad + titleW, titleY, "#fff") + 16;
     }
     titleW += picTitle(ctx, title, PIC.pad + titleW, titleY, 0, size);
-    if (chip) picChip(ctx, chip, PIC.pad + titleW + 16, titleY, chipW, unassisted ? "230,151,0" : undefined);
+    if (chip) picChip(ctx, chip, PIC.pad + titleW + 16, titleY, chipW, unassisted ? "249,158,26" : undefined);
     const line = (parts, cy) => picLine(ctx, parts, cy, W - 2 * PIC.pad - PIC.head - 24);
     const sorted = d.byMiss ? up(t(d.assisted ? "pic.leastGround" : "pic.fewest")) : "";
     // Top 10, which board it is, then its date, like the bar over the board. An assisted board's and a remake's regular
@@ -7395,13 +7395,13 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         g.addColorStop(0, mix(rgb(tier), [9, 15, 13], 0.17)); g.addColorStop(0.7, "rgba(9,15,13,.93)");
         ctx.fillStyle = g;
       } else ctx.fillStyle = "rgba(9,15,13,.93)";
-      if (fresh) { ctx.shadowColor = "rgba(0,230,151,.45)"; ctx.shadowBlur = 22; }
+      if (fresh) { ctx.shadowColor = "rgba(0,223,176,.45)"; ctx.shadowBlur = 22; }
       ctx.fill();
       ctx.shadowBlur = 0;
       ctx.lineWidth = 1;
-      ctx.strokeStyle = fresh ? "rgba(0,230,151,.55)" : tier ? `rgba(${rgb(tier)},.3)` : "rgba(196,255,232,.11)";
+      ctx.strokeStyle = fresh ? "rgba(0,223,176,.55)" : tier ? `rgba(${rgb(tier)},.3)` : "rgba(196,255,232,.11)";
       ctx.stroke();
-      if (fresh) { ctx.save(); picBox(ctx, x, y, colW, rowH, 11); ctx.clip(); ctx.fillStyle = "#00e697"; ctx.fillRect(x, y, 3, rowH); ctx.restore(); }
+      if (fresh) { ctx.save(); picBox(ctx, x, y, colW, rowH, 11); ctx.clip(); ctx.fillStyle = "#00dfb0"; ctx.fillRect(x, y, 3, rowH); ctx.restore(); }
       const left = x + 16, right = x + colW - 16, midY = y + rowH / 2;
       picFont(ctx, '700 22px "JetBrains Mono", monospace');
       picText(ctx, String(i + 1), left, midY, tier || "#76867f");
@@ -7435,7 +7435,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         const head = picText(ctx, time.slice(0, -3), timeRight - tail, y1, r ? "#ecf6f2" : "#76867f", "right");
         tw = tail + head;
       } else tw = picText(ctx, time, timeRight, y1, r ? "#ecf6f2" : "#76867f", "right");
-      picIcon(ctx, "bolt", timeRight - tw - 5 - 17, y1, 17, "#00e697");
+      picIcon(ctx, "bolt", timeRight - tw - 5 - 17, y1, 17, "#00dfb0");
       // The name, shrunk to fit like the bot's, then their Top % in the rating beside the date (see shareTag), gold for
       // the Top 5% and up, and the New tag
       const nameLeft = left + 34 + 12;
@@ -7473,8 +7473,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         }
         if (fresh) {
           picBox(ctx, tx, cy - 8, newW, 16, 5);
-          ctx.fillStyle = "rgba(0,230,151,.12)"; ctx.fill(); ctx.strokeStyle = "rgba(0,230,151,.4)"; ctx.stroke();
-          picText(ctx, up(t("lb.new")), tx + 5, cy, "#00e697");
+          ctx.fillStyle = "rgba(0,223,176,.12)"; ctx.fill(); ctx.strokeStyle = "rgba(0,223,176,.4)"; ctx.stroke();
+          picText(ctx, up(t("lb.new")), tx + 5, cy, "#00dfb0");
         }
       };
       if (!tagsDown) drawTags(nameLeft + nw + 7, y1);
@@ -7514,7 +7514,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     }
     // The foot: the course number, the board's link in the middle (the same as the address: an older board's has its
     // number), and a note, or what the dates are
-    const note = d.legacy && !d.archive ? [up(t("pic.noVideos")), "#76867f"] : d.legacy ? null : d.runs.length ? null : c.broken ? [up(t("code.broken")), "#ff6a4f"] : c.retired ? [up(t("code.retired")), "#76867f"] : [up(t("pic.beFirst")), "#00e697"];
+    const note = d.legacy && !d.archive ? [up(t("pic.noVideos")), "#76867f"] : d.legacy ? null : d.runs.length ? null : c.broken ? [up(t("code.broken")), "#ff6a4f"] : c.retired ? [up(t("code.retired")), "#76867f"] : [up(t("pic.beFirst")), "#00dfb0"];
     picFoot(ctx, W, footY + 8.5, picSplit("course.number", "n", c.n), note ? [note] : picDates(),
       `ballkour.com${boardUrl(c.n, d.legacy ? legacyPath(d.lc) : d.assisted ? "/assisted" : d.then ? `/${d.board}` : "")}`);
     return cv;
@@ -7629,7 +7629,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       };
     });
   }
-  const RUN_CHIPS = { up: ["#00e697", "rgba(0,230,151,.12)"], down: ["#ff6a4f", "rgba(255,106,79,.12)"], new: ["#33c6ff", "rgba(51,198,255,.12)"], same: ["#76867f", "rgba(255,255,255,.06)"] };
+  const RUN_CHIPS = { up: ["#00dfb0", "rgba(0,223,176,.12)"], down: ["#ff6a4f", "rgba(255,106,79,.12)"], new: ["#33c6ff", "rgba(51,198,255,.12)"], same: ["#76867f", "rgba(255,255,255,.06)"] };
   // The picture (model: resModel's, meta: resCard's), in the language that's set
   function paintRunPicture(model, meta, logo) {
     const W = 680, pad = 14, gap = 12, colW = (W - 2 * pad - gap) / 2, headH = 58, lineH = 30;
@@ -7691,7 +7691,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       if (ctx.createConicGradient && "filter" in ctx) {
         ctx.save();
         const halo = ctx.createConicGradient(-Math.PI / 2, lx + ls / 2, hcy);
-        ["#ff4b3e", "#ff9a2e", "#ffd23f", "#00e697", "#33c6ff", "#5a6bff", "#a54bd8", "#ff4b3e"].forEach((c, i, all) => halo.addColorStop(i / (all.length - 1), c));
+        ["#ff4b3e", "#f99e1a", "#ffd23f", "#00dfb0", "#33c6ff", "#5a6bff", "#a54bd8", "#ff4b3e"].forEach((c, i, all) => halo.addColorStop(i / (all.length - 1), c));
         ctx.filter = "blur(8px)"; ctx.globalAlpha = 0.45; ctx.fillStyle = halo;
         ctx.beginPath(); ctx.arc(lx + ls / 2, hcy, ls * 0.6, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
@@ -7708,13 +7708,13 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       picText(ctx, text, x, hcy - 6, color);
       ctx.restore();
     };
-    mark("BALL", nx, "#ffffff", "#ff9a2e", "rgba(0,230,151,.3)");
-    mark("KOUR", nx + ballW, "#00e697", "#075c3e", "rgba(0,230,151,.35)");
+    mark("BALL", nx, "#ffffff", "#f99e1a", "rgba(0,223,176,.3)");
+    mark("KOUR", nx + ballW, "#00dfb0", "#075746", "rgba(0,223,176,.35)");
     picFont(ctx, "700 15px Barlow, sans-serif");
     const site = "» ballkour.com", pw = ctx.measureText(site).width + 26, ph = 29, px = W - pad - 10 - pw;
     const skew = (dx) => { ctx.save(); ctx.translate(px + pw / 2 + dx, hcy + dx); ctx.transform(1, 0, -Math.tan(12 * Math.PI / 180), 1, 0, 0); };
-    skew(3); ctx.fillStyle = "#ff9a2e"; picBox(ctx, -pw / 2, -ph / 2, pw, ph, 2); ctx.fill(); ctx.restore();
-    skew(0); ctx.fillStyle = "#00e697"; picBox(ctx, -pw / 2, -ph / 2, pw, ph, 2); ctx.fill(); ctx.restore();
+    skew(3); ctx.fillStyle = "#f99e1a"; picBox(ctx, -pw / 2, -ph / 2, pw, ph, 2); ctx.fill(); ctx.restore();
+    skew(0); ctx.fillStyle = "#00dfb0"; picBox(ctx, -pw / 2, -ph / 2, pw, ph, 2); ctx.fill(); ctx.restore();
     picText(ctx, site, px + pw / 2, hcy, "#001a10", "center");
     picFit(ctx, up(t("hero.tagline")), px - nx - 16, (size) => `600 ${size}px Barlow, sans-serif`, 10.5, 8, 0.2);
     picText(ctx, up(t("hero.tagline")), nx, hcy + 16, "#a7b6b0");
@@ -7820,7 +7820,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       'italic 900 32px "Exo 2"', "700 15px Barlow", "700 14px Barlow", "600 10.5px Barlow", "600 13px Barlow", "500 14px Barlow", "500 15px Barlow", "400 13px Barlow",
       '600 11.5px "JetBrains Mono"', '600 14.5px "JetBrains Mono"', '500 14.5px "JetBrains Mono"', '600 12px "JetBrains Mono"', '600 10.5px "JetBrains Mono"', `14px ${EMOJI}`,
     ], c && c.flag ? c.flag : "", code);
-    const logo = await loadImg("/assets/logo.webp?v=6");
+    const logo = await loadImg("/assets/logo.webp?v=7");
     return inLang(code, () => paintRunPicture(model, entry.meta, logo));
   }
   document.addEventListener("click", (e) => {
@@ -7859,7 +7859,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       '600 15px "JetBrains Mono"', '600 12px "JetBrains Mono"', '400 13.5px "JetBrains Mono"', `22px ${EMOJI}`,
     ], d.rows.map((x) => x.c.flag).join(""), code);
     const avatar = d.dc && isPic(d.dc.avatar) ? d.dc.avatar : "";
-    const [logo, pfp] = await Promise.all([loadImg("/assets/logo.webp?v=6"), avatar ? loadImg(avatar, true) : null]);
+    const [logo, pfp] = await Promise.all([loadImg("/assets/logo.webp?v=7"), avatar ? loadImg(avatar, true) : null]);
     return inLang(code, () => paintPlayerPicture(d, logo, pfp));
   }
   function paintPlayerPicture(d, logo, pfp) {
@@ -7964,7 +7964,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       let size = 23;
       picFont(ctx, `700 ${size}px Barlow, sans-serif`, size * 0.03);
       while (ctx.measureText(no).width + flagAt * (size - 1) + ctx.measureText(c.name).width > nameMax && size > 13) { size -= 0.5; picFont(ctx, `700 ${size}px Barlow, sans-serif`, size * 0.03); }
-      const noW = picText(ctx, no, nameLeft, y1, tint || (run ? "#00e697" : "#76867f")) + 8;
+      const noW = picText(ctx, no, nameLeft, y1, tint || (run ? "#00dfb0" : "#76867f")) + 8;
       const flagW = c.flag ? flagAt * (size - 1) + 9 : 0, nameX = nameLeft + noW + flagW;
       const room = nameLeft + 8 + (c.flag ? 9 : 0) + nameMax - nameX;
       ctx.save(); ctx.beginPath(); ctx.rect(nameX, y, Math.max(0, room), PIC.rowH); ctx.clip();
@@ -7994,7 +7994,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         picFit(ctx, t("pl.notRun"), right - nameLeft, (size) => `600 ${size}px "JetBrains Mono", monospace`, 15, 10, 0.04);
         picText(ctx, t("pl.notRun"), nameLeft, y2, "#76867f");
       } else {
-        picIcon(ctx, "bolt", nameLeft, y2, 19, "#00e697");
+        picIcon(ctx, "bolt", nameLeft, y2, 19, "#00dfb0");
         picFont(ctx, '700 19px "JetBrains Mono", monospace');
         let tx = nameLeft + 19 + 6;
         if (/\.--$/.test(run.time)) {
@@ -8043,8 +8043,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // The tab's chip after the title, in its color: the site's green (Global), the game's orange (Unassisted), Assist
   // Mode's pink (Assisted), and grey (Legacy and Legacy Assisted)
   const RATINGS_PIC = {
-    global: { name: "lb.tab.global", line: "rt.global.title", rgb: "0,230,151" },
-    top: { name: "lb.tab.unassisted", line: "lb.unassisted.title", rgb: "230,151,0" },
+    global: { name: "lb.tab.global", line: "rt.global.title", rgb: "0,223,176" },
+    top: { name: "lb.tab.unassisted", line: "lb.unassisted.title", rgb: "249,158,26" },
     assisted: { name: "lb.tab.assisted", line: "rt.assisted.title", rgb: "255,128,192" },
     legacy: { name: "lb.tab.legacy", line: "rt.legacy.title", rgb: "167,182,176" },
     legacyAssisted: { name: "lb.tab.legacyAssisted", line: "rt.legacyAssisted.title", rgb: "167,182,176" },
@@ -8062,7 +8062,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       'italic 800 54px "Barlow Condensed"', '700 25px Barlow', '600 16px Barlow', '700 23px "JetBrains Mono"',
       '600 15px "JetBrains Mono"', '400 13.5px "JetBrains Mono"',
     ], "", code);
-    const [logo, ...pfps] = await Promise.all([loadImg("/assets/logo.webp?v=6"), ...d.people.map((p) => (p && isPic(p.avatar) ? loadImg(p.avatar, true) : null))]);
+    const [logo, ...pfps] = await Promise.all([loadImg("/assets/logo.webp?v=7"), ...d.people.map((p) => (p && isPic(p.avatar) ? loadImg(p.avatar, true) : null))]);
     return inLang(code, () => paintRatingsPicture(d, logo, pfps));
   }
   function paintRatingsPicture(d, logo, pfps) {
@@ -8313,7 +8313,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   let faq = FAQ_IDS.map((id) => ({ id }));
   // faqHudText[n] = ("...", "...") → [{ q, a }]: a block that opens with a light blue "…?" line is a question (gold
   // or green in older versions); a block without one (an answer split to fit Workshop's 511-byte strings)
-  // carries on the answer before it. Orange labels become <b>, and a question loses its own color but keeps others
+  // carries on the answer before it. Orange labels (E69700 in older versions) become <b>, and a question loses its own color but keeps others
   // (the gray "grayed out").
   function parseFaq(text) {
     const blocks = [];
@@ -8330,8 +8330,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       const lines = s.split("\n").map((l) => l.trim()).filter(Boolean);
       if (!lines.length) continue;
       const q = /^<fg(?:80D0FF|FFD700|00E092)FF>.*\?<\/fg>$/i.test(lines[0]) ? lines.shift() : null;
-      const a = norm(lines.join(" ").replace(/<fgE69700FF>(.*?)<\/fg>/gi, "<b>$1</b>"));
-      if (q) out.push({ q: norm(q.replace(/<fg(?:80D0FF|FFD700|00E092)FF>(.*?)<\/fg>/gi, "$1").replace(/<fgE69700FF>(.*?)<\/fg>/gi, "<b>$1</b>")), a });
+      const a = norm(lines.join(" ").replace(/<fg(?:F99E1A|E69700)FF>(.*?)<\/fg>/gi, "<b>$1</b>"));
+      if (q) out.push({ q: norm(q.replace(/<fg(?:80D0FF|FFD700|00E092)FF>(.*?)<\/fg>/gi, "$1").replace(/<fg(?:F99E1A|E69700)FF>(.*?)<\/fg>/gi, "<b>$1</b>")), a });
       else if (out.length) out[out.length - 1].a += " " + a;
     }
     return out;
@@ -8484,7 +8484,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   const ballsCanvas = $("#balls");
   const bctx = ballsCanvas.getContext("2d");
   const badge = $("#badge");
-  const PALETTE = [[0, 230, 151], [0, 230, 151], [0, 230, 151], [0, 230, 151], [110, 255, 205], [255, 154, 46], [51, 198, 255]];
+  const PALETTE = [[0, 223, 176], [0, 223, 176], [0, 223, 176], [0, 223, 176], [115, 247, 221], [249, 158, 26], [51, 198, 255]];
   // How fast the field flies on its own: a sixth of the speed it first had, so it's calm enough to read over. Clicking
   // the hamster still adds its boost on top, so that burst is about as quick as ever.
   const CRUISE = 1 / 6;
@@ -8538,8 +8538,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     ctx.fillStyle = "#030605";
     ctx.fillRect(0, 0, W, H);
     const glow = ctx.createRadialGradient(ox, oy, 0, ox, oy, Math.max(W, H) * 0.75);
-    glow.addColorStop(0, "rgba(0,230,151,0.2)");
-    glow.addColorStop(0.25, "rgba(0,150,100,0.07)");
+    glow.addColorStop(0, "rgba(0,223,176,0.2)");
+    glow.addColorStop(0.25, "rgba(1,144,115,0.07)");
     glow.addColorStop(1, "rgba(4,6,4,0)");
     ctx.fillStyle = glow;
     ctx.fillRect(0, 0, W, H);
@@ -8568,7 +8568,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       s.d += s.v * dt * speed * (1 + s.d / 400);
       if (s.d > maxD) spawn(s, false);
       const alpha = Math.min(1, s.d / 200) * 0.7 * dim;
-      ctx.fillStyle = `rgba(0,230,151,${alpha.toFixed(3)})`;
+      ctx.fillStyle = `rgba(0,223,176,${alpha.toFixed(3)})`;
       ctx.beginPath();
       ctx.arc(ox + Math.cos(s.a) * s.d, oy + Math.sin(s.a) * s.d, s.w * (0.5 + s.d / 900), 0, Math.PI * 2);
       ctx.fill();
@@ -9735,7 +9735,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         `<p class="pl-lead">${esc(t(mine ? "signin.forMine" : claiming ? "signin.forClaim" : "signin.forSubmit", named))}</p></div>` +
         `<button class="pl-close" type="button" data-pl-close aria-label="${esc(t("pl.close"))}">${icon("x")}</button></div>` +
       `<div class="pl-signin">` +
-        `<div class="pl-link" aria-hidden="true"><img src="/assets/logo.webp?v=6" alt="" width="60" height="60">` +
+        `<div class="pl-link" aria-hidden="true"><img src="/assets/logo.webp?v=7" alt="" width="60" height="60">` +
           `<span class="pl-link-path"><span class="pl-link-ok">${icon("check")}</span></span>` +
           `<span class="pl-link-dc">${icon("discord")}</span></div>` +
         part("signin.whyTitle", `<p>${esc(t("signin.why"))}</p><p>${esc(t("signin.perks"))}</p>` +

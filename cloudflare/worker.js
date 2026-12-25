@@ -1651,7 +1651,7 @@ function checkedFooter(run, { approve, by }) {
 // it goes (mdSafe, or titleSafe).
 const courseText = (n, name, flag, safe) => `Course ${n}${name ? ` ${flag ? `${flag} ` : ""}${safe(name)}` : ""}`;
 // The colours: green for a run on the board, yellow while it waits for a check, red once it's turned down
-const GREEN = 0x00e697, YELLOW = 0xffd54f, RED = 0xff6a4f, BLUE = 0x4fa3ff;
+const GREEN = 0x00dfb0, YELLOW = 0xffd54f, RED = 0xff6a4f, BLUE = 0x4fa3ff;
 // An empty line at the end of a field (see runPost)
 const GAP = "\n\u200b";
 // Under a run that isn't its player's best, like the site's "This isn't a new personal best, so your rating and rank
