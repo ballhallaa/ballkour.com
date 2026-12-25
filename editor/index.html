@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Make a course · Ballkour</title>
 <meta name="description" content="Turn a course made with Ballkour's editor into Workshop code.">
-<meta name="theme-color" content="#00e697">
+<meta name="theme-color" content="#00dfb0">
 <!-- Its link preview on Discord and elsewhere, with the home page's picture (keep og.jpg's ?v= in step with index.html) -->
 <link rel="canonical" href="https://ballkour.com/make-course">
 <meta property="og:type" content="website">
@@ -13,13 +13,13 @@
 <meta property="og:title" content="Make a course · Ballkour">
 <meta property="og:description" content="Turn a course made with Ballkour's editor into Workshop code.">
 <meta property="og:url" content="https://ballkour.com/make-course">
-<meta property="og:image" content="https://ballkour.com/assets/og.jpg?v=7">
+<meta property="og:image" content="https://ballkour.com/assets/og.jpg?v=8">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:alt" content="The Ballkour hamster logo next to the Ballkour wordmark on a neon speed-line background">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png?v=6">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png?v=7">
 <!-- Fonts are served from ballkour.com, like on the home page (assets/fonts) -->
 <link rel="preload" href="/assets/fonts/barlow-condensed-latin-800-italic.woff2" as="font" type="font/woff2" crossorigin>
 <style>
@@ -49,10 +49,10 @@
   --ink: #ecf6f2;
   --ink-2: #a7b6b0;
   --ink-3: #76867f;
-  --volt: #00e697;
-  --volt-hi: #4ff0b8;
+  --volt: #00dfb0;
+  --volt-hi: #55e9ca;
   --on-volt: #001a10;
-  --warn: #ff9a2e;
+  --warn: #f99e1a;
   --bad: #ff5d6c;
   --display: "Barlow Condensed", "Arial Narrow", sans-serif;
   --body: "Barlow", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -67,7 +67,7 @@ body {
   margin: 0;
   min-height: 100vh;
   padding: 40px max(16px, env(safe-area-inset-right, 0px)) 48px max(16px, env(safe-area-inset-left, 0px));
-  background: radial-gradient(ellipse at 50% 0%, rgba(0, 230, 151, .16), rgba(0, 150, 100, .04) 40%, rgba(3, 6, 5, 0) 70%) no-repeat, var(--void);
+  background: radial-gradient(ellipse at 50% 0%, rgba(0, 223, 176, .16), rgba(1, 144, 115, .04) 40%, rgba(3, 6, 5, 0) 70%) no-repeat, var(--void);
   color: var(--ink);
   font: 400 16px/1.5 var(--body);
   -webkit-font-smoothing: antialiased;
@@ -84,7 +84,7 @@ h1 {
   font: italic 800 clamp(40px, 10vw, 64px)/.9 var(--display);
   text-transform: uppercase;
   text-wrap: balance;
-  text-shadow: .035em 0 0 rgba(255, 154, 46, .8), -.035em 0 0 rgba(51, 198, 255, .75);
+  text-shadow: .035em 0 0 rgba(249, 158, 26, .8), -.035em 0 0 rgba(51, 198, 255, .75);
 }
 h2 { margin: 0; font: italic 800 26px/1 var(--display); text-transform: uppercase; }
 p { margin: 0; color: var(--ink-2); text-wrap: pretty; }
@@ -160,7 +160,7 @@ a:focus-visible { outline: 2px solid var(--volt); outline-offset: 3px; }
 .link-row { display: flex; align-items: center; gap: 14px; padding: 14px 18px; color: var(--ink); text-decoration: none; transition: background-color .15s; }
 .link-row + .link-row { border-top: 1px solid var(--line); }
 .link-row:hover { background: var(--wash); }
-.lr-icon { width: 38px; height: 38px; flex: none; display: grid; place-items: center; border-radius: 10px; background: rgba(0, 230, 151, .12); color: var(--volt); }
+.lr-icon { width: 38px; height: 38px; flex: none; display: grid; place-items: center; border-radius: 10px; background: rgba(0, 223, 176, .12); color: var(--volt); }
 .lr-icon svg { width: 18px; height: 18px; }
 .lr-text { flex: 1; min-width: 0; }
 .lr-title { display: block; font: 600 16.5px/1.25 var(--body); }
@@ -195,7 +195,7 @@ a:focus-visible { outline: 2px solid var(--volt); outline-offset: 3px; }
 .opt { min-width: 0; display: flex; align-items: center; gap: 8px; padding: 9px 10px; border-radius: 9px; color: var(--ink-2); font: 500 14.5px/1.2 var(--body); text-align: left; cursor: pointer; user-select: none; }
 .opt > .opt-label { flex: 1; min-width: 0; overflow-wrap: break-word; }
 .opt.active { background: var(--glass-hi); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
-.opt[aria-selected="true"] { background: rgba(0, 230, 151, .12); color: var(--ink); }
+.opt[aria-selected="true"] { background: rgba(0, 223, 176, .12); color: var(--ink); }
 .opt > .icon { width: 15px; height: 15px; flex: none; color: var(--volt); visibility: hidden; }
 .opt[aria-selected="true"] > .icon { visibility: visible; }
 .opt-flag { flex: none; width: 1.25em; text-align: center; font: 400 16px/1 var(--emoji); }
@@ -210,7 +210,7 @@ a:focus-visible { outline: 2px solid var(--volt); outline-offset: 3px; }
 .tags:focus-within { outline: 2px solid var(--volt); outline-offset: 1px; }
 .tags input[type="text"] { flex: 1 1 120px; min-width: 80px; width: auto; padding: 4px; border: 0; background: none; outline: none; }
 .tags input[type="text"]:focus-visible { outline: none; }
-.tag { display: inline-flex; align-items: center; gap: 2px; max-width: 100%; padding: 3px 4px 3px 10px; border-radius: 999px; background: rgba(0, 230, 151, .14); color: var(--ink); font: 600 13.5px/1.2 var(--body); overflow-wrap: anywhere; }
+.tag { display: inline-flex; align-items: center; gap: 2px; max-width: 100%; padding: 3px 4px 3px 10px; border-radius: 999px; background: rgba(0, 223, 176, .14); color: var(--ink); font: 600 13.5px/1.2 var(--body); overflow-wrap: anywhere; }
 .tag button { width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--ink-2); font: 500 15px/1 var(--body); }
 .tag button:hover { background: rgba(255, 255, 255, .1); color: var(--ink); }
 .hint { font-size: 12.5px; color: var(--ink-3); }
@@ -220,7 +220,7 @@ a:focus-visible { outline: 2px solid var(--volt); outline-offset: 3px; }
 .data-body { display: grid; gap: 10px; margin-top: 10px; }
 .data textarea { min-height: 260px; white-space: pre; overflow-wrap: normal; overflow-x: auto; }
 /* The beta warning: Understood before the first editor code (see "The beta warning") */
-.beta { width: min(440px, calc(100vw - 32px)); padding: 22px; border: 1px solid rgba(255, 154, 46, .45); border-radius: 14px; background: #08100d; color: var(--ink); box-shadow: 0 30px 80px rgba(0, 0, 0, .6); }
+.beta { width: min(440px, calc(100vw - 32px)); padding: 22px; border: 1px solid rgba(249, 158, 26, .45); border-radius: 14px; background: #08100d; color: var(--ink); box-shadow: 0 30px 80px rgba(0, 0, 0, .6); }
 .beta[open] { display: grid; gap: 14px; animation: pop .16s ease-out; }
 .beta::backdrop { background: rgba(2, 5, 4, .7); }
 .beta h2 { display: flex; align-items: center; gap: 10px; color: var(--warn); }
@@ -276,7 +276,7 @@ html[data-motion="reduce"] #logo { transition: none; }
 <body>
 <main>
   <header>
-    <a class="logo-link" id="logo-link" href="/" aria-label="Back to the home page"><img id="logo" src="/assets/logo.webp?v=6" width="96" height="96" alt=""></a>
+    <a class="logo-link" id="logo-link" href="/" aria-label="Back to the home page"><img id="logo" src="/assets/logo.webp?v=7" width="96" height="96" alt=""></a>
     <h1 data-i18n="ed.title">Make a course</h1>
     <p data-i18n="ed.text">Make your own Ballkour course in Overwatch: build one on any map, alone or with friends in multiplayer, then get its Workshop code here to share.</p>
   </header>

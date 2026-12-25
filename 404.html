@@ -5,17 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Page not found · Ballkour</title>
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#00e697">
+<meta name="theme-color" content="#00dfb0">
 <!-- Its link preview on Discord and elsewhere, with the home page's picture (keep og.jpg's ?v= in step with index.html) -->
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Ballkour">
-<meta property="og:image" content="https://ballkour.com/assets/og.jpg?v=7">
+<meta property="og:image" content="https://ballkour.com/assets/og.jpg?v=8">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:alt" content="The Ballkour hamster logo next to the Ballkour wordmark on a neon speed-line background">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png?v=6">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png?v=7">
 <!-- Fonts are served from ballkour.com, like on the home page (assets/fonts) -->
 <link rel="preload" href="/assets/fonts/barlow-condensed-latin-800-italic.woff2" as="font" type="font/woff2" crossorigin>
 <style>
@@ -42,8 +42,8 @@
   --ink: #ecf6f2;
   --ink-2: #a7b6b0;
   --ink-3: #76867f;
-  --volt: #00e697;
-  --volt-hi: #4ff0b8;
+  --volt: #00dfb0;
+  --volt-hi: #55e9ca;
   --on-volt: #001a10;
   --display: "Barlow Condensed", "Arial Narrow", sans-serif;
   --body: "Barlow", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -72,7 +72,7 @@ h1 {
   font: italic 800 clamp(48px, 13vw, 84px)/.85 var(--display);
   text-transform: uppercase;
   text-wrap: balance;
-  text-shadow: .035em 0 0 rgba(255, 154, 46, .8), -.035em 0 0 rgba(51, 198, 255, .75);
+  text-shadow: .035em 0 0 rgba(249, 158, 26, .8), -.035em 0 0 rgba(51, 198, 255, .75);
 }
 p { margin: 0; color: var(--ink-2); text-wrap: balance; }
 /* The same link rows as the main site's Source code panel */
@@ -89,7 +89,7 @@ p { margin: 0; color: var(--ink-2); text-wrap: balance; }
 .link-row + .link-row { border-top: 1px solid var(--line); }
 .link-row:hover { background: var(--wash); }
 .link-row:focus-visible { outline-offset: -2px; }
-.lr-icon { width: 38px; height: 38px; flex: none; display: grid; place-items: center; border-radius: 10px; background: rgba(0, 230, 151, .12); color: var(--volt); }
+.lr-icon { width: 38px; height: 38px; flex: none; display: grid; place-items: center; border-radius: 10px; background: rgba(0, 223, 176, .12); color: var(--volt); }
 .lr-icon svg { width: 18px; height: 18px; }
 .lr-text { flex: 1; min-width: 0; }
 .lr-title { display: block; font: 600 16.5px/1.25 var(--body); }
@@ -105,7 +105,7 @@ a:focus-visible { outline: 2px solid var(--volt); outline-offset: 3px; }
 <body>
 <canvas id="warp" aria-hidden="true"></canvas>
 <main>
-  <img id="logo" src="/assets/logo.webp?v=6" width="132" height="132" alt="">
+  <img id="logo" src="/assets/logo.webp?v=7" width="132" height="132" alt="">
   <span class="code">404</span>
   <h1 data-i18n="nf.title">Off the course</h1>
   <p data-i18n="nf.text">This page doesn’t exist. The link may have a typo, or the page may have moved.</p>
@@ -179,7 +179,7 @@ a:focus-visible { outline: 2px solid var(--volt); outline-offset: 3px; }
   try { pick = localStorage.getItem("ballkour-motion"); } catch (e) { /* private mode */ }
   if (pick === "reduce" || pick === "full") document.documentElement.dataset.motion = pick;
   const reduced = pick === "reduce" || (pick !== "full" && matchMedia("(prefers-reduced-motion: reduce)").matches);
-  const PALETTE = [[0, 230, 151], [0, 230, 151], [0, 230, 151], [0, 230, 151], [110, 255, 205], [255, 154, 46], [51, 198, 255]];
+  const PALETTE = [[0, 223, 176], [0, 223, 176], [0, 223, 176], [0, 223, 176], [115, 247, 221], [249, 158, 26], [51, 198, 255]];
   const rand = (a, b) => a + Math.random() * (b - a);
   let W = 0, H = 0, dpr = 1, maxD = 0, streaks = [], last = 0;
   function spawn(s, anywhere) {
@@ -208,8 +208,8 @@ a:focus-visible { outline: 2px solid var(--volt); outline-offset: 3px; }
     ctx.fillStyle = "#030605";
     ctx.fillRect(0, 0, W, H);
     const glow = ctx.createRadialGradient(ox, oy, 0, ox, oy, Math.max(W, H) * 0.7);
-    glow.addColorStop(0, "rgba(0,230,151,0.18)");
-    glow.addColorStop(0.25, "rgba(0,150,100,0.06)");
+    glow.addColorStop(0, "rgba(0,223,176,0.18)");
+    glow.addColorStop(0.25, "rgba(1,144,115,0.06)");
     glow.addColorStop(1, "rgba(3,6,5,0)");
     ctx.fillStyle = glow;
     ctx.fillRect(0, 0, W, H);
