@@ -612,7 +612,7 @@
   "sc.detailsCopied": "Copiado. Cole no formulário de outro percurso com “Colar detalhes”.",
   "sc.detailsPasted": "Colado. Confira antes de salvar.",
   "sc.detailsWrong": "Esses não são os detalhes de um percurso. Primeiro copie com “Copiar detalhes”.",
-  "sc.found": "Exportação encontrada: {cps} pontos de controle e {hints} dicas, feito em {map}",
+  "sc.found": "Exportação encontrada: {cps} pontos de controle, {hints} dicas e {objects} objetos, feito em {map}",
   "sc.makerRemove": "Remover {name}",
   "sc.cleared": "Você passou por todos os pontos de controle desde a última mudança em cada um",
   "sc.clearedNone": "Este registro não tem pontos de controle que você passou desde a última mudança, então confira se alguém já terminou o percurso antes de publicar",

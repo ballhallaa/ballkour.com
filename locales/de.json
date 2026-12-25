@@ -612,7 +612,7 @@
   "sc.detailsCopied": "Kopiert. Füge sie im Formular einer anderen Strecke mit „Details einfügen“ ein.",
   "sc.detailsPasted": "Eingefügt. Prüf sie, bevor du speicherst.",
   "sc.detailsWrong": "Das sind nicht die Details einer Strecke. Kopiere sie zuerst mit „Details kopieren“.",
-  "sc.found": "Export gefunden: {cps} Checkpoints und {hints} Hinweise, gebaut auf {map}",
+  "sc.found": "Export gefunden: {cps} Checkpoints, {hints} Hinweise und {objects} Objekte, gebaut auf {map}",
   "sc.makerRemove": "{name} entfernen",
   "sc.cleared": "Du hast jeden Checkpoint seit seiner letzten Änderung geschafft",
   "sc.clearedNone": "In diesem Log ist kein Checkpoint, den du seit seiner letzten Änderung geschafft hast. Vergewissere dich also, dass jemand die Strecke geschafft hat, bevor du sie veröffentlichst",
