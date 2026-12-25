@@ -163,6 +163,7 @@
   "sc.logWarn": "开始编辑前请先开启这些",
   "cc.logBeta": "编辑器仍处于测试阶段。",
   "sc.logSetting": "只有在 <b>Options → Gameplay → General</b> 中的 <b>Enable Workshop Inspector</b> 和 <b>Enable Workshop Inspector Log File</b> 开启时，编辑器才会把你的修改保存到游戏日志中。关闭时做的修改会丢失：请开启它们，重新开始比赛，再把这些修改做一遍。",
+  "sc.logLag": "如果 Workshop Inspector 记录了大量关卡数据，导致玩家开始卡顿，请用最新的关卡数据重新开始比赛。",
   "faq.intro": "与游戏内常见问题相同的解答，比赛中按 <b><kbd>终极技能</kbd> + <kbd>快速近战</kbd></b> 打开。",
   "foot.disclaimer": "Ballkour 是粉丝制作的{overwatch}地图工坊模式，与 {blizzard} 无关。",
   "motion.label": "减弱动态效果",

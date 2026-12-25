@@ -25,6 +25,7 @@
   "sc.intro": "Made a course with the editor? Publish it here, and it becomes one of Ballkour’s courses with its own leaderboard.",
   "sc.label": "Submit a course",
   "sc.logWarn": "Turn these on before you start editing",
+  "sc.logLag": "If players start lagging because the Workshop Inspector has recorded a lot of course data, restart the match with the newest course data.",
   "beta.ok": "Understood",
   "sc.how": "Open a ticket on our Discord and share your course’s export with us.",
   "sub.signin": "Sign in with Discord",
