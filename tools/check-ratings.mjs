@@ -23,12 +23,25 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const RAW = "https://raw.githubusercontent.com/ballhallaa/ballkour";
 const CODE = "main", DATA = "live-data";
+// How long to wait before each new try, when GitHub has a server error (a 503, say) or the connection drops
+const WAITS = [2000, 5000, 10000];
 // A file, or null if the branch doesn't have it
 const tryGet = async (branch, file) => {
-  const r = await fetch(`${RAW}/${branch}/${encodeURI(file)}`);
-  if (r.status === 404) return null;
-  if (!r.ok) throw new Error(`${file} (${branch}): GitHub said ${r.status}`);
-  return r.text();
+  for (let tries = 0; ; tries++) {
+    let problem;
+    try {
+      const r = await fetch(`${RAW}/${branch}/${encodeURI(file)}`);
+      if (r.status === 404) return null;
+      if (r.ok) return await r.text();
+      problem = new Error(`${file} (${branch}): GitHub said ${r.status}`);
+      if (r.status < 500) tries = WAITS.length; // trying again wouldn't help
+    } catch (e) {
+      problem = new Error(`${file} (${branch}): couldn't reach GitHub (${e.cause?.code || e.message})`, { cause: e });
+    }
+    if (tries >= WAITS.length) throw problem;
+    console.warn(`${problem.message}, trying again in ${WAITS[tries] / 1000} seconds`);
+    await new Promise((done) => setTimeout(done, WAITS[tries]));
+  }
 };
 const get = async (branch, file) => {
   const text = await tryGet(branch, file);
