@@ -75,6 +75,13 @@ body {
 /* The speed lines behind the page, as on the home page (see "Warp background") */
 #warp { position: fixed; inset: 0; z-index: 0; display: block; width: 100%; height: 100%; pointer-events: none; }
 main { position: relative; z-index: 1; max-width: 640px; margin: 0 auto; display: grid; gap: 18px; }
+/* Reduce motion and the page's language, at the top right like on the home page (.topbar there), beside the logo */
+.topbar { position: absolute; top: -26px; right: 0; display: flex; gap: 8px; }
+.top-btn { width: 38px; height: 38px; display: grid; place-items: center; padding: 0; border: 1px solid var(--line-hi); border-radius: 10px; background: var(--glass); color: var(--ink-2); transition: border-color .15s ease; }
+.top-btn svg { width: 18px; height: 18px; }
+.top-btn[aria-expanded="true"] { border-color: var(--volt); }
+.motion-btn[aria-pressed="true"] { border-color: var(--volt); background-image: linear-gradient(rgba(0, 223, 176, .14), rgba(0, 223, 176, .14)); color: var(--volt); }
+.page-lang { position: relative; }
 header { display: grid; justify-items: center; gap: 12px; text-align: center; }
 #logo { position: relative; display: block; width: 96px; height: 96px; transition: transform .2s ease; }
 /* The logo goes back to the home page, like the link at the bottom */
@@ -214,6 +221,9 @@ a:focus-visible { outline: 2px solid var(--volt); outline-offset: 3px; }
 .opt[aria-selected="true"] > .icon { visibility: visible; }
 .opt-flag { flex: none; width: 1.25em; text-align: center; font: 400 16px/1 var(--emoji); }
 .team-menu { width: 100%; }
+.page-lang-menu { left: auto; right: 0; width: 304px; max-width: calc(100vw - 32px); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; transform-origin: top right; }
+/* So Português fits on one line on the narrowest phones */
+.page-lang-menu .opt { gap: 6px; padding-inline: 8px; white-space: nowrap; }
 .lang-menu { width: 100%; max-height: min(380px, 60vh); overflow-y: auto; overscroll-behavior: contain; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; }
 .lang-menu > :first-child { grid-column: 1 / -1; }
 /* Made by: names as tags in a box like the fields */
@@ -280,9 +290,9 @@ a:focus-visible { outline: 2px solid var(--volt); outline-offset: 3px; }
 .clip-big .clip-box > .clip-close { position: absolute; top: 12px; right: 12px; width: 36px; height: 36px; border-radius: 10px; }
 [hidden] { display: none !important; }
 @media (max-width: 520px) { .fields { grid-template-columns: 1fr; } .map-menu, .lang-menu { grid-template-columns: 1fr; } }
-/* Reduce motion: the device's setting, or the pick from the button on the home page (data-motion on <html>) */
-@media (prefers-reduced-motion: reduce) { html:not([data-motion="full"]) :is(.file-btn, .link-row, .picker-btn .chev, #logo) { transition: none; } html:not([data-motion="full"]) :is(.menu, .beta[open], .clip-big[open]) { animation: none; } html:not([data-motion="full"]) .logo-link::before { animation-play-state: paused; } }
-html[data-motion="reduce"] :is(.file-btn, .link-row, .picker-btn .chev) { transition: none; }
+/* Reduce motion: the device's setting, or the pick from the button at the top, here or on the home page (data-motion on <html>) */
+@media (prefers-reduced-motion: reduce) { html:not([data-motion="full"]) :is(.file-btn, .link-row, .picker-btn .chev, .top-btn, #logo) { transition: none; } html:not([data-motion="full"]) :is(.menu, .beta[open], .clip-big[open]) { animation: none; } html:not([data-motion="full"]) .logo-link::before { animation-play-state: paused; } }
+html[data-motion="reduce"] :is(.file-btn, .link-row, .picker-btn .chev, .top-btn) { transition: none; }
 html[data-motion="reduce"] :is(.menu, .beta[open], .clip-big[open]) { animation: none; }
 html[data-motion="reduce"] #logo { transition: none; }
 html[data-motion="reduce"] .logo-link::before { animation-play-state: paused; }
@@ -291,6 +301,16 @@ html[data-motion="reduce"] .logo-link::before { animation-play-state: paused; }
 <body>
 <canvas id="warp" aria-hidden="true"></canvas>
 <main>
+  <div class="topbar">
+    <button class="top-btn motion-btn" id="motion-btn" type="button" aria-pressed="false" data-i18n-aria="motion.label" aria-label="Reduce motion"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M10 15V9"/><path d="M14 15V9"/></g></svg></button>
+    <div class="page-lang" id="page-lang">
+      <button class="top-btn" id="page-lang-btn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="page-lang-menu">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></g></svg>
+        <span class="sr-only"><span data-i18n="lang.label">Language</span> <span id="page-lang-current">English</span></span>
+      </button>
+      <ul class="menu page-lang-menu" id="page-lang-menu" role="listbox" tabindex="-1" hidden></ul>
+    </div>
+  </div>
   <header>
     <a class="logo-link" id="logo-link" href="/" aria-label="Back to the home page"><img id="logo" src="/assets/logo.webp?v=7" width="96" height="96" alt=""></a>
     <h1 data-i18n="ed.title">Make a course</h1>
@@ -575,11 +595,13 @@ html[data-motion="reduce"] .logo-link::before { animation-play-state: paused; }
     }
     return "en";
   }
-  const lang = pickLang();
+  let lang = pickLang();
   const EN = JSON.parse(document.getElementById("i18n-dynamic").textContent);
   // And the page's own English, as it is before any translation, for the texts the script sets again (the drop
-  // box's title)
+  // box's title), what a translation doesn't have, and going back to English
   document.querySelectorAll("[data-i18n]").forEach((el) => { if (!(el.dataset.i18n in EN)) EN[el.dataset.i18n] = el.textContent; });
+  document.querySelectorAll("[data-i18n-html]").forEach((el) => { EN[el.dataset.i18nHtml] = el.innerHTML; });
+  document.querySelectorAll("[data-i18n-aria]").forEach((el) => { EN[el.dataset.i18nAria] = el.getAttribute("aria-label"); });
   let dict = {};
   // A translation, else the English, with its {placeholders} filled in
   const t = (key, vars = {}) => {
@@ -598,18 +620,11 @@ html[data-motion="reduce"] .logo-link::before { animation-play-state: paused; }
   };
   function translate(d) {
     dict = d || {};
-    document.querySelectorAll("[data-i18n]").forEach((el) => {
-      const v = dict[el.dataset.i18n];
-      if (typeof v === "string" && v.trim()) el.textContent = v;
-    });
-    document.querySelectorAll("[data-i18n-html]").forEach((el) => {
-      const v = dict[el.dataset.i18nHtml];
-      if (typeof v === "string" && v.trim()) el.replaceChildren(safeHtml(v));
-    });
-    document.querySelectorAll("[data-i18n-aria]").forEach((el) => {
-      const v = dict[el.dataset.i18nAria];
-      if (typeof v === "string" && v.trim()) el.setAttribute("aria-label", v);
-    });
+    document.querySelectorAll("[data-i18n]").forEach((el) => { el.textContent = t(el.dataset.i18n); });
+    document.querySelectorAll("[data-i18n-html]").forEach((el) => { el.replaceChildren(safeHtml(t(el.dataset.i18nHtml))); });
+    document.querySelectorAll("[data-i18n-aria]").forEach((el) => { el.setAttribute("aria-label", t(el.dataset.i18nAria)); });
+    newAuthor.redraw();
+    importAuthor.redraw();
     document.querySelectorAll(".clip").forEach(clipTitles);
     renderPaths();
     document.title = `${t("ed.doc")} · Ballkour`;
@@ -927,7 +942,45 @@ html[data-motion="reduce"] .logo-link::before { animation-play-state: paused; }
     meta.textContent = t(tooBig ? "ed.tooBig" : "ed.elements", { count: b.elements.toLocaleString(LANGS[lang]) });
   }
 
+  /* ---------- The page's language: the button at the top right, as on the home page ----------
+     A pick is kept on this device for the whole site ("ballkour-lang" in localStorage), and in the bk_lang cookie for
+     the Worker, which puts its translation into the page from then on. One that can't be fetched changes nothing. */
+  const pageLangs = Object.keys(LANGS).map((code) => GAME_LANGS.find((l) => l[0] === code));
+  const dicts = { en: {} }; // each language's translation, once it's here
+  let langAsked = "";
+  async function setLang(code, save) {
+    langAsked = code;
+    if (!dicts[code]) {
+      try {
+        const r = await fetch(`/locales/${code}.json`);
+        if (!r.ok) throw new Error(r.status);
+        dicts[code] = await r.json();
+      } catch (e) { return refresh(); }
+    }
+    if (langAsked !== code) return; // another was picked while this one loaded
+    lang = code;
+    if (save) {
+      try { localStorage.setItem("ballkour-lang", code); } catch (e) { /* private mode */ }
+      try { document.cookie = `bk_lang=${code}; Path=/; Max-Age=31536000; SameSite=Lax; Secure`; } catch (e) { /* no cookies */ }
+    }
+    translate(dicts[code]);
+  }
+  const pageLangPicker = makeMenu($("page-lang"), $("page-lang-btn"), $("page-lang-menu"), () => 2, (code) => setLang(code, true));
+  pageLangPicker.fill(pageLangs.map(([code, name, flag]) => `<li class="opt" role="option" id="page-lang-opt-${code}" data-value="${code}" aria-selected="false">` +
+    `<span class="opt-flag" aria-hidden="true">${flag}</span><span class="opt-label" lang="${LANGS[code]}">${escHtml(name)}</span>${CHECK}</li>`).join(""));
+  // The two buttons at the top are icons only, so hovering one says what it is
+  function showTopButtons() {
+    const name = pageLangs.find((l) => l[0] === lang)[1];
+    $("page-lang-current").textContent = name;
+    $("page-lang-current").lang = LANGS[lang];
+    $("page-lang-btn").title = `${t("lang.label")}: ${name}`;
+    $("page-lang-menu").setAttribute("aria-label", t("lang.label"));
+    pageLangPicker.select(lang);
+    $("motion-btn").title = t("motion.label");
+  }
+
   function refresh() {
+    showTopButtons();
     credit();
     fillMaps();
     fillTeams();
@@ -1103,10 +1156,10 @@ html[data-motion="reduce"] .logo-link::before { animation-play-state: paused; }
   dataText.addEventListener("input", () => { fileInput.value = ""; useLog(dataText.value.trim() ? dataText.value : null, null, null, true); });
   const dataName = () => BallkourImport.slug((state.course && state.course.name) || "course");
   $("data-copy").addEventListener("click", (e) => {
-    const btn = e.currentTarget, label = btn.textContent;
+    const btn = e.currentTarget;
     navigator.clipboard.writeText(dataText.value).then(() => {
       btn.textContent = t("ed.copied");
-      setTimeout(() => { btn.textContent = label; }, 1500);
+      setTimeout(() => { btn.textContent = t(btn.dataset.i18n); }, 1500);
     }).catch(() => { dataText.focus(); dataText.select(); });
   });
   $("data-download").addEventListener("click", () => {
@@ -1177,10 +1230,9 @@ html[data-motion="reduce"] .logo-link::before { animation-play-state: paused; }
     const name = isNew ? "new-course" : (state.course && state.course.slug) || BallkourImport.slug((state.course && state.course.name) || "course");
     const file = `${name}${{ editor: " (editor)", lobby: " (lobby finder)" }[el.dataset.build] || ""}.txt`;
     if (btn.hasAttribute("data-copy")) {
-      const label = btn.textContent;
       navigator.clipboard.writeText(b.text).then(() => {
         btn.textContent = t("ed.copied");
-        setTimeout(() => { btn.textContent = label; }, 1500);
+        setTimeout(() => { btn.textContent = t(btn.dataset.i18n); }, 1500);
       }).catch(() => {});
     } else {
       const a = document.createElement("a");
@@ -1369,7 +1421,7 @@ html[data-motion="reduce"] .logo-link::before { animation-play-state: paused; }
   /* ---------- Warp background ----------
      The home page's speed lines, bursting from behind the logo at the same calm pace (see "Warp background" there),
      without the boost from clicking the hamster: the logo is a link here. */
-  (() => {
+  const lines = (() => {
     const warp = $("warp"), ctx = warp.getContext("2d"), logo = $("logo-link");
     const PALETTE = [[0, 223, 176], [0, 223, 176], [0, 223, 176], [0, 223, 176], [115, 247, 221], [249, 158, 26], [51, 198, 255]];
     const CRUISE = 1 / 6;
@@ -1490,19 +1542,39 @@ html[data-motion="reduce"] .logo-link::before { animation-play-state: paused; }
     }, { passive: true });
     window.addEventListener("pointermove", (e) => { if (W && H) { px = e.clientX / W; py = e.clientY / H; } }, { passive: true });
     document.addEventListener("visibilitychange", () => (document.hidden ? stop() : start()));
-    if (motionQuery.addEventListener) motionQuery.addEventListener("change", () => (wantsStill() ? stop() : start()));
     size();
     start();
+    return { start, stop };
   })();
+
+  /* ---------- Reduce motion: the button at the top right, as on the home page ----------
+     The device's setting, unless the button picked the other one, which this device then keeps for the whole site
+     ("ballkour-motion" in localStorage). Picking what the device says anyway forgets the pick. */
+  function onMotionChange() {
+    const still = wantsStill();
+    $("motion-btn").setAttribute("aria-pressed", String(still));
+    if (still) lines.stop(); else lines.start();
+    // The paste clips still with the rest, and play again unless they were paused with their button
+    clips.forEach((c) => c.set(still || clipKept(), false));
+  }
+  $("motion-btn").setAttribute("aria-pressed", String(wantsStill()));
+  if (motionQuery.addEventListener) motionQuery.addEventListener("change", onMotionChange);
+  $("motion-btn").addEventListener("click", () => {
+    const still = !wantsStill();
+    const root = document.documentElement;
+    if (still === motionQuery.matches) delete root.dataset.motion;
+    else root.dataset.motion = still ? "reduce" : "full";
+    try {
+      if (root.dataset.motion) localStorage.setItem("ballkour-motion", root.dataset.motion);
+      else localStorage.removeItem("ballkour-motion");
+    } catch (e) { /* private mode */ }
+    onMotionChange();
+  });
 
   // The Worker puts the visitor's translation into the page (#i18n-lang), so it shows from the start; otherwise it's fetched
   renderPaths();
-  let baked = null;
-  try { const el = document.getElementById("i18n-lang"); if (el && el.dataset.lang === lang) baked = JSON.parse(el.textContent); } catch (e) { /* fetched */ }
-  if (lang !== "en" && baked) translate(baked);
-  else if (lang !== "en") {
-    fetch(`/locales/${lang}.json`).then((r) => (r.ok ? r.json() : Promise.reject(r.status))).then(translate).catch(() => refresh());
-  } else refresh();
+  try { const el = document.getElementById("i18n-lang"); if (el && el.dataset.lang === lang) dicts[lang] = JSON.parse(el.textContent); } catch (e) { /* fetched */ }
+  if (lang === "en") refresh(); else setLang(lang, false);
 })();
 </script>
 </body>
