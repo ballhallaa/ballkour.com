@@ -545,6 +545,7 @@ main:focus { outline: none; }
 .sc-warn-title .icon { flex: none; width: 18px; height: 18px; }
 .sc-warn-text { margin: 0 0 10px; font: 400 14px/1.45 var(--body); color: var(--ink-2); }
 .sc-warn-text b { color: var(--ink); }
+.sc-warn-text a { color: var(--volt-hi); text-underline-offset: 3px; }
 .sc-howto { margin: 0; display: flex; flex-direction: column; gap: 6px; }
 /* Understood, under the clip: the rest of the form stays hidden until it's pressed (see "Submit your course") */
 .sc-warn-ok { display: flex; justify-content: flex-end; margin-top: 12px; }
@@ -2439,7 +2440,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         <div class="sc-warn" role="note" aria-labelledby="sc-warn-title">
           <p class="sc-warn-title" id="sc-warn-title"><svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg><span data-i18n="sc.logWarn">Turn these on before you start editing</span></p>
           <p class="sc-warn-text" data-i18n-html="sc.logSetting">The editor saves your changes to the game’s log only while <b>Enable Workshop Inspector</b> and <b>Enable Workshop Inspector Log File</b> are on, in <b>Options → Gameplay → General</b>. Changes made while they’re off are lost: turn them on, restart the match, and make those changes again.</p>
-          <p class="sc-warn-text" data-i18n="sc.logLag">If players start lagging because the Workshop Inspector has recorded a lot of course data, restart the match with the newest course data.</p>
+          <p class="sc-warn-text" data-i18n-html="sc.logLag">If players start lagging because the Workshop Inspector has recorded a lot of course data, export your course data into ballkour.com/make-course and restart the match with the new code.</p>
           <figure class="sc-howto">
             <div class="sc-howto-clip">
               <video id="sc-howto-video" data-src="/assets/inspector-settings-zoom.mp4?v=2" width="1440" height="810" muted loop playsinline disablepictureinpicture aria-hidden="true"></video>
@@ -2918,7 +2919,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     <p class="sc-warn-title" id="cc-warn-title"><svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg><span data-i18n="sc.logWarn">Turn these on before you start editing</span></p>
     <p class="sc-warn-text cc-warn-beta" data-i18n="cc.logBeta">The editor is in beta.</p>
     <p class="sc-warn-text" data-i18n-html="sc.logSetting">The editor saves your changes to the game’s log only while <b>Enable Workshop Inspector</b> and <b>Enable Workshop Inspector Log File</b> are on, in <b>Options → Gameplay → General</b>. Changes made while they’re off are lost: turn them on, restart the match, and make those changes again.</p>
-    <p class="sc-warn-text" data-i18n="sc.logLag">If players start lagging because the Workshop Inspector has recorded a lot of course data, restart the match with the newest course data.</p>
+    <p class="sc-warn-text" data-i18n-html="sc.logLag">If players start lagging because the Workshop Inspector has recorded a lot of course data, export your course data into ballkour.com/make-course and restart the match with the new code.</p>
     <figure class="sc-howto">
       <div class="sc-howto-clip">
         <video data-src="/assets/inspector-settings-zoom.mp4?v=2" width="1440" height="810" muted loop playsinline disablepictureinpicture aria-hidden="true"></video>
@@ -4168,13 +4169,15 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     try { return fn(); } finally { [lang, dict] = was; }
   }
   // Translations may only use <b> and <code>; everything else is shown as text. The footer's {overwatch} and
-  // {blizzard} become links to their sites (Overwatch by its name in the language).
+  // {blizzard} become links to their sites (Overwatch by its name in the language), and ballkour.com/make-course links
+  // to the course importer, in a new tab so the form or dialog it's in stays open.
   const outLink = (href, text) => `<a href="${href}" target="_blank" rel="noopener">${esc(text)}</a>`;
   const safeHtml = (s) => esc(s).replace(/&lt;(\/?)(b|code|kbd)&gt;/g, "<$1$2>")
     .replace("{overwatch}", () => outLink("https://overwatch.blizzard.com/", t("foot.overwatch")))
-    .replace("{blizzard}", () => outLink("https://www.blizzard.com/", "Blizzard Entertainment"));
-  // The English is already on the page, but its {overwatch} and {blizzard} still need filling in
-  $$("[data-i18n-html]").forEach((el) => { if (/\{(overwatch|blizzard)\}/.test(el.innerHTML)) el.innerHTML = safeHtml(EN[el.dataset.i18nHtml]); });
+    .replace("{blizzard}", () => outLink("https://www.blizzard.com/", "Blizzard Entertainment"))
+    .replace("ballkour.com/make-course", (m) => outLink("/make-course", m));
+  // The English is already on the page, but its {overwatch}, {blizzard}, and ballkour.com/make-course still need their links
+  $$("[data-i18n-html]").forEach((el) => { if (/\{(overwatch|blizzard)\}|ballkour\.com\/make-course/.test(el.innerHTML)) el.innerHTML = safeHtml(EN[el.dataset.i18nHtml]); });
 
   function applyStatic() {
     $$("[data-i18n]").forEach((el) => { el.textContent = t(el.dataset.i18n); });
@@ -9060,10 +9063,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   const ccMayEdit = (c) => !!c && loginOn && !!me && !c.retired && [...scSent, ...scList].some((x) => x && x.id === c.id && x.status === "approved") &&
     (me.admin || sentByMe({ id: c.id, discord: c.owner }));
   // To edit's note: for who can change it, press Edit course and paste the log, with a picture of the button that copies
-  // it; for everyone else, its log goes in ballkour.com/make-course (a link, in a new tab so the dialog and its code stay open)
+  // it; for everyone else, its log goes in ballkour.com/make-course (a link, see safeHtml)
   const ccEditIntro = () => ccMayEdit(ccCourse)
     ? `<p class="cc-intro">${safeHtml(t("cc.editMine"))}</p><img class="cc-shot" src="/assets/copy-all-log.webp" width="225" height="59" alt="" loading="lazy">`
-    : `<p class="cc-intro">${esc(t("cc.editIntro")).replace("ballkour.com/make-course", '<a href="/make-course" target="_blank" rel="noopener">ballkour.com/make-course</a>')}</p>`;
+    : `<p class="cc-intro">${safeHtml(t("cc.editIntro"))}</p>`;
   /* The game's clips: where the log file is turned on (Submit your course's and Get code's), and how a code is pasted
      (Show me how's and Get code's, after the code). Each loops until it's paused with its button, Back and Forward
      step 5 seconds or 1, and Restart plays it from the start. A pause is kept on this device for all of them ("ballkour-howto" in localStorage), and with Reduce

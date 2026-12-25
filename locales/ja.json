@@ -163,7 +163,7 @@
   "sc.logWarn": "編集を始める前にオンにしてください",
   "cc.logBeta": "エディターはベータ版です。",
   "sc.logSetting": "エディターが変更をゲームのログに保存するのは、<b>Options → Gameplay → General</b> の <b>Enable Workshop Inspector</b> と <b>Enable Workshop Inspector Log File</b> がオンのときだけです。オフのまま行った変更は失われます。オンにしてマッチを再起動し、その変更をやり直してください。",
-  "sc.logLag": "Workshop Inspectorが大量のコースデータを記録したせいでプレイヤーにラグが出始めたら、最新のコースデータでマッチを再起動してください。",
+  "sc.logLag": "Workshop Inspectorが大量のコースデータを記録したせいでプレイヤーにラグが出始めたら、コースデータをballkour.com/make-courseにエクスポートし、新しいコードでマッチを再起動してください。",
   "faq.intro": "ゲーム内FAQと同じ内容です。マッチ中に<b><kbd>アルティメット</kbd> + <kbd>近接攻撃</kbd></b>で開けます。",
   "foot.disclaimer": "Ballkourはファンメイドの{overwatch}ワークショップモードです。{blizzard}とは提携していません。",
   "motion.label": "動きを減らす",
