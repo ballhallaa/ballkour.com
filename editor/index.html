@@ -67,16 +67,30 @@ body {
   margin: 0;
   min-height: 100vh;
   padding: 40px max(16px, env(safe-area-inset-right, 0px)) 48px max(16px, env(safe-area-inset-left, 0px));
-  background: radial-gradient(ellipse at 50% 0%, rgba(0, 223, 176, .16), rgba(1, 144, 115, .04) 40%, rgba(3, 6, 5, 0) 70%) no-repeat, var(--void);
+  background: var(--void);
   color: var(--ink);
   font: 400 16px/1.5 var(--body);
   -webkit-font-smoothing: antialiased;
 }
-main { max-width: 640px; margin: 0 auto; display: grid; gap: 18px; }
+/* The speed lines behind the page, as on the home page (see "Warp background") */
+#warp { position: fixed; inset: 0; z-index: 0; display: block; width: 100%; height: 100%; pointer-events: none; }
+main { position: relative; z-index: 1; max-width: 640px; margin: 0 auto; display: grid; gap: 18px; }
 header { display: grid; justify-items: center; gap: 12px; text-align: center; }
-#logo { display: block; width: 96px; height: 96px; transition: transform .2s ease; }
+#logo { position: relative; display: block; width: 96px; height: 96px; transition: transform .2s ease; }
 /* The logo goes back to the home page, like the link at the bottom */
-.logo-link { display: block; border-radius: 50%; }
+.logo-link { position: relative; display: block; border-radius: 50%; }
+/* Its rainbow glow, as on the home page (.badge there), with the blur scaled down to this logo's size */
+.logo-link::before {
+  content: "";
+  position: absolute;
+  inset: -9%;
+  border-radius: 50%;
+  background: conic-gradient(#ff4b3e, #f99e1a, #ffd23f, #00dfb0, #33c6ff, #5a6bff, #a54bd8, #ff4b3e);
+  filter: blur(12px);
+  opacity: .5;
+  animation: turn 10s linear infinite;
+}
+@keyframes turn { to { transform: rotate(1turn); } }
 .logo-link:focus-visible { outline: 2px solid var(--volt); outline-offset: 4px; }
 @media (hover: hover) { .logo-link:hover #logo { transform: scale(1.06); } }
 h1 {
@@ -267,13 +281,15 @@ a:focus-visible { outline: 2px solid var(--volt); outline-offset: 3px; }
 [hidden] { display: none !important; }
 @media (max-width: 520px) { .fields { grid-template-columns: 1fr; } .map-menu, .lang-menu { grid-template-columns: 1fr; } }
 /* Reduce motion: the device's setting, or the pick from the button on the home page (data-motion on <html>) */
-@media (prefers-reduced-motion: reduce) { html:not([data-motion="full"]) :is(.file-btn, .link-row, .picker-btn .chev, #logo) { transition: none; } html:not([data-motion="full"]) :is(.menu, .beta[open], .clip-big[open]) { animation: none; } }
+@media (prefers-reduced-motion: reduce) { html:not([data-motion="full"]) :is(.file-btn, .link-row, .picker-btn .chev, #logo) { transition: none; } html:not([data-motion="full"]) :is(.menu, .beta[open], .clip-big[open]) { animation: none; } html:not([data-motion="full"]) .logo-link::before { animation-play-state: paused; } }
 html[data-motion="reduce"] :is(.file-btn, .link-row, .picker-btn .chev) { transition: none; }
 html[data-motion="reduce"] :is(.menu, .beta[open], .clip-big[open]) { animation: none; }
 html[data-motion="reduce"] #logo { transition: none; }
+html[data-motion="reduce"] .logo-link::before { animation-play-state: paused; }
 </style>
 </head>
 <body>
+<canvas id="warp" aria-hidden="true"></canvas>
 <main>
   <header>
     <a class="logo-link" id="logo-link" href="/" aria-label="Back to the home page"><img id="logo" src="/assets/logo.webp?v=7" width="96" height="96" alt=""></a>
@@ -625,6 +641,11 @@ html[data-motion="reduce"] #logo { transition: none; }
   let pick = null;
   try { pick = localStorage.getItem("ballkour-motion"); } catch (e) { /* private mode */ }
   if (pick === "reduce" || pick === "full") document.documentElement.dataset.motion = pick;
+  const motionQuery = matchMedia("(prefers-reduced-motion: reduce)");
+  function wantsStill() {
+    const motion = document.documentElement.dataset.motion;
+    return motion ? motion === "reduce" : motionQuery.matches;
+  }
 
   /* ---------- The compiler, shared by both panels ---------- */
   const $ = (id) => document.getElementById(id);
@@ -1141,9 +1162,7 @@ html[data-motion="reduce"] #logo { transition: none; }
   $("reimport").addEventListener("click", () => {
     pasted.focus({ preventScroll: true });
     pasted.select();
-    const motion = document.documentElement.dataset.motion;
-    const still = motion ? motion === "reduce" : matchMedia("(prefers-reduced-motion: reduce)").matches;
-    $("import").scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" });
+    $("import").scrollIntoView({ behavior: wantsStill() ? "auto" : "smooth", block: "start" });
   });
 
   // Copy and Download, for either panel's builds
@@ -1187,10 +1206,6 @@ html[data-motion="reduce"] #logo { transition: none; }
   function clipFile(src) {
     if (!clipFiles.has(src)) clipFiles.set(src, fetch(src).then((r) => (r.ok ? r.blob() : Promise.reject(r.status))).then((f) => URL.createObjectURL(f)).catch(() => src));
     return clipFiles.get(src);
-  }
-  function clipStill() {
-    const motion = document.documentElement.dataset.motion;
-    return motion ? motion === "reduce" : matchMedia("(prefers-reduced-motion: reduce)").matches;
   }
   // Its buttons are icons only, so hovering one says what it does: its name (aria-label), and pause's says Play while
   // it's paused
@@ -1316,7 +1331,7 @@ html[data-motion="reduce"] #logo { transition: none; }
         play();
       }).observe(v);
     }
-    set(clipStill() || clipKept(), false);
+    set(wantsStill() || clipKept(), false);
     const clip = { v, set, isPaused, wake };
     clips.push(clip);
     return clip;
@@ -1350,6 +1365,135 @@ html[data-motion="reduce"] #logo { transition: none; }
     clips.forEach((c) => c !== bigClip && c.set(paused, false));
     clipFrom = null;
   });
+
+  /* ---------- Warp background ----------
+     The home page's speed lines, bursting from behind the logo at the same calm pace (see "Warp background" there),
+     without the boost from clicking the hamster: the logo is a link here. */
+  (() => {
+    const warp = $("warp"), ctx = warp.getContext("2d"), logo = $("logo-link");
+    const PALETTE = [[0, 223, 176], [0, 223, 176], [0, 223, 176], [0, 223, 176], [115, 247, 221], [249, 158, 26], [51, 198, 255]];
+    const CRUISE = 1 / 6;
+    const rand = (a, b) => a + Math.random() * (b - a);
+    const streaks = [], sparks = [];
+    let W = 0, H = 0, dpr = 1, maxD = 0;
+    let ox = 0, oy = 0, px = 0.5, py = 0.5;
+    let last = 0, running = false, inView = true, pace = 1;
+
+    function spawn(s, anywhere) {
+      s.a = Math.random() * Math.PI * 2;
+      s.d = anywhere ? rand(0, maxD) : rand(0, 50);
+      s.v = s.spark ? rand(14, 40) : rand(36, 120);
+      s.w = s.spark ? rand(0.8, 2.2) : rand(0.6, 2.1);
+      s.l = rand(0.12, 0.3);
+      s.c = PALETTE[(Math.random() * PALETTE.length) | 0];
+      return s;
+    }
+    function size() {
+      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      W = window.innerWidth;
+      H = window.innerHeight;
+      warp.width = Math.round(W * dpr);
+      warp.height = Math.round(H * dpr);
+      maxD = Math.hypot(W, H) + 80;
+      const n = Math.max(70, Math.min(230, Math.round((W * H) / 8000)));
+      while (streaks.length < n) streaks.push(spawn({}, true));
+      streaks.length = n;
+      const m = Math.round(n / 5);
+      while (sparks.length < m) sparks.push(spawn({ spark: true }, true));
+      sparks.length = m;
+      if (!running) draw(0);
+    }
+    function line(s, alpha, from, to) {
+      const cx = Math.cos(s.a), cy = Math.sin(s.a);
+      ctx.strokeStyle = `rgba(${s.c[0]},${s.c[1]},${s.c[2]},${alpha.toFixed(3)})`;
+      ctx.beginPath();
+      ctx.moveTo(ox + cx * from, oy + cy * from);
+      ctx.lineTo(ox + cx * to, oy + cy * to);
+      ctx.stroke();
+    }
+    function draw(dt) {
+      // The lines come from the logo, leaning a little toward the pointer
+      const r = logo.getBoundingClientRect();
+      const k = dt ? Math.min(1, dt * 6) : 1;
+      ox += (r.left + r.width / 2 + (px - 0.5) * 46 - ox) * k;
+      oy += (r.top + r.height / 2 + (py - 0.5) * 34 - oy) * k;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.globalCompositeOperation = "source-over";
+      ctx.fillStyle = "#030605";
+      ctx.fillRect(0, 0, W, H);
+      const glow = ctx.createRadialGradient(ox, oy, 0, ox, oy, Math.max(W, H) * 0.75);
+      glow.addColorStop(0, "rgba(0,223,176,0.2)");
+      glow.addColorStop(0.25, "rgba(1,144,115,0.07)");
+      glow.addColorStop(1, "rgba(4,6,4,0)");
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, W, H);
+
+      const dim = 1 - Math.min(0.5, window.scrollY / (H * 1.6));
+      const speed = CRUISE * pace;
+      ctx.globalCompositeOperation = "lighter";
+      ctx.lineCap = "round";
+      for (const s of streaks) {
+        s.d += s.v * dt * speed * (1 + s.d / 240);
+        if (s.d > maxD) spawn(s, false);
+        const len = Math.min(s.d, s.l * s.d + 4);
+        const alpha = Math.min(1, s.d / 260) * 0.75 * dim;
+        ctx.lineWidth = s.w * (0.55 + s.d / 700);
+        line(s, alpha * 0.32, s.d - len, s.d - len * 0.45);
+        line(s, alpha, s.d - len * 0.45, s.d);
+      }
+      for (const s of sparks) {
+        s.d += s.v * dt * speed * (1 + s.d / 400);
+        if (s.d > maxD) spawn(s, false);
+        const alpha = Math.min(1, s.d / 200) * 0.7 * dim;
+        ctx.fillStyle = `rgba(0,223,176,${alpha.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(ox + Math.cos(s.a) * s.d, oy + Math.sin(s.a) * s.d, s.w * (0.5 + s.d / 900), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalCompositeOperation = "source-over";
+      const vig = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.78);
+      vig.addColorStop(0, "rgba(0,0,0,0)");
+      vig.addColorStop(1, "rgba(0,0,0,0.55)");
+      ctx.fillStyle = vig;
+      ctx.fillRect(0, 0, W, H);
+    }
+    function loop(ts) {
+      if (!running) return;
+      const dt = last ? Math.min(0.05, (ts - last) / 1000) : 1 / 60;
+      last = ts;
+      // With the header out of view it glides to a stop, and picks back up the same way
+      pace += ((inView ? 1 : 0) - pace) * Math.min(1, dt * 2.5);
+      draw(dt);
+      if (inView || pace > 0.01) requestAnimationFrame(loop);
+      else running = false;
+    }
+    function start() {
+      if (running || wantsStill() || document.hidden || !inView) return;
+      running = true;
+      last = 0;
+      requestAnimationFrame(loop);
+    }
+    function stop() { running = false; }
+
+    let resizeTimer = 0;
+    window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(size, 120); });
+    // A quick scroll down and back can report both in one go, so the last entry is the current one
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver((es) => { inView = es[es.length - 1].isIntersecting; if (inView) start(); }).observe(document.querySelector("header"));
+    }
+    // While it's still, scrolling only redraws it once per frame, to keep it on the logo and update the dimming
+    let queued = false;
+    window.addEventListener("scroll", () => {
+      if (running || queued) return;
+      queued = true;
+      requestAnimationFrame(() => { queued = false; if (!running) draw(0); });
+    }, { passive: true });
+    window.addEventListener("pointermove", (e) => { if (W && H) { px = e.clientX / W; py = e.clientY / H; } }, { passive: true });
+    document.addEventListener("visibilitychange", () => (document.hidden ? stop() : start()));
+    if (motionQuery.addEventListener) motionQuery.addEventListener("change", () => (wantsStill() ? stop() : start()));
+    size();
+    start();
+  })();
 
   // The Worker puts the visitor's translation into the page (#i18n-lang), so it shows from the start; otherwise it's fetched
   renderPaths();
