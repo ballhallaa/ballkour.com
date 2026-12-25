@@ -286,6 +286,7 @@
   "cc.step.course": "코스를 읽는 중…",
   "cc.step.play": "코스를 컴파일하는 중…",
   "cc.step.editor": "에디터와 함께 컴파일 중…",
+  "cc.step.lobby": "로비 찾기와 함께 컴파일 중…",
   "cc.ready": "완료! 아래에서 복사하세요.",
   "cc.paste": "게임에서 <b>설정 → 설정 붙여넣기</b>로 붙여넣으세요.",
   "cc.elements": "요소 {count}개",

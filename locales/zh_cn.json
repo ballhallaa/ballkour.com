@@ -286,6 +286,7 @@
   "cc.step.course": "正在读取赛道…",
   "cc.step.play": "正在编译赛道…",
   "cc.step.editor": "正在连同编辑器编译…",
+  "cc.step.lobby": "正在连同大厅查找器编译…",
   "cc.ready": "完成！请在下方复制。",
   "cc.paste": "在游戏中用<b>设置 → 粘贴设置</b>粘贴。",
   "cc.elements": "{count} 个元素",

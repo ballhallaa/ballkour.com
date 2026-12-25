@@ -266,6 +266,7 @@
   "cc.step.course": "Reading the course…",
   "cc.step.play": "Compiling the course…",
   "cc.step.editor": "Compiling it with the editor…",
+  "cc.step.lobby": "Compiling it with the lobby finder…",
   "cc.ready": "Done! Copy it below.",
   "cc.paste": "Paste it in-game with <b>Settings → Paste settings</b>.",
   "cc.elements": "{count} elements",
