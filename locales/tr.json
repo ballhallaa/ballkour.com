@@ -286,6 +286,7 @@
   "cc.step.course": "Parkur okunuyor…",
   "cc.step.play": "Parkur derleniyor…",
   "cc.step.editor": "Düzenleyiciyle derleniyor…",
+  "cc.step.lobby": "Lobi bulucuyla derleniyor…",
   "cc.ready": "Bitti! Aşağıdan kopyala.",
   "cc.paste": "Oyunda <b>Ayarlar → Ayarları yapıştır</b> ile yapıştır.",
   "cc.elements": "{count} öğe",

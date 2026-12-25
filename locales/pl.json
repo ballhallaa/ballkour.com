@@ -286,6 +286,7 @@
   "cc.step.course": "Wczytywanie trasy…",
   "cc.step.play": "Kompilowanie trasy…",
   "cc.step.editor": "Kompilowanie z edytorem…",
+  "cc.step.lobby": "Kompilowanie z wyszukiwarką lobby…",
   "cc.ready": "Gotowe! Skopiuj go poniżej.",
   "cc.paste": "Wklej go w grze przez <b>Ustawienia → Wklej ustawienia</b>.",
   "cc.elements": "Elementów: {count}",

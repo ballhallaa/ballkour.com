@@ -286,6 +286,7 @@
   "cc.step.course": "Lendo o percurso…",
   "cc.step.play": "Compilando o percurso…",
   "cc.step.editor": "Compilando com o editor…",
+  "cc.step.lobby": "Compilando com o localizador de lobby…",
   "cc.ready": "Pronto! Copie abaixo.",
   "cc.paste": "Cole no jogo com <b>Configurações → Colar configurações</b>.",
   "cc.elements": "{count} elementos",

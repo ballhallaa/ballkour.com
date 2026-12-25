@@ -286,6 +286,7 @@
   "cc.step.course": "コースを読み込み中…",
   "cc.step.play": "コースをコンパイル中…",
   "cc.step.editor": "エディター入りでコンパイル中…",
+  "cc.step.lobby": "ロビー探し入りでコンパイル中…",
   "cc.ready": "完了！下からコピーしてください。",
   "cc.paste": "ゲーム内の<b>設定 → 設定を貼り付け</b>で貼り付けます。",
   "cc.elements": "{count}要素",

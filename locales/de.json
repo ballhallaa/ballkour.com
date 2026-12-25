@@ -286,6 +286,7 @@
   "cc.step.course": "Strecke wird gelesen…",
   "cc.step.play": "Strecke wird kompiliert…",
   "cc.step.editor": "Er wird mit dem Editor kompiliert…",
+  "cc.step.lobby": "Er wird mit dem Lobby-Finder kompiliert…",
   "cc.ready": "Fertig! Unten kopieren.",
   "cc.paste": "Füge ihn im Spiel über <b>Einstellungen → Einstellungen einfügen</b> ein.",
   "cc.elements": "{count} Elemente",

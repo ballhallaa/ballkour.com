@@ -286,6 +286,7 @@
   "cc.step.course": "Lecture du parcours…",
   "cc.step.play": "Compilation du parcours…",
   "cc.step.editor": "Compilation avec l’éditeur…",
+  "cc.step.lobby": "Compilation avec le chercheur de lobby…",
   "cc.ready": "Terminé ! Copie-le ci-dessous.",
   "cc.paste": "Colle-le en jeu avec <b>Paramètres → Coller les paramètres</b>.",
   "cc.elements": "{count} éléments",
