@@ -160,6 +160,7 @@
   "steps.goto": "Dans Overwatch, allez dans <b>Jouer → Plus → Parties personnalisées → Créer</b>.",
   "steps.get": "Appuie sur <b>Obtenir le code</b> sur un parcours ci-dessous, copie son code, puis colle-le en jeu avec <b>Paramètres → Coller les paramètres</b>.",
   "sc.exportHint": "L’éditeur enregistre le parcours dans le journal du jeu pendant que vous le modifiez, donc un plantage du jeu ou un serveur fermé ne vous le fera pas perdre. Choisissez ou déposez le fichier journal de la partie où vous l’avez modifié (Log-….txt dans Documents/Overwatch/Workshop), ou collez le journal ici.",
+  "sc.dataHint": "L’export ci-dessus sous forme de texte : ses points de contrôle, objets et indices. Modifié ici, il est utilisé à la place de l’export. Le nom, « Fait par » et la carte viennent des champs plus bas.",
   "sc.logWarn": "Activez-les avant de commencer à modifier",
   "cc.logBeta": "L’éditeur est en bêta.",
   "sc.logSetting": "L’éditeur n’enregistre vos modifications dans le journal du jeu que si <b>Enable Workshop Inspector</b> et <b>Enable Workshop Inspector Log File</b> sont activées, dans <b>Options → Gameplay → General</b>. Les modifications faites pendant qu’elles sont désactivées sont perdues : activez-les, relancez la partie et refaites ces modifications.",

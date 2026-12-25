@@ -612,6 +612,9 @@ main:focus { outline: none; }
 .sc-found.err { color: var(--coral); }
 .sc-desc-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
 .sc-count { font: 400 12px/1 var(--mono); color: var(--ink-3); }
+/* Course data: the export as text, under a button like Text hints', one checkpoint a line (lines don't wrap) */
+#sc-data { margin-top: 6px; }
+.sc-form #sc-data-text { min-height: 260px; white-space: pre; overflow-wrap: normal; overflow-x: auto; }
 /* Text hints: a row each, its checkpoint's number and Remove over its text, and a note under it when a new layout
    moved it, or couldn't */
 .sc-hints-toggle { display: flex; align-items: center; gap: 8px; width: fit-content; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
@@ -2487,9 +2490,24 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
             <span class="field-hint" id="sc-log-keep" hidden data-i18n="sc.exportKeep">Leave it empty to keep the course’s layout as it is.</span>
             <span class="field-hint" id="sc-log-hint" data-i18n-html="sc.exportHint">The editor saves the course to the game’s log as you edit, so a game crash or a closed server won’t lose it. Pick or drop the log file from the game you edited in (Log-….txt in Documents/Overwatch/Workshop), or paste the log here.</span>
             <span class="field-hint path-hint" id="sc-log-linux" data-i18n="ed.dropLinux">On Linux (Steam): ~/.local/share/Steam/steamapps/compatdata/2357570/pfx/drive_c/users/steamuser/Documents/Overwatch/Workshop</span>
-            <div class="sc-file-row">
+            <div class="sc-file-row" id="sc-log-row">
               <label class="btn btn-sm sc-file"><input type="file" id="sc-file" accept=".txt,.json,text/plain,application/json"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg><span data-i18n="sc.file">Pick the log file</span></label>
               <p class="sc-found" id="sc-found" role="status" hidden></p>
+            </div>
+            <!-- The export as text to change by hand, as the course maker's Course data box has it (see "Course data by
+                 hand"), once there's an export. While it's open, what was found (#sc-found) shows under the text. -->
+            <div class="sc-hints-body" id="sc-data" hidden>
+              <button class="sc-hints-toggle" type="button" id="sc-data-toggle" aria-expanded="false" aria-controls="sc-data-body">
+                <span class="field-label" id="sc-data-label" data-i18n="ed.data">Course data</span>
+                <svg class="icon chev" aria-hidden="true"><use href="#i-chev"/></svg>
+              </button>
+              <div class="sc-hints-body" id="sc-data-body" hidden>
+                <span class="field-hint" id="sc-data-hint" data-i18n="sc.dataHint">The export above as text: its checkpoints, objects, and hints. Change it here, and it’s used instead of the export. The name, Made by, and map come from the boxes below.</span>
+                <textarea id="sc-data-text" rows="14" spellcheck="false" autocomplete="off" aria-labelledby="sc-data-label" aria-describedby="sc-data-hint"></textarea>
+                <div class="sc-file-row">
+                  <button class="btn btn-sm" type="button" id="sc-data-copy"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span data-i18n="cc.copy">Copy</span></button>
+                </div>
+              </div>
             </div>
           </div>
           <!-- Changing a course: Move the lobby opens its Get code on To move the lobby, its lobby finder (see ccFor) -->
@@ -11491,11 +11509,14 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   };
   let scReading = 0; // the newest log, so an older one finishing late doesn't win
   let scLogRead = Promise.resolve(); // the newest log being read, which Preview waits for
-  async function scUseLog(text) {
+  // fromData: the text is the Course data box's, typed in, which then stays as it's typed
+  async function scUseLog(text, fromData = false) {
     const mine = ++scReading;
     scLog = null;
     scEx = null;
     scLobby = null;
+    scFromData = fromData;
+    if (!fromData) scf("data-text").value = "";
     if (!text || !text.trim()) { renderScFound(); return; }
     let lib;
     try { lib = await loadImport(); } catch (e) { lib = null; }
@@ -11522,7 +11543,14 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       renderScFound();
       return;
     }
-    if (!lines) { scEx = { error: "sc.err.log" }; renderScFound(); return; }
+    if (!lines) {
+      scEx = { error: "sc.err.log" };
+      // Typed in the Course data box, it's course data with a mistake in it, even one that no longer says it's any
+      if (fromData) try { lib.readCourseData(text); } catch (e) { scEx = { error: "sc.err.data", detail: e.detail || "" }; }
+      renderScFound();
+      return;
+    }
+    let read = null;
     try {
       const ex = lib.parseExport(lines);
       scLog = lines.map(([k, r]) => `editor export ${k}${r ? ` ${r}` : ""}`).join("\n") + "\n";
@@ -11532,6 +11560,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       // again for a log that says some checkpoints aren't, to tick when it was finished another time, or by someone else.
       if (scEx.clears) scf("done").checked = scEx.clears.of > 0 && scEx.clears.cleared.length === scEx.clears.of;
       scExportLocs.set(scEx.layout, scEx.locs);
+      read = ex;
     } catch (e) { scEx = { error: "sc.err.incomplete" }; renderScFound(); return; }
     // The lobby finder's log for this course pasted with it (one after the other): its lobby moves too. Another
     // course's is left out, as the editor's own lobby finder logs its lines in the same log as its export.
@@ -11540,6 +11569,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       scLobby = { spot: also.spot, angle: also.angle, tilt: also.tilt };
       Object.assign(scEx, { lobby: true, usual: !also.spot });
     }
+    // With the lobby finder's lobby, as typed in, the text is all there is
+    if (!fromData) scf("data-text").value = lib.courseData(scLobby ? { ...read, lobby: scLobby } : read);
     // What the export says, where nothing's typed yet ("New Course" and "Unknown" are the editor's own blanks)
     if (!scf("name").value.trim() && scEx.name && scEx.name !== "New Course") scf("name").value = scEx.name.slice(0, 25);
     if (!scChips.length && !scf("author").value.trim() && scEx.author && scEx.author !== "Unknown") scSetAuthor(scEx.author.slice(0, 100));
@@ -11565,6 +11596,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     renderScReason();
     scMoveHints();
     const p = scf("found");
+    renderScData(p);
     p.hidden = !scEx;
     if (!scEx) return;
     p.className = `sc-found ${scEx.error ? "err" : "ok"}`;
@@ -11575,6 +11607,40 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         scEx.lobby && esc(t(scEx.usual ? "sc.foundLobbyUsual" : "sc.foundLobby")),
       ].filter(Boolean).join("<br>")}</span>`;
   }
+  /* ---------- Course data by hand ----------
+     The export as the course maker's Course data (see "Course data" in editor/import.js), under a button. Typed in,
+     it's what's checked, previewed, and sent, until something's pasted or picked in Export again. Emptied, Export is
+     too, so the course's layout stays as it is. */
+  let scFromData = false; // whether what's read is the box's, typed in
+  let scDataOpen = false;
+  function renderScData(found) {
+    const on = scFromData || !!scf("data-text").value;
+    scf("data").hidden = !on;
+    scf("data-body").hidden = !scDataOpen;
+    scf("data-toggle").setAttribute("aria-expanded", String(scDataOpen));
+    scf("data-copy").disabled = !scf("data-text").value.trim();
+    // What was found, or the mistake in it, is under the text while it's open, so it doesn't move the text as it's typed
+    const at = on && scDataOpen ? scf("data-body") : scf("log-row");
+    if (found.parentNode !== at) at.append(found);
+  }
+  scf("data-toggle").addEventListener("click", () => { scDataOpen = !scDataOpen; renderScData(scf("found")); });
+  scf("data-text").addEventListener("input", () => {
+    const text = scf("data-text").value;
+    scf("file").value = "";
+    if (!text.trim()) scf("log").value = "";
+    scf("log").removeAttribute("aria-invalid");
+    // Changed by hand, it's not the course the log says was cleared
+    if (scEx && scEx.clears) scf("done").checked = false;
+    scLogRead = scUseLog(text, true);
+  });
+  scf("data-copy").addEventListener("click", () => {
+    const label = scf("data-copy").querySelector("span");
+    navigator.clipboard.writeText(scf("data-text").value).then(() => {
+      label.textContent = t("cc.copied");
+      setTimeout(() => { label.textContent = t("cc.copy"); }, 1500);
+    }).catch(() => { scf("data-text").focus(); scf("data-text").select(); });
+  });
+
   /* ---------- Text hints ----------
      A course's text hints (see "Text hints" in cloudflare/worker.js), a row each in its Edit form: a checkpoint's
      number and its text. A row keeps the number its maker gave it (cp0), on the layout it was on then (layout0: "" for
@@ -12201,6 +12267,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scf("ok").checked = false;
     scf("done").checked = false;
     scf("archive").checked = false;
+    scf("data-text").value = "";
+    scFromData = false;
+    scDataOpen = false;
     scLog = null;
     scEx = null;
     scLobby = null;
@@ -12323,6 +12392,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (scUseDetails(scDetailsBox.value)) { scDetailsSay(""); scDetailsSay("ok", "sc.detailsPasted"); } else scDetailsSay("err", "sc.detailsWrong");
   });
 
+  // Whether there's an export (pasted, from a file, or typed in as course data) that can't be used, and what's wrong
+  const scLogBad = () => !scLog && !scLobby && (!!(scEx && scEx.error) || !!scf("log").value.trim());
+  const scLogBadText = () => esc(t((scEx && scEx.error) || "sc.err.log", { detail: (scEx && scEx.detail) || "" }));
   // Preview: the form's changes checked as Save changes checks them, then the course with them in the Get code dialog
   scf("preview").addEventListener("click", async () => {
     const editing = scEdit;
@@ -12332,8 +12404,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (scEdit !== editing) return;
     const c = course(editing.n);
     const name = scLine(scf("name").value), author = scAuthor(false), map = scMap || editing.map;
-    const bad = scf("log").value.trim() && !scLog && !scLobby ? "log" : !COURSE_NAME_OK.test(name) ? "name" : author && !COURSE_TEXT_OK.test(author) ? "author" : !MAP_FLAGS[map] ? "map" : "";
-    if (bad) return scShow("err", esc(t(bad === "log" && scEx && scEx.error ? scEx.error : `sc.err.${bad}`)), bad);
+    const bad = scLogBad() ? "log" : !COURSE_NAME_OK.test(name) ? "name" : author && !COURSE_TEXT_OK.test(author) ? "author" : !MAP_FLAGS[map] ? "map" : "";
+    if (bad) return scShow("err", bad === "log" ? scLogBadText() : esc(t(`sc.err.${bad}`)), bad);
     // A new export made on another map than the one picked would put its checkpoints in the air
     const made = scLog && scEx && scEx.mapName ? await mapKeyAnyLang(scEx.mapName).catch(() => "") : "";
     if (made && made !== map) return scShow("err", esc(t("sc.err.ownMap", { map: mapName(made), course: mapName(map) })), "log");
@@ -12348,7 +12420,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scStatus.className = `sub-status field-wide ${kind}`;
     scStatus.innerHTML = `${icon(kind === "ok" ? "check" : kind === "err" ? "help" : "upload")}<span>${html}</span>`;
     if (!field) return;
-    const el = field === "log" ? scf("log") : scf(field);
+    // An export's, typed in the Course data box, is in that box
+    if (field === "log" && scFromData) { scDataOpen = true; renderScData(scf("found")); }
+    const el = scf(field === "log" && scFromData ? "data-text" : field);
     el.setAttribute("aria-invalid", "true");
     el.focus();
   }
@@ -12645,15 +12719,18 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     // Made by as typed, with its "@name" tags, and without the "@"s, as the course will have it (see readMakers in
     // cloudflare/worker.js)
     scAddTyped();
+    await scLogRead;
+    if (scBusy || !me) return;
     const name = scLine(scf("name").value), typed = scAuthor(), author = scAuthor(false), desc = scLine(scf("desc").value);
     const rawVideo = scf("video").value.trim(), video = rawVideo ? cleanVideo(rawVideo) : "";
     const editing = scEdit, reason = scLine(scf("reason").value);
     // Marked broken (true) or fixed (false) with the rest, or neither (null)
     const broken = editing ? scBrokenNow() : null, brokenReason = scLine(scf("broken-reason").value);
-    const bad = !scLog && !editing ? "log" : !COURSE_NAME_OK.test(name) ? "name" : author && !COURSE_TEXT_OK.test(author) ? "author"
+    // An export that can't be read stops a change too, so it isn't saved without its layout
+    const bad = (!scLog && !editing) || scLogBad() ? "log" : !COURSE_NAME_OK.test(name) ? "name" : author && !COURSE_TEXT_OK.test(author) ? "author"
       : !scMap ? "map" : desc.length > 200 ? "desc" : rawVideo && !video ? "video" : !editing && !scf("ok").checked ? "ok" : !editing && !scf("done").checked ? "done"
       : editing && scNeedsReason() && !reason ? "reason" : broken && !brokenReason ? "brokenReason" : "";
-    if (bad) return scShow("err", esc(t(SC_ERRORS[bad] || `sc.err.${bad}`)), SC_FIELDS[bad] || bad);
+    if (bad) return scShow("err", bad === "log" ? scLogBadText() : esc(t(SC_ERRORS[bad] || `sc.err.${bad}`)), SC_FIELDS[bad] || bad);
     const hintBad = scHintsBad();
     if (hintBad) return scShow("err", esc(hintBad.msg), hintBad.field);
     // A new export made on another map than the one picked would put its checkpoints in the air

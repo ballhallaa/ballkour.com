@@ -160,6 +160,7 @@
   "steps.goto": "In Overwatch, vai su <b>Gioca → Altro → Partite personalizzate → Crea</b>.",
   "steps.get": "Premi <b>Ottieni il codice</b> su un percorso qui sotto, copia il codice, poi incollalo nel gioco con <b>Impostazioni → Incolla impostazioni</b>.",
   "sc.exportHint": "L’editor salva il percorso nel log del gioco mentre lo modifichi, quindi un crash del gioco o un server chiuso non te lo faranno perdere. Scegli o trascina il file di log della partita in cui l’hai modificato (Log-….txt in Documents/Overwatch/Workshop), oppure incolla qui il log.",
+  "sc.dataHint": "L’esportazione qui sopra come testo: i suoi checkpoint, oggetti e suggerimenti. Se la modifichi qui, viene usata al posto dell’esportazione. Il nome, «Creato da» e la mappa vengono dai campi più sotto.",
   "sc.logWarn": "Attivale prima di iniziare a modificare",
   "cc.logBeta": "L’editor è in beta.",
   "sc.logSetting": "L’editor salva le tue modifiche nel log del gioco solo mentre <b>Enable Workshop Inspector</b> e <b>Enable Workshop Inspector Log File</b> sono attive, in <b>Options → Gameplay → General</b>. Le modifiche fatte mentre sono disattivate vanno perse: attivale, riavvia la partita e rifai quelle modifiche.",
