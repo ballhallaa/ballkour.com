@@ -44,6 +44,26 @@ test("the course's number is courseId, and older copies that call it course stil
   assert.deepEqual(I.readCourseData(older), I.readCourseData(text));
 });
 
+test("the format's version is courseDataVersion, and older copies that call it ballkourCourse still work", () => {
+  assert.match(text, /^\{\n  "courseDataVersion": 1,\n/);
+  const old = (t) => t.replace('"courseDataVersion": 1', '"ballkourCourse": 1');
+  const noted = text.replace("{\n", '{ // was "ballkourCourse": 1\n').replace('"team": 1,', '"team": 1, // mine');
+  for (const now of [text, noted, text.replace('"author": "A"', '"author": "ballkourCourse"')]) {
+    const older = old(now);
+    assert.notEqual(older, now);
+    assert.ok(I.isCourseData(older));
+    assert.deepEqual(I.readCourseData(older), I.readCourseData(now));
+    assert.equal(I.layoutKey(older), I.layoutKey(now));
+    // It gets the new name when it's loaded or pasted, and the rest stays as it's written
+    assert.equal(I.numberCps(older), now);
+  }
+  const details = `{\n  "ballkourDetails": 1,\n  "courseData": ${old(text).trim()}\n}\n`;
+  assert.ok(I.isCourseData(details));
+  assert.deepEqual(I.readCourseData(details), I.readCourseData(text));
+  for (const wrong of [text.replace('"courseDataVersion": 1', '"courseDataVersion": 2'), old(text).replace('"ballkourCourse": 1', '"ballkourCourse": 2'), text.replace('"courseDataVersion": 1,', "")])
+    assert.throws(() => I.readCourseData(wrong), (e) => e.detail === '"courseDataVersion" should be 1');
+});
+
 test("a comment keeps every other character where it was, for the errors that say where", () => {
   const plain = I.withoutNotes(text);
   assert.equal(plain.length, text.length);
