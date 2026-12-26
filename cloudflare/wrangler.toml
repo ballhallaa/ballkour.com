@@ -128,7 +128,7 @@ enabled = true
 # the same as the second one here). At 00:00 UTC, the leaderboard bot's daily run starts, and Ballkyrie messages the
 # server's owner what's waiting for them (BOT_CRON in worker.js, the same as the third one here). Every minute, one part
 # of the site's data is fetched from GitHub or Discord and kept in PROFILES (REFRESH_CRON in worker.js, the same as the
-# fourth one here).
+# fourth one here), or the courses' premade codes are checked (checkCodes).
 [triggers]
 crons = ["*/30 * * * *", "15,45 * * * *", "0 0 * * *", "* * * * *"]
 

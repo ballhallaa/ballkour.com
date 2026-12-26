@@ -29,6 +29,11 @@ jobs:
       - name: Check the scripts, settings, and translations
         run: python3 tools/check.py
 
+      # Which compiler this is, for finding the courses' premade codes (see "Codes made ahead" in cloudflare/worker.js).
+      # Before the comments come out, as the codes are made with the scripts as they are in the repo.
+      - name: Note which compiler it has
+        run: node tools/course-codes.mjs --stamp
+
       # The pages' comments and indentation come out of the copy being deployed, which is a third of what they weigh.
       # Without esbuild (npm down, say), the pages go out as they are.
       - name: Take the comments out of the pages

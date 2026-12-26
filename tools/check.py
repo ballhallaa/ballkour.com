@@ -4,7 +4,7 @@
     python3 tools/check.py
 
 - The scripts in index.html, 404.html and the course importer (editor/index.html), and cloudflare/*.js and the
-  importer's own (editor/import.js, compile-worker.js), parse (with Node: node --check). OverPy's file there
+  importer's own (editor/import.js, premade.js, compile-worker.js), parse (with Node: node --check). OverPy's file there
   (editor/overpy.js) is npm's, as it is.
 - The JSON in the pages (the English text, the link-preview data) parses
 - cloudflare/wrangler.toml parses
@@ -26,7 +26,7 @@ import tomllib
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PAGES = ["index.html", "404.html", "editor/index.html"]
 # The course importer's scripts (OverPy's is left out: it's the npm package's, as it is)
-EDITOR_SCRIPTS = ["editor/import.js", "editor/compile-worker.js"]
+EDITOR_SCRIPTS = ["editor/import.js", "editor/premade.js", "editor/compile-worker.js"]
 problems = []
 
 

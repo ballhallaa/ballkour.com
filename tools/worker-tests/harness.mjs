@@ -23,7 +23,9 @@ process.on("exit", () => fs.rmSync(tmp, { recursive: true, force: true }));
 fs.writeFileSync(path.join(tmp, "package.json"), '{"type":"module"}');
 for (const f of fs.readdirSync(path.join(ROOT, "cloudflare")).filter((x) => x.endsWith(".js"))) {
   fs.writeFileSync(path.join(tmp, f), fs.readFileSync(path.join(ROOT, "cloudflare", f), "utf8")
-    .replace('import { DurableObject } from "cloudflare:workers";', "class DurableObject { constructor(ctx, env) { this.ctx = ctx; this.env = env; } }"));
+    .replace('import { DurableObject } from "cloudflare:workers";', "class DurableObject { constructor(ctx, env) { this.ctx = ctx; this.env = env; } }")
+    // As a deploy fills it in (cloudflare/compiler.js)
+    .replace('COMPILER = ""', 'COMPILER = "test"'));
 }
 const worker = (await import(pathToFileURL(path.join(tmp, "worker.js")).href)).default;
 
@@ -173,6 +175,8 @@ export function makeSite({ files = {}, env = {} } = {}) {
     delete: async (k) => cache.delete(typeof k === "string" ? k : k.url),
   } };
   site.kept = kept;
+  // Puts a copy in Cloudflare's cache, as if the Worker had kept it
+  site.remember = (url, body) => { cache.set(url, { body, headers: [] }); };
   site.env = {
     DISCORD_CLIENT_ID: "100000000000000009", DISCORD_CLIENT_SECRET: "x", SESSION_SECRET: "a secret for the tests", GITHUB_TOKEN: "x", DISCORD_BOT_TOKEN: "x",
     REVIEWER_ROLES: "1", ADMIN_ROLES: "2", RUNS_CHANNEL: "runs", CLAIMS_CHANNEL: "claims", COURSES_CHANNEL: "courses", COURSE_EDITS_CHANNEL: "edits", VERIFICATIONS_CHANNEL: "verifications", BEATEN_CHANNEL: "beaten", NOTIFY_PLAYERS: "on",
