@@ -1085,7 +1085,8 @@ rule "Checkpoints":
      readCourseData reads it back into the same, and exportLines writes that as one export's lines, so the text goes
      anywhere a log does (latestExport reads it): the course maker, Submit your course, and a course's Edit form, whose
      Worker keeps exports as lines. A checkpoint's keys past "at" and "abilities" are left out where they're the
-     course's own, and a key it doesn't know is an error, so a typo isn't lost without a word. */
+     course's own, and a key it doesn't know is an error, so a typo isn't lost without a word. Comments (// and slash-star)
+     are skipped, and courseData writes a few, for the numbers that don't say what they are. */
   const DATA_MARK = "ballkourCourse";
   const DATA_VERSION = 1;
   // A new course's sizes and colors (checkpointsTemplate), for an export from before the colors
@@ -1095,6 +1096,31 @@ rule "Checkpoints":
   // "bot" is a boop-practice bot's spot, gone from the game (2026-12-20): course data from before then can have it, and
   // it's left out, like its bounce pads and shield bounces
   const CP_KEYS = ["at", "abilities", "ring", "endRing", "landing", "rules", "colors", "goalOrbs", "objects", "bot"];
+  // The game's numbers for what can't be told from them: ringColors and RING_NONE, abilities (ABILITY_COOLDOWN), and
+  // checkpoint rules (CP_FREEWALK, CP_BHOPS), all in its src/declarations.opy. Short lines, as the box doesn't wrap.
+  const COLOR_NOTES = [
+    "Colors: 0 White, 1 Yellow, 2 Lime Green, 3 Green, 4 Turquoise, 5 Aqua,",
+    "6 Sky Blue, 7 Blue, 8 Violet, 9 Purple, 10 Rose, 11 Red, 12 Orange,",
+    "13 Gray, 14 Black, 15 Rainbow (no light shaft for lightShaft), 16 Color Cycle",
+  ];
+  const CP_NOTES = [
+    "abilities: [grapples, piledriver]",
+    "  grapples: 0 to 5, or 7 for unlimited, + 8 for each second of cooldown (up to 5)",
+    "  piledriver: 1 on, 0 off",
+    "colors: [ring, endRing, lightShaft], each a color's number above + 1,",
+    "  or 0 for the course's (White is 1, Yellow is 2)",
+    "rules: freewalk + bhops, left out for no freewalk and 1 bhop",
+    "  freewalk, when touching the ground isn't a missed checkpoint: 0 never (Off),",
+    "    2 while grappling or at fireball speed (Grapple/Fireball), 4 always (On),",
+    "    6 only at fireball speed (Fireball)",
+    "  bhops: 0 for 1, 8 for 2, 16 for 3, 24 for 4, 32 for 5, 48 for unlimited, 56 for none",
+    "  So 2 is Grapple/Fireball with 1 bhop, and 10 (2 + 8) is the same with 2 bhops",
+    "objects' kind: 0 Anti-Orb, 10 Grapple Orb, 11 Anti-Grapple Orb, 13 Freewalk Cloud",
+  ];
+  const notes = (lines) => lines.map((l) => `  // ${l}\n`).join("");
+  // The text without its comments, each a space for every character, so JSON.parse's errors still say the right place.
+  // Text in quotes is matched first, so a // in a name stays.
+  const withoutNotes = (text) => String(text).replace(/"(?:\\.|[^"\\\n])*"|\/\/[^\n]*|\/\*[\s\S]*?\*\//g, (m) => (m[0] === '"' ? m : m.replace(/[^\r\n]/g, " ")));
   const isCourseData = (text) => /^\s*\{/.test(String(text)) && String(text).includes(`"${DATA_MARK}"`);
   // A value on one line, with a space after each comma and colon
   const inline = (v) => (Array.isArray(v) ? `[${v.map(inline).join(", ")}]`
@@ -1105,7 +1131,7 @@ rule "Checkpoints":
     const last = ex.cps.length - 1;
     const cps = ex.cps.map((cp, i) => {
       const row = { at: cp.loc };
-      if (cp.abilities && (i < last || !sameVect(cp.abilities, LAST_ABILITIES))) row.abilities = cp.abilities;
+      if (cp.abilities && (i < last || !sameVect(cp.abilities, LAST_ABILITIES))) row.abilities = [cp.abilities[0], cp.abilities[2]];
       if (cp.size !== null && cp.size !== undefined) row.ring = cp.size;
       if (cp.endSize !== null && cp.endSize !== undefined) row.endRing = cp.endSize;
       if (cp.landing) row.landing = cp.landing;
@@ -1130,20 +1156,24 @@ rule "Checkpoints":
     };
     const hints = ex.hints.map(([cp, points, times, actions, anchors]) => ({ cp, points, times, actions, anchors }));
     const list = (rows) => (rows.length ? `[\n${rows.map((r) => `    ${inline(r)}`).join(",\n")}\n  ]` : "[]");
-    return "{\n" + Object.entries(head).map(([k, v]) => `  ${JSON.stringify(k)}: ${inline(v)},\n`).join("") +
-      `  "checkpoints": ${list(cps)},\n  "hints": ${list(hints)}\n}\n`;
+    return "{\n" + Object.entries(head).map(([k, v]) => `${k === "colors" ? notes(COLOR_NOTES) : ""}  ${JSON.stringify(k)}: ${inline(v)},\n`).join("") +
+      `${notes(CP_NOTES)}  "checkpoints": ${list(cps)},\n  "hints": ${list(hints)}\n}\n`;
   }
 
   // The course in course data, as parseExport gives an export, or an Error("data") whose detail says what's wrong
   function readCourseData(text) {
     const wrong = (what) => { throw Object.assign(new Error("data"), { detail: what }); };
     let data;
-    try { data = JSON.parse(String(text)); } catch (e) { wrong(e.message); }
+    try { data = JSON.parse(withoutNotes(text)); } catch (e) { wrong(e.message); }
     if (!data || typeof data !== "object" || Array.isArray(data) || data[DATA_MARK] !== DATA_VERSION) wrong(`"${DATA_MARK}" should be ${DATA_VERSION}`);
     const isNum = (n) => typeof n === "number" && Number.isFinite(n);
     const num = (v, where, min = -Infinity) => (isNum(v) && v >= min ? v : wrong(`${where} should be a number${min > -Infinity ? ` of ${min} or more` : ""}`));
     const int = (v, where, min, max) => (Number.isInteger(v) && v >= min && v <= max ? v : wrong(`${where} should be a whole number from ${min} to ${max}`));
     const vec = (v, where, like = "[1.5, 20, -3]") => (Array.isArray(v) && v.length === 3 && v.every(isNum) ? v : wrong(`${where} should be 3 numbers, like ${like}`));
+    // [grapples, piledriver], or with the shield bounces' number between them, gone from the game (2026-12-20), as course
+    // data had it until 2026-12-26
+    const abilitiesIn = (v, where) => (Array.isArray(v) && (v.length === 2 || v.length === 3) && v.every(isNum) ? abilitiesOf([v[0], 0, v[v.length - 1]])
+      : wrong(`${where} should be 2 numbers, like [7, 1]`));
     const str = (v, where) => (typeof v === "string" ? v.replace(/[\r\n]+/g, " ").trim() : wrong(`${where} should be text in quotes`));
     const obj = (v, where, keys) => {
       if (!v || typeof v !== "object" || Array.isArray(v)) wrong(`${where} should be { … }`);
@@ -1175,13 +1205,13 @@ rule "Checkpoints":
       const isLast = i === last;
       if (isLast && row.landing !== undefined) wrong(`${at} is the finish, which has no "landing"`);
       if (isLast && row.endRing !== undefined) wrong(`${at} is the finish, which has no "endRing"`);
-      const abilities = row.abilities === undefined ? (isLast ? null : wrong(`${at} needs "abilities", like [7, 0, 1]`)) : vec(row.abilities, `${at}'s "abilities"`, "[7, 0, 1]");
+      const abilities = row.abilities === undefined ? (isLast ? null : wrong(`${at} needs "abilities", like [7, 1]`)) : abilitiesIn(row.abilities, `${at}'s "abilities"`);
       const list = (v, where) => (v === undefined ? [] : Array.isArray(v) ? v : wrong(`${at}'s "${where}" should be a list [ … ]`));
       const colorsOf = row.colors === undefined ? Array(isLast ? 2 : 3).fill(0) : Array.isArray(row.colors) && row.colors.length === (isLast ? 2 : 3)
         ? row.colors.map((c) => int(c, `${at}'s "colors"`, 0, 99)) : wrong(`${at}'s "colors" should be ${isLast ? 2 : 3} whole numbers`);
       return {
         loc: vec(row.at, `${at}'s "at"`),
-        abilities: abilities && abilitiesOf(abilities),
+        abilities,
         orbs: list(row.goalOrbs, "goalOrbs").map((o, k) => { obj(o, `${at}'s goal orb ${k}`, ["at", "size"]); return [vec(o.at, `${at}'s goal orb ${k}'s "at"`), num(o.size ?? 0, `${at}'s goal orb ${k}'s "size"`, 0)]; }),
         size: row.ring === undefined ? null : num(row.ring, `${at}'s "ring"`, 0),
         endSize: row.endRing === undefined ? null : num(row.endRing, `${at}'s "endRing"`, 0),
@@ -1251,7 +1281,7 @@ rule "Checkpoints":
     return out;
   }
 
-  const api = { latestExport, clearedCps, latestLobby, parseExport, parseCode, courseFiles, codeFiles, newCourseFiles, simplify, slug, gamemodeSetting, defaultMode, opyString, hintLines, withHintTexts, cpLocs, objectCounts, isCourseData, courseData, readCourseData, exportLines };
+  const api = { latestExport, clearedCps, latestLobby, parseExport, parseCode, courseFiles, codeFiles, newCourseFiles, simplify, slug, gamemodeSetting, defaultMode, opyString, hintLines, withHintTexts, cpLocs, objectCounts, isCourseData, withoutNotes, courseData, readCourseData, exportLines };
   // Node (the tests) by its own process object, as the worker has a module stand-in of its own for OverPy
   if (typeof process === "object" && process.versions && process.versions.node) module.exports = api;
   else root.BallkourImport = api;

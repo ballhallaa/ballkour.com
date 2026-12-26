@@ -1,0 +1,43 @@
+// The comments in a course's Course data (editor/import.js courseData): they're skipped when it's read back
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import test from "node:test";
+
+const I = createRequire(import.meta.url)("../../editor/import.js");
+const log = [
+  "start 1 (2.50, 1.00, 2.50) (0.00, 16.00, 13.00) 0", "course 3 A // B /* C */", "author A", "map Rialto", "team 1", "point 0",
+  "cp 0 (0.00, 1.00, 2.00) (7.00, 0.00, 1.00) 2.50 2.50 (10.00, 1.00, 2.00) 0 (0.00, 0.00, 0.00)",
+  "last (10.00, 1.00, 2.00) 2.50 (0.00, 0.00, 0.00) (7.00, 0.00, 1.00) 0", "end 0",
+].map((l) => `[00:01:00] editor export ${l}`).join("\n");
+const ex = I.parseExport(I.latestExport(log)), text = I.courseData(ex);
+
+test("course data says what the colors are, and reads back the same", () => {
+  assert.match(text, /\/\/ Colors: 0 White, 1 Yellow/);
+  assert.ok(I.isCourseData(text));
+  const back = I.readCourseData(text);
+  assert.equal(back.name, "A // B /* C */");
+  assert.equal(I.courseData(back), text);
+  assert.deepEqual(I.latestExport(text), I.latestExport(I.withoutNotes(text)));
+});
+
+test("a color changed by hand is read, with or without the comments", () => {
+  const red = text.replace('"ring": 0, "endRing": 16', '"ring": 11, /* red */ "endRing": 16');
+  assert.notEqual(red, text);
+  assert.equal(I.readCourseData(red).defaults[3], 11);
+  assert.equal(I.readCourseData(I.withoutNotes(red)).defaults[3], 11);
+});
+
+test("abilities are grapples and piledriver, and older copies with shield bounces between them still work", () => {
+  assert.match(text, /"abilities": \[7, 1\]/);
+  const older = text.replace('"abilities": [7, 1]', '"abilities": [7, 0, 1]');
+  assert.notEqual(older, text);
+  assert.deepEqual(I.readCourseData(older), I.readCourseData(text));
+  assert.deepEqual(I.readCourseData(text).cps[0].abilities, [7, 0, 1]);
+  assert.throws(() => I.readCourseData(text.replace('"abilities": [7, 1]', '"abilities": [7]')), (e) => /2 numbers, like \[7, 1\]/.test(e.detail));
+});
+
+test("a comment keeps every other character where it was, for the errors that say where", () => {
+  const plain = I.withoutNotes(text);
+  assert.equal(plain.length, text.length);
+  assert.equal(plain.indexOf('"checkpoints": ['), text.indexOf('"checkpoints": ['));
+});

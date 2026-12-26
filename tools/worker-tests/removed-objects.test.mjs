@@ -22,7 +22,7 @@ test("an older log keeps its grapple orb, without its bounce pad, bot, and shiel
 });
 
 test("older course data with them can still be pasted", () => {
-  const ex = I.parseExport(I.latestExport(log)), data = JSON.parse(I.courseData(ex));
+  const ex = I.parseExport(I.latestExport(log)), data = JSON.parse(I.withoutNotes(I.courseData(ex)));
   Object.assign(data.checkpoints[0], { bot: [8, 3, 2], abilities: [7, 1, 1] });
   data.checkpoints[0].objects.push({ kind: 9, size: 2, at: [6, 3, 2], value: 15 });
   assert.equal(I.courseData(I.readCourseData(JSON.stringify(data))), I.courseData(ex));
