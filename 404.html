@@ -140,7 +140,17 @@ a:focus-visible { outline: 2px solid var(--volt); outline-offset: 3px; }
   "use strict";
   /* ---------- Language: the same choice as the main page ---------- */
   const LANGS = { en: "en", de: "de", es: "es", fr: "fr", it: "it", pl: "pl", pt: "pt-BR", tr: "tr", ru: "ru", th: "th", ja: "ja", ko: "ko", zh_cn: "zh-Hans", zh_tw: "zh-Hant" };
+  // A link with ?lang=ja is in Japanese, as on the main page (its langParam(): keep the two in step)
+  function langParam() {
+    const q = (new URLSearchParams(location.search).get("lang") || "").trim().toLowerCase().replace(/_/g, "-");
+    if (!q) return null;
+    const codes = Object.keys(LANGS);
+    return codes.find((c) => c.replace("_", "-") === q || LANGS[c].toLowerCase() === q) ||
+      (q === "zh-hk" || q === "zh-mo" ? "zh_tw" : codes.find((c) => c === q.split("-")[0])) || null;
+  }
+  const linked = langParam();
   function pickLang() {
+    if (linked) return linked;
     try { const saved = localStorage.getItem("ballkour-lang"); if (saved && LANGS[saved]) return saved; } catch (e) { /* private mode */ }
     for (const raw of navigator.languages || [navigator.language || "en"]) {
       const l = String(raw).toLowerCase();
@@ -151,6 +161,8 @@ a:focus-visible { outline: 2px solid var(--volt); outline-offset: 3px; }
     return "en";
   }
   const lang = pickLang();
+  // The link's language goes along to the home page
+  if (linked) document.querySelector('.link-row[href="/"]').href = `/?lang=${linked}`;
   function translate(dict) {
     document.querySelectorAll("[data-i18n]").forEach((el) => {
       const v = dict[el.dataset.i18n];
