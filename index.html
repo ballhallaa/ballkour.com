@@ -9036,6 +9036,27 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   let ccPreview = null;
   let ccWorker = null;
   const ccJob = { step: "", error: null, build: null };
+  /* A course's code to play, made ahead of time (see "Codes made ahead" in cloudflare/worker.js), so only the host's
+     settings are left to put in (/editor/premade.js). Read as the dialog opens, and again after a minute, as the course
+     can change. → what puts the settings in, or null when there's none for the course as it is now, which is compiled
+     here instead (startCompile) */
+  let ccMade = null;
+  let ccStarted = null; // the last one started
+  let ccPremade = null;
+  const loadPremade = () => ccPremade || (ccPremade = new Promise((ok, no) => {
+    const s = document.createElement("script");
+    s.src = "/editor/premade.js";
+    s.onload = () => (window.BallkourPremade ? ok(window.BallkourPremade) : no(new Error("premade")));
+    s.onerror = () => { ccPremade = null; no(new Error("premade")); };
+    document.head.append(s);
+  }));
+  function ccReadMade(n) {
+    if (ccMade && ccMade.n === n && Date.now() - ccMade.at < 60000) return ccMade.read;
+    const read = Promise.all([fetch(`/data/code/${n}.json`).then((r) => (r.ok ? r.json() : null)), loadPremade()])
+      .then(([code, lib]) => (code ? (h) => lib.fillCode(code, h) : null)).catch(() => null);
+    ccMade = { n, at: Date.now(), read };
+    return read;
+  }
 
   const swatchHtml = (color, shaft) => {
     const cls = color === 16 ? " cycle" : color === 15 && !shaft ? " rainbow" : "";
@@ -9453,6 +9474,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       if (!codeFor) ccOkId = "";
       ccAsk(ccOkId === c.id);
     }
+    if (ccCodeFor() === "play") ccReadMade(c.n);
     renderCc();
     if (!cc.open) cc.showModal();
     // Its link while it's open (/courses/9/get-code), with the address from before put back as it closes
@@ -9509,8 +9531,25 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const make = cc.querySelector("[data-cc-make]");
     if (make) make.focus();
   });
-  function startCompile() {
+  async function startCompile() {
     if (!ccCourse || (ccJob.step && ccJob.step !== "done")) return;
+    const c = ccCourse, preview = ccPreview, codeFor = ccCodeFor(), picks = cleanHost(host);
+    const job = (ccStarted = {});
+    Object.assign(ccJob, { step: "engine", error: null, build: null });
+    renderCc();
+    if (codeFor === "play" && !preview) {
+      // One that takes this long to come isn't worth waiting for
+      const fill = await Promise.race([ccReadMade(c.n), new Promise((ok) => setTimeout(ok, 4000, null))]);
+      let build = null;
+      try { build = fill && fill(picks); } catch (e) { /* compiled instead */ }
+      // Another course's dialog opened meanwhile
+      if (job !== ccStarted || ccCourse !== c || ccPreview || ccJob.step !== "engine") return;
+      if (build) {
+        Object.assign(ccJob, { step: "done", build, course: c.n });
+        if (cc.open) renderCc();
+        return;
+      }
+    }
     if (!ccWorker) {
       ccWorker = new Worker("/editor/compile-worker.js");
       ccWorker.onmessage = (e) => {
@@ -9522,11 +9561,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       };
       ccWorker.onerror = () => { Object.assign(ccJob, { step: "", error: { key: "engine", detail: "" } }); if (cc.open) renderCc(); };
     }
-    Object.assign(ccJob, { step: "engine", error: null, build: null });
-    renderCc();
-    const codeFor = ccCodeFor();
-    ccWorker.postMessage({ type: "compile", kind: "course", course: ccCourse.n, host: cleanHost(host), build: codeFor === "edit" ? "editor" : codeFor,
-      ...(ccPreview ? { preview: ccPreview } : {}) });
+    ccWorker.postMessage({ type: "compile", kind: "course", course: c.n, host: picks, build: codeFor === "edit" ? "editor" : codeFor,
+      ...(preview ? { preview } : {}) });
   }
   // The open drop-down: { key, btn, menu, opts, active, cols }, or null
   let ccMenu = null;

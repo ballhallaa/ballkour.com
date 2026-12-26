@@ -13,6 +13,7 @@
    /data/players.json  Players' Discord names and pictures for the leaderboards (also at /players.json):
                          { "<discord id>": { "name": "server nickname, display name or username", "avatar": "https://cdn.discordapp.com/…" } }
                        Looked up with Ballkyrie's token, only for players on a board, each about once an hour.
+   /data/code/<n>.json A course's Workshop code, made ahead of time, for Get code. See "Codes made ahead".
    /api/…              Signing in with Discord, and runs sent from the form under Submit a run, which go on the boards
                        straight away. See "Signing in with Discord, and runs sent from the website" below. Players'
                        stats on their Discord profiles too: see "Stats on Discord profiles". And players claiming their
@@ -59,6 +60,7 @@
 
 import { DurableObject } from "cloudflare:workers";
 import { loadCourses, rate, combine, standings, playerKey, score, sameRun } from "./ratings.js";
+import { COMPILER } from "./compiler.js";
 
 const GUILD_ID = "1212553452283101245";
 // Where players open a ticket on our Discord (the site's ticket button links to it too)
@@ -159,6 +161,8 @@ const REFRESHES = [
   { name: "game", every: 10, at: 3, build: (env, ctx, prev) => buildGame(env, prev, "courses") },
   { name: "game", every: 10, at: 8, build: (env, ctx, prev) => buildGame(env, prev, "releases") },
 ];
+// And the minute the courses' codes are looked after, one none of those have (see checkCodes)
+const CODES_CHECK = { every: 5, at: 4 };
 // What a request gets: the copy the cron keeps in PROFILES, or else (no PROFILES, or nothing there yet) build()
 async function fromKv(env, name, build) {
   const kept = env.PROFILES ? await env.PROFILES.get(dataKey(name)).catch(() => null) : null;
@@ -187,6 +191,7 @@ const heed = (r) => {
 async function refresh(env, ctx, when) {
   if (!env.PROFILES) return;
   const minute = new Date(when).getUTCMinutes();
+  if (minute % CODES_CHECK.every === CODES_CHECK.at) return checkCodes(env);
   const job = REFRESHES.find((j) => minute % j.every === j.at);
   if (!job) return;
   if (job.discord) {
@@ -5391,6 +5396,102 @@ async function buildCourse(env, n) {
   const files = await followIncludes(env, [main], (p) => !p.startsWith("src/") || p.startsWith("src/courses/"));
   return JSON.stringify({ main, files });
 }
+// Both, as they're served: the engine, and a course's files ("null" when there are none, see buildCourse)
+// fresh: as they are on GitHub now (15 seconds old at most), for making the courses' codes, before the kept copies run out
+const NEW_TTL = 15;
+const engineJson = (env, ctx, fresh = false) => cached(`engine-${fresh ? "new-" : ""}${codeBranch(env)}`, fresh ? NEW_TTL : ENGINE_TTL, ctx, () => buildEngine(env));
+// One that isn't there is asked about again after a minute, not ENGINE_TTL: a course is on the list as soon as
+// it's published, a minute or two before course.yml has added its files
+const courseJson = (env, ctx, n, fresh = false) => cached(`course-${n}-${fresh ? "new-" : ""}${codeBranch(env)}`, fresh ? NEW_TTL : ENGINE_TTL, ctx, async () => (await buildCourse(env, n)) || { body: "null", ttl: fresh ? NEW_TTL : 60 });
+
+/* ---------- Codes made ahead ----------
+   Get code compiled a course each time, though only the host's settings differ from one time to the next. So its code
+   is made ahead, with what each setting adds to it (editor/premade.js), and the page only puts the settings in.
+
+   course-codes.yml in the game repo makes them (tools/course-codes.mjs here), on the game repo's course-codes branch.
+   Each one's file is named after a fingerprint of everything it's made from: the site's compiler (COMPILER), the
+   engine, and the course's files with its in-game top 10. Here that name is worked out from what the site has right now,
+   so a code from before a new run, a change to the course, or a release isn't found, and the page compiles the course
+   itself, as it does for everything but To play.
+
+   Every 5 minutes, the cron starts the workflow if anything the codes are made from has changed (checkCodes). It makes
+   them from the files as they are on GitHub (?new), and keeps the ones from before for an hour. As each location keeps
+   its copy of the files for up to ENGINE_TTL, the new codes are mostly there by the time it has the new files. Not
+   finding one starts the workflow too (askForCodes), in case the cron missed something. */
+const CODES_BRANCH = "course-codes", CODES_WORKFLOW = "course-codes.yml";
+const CODES_ASKED = "course-codes-asked";
+async function premadeCode(env, ctx, n) {
+  const none = () => answer(404, { error: "not made" });
+  if (!COMPILER) return none();
+  const [engine, course] = await Promise.all([engineJson(env, ctx), courseJson(env, ctx, n)]);
+  if (course === "null") return none();
+  // The same as codeName in tools/course-codes.mjs
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", utf8.encode(`${COMPILER}\n${engine}\n${course}`)));
+  const name = [...digest.slice(0, 16)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  const key = cacheKey(`code-${name}`);
+  const kept = await caches.default.match(key);
+  if (kept) return json(kept.body, 60);
+  const r = await fetch(`${GAME}/${CODES_BRANCH}/${name}.json`, { headers: githubHeaders(env), signal: AbortSignal.timeout(5000) }).catch(() => null);
+  if (!r || !r.ok) {
+    if (r && r.status === 404) ctx.waitUntil(askForCodes(env, name).catch((e) => console.error(`course ${n}'s code: couldn't start ${CODES_WORKFLOW}: ${(e && e.message) || e}`)));
+    return none();
+  }
+  const body = await r.text();
+  ctx.waitUntil(caches.default.put(key, new Response(body, { headers: { "Cache-Control": "public, max-age=86400" } })).catch(() => {}));
+  return json(body, 60);
+}
+/* Starts the workflow, which makes every code that's missing. At most once every 10 minutes, about as long as it takes
+   for it to finish and for every location to have the same engine (ENGINE_TTL), and for one code at most 3 times a day,
+   as one that can't be made won't be the next time either. */
+async function askForCodes(env, name) {
+  if (dataBranch(env) !== "live-data" || !env.PROFILES) return;
+  const now = Date.now(), DAY = 24 * 60 * 60 * 1000;
+  const before = (await env.PROFILES.get(CODES_ASKED, "json")) || {};
+  if (now - (before.at || 0) < 10 * 60 * 1000) return;
+  const names = (before.names || []).filter(([, at]) => now - at < DAY);
+  if (names.filter(([x]) => x === name).length >= 3) return;
+  await env.PROFILES.put(CODES_ASKED, JSON.stringify({ ...before, at: now, names: [...names, [name, now]] }));
+  await startCodes(env);
+}
+async function startCodes(env) {
+  const r = await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/${CODES_WORKFLOW}/dispatches`, {
+    method: "POST",
+    headers: { ...(await runsApi(env)), "Content-Type": "application/json" },
+    body: JSON.stringify({ ref: "main" }),
+    signal: AbortSignal.timeout(8000),
+  });
+  if (r.status !== 204) throw new Error(`GitHub said ${r.status} ${(await r.text()).slice(0, 200)}`);
+}
+/* The cron's: starts it when the engine, a course's files, an in-game top 10, or the site's compiler isn't the one it was
+   last started for. GitHub's own fingerprints of the folders say so, in one small request. */
+async function checkCodes(env) {
+  if (!COMPILER || dataBranch(env) !== "live-data") return;
+  const headers = await runsApi(env);
+  const [owner, name] = REPO.split("/");
+  const at = (branch, path) => `object(expression: ${JSON.stringify(`${branch}:${path}`)})`;
+  const r = await fetch("https://api.github.com/graphql", {
+    method: "POST",
+    headers: { ...headers, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      query: `query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { engine: ${at(codeBranch(env), "src")} { oid } courses: ${at(dataBranch(env), "src/courses")} { oid } boards: ${at(dataBranch(env), "leaderboards")} { ... on Tree { entries { name oid } } } } }`,
+      variables: { owner, name },
+    }),
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!r.ok) throw new Error(`the codes' check: GitHub said ${r.status}`);
+  const { engine, courses, boards } = ((await r.json()).data || {}).repository || {};
+  if (!engine || !courses || !boards) throw new Error("the codes' check: GitHub didn't have the folders");
+  // Only the in-game top 10s, not runs.json and the like, which change with every run
+  const tops = boards.entries.filter((e) => e.name.endsWith(".opy")).map((e) => e.oid);
+  const digest = await crypto.subtle.digest("SHA-256", utf8.encode([COMPILER, engine.oid, courses.oid, ...tops].join("\n")));
+  const from = b64url(new Uint8Array(digest));
+  const before = (await env.PROFILES.get(CODES_ASKED, "json")) || {};
+  if (before.from === from) return;
+  // Kept only once it's started, so it's tried again in 5 minutes if it couldn't be
+  await startCodes(env);
+  await env.PROFILES.put(CODES_ASKED, JSON.stringify({ ...before, at: Date.now(), from }));
+  console.log("the courses' codes: something they're made from changed, so they're being made again");
+}
 // The importer's page is at /make-course since December 2026. /editor (its address before, on Discord and in the game
 // repo's tools) and /course-maker go there. Its files stay in editor/ (/editor/import.js, /editor/compile-worker.js,
 // …): only the page's address moved. tools/serve.py does the same: keep the two in step.
@@ -5968,7 +6069,7 @@ async function withIds(request, env) {
 // The answer as it goes out: JSON with refs. The compiled code has no players in it, and is big, so it's left as it is.
 async function withRefs(response, env, path) {
   const type = response.headers.get("Content-Type") || "";
-  if (!type.includes("application/json") || /^\/data\/(?:engine|widget)\.json$|^\/data\/course\//.test(path)) return response;
+  if (!type.includes("application/json") || /^\/data\/(?:engine|widget)\.json$|^\/data\/(?:course|code)\//.test(path)) return response;
   const body = await response.text();
   const out = new Response(await refsOut(env, body), response);
   out.headers.delete("Content-Length");
@@ -6061,14 +6162,15 @@ async function handle(request, env, ctx) {
   if (short) return short;
   try {
     if (path === "/data/game.json") return json(await game(env, ctx), 60);
-    if (path === "/data/engine.json") return json(await cached(`engine-${codeBranch(env)}`, ENGINE_TTL, ctx, () => buildEngine(env)), ENGINE_TTL);
+    const fresh = new URL(request.url).searchParams.has("new");
+    if (path === "/data/engine.json") return json(await engineJson(env, ctx, fresh), fresh ? 0 : ENGINE_TTL);
+    const premade = /^\/data\/code\/(\d{1,3})\.json$/.exec(path);
+    if (premade) return await premadeCode(env, ctx, Number(premade[1]));
     const courseFile = /^\/data\/course\/(\d{1,3})\.json$/.exec(path);
     if (courseFile) {
       const n = Number(courseFile[1]);
-      // One that isn't there is asked about again after a minute, not ENGINE_TTL: a course is on the list as soon as
-      // it's published, a minute or two before course.yml has added its files
-      const body = await cached(`course-${n}-${codeBranch(env)}`, ENGINE_TTL, ctx, async () => (await buildCourse(env, n)) || { body: "null", ttl: 60 });
-      if (body !== "null") return json(body, ENGINE_TTL);
+      const body = await courseJson(env, ctx, n, fresh);
+      if (body !== "null") return json(body, fresh ? 0 : ENGINE_TTL);
       const { courses } = await gameInfo(env, ctx);
       const adding = courses.some((c) => c.n === n && !c.retired);
       return adding ? answer(409, { error: "adding" }) : answer(404, { error: "That course can't be compiled here" });

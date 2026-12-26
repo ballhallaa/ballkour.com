@@ -204,6 +204,18 @@ What players get comes from the game repo's `main` branch: the engine, the cours
 
 The in-game top 10s follow their boards on their own: after posting the boards, the leaderboard bot rewrites the files that are behind on `live-data` (`tools/leaderboard-bot/game-boards.mjs`), so **Get code** has every run. A share code still only gets them with a release.
 
+### Codes made ahead
+
+**Get code** used to compile a course every time (1 to 2 seconds, after downloading the compiler and the engine), though only the host's settings differ between two codes of a course. Now each course's code to play is made ahead of time, with the lines each setting adds to it, and the page only puts the settings in (`editor/premade.js`).
+
+- `tools/course-codes.mjs` makes them, with the site's own compiler, from the files ballkour.com serves. It finds each setting's lines by compiling the course with different settings, then checks that putting settings in gives the same code as compiling with them. One that doesn't match isn't kept.
+- The game repo's `course-codes.yml` runs it, and keeps the codes on its `course-codes` branch.
+- Each code's file is named after a fingerprint of the compiler, the engine, and the course's files with its in-game top 10. `/data/code/<n>.json` works that name out from what the site has at that moment, so after a new top 10 run, a change to the course, or a release, an old code is never found. The page then compiles the course itself, as before.
+- Every 5 minutes, the site checks if anything the codes are made from has changed, and starts the workflow if so (`checkCodes` in `cloudflare/worker.js`). It makes the new codes from the newest files (`?new`), and keeps the old ones for an hour, so they're usually ready by the time the site moves on to those files.
+- Opening Get code on a course without one starts the workflow too (`askForCodes`), at most every 10 minutes, in case the check missed something.
+
+To edit, To move the lobby, and previews are always compiled in the browser.
+
 ### Courses sent from the website
 
 Under **Make your own** on the courses list, **Submit your course** (`ballkour.com/submit-course`) takes a course made with the game's editor: its **Export Course** from a Workshop Inspector log (pasted, or the file picked or dropped), the map it's on (picked for them when the site knows the export's map name), its name, who made it (**Anonymous** if that's left blank), and optionally how hard it is, a short description, and a video of a run, with a box to tick that it's theirs to send, and **Publish course**. Senders sign in with Discord, like for runs. The page reads the export with the editor's `editor/import.js` and compiles it with the editor's compiler before it's sent, so a course that doesn't compile, or is over the Workshop's 32,768 elements, is caught right away. Only the export's own lines are sent.

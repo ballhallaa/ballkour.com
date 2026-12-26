@@ -121,6 +121,10 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(body)
             return
+        # ballkour.com's premade codes aren't your copy of the game's, so Get code compiles here
+        if path.startswith("/data/code/") and GAME:
+            self.send_error(404)
+            return
         if path == "/data/engine.json" and GAME:
             body = json.dumps({"files": engine_files(pathlib.Path(GAME))}).encode()
             self.send_response(200)
