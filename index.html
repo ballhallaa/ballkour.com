@@ -2502,7 +2502,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
                 <svg class="icon chev" aria-hidden="true"><use href="#i-chev"/></svg>
               </button>
               <div class="sc-hints-body" id="sc-data-body" hidden>
-                <span class="field-hint" id="sc-data-hint" data-i18n="sc.dataHint">The export above as text: its checkpoints, objects, and hints. Change it here, and it’s used instead of the export. The name, Made by, and map come from the boxes below.</span>
+                <span class="field-hint" id="sc-data-hint" data-i18n="sc.dataHint">The layout as text: its checkpoints, objects, and hints. Change it here, and it’s used instead of the export. You can write comments too (after //): they’re saved with the course, and only people who can change this course see them. The name, Made by, and map come from the boxes below.</span>
                 <textarea id="sc-data-text" rows="14" spellcheck="false" autocomplete="off" aria-labelledby="sc-data-label" aria-describedby="sc-data-hint"></textarea>
                 <div class="sc-file-row">
                   <button class="btn btn-sm" type="button" id="sc-data-copy"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span data-i18n="cc.copy">Copy</span></button>
@@ -3463,6 +3463,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "sc.sureWhat": "Changing: {fields}",
   "sc.sureLayout": "Layout",
   "sc.sureLobby": "Lobby",
+  "sc.sureNotes": "Comments in the course data",
   "sc.sureArchive": "Its runs move to a legacy board, and its boards start over.",
   "sc.sureBroken": "It’s marked broken, so it stops counting for the ratings.",
   "sc.sureFixed": "It’s marked fixed, so it counts for the ratings again.",
@@ -3538,6 +3539,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "sc.err.same": "That course was already sent, and it’s waiting for a check.",
   "sc.err.sameApproved": "That course is on the list already, as course {n}.",
   "sc.err.rate": "That’s a lot of courses for one day. Try again tomorrow.",
+  "sc.err.notes": "Not saved, as the comments in the course data couldn’t be kept. Try again in a minute, or take them out.",
   "sc.err.nothing": "Nothing’s changed yet.",
   "sc.err.mine": "Only whoever sent this course, or an admin, can change it.",
   "sc.err.gone": "That course isn’t on the list anymore.",
@@ -11520,6 +11522,39 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   };
   let scReading = 0; // the newest log, so an older one finishing late doesn't win
   let scLogRead = Promise.resolve(); // the newest log being read, which Preview waits for
+  /* The course's own layout as course data, in its Edit form's Course data box to read and change with no log, with the
+     comments kept with it (see "Comments in the course data" in cloudflare/worker.js): { text, key (which layout it
+     is), notes (whether it has comments) }, or null for one it can't be read for ("base" is the export of the layout one
+     of 1–15 was made with, see layoutHash there). What's read that's still
+     this layout isn't a new one (scEx.same), so changing just its comments needs no reason and leaves its runs alone. */
+  let scOwn = null;
+  let scOwnRead = Promise.resolve(); // it being read, which a log or course data waits for
+  function scOwnStart(c) {
+    scOwn = null;
+    const hash = c.export || c.base || "";
+    if (!/^[0-9a-f]{32}$/.test(hash)) { scOwnRead = Promise.resolve(); return; }
+    scOwnRead = Promise.all([fetch(`/api/courses/data?id=${encodeURIComponent(c.id)}`, { cache: "no-store", signal: AbortSignal.timeout(15000) }).then((r) => r.json()), loadImport()]).then(([d, lib]) => {
+      if (scEdit !== c || !d.ok || d.export !== hash) return;
+      let text = lib.courseData(lib.parseExport(lib.latestExport(d.log))), notes = false;
+      try { if (d.notes && lib.layoutKey(d.notes) === lib.layoutKey(text)) { text = d.notes; notes = true; } } catch (e) { /* without them */ }
+      // A lobby moved since goes over the layout's
+      if (c.lobby) text = lib.dataWithLobby(text, c.lobby);
+      scOwn = { text, key: lib.layoutKey(text), notes };
+      if (scEx || scFromData || scf("log").value.trim()) return;
+      scf("data-text").value = text;
+      renderScFound();
+    }).catch(() => {});
+  }
+  // The course data's text to keep for its comments: "" when it has none any more, or undefined when there's nothing
+  // to keep (it's from a log, or it's the course's own, as it was)
+  function scNotesOut() {
+    const text = scf("data-text").value, lib = window.BallkourImport;
+    if (!scFromData || !lib || !text.trim() || !(scLog || (scEx && scEx.same))) return undefined;
+    if (!scLog && text.trim() === scOwn.text.trim()) return undefined;
+    let plain = false;
+    try { plain = lib.courseData(lib.readCourseData(text)).trim() === text.trim(); } catch (e) { return undefined; }
+    return plain ? (scEdit && (scLog || scOwn.notes) ? "" : undefined) : text;
+  }
   // fromData: the text is the Course data box's, typed in, which then stays as it's typed
   async function scUseLog(text, fromData = false) {
     const mine = ++scReading;
@@ -11528,7 +11563,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scLobby = null;
     scFromData = fromData;
     if (!fromData) scf("data-text").value = "";
-    if (!text || !text.trim()) { renderScFound(); return; }
+    if (!text || !text.trim()) {
+      if (!fromData && scOwn) scf("data-text").value = scOwn.text;
+      renderScFound();
+      return;
+    }
     let lib;
     try { lib = await loadImport(); } catch (e) { lib = null; }
     if (mine !== scReading) return;
@@ -11561,6 +11600,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       renderScFound();
       return;
     }
+    if (scEdit) await scOwnRead;
+    if (mine !== scReading) return;
     let read = null;
     try {
       const ex = lib.parseExport(lines);
@@ -11580,8 +11621,14 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       scLobby = { spot: also.spot, angle: also.angle, tilt: also.tilt };
       scEx.lobby = scLobby;
     }
+    // Still the course's own layout (see scOwn): there's no new one to save, and its hints stay on its checkpoints
+    if (scEdit && scOwn && lib.layoutKey(lib.courseData(read)) === scOwn.key) {
+      scLog = null;
+      scEx.same = true;
+      delete scEx.locs;
+    }
     // With the lobby finder's lobby, as typed in, the text is all there is
-    if (!fromData) scf("data-text").value = lib.courseData(scLobby ? { ...read, lobby: scLobby } : read);
+    if (!fromData) scf("data-text").value = !scEx.same ? lib.courseData(scLobby ? { ...read, lobby: scLobby } : read) : scLobby ? lib.dataWithLobby(scOwn.text, scLobby) : scOwn.text;
     // What the export says, where nothing's typed yet ("New Course" and "Unknown" are the editor's own blanks)
     if (!scf("name").value.trim() && scEx.name && scEx.name !== "New Course") scf("name").value = scEx.name.slice(0, 25);
     if (!scChips.length && !scf("author").value.trim() && scEx.author && scEx.author !== "Unknown") scSetAuthor(scEx.author.slice(0, 100));
@@ -12287,6 +12334,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scLog = null;
     scEx = null;
     scLobby = null;
+    scOwn = null;
     scMap = "";
     scDiff = "";
     scEdit = null;
@@ -12312,6 +12360,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scMap = MAP_FLAGS[c.map] ? c.map : "";
     scDiff = c.difficulty || "";
     scHintsStart(c);
+    scOwnStart(c);
     scf("broken").checked = !!(course(c.n) || {}).brokenMark;
     scStatus.className = "sub-status field-wide";
     scStatus.textContent = "";
@@ -12341,8 +12390,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   /* ---------- Copy and paste the details ----------
      What's in the form as text (JSON, marked "ballkourDetails"), to keep and paste back later, in another browser too,
      or into another course's form: the name, Made by (with the makers it tags), map, difficulty, description, and video;
-     a new layout, as its Course data; a new lobby; and the text hints. Paste reads the clipboard; where the browser
-     won't let the page do that, a box opens to paste into. Only what the text has changes, each as its field allows.
+     a new layout, as its Course data (last, with its own lines and comments, to read and change by hand); a new lobby;
+     and the text hints. Paste reads the clipboard; where the browser won't let the page do that, a box opens to paste
+     into. Only what the text has changes, each as its field allows.
      Without a layout in it, the map, lobby, and text hints are for the layout of the course it was copied from
      ("course", its number, or null for a new one), so another course's form leaves them out. */
   const DETAILS_MARK = "ballkourDetails";
@@ -12359,20 +12409,42 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       scf("details-box").value = "";
     }
   }
-  const scDetailsText = () => JSON.stringify({
-    [DETAILS_MARK]: 1, course: scEdit ? scEdit.n : null,
-    name: scLine(scf("name").value), author: scAuthor(false), makers: scTagged(), map: scMap, difficulty: scDiff,
-    description: scf("desc").value.trim(), video: scLine(scf("video").value),
-    // Each hint on the layout it'd be saved with; one whose checkpoint is gone has no number, to give it one
-    ...(scEdit && !scf("hints-field").hidden ? { hintTexts: scHints.map((h) => ({ cp: Number.isInteger(h.cp) && h.note !== "gone" ? h.cp : null, text: h.text })) } : {}),
-    // The layout's text has its new lobby too
-    ...(scf("data-text").value.trim() ? { courseData: scf("data-text").value } : scLobby ? { lobby: scLobby } : {}),
-  }, null, 2) + "\n";
+  function scDetailsText() {
+    // Not the course's own layout, which it has already, or with nothing new but its lobby
+    const own = scOwn && scf("data-text").value === scOwn.text;
+    const data = own || (scLobby && !scLog) ? "" : scf("data-text").value.trim();
+    const d = JSON.stringify({
+      [DETAILS_MARK]: 1, course: scEdit ? scEdit.n : null,
+      name: scLine(scf("name").value), author: scAuthor(false), makers: scTagged(), map: scMap, difficulty: scDiff,
+      description: scf("desc").value.trim(), video: scLine(scf("video").value),
+      // Each hint on the layout it'd be saved with; one whose checkpoint is gone has no number, to give it one
+      ...(scEdit && !scf("hints-field").hidden ? { hintTexts: scHints.map((h) => ({ cp: Number.isInteger(h.cp) && h.note !== "gone" ? h.cp : null, text: h.text })) } : {}),
+      // The layout's text has its new lobby too
+      ...(!data && scLobby ? { lobby: scLobby } : {}),
+    }, null, 2);
+    if (!data) return d + "\n";
+    // As it is in its box, comments and all, a step further in, or in quotes when it isn't JSON, which would break the rest
+    let inside = JSON.stringify(data);
+    try { if (/^\{/.test(data) && JSON.parse(window.BallkourImport.withoutNotes(data))) inside = data.replace(/\n(?=.)/g, "\n  "); } catch (e) { /* in quotes */ }
+    return `${d.slice(0, -2)},\n  "courseData": ${inside}\n}\n`;
+  }
+  // The course data in the details' text (d, read), as its box has it: what was in quotes, or just as it's written in
+  // the text, with any comments, a step back out (as far in as its last line is)
+  function scDetailsData(text, d, lib) {
+    if (typeof d.courseData === "string") return d.courseData.trim() ? d.courseData : "";
+    if (!d.courseData || typeof d.courseData !== "object") return "";
+    const at = lib.valueAt(text, "courseData"), found = at && text.slice(...at);
+    if (!found) return JSON.stringify(d.courseData, null, 2);
+    const lines = found.replace(/\r\n?/g, "\n").split("\n"), step = /^[ \t]*/.exec(lines[lines.length - 1])[0];
+    return lines.map((l, i) => (i && l.startsWith(step) ? l.slice(step.length) : l)).join("\n");
+  }
   // The details in the text into the form → the message that says so (its key), or "" when it isn't a course's details
   async function scUseDetails(text) {
-    let d;
-    try { d = JSON.parse(String(text)); } catch (e) { return ""; }
-    if (!d || typeof d !== "object" || d[DETAILS_MARK] !== 1) return "";
+    if (!String(text).includes(`"${DETAILS_MARK}"`)) return "";
+    const from = scEdit;
+    let d, lib;
+    try { lib = await loadImport(); d = JSON.parse(lib.withoutNotes(text)); } catch (e) { return ""; }
+    if (!d || typeof d !== "object" || d[DETAILS_MARK] !== 1 || scEdit !== from) return "";
     if (typeof d.name === "string") scf("name").value = scLine(d.name).slice(0, 25);
     if (typeof d.author === "string") {
       const makers = Array.isArray(d.makers) ? d.makers.filter((m) => m && typeof m.id === "string" && typeof m.name === "string") : [];
@@ -12382,7 +12454,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (typeof d.description === "string") scf("desc").value = d.description.trim().slice(0, 200);
     if (typeof d.video === "string") scf("video").value = scLine(d.video).slice(0, 300);
     ["name", "author", "desc", "video"].forEach((k) => scf(k).removeAttribute("aria-invalid"));
-    const editing = scEdit, layout = typeof d.courseData === "string" && !!d.courseData.trim();
+    const editing = scEdit, layout = scDetailsData(String(text), d, lib);
     const ours = layout || d.course === (editing ? editing.n : null);
     if (ours && typeof d.map === "string" && MAP_FLAGS[d.map]) setScMap(d.map);
     renderScPicks();
@@ -12390,12 +12462,12 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const l = d.lobby;
     if (layout) {
       // As if typed in the Course data box
-      scf("data-text").value = d.courseData;
+      scf("data-text").value = layout;
       scf("log").value = "";
       scf("file").value = "";
       ["log", "data-text"].forEach((k) => scf(k).removeAttribute("aria-invalid"));
       scf("done").checked = false;
-      const read = scLogRead = scUseLog(d.courseData, true);
+      const read = scLogRead = scUseLog(layout, true);
       await read;
       // The form went on to something else meanwhile
       if (scEdit !== editing || scLogRead !== read) return "sc.detailsPasted";
@@ -12452,7 +12524,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   scDetailsBox.addEventListener("input", () => { if (scDetailsBox.value.trim()) scPasteDetails(scDetailsBox.value); });
 
   // Whether there's an export (pasted, from a file, or typed in as course data) that can't be used, and what's wrong
-  const scLogBad = () => !scLog && !scLobby && (!!(scEx && scEx.error) || !!scf("log").value.trim());
+  const scLogBad = () => !scLog && !scLobby && !(scEx && scEx.same) && (!!(scEx && scEx.error) || !!scf("log").value.trim());
   const scLogBadText = () => esc(t((scEx && scEx.error) || "sc.err.log", { detail: (scEx && scEx.detail) || "" }));
   // Preview: the form's changes checked as Save changes checks them, then the course with them in the Get code dialog
   scf("preview").addEventListener("click", async () => {
@@ -12487,7 +12559,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   }
   // What the Worker's errors mean (see /api/courses/submit)
   const SC_ERRORS = { log: "sc.err.log", name: "sc.err.name", author: "sc.err.author", map: "sc.err.map", description: "sc.err.desc", video: "sc.err.video", big: "sc.err.big", rate: "sc.err.rate", login: "sc.err.login",
-    nothing: "sc.err.nothing", mine: "sc.err.mine", gone: "sc.err.gone", reason: "sc.err.reason", brokenReason: "brk.err.reason", hand: "brk.err.hand", hintTexts: "sc.err.hintTexts" };
+    nothing: "sc.err.nothing", mine: "sc.err.mine", gone: "sc.err.gone", reason: "sc.err.reason", brokenReason: "brk.err.reason", hand: "brk.err.hand", hintTexts: "sc.err.hintTexts", notes: "sc.err.notes" };
   const SC_FIELDS = { log: "log", name: "name", author: "author", map: "map", description: "desc", video: "video", reason: "reason", brokenReason: "broken-reason" };
   /* Save changes asks first: a box in place of the button says which fields change (and that the runs move to a
      legacy board, when they do), with Save changes and Cancel. Its Save changes sends the form again, which goes on
@@ -12508,6 +12580,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       !same(now.video, was.video) && "sc.video",
       !!now.log && "sc.sureLayout",
       !!now.lobby && "sc.sureLobby",
+      now.notes !== undefined && !now.log && "sc.sureNotes",
       !!now.hints && "sc.hintTexts",
     ].filter(Boolean);
   }
@@ -12529,7 +12602,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scSure = "";
     if (!changed.length && broken === null) { hideScSure(); scShow("err", esc(t("sc.err.nothing"))); return false; }
     const c = course(editing.n) || {};
-    const fields = changed.map((k) => (k === "sc.sureLayout" || k === "sc.sureLobby" ? t(k) : scLabel(k)));
+    const fields = changed.map((k) => (["sc.sureLayout", "sc.sureLobby", "sc.sureNotes"].includes(k) ? t(k) : scLabel(k)));
     let list;
     try { list = new Intl.ListFormat(htmlLang(), { style: "long", type: "conjunction" }).format(fields); } catch (err) { list = fields.join(", "); }
     const box = scf("sure");
@@ -12795,7 +12868,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     // A new export made on another map than the one picked would put its checkpoints in the air
     const made = editing && scLog && scEx && scEx.mapName ? await mapKeyAnyLang(scEx.mapName).catch(() => "") : "";
     if (made && made !== scMap) return scShow("err", esc(t("sc.err.ownMap", { map: mapName(made), course: mapName(scMap) })), "log");
-    if (editing && !scSureNow(editing, { name, author, makers: scTagged(), map: scMap, difficulty: scDiff, description: desc, video, log: scLog, lobby: scLobby, hints: scHintsChanged(), broken })) return;
+    if (editing && !scSureNow(editing, { name, author, makers: scTagged(), map: scMap, difficulty: scDiff, description: desc, video, log: scLog, lobby: scLobby, notes: scNotesOut(), hints: scHintsChanged(), broken })) return;
     scBusy = true;
     scf("send").disabled = true;
     const done = () => { scBusy = false; scf("send").disabled = false; };
@@ -12816,7 +12889,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     }
     scShow("wait", esc(t("sc.sending")));
     let res = null, out = {};
-    const fields = { log: scLog || "", name, author: typed, makers: scTagged(), map: scMap, difficulty: scDiff, description: desc, video, ...(build && scLog ? { elements: build.elements } : {}) };
+    const notes = scNotesOut();
+    const fields = { log: scLog || "", ...(notes !== undefined ? { notes } : {}), name, author: typed, makers: scTagged(), map: scMap, difficulty: scDiff, description: desc, video, ...(build && scLog ? { elements: build.elements } : {}) };
     try {
       res = await fetch(editing ? "/api/courses/edit" : "/api/courses/submit", {
         method: "POST",
