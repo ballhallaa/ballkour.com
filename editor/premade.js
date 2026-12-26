@@ -11,7 +11,10 @@
      (elements are all counted as if no setting is 0)
      language: { at, elements, lines }
      start: { 1: { at, elements, lines }, 2: …, 3: …, 4: … }
-   at is the line of text it goes above, and <0>, <1>… in a line are where the numbers go. */
+   at is the line of text it goes above, and <0>, <1>… in a line are where the numbers go.
+
+   A code to edit the course (To edit) only takes the host's language, so it's just { text, elements, language:
+   { elements, blocks: [{ at, lines }] } }: the lines for their picks, which are all the course's own, and the language's. */
 "use strict";
 (function (root) {
   const COURSE_COLOR = 17;
@@ -34,10 +37,20 @@
   // How OverPy writes a number: 0 is Null, which is one element less than any other
   const num = (v) => (v === 0 ? "Null" : String(v));
   const put = (line, values) => line.replace(/<(\d)>/g, (_, k) => values[k]);
+  function withBlocks(text, blocks) {
+    const lines = text.split("\n");
+    // From the last one up, so the lines above keep their numbers
+    for (const b of [...blocks].sort((a, z) => z.at - a.at)) lines.splice(b.at, 0, ...b.lines);
+    return lines.join("\n");
+  }
   // { text, elements }, as compiling it with these settings gives it (its names can be other short ones)
   function fillCode(code, host) {
     const p = hostPicks(host);
-    if (!p) return { text: code.text, elements: code.elements };
+    if (!p || (!code.picks && p.language < 0)) return { text: code.text, elements: code.elements };
+    if (!code.picks) {
+      const { elements, blocks } = code.language;
+      return { text: withBlocks(code.text, blocks.map((b) => ({ ...b, lines: b.lines.map((l) => put(l, [num(p.language)])) }))), elements: code.elements + elements - (p.language === 0 ? 1 : 0) };
+    }
     const many = p.hud.length > 1;
     const lineOf = (l) => {
       if (typeof l === "string") return l;
@@ -50,12 +63,9 @@
     const blocks = [{ ...code.picks, lines: code.picks.lines.map(lineOf) }];
     if (p.language >= 0) blocks.push({ ...code.language, lines: code.language.lines.map((l) => put(l, [num(p.language)])) });
     if (p.start) blocks.push(code.start[p.start]);
-    const lines = code.text.split("\n");
-    // From the last one up, so the lines above keep their numbers
-    for (const b of [...blocks].sort((a, z) => z.at - a.at)) lines.splice(b.at, 0, ...b.lines);
     const zeros = [...p.colors, ...p.hud, p.hints, p.assist, ...(code.picks.lines.some((l) => l.reset) ? p.resetPress : []), p.language].filter((v) => v === 0).length;
     const hud = many ? code.hud.more + code.hud.each * p.hud.length : p.hud.length ? code.hud.one : 0;
-    return { text: lines.join("\n"), elements: code.elements + hud - zeros + blocks.reduce((sum, b) => sum + b.elements, 0) };
+    return { text: withBlocks(code.text, blocks), elements: code.elements + hud - zeros + blocks.reduce((sum, b) => sum + b.elements, 0) };
   }
   root.BallkourPremade = { COURSE_COLOR, hostPicks, fillCode };
 })(typeof self === "undefined" ? globalThis : self);
