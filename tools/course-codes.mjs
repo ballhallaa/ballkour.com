@@ -5,6 +5,13 @@
        node tools/course-codes.mjs <folder>    (makes the codes in <folder>, from what ballkour.com has now)
        node tools/course-codes.mjs --stamp     (writes this copy's compiler into cloudflare/compiler.js, for a deploy)
 
+   The first one's three steps on their own, so course-codes.yml can make each course on a machine of its own, all at
+   the same time:
+
+       node tools/course-codes.mjs --plan <folder> <plan>             (gets the files, and finds which aren't in <folder>)
+       node tools/course-codes.mjs --make <plan> <n> <made>           (makes course n's, in <made>)
+       node tools/course-codes.mjs --collect <plan> <made> <folder>   (puts them all in <folder>)
+
    Each code is compiled by the site's own compiler (editor/compile-worker.js), run here in Node, from the same engine
    and course files a visitor's browser would get (/data/engine.json and /data/course/<n>.json, with ?new for the newest). It's compiled a few
    times with different host settings, to find the lines each setting changes (learn), then a few more times to check
@@ -193,36 +200,59 @@ export async function check(code, compile, fillCode) {
 }
 
 /* ---------- All of them ---------- */
-async function main(folder) {
-  const get = async (where) => {
-    for (let tries = 1; ; tries++) {
-      try {
-        const r = await fetch(SITE + where, { headers: { "User-Agent": "ballkour.com course codes" }, signal: AbortSignal.timeout(30000) });
-        if (r.ok) return await r.text();
-        if (r.status === 404 || r.status === 409) return null; // not a course that's compiled, or one still being added
-        throw new Error(String(r.status));
-      } catch (e) {
-        if (tries === 3) throw new Error(`${where}: ${e.message}`);
-        await new Promise((ok) => setTimeout(ok, 3000 * tries));
-      }
-    }
-  };
-  fs.mkdirSync(folder, { recursive: true });
-  const compiler = compilerOf(), engine = await get("/data/engine.json?new");
-  if (!engine) throw new Error("the site has no engine");
-  const jobs = [], wanted = new Set();
-  let failed = 0;
-  // The ones Get code compiles (compilable in index.html)
-  for (const c of JSON.parse(await get("/data/game.json")).courses.filter((x) => /\.opy$/.test(x.file || ""))) {
-    const course = await get(`/data/course/${c.n}.json?new`);
-    if (!course) { console.log(`course ${c.n}: not there yet`); continue; }
-    for (const build of ["play", "editor"]) {
-      const file = `${codeName(compiler, engine, course, build)}.json`;
-      wanted.add(file);
-      if (fs.existsSync(path.join(folder, file))) console.log(`course ${c.n}, ${build}: already made`);
-      else jobs.push({ n: c.n, build, course, file: path.join(folder, file) });
+async function get(where) {
+  for (let tries = 1; ; tries++) {
+    try {
+      const r = await fetch(SITE + where, { headers: { "User-Agent": "ballkour.com course codes" }, signal: AbortSignal.timeout(30000) });
+      if (r.ok) return await r.text();
+      if (r.status === 404 || r.status === 409) return null; // not a course that's compiled, or one still being added
+      throw new Error(String(r.status));
+    } catch (e) {
+      if (tries === 3) throw new Error(`${where}: ${e.message}`);
+      await new Promise((ok) => setTimeout(ok, 3000 * tries));
     }
   }
+}
+const read = (...at) => fs.readFileSync(path.join(...at), "utf8");
+const planOf = (dir) => JSON.parse(read(dir, "plan.json"));
+/* What there is to make: the engine and the courses' files as they are now, kept in `dir`, so every course is made from
+   the same ones, with plan.json: { compiler, wanted: [every code's file], make: { n: [{ build, file }] } }, make only
+   having the courses with a code that isn't in `folder` yet. */
+export async function plan(folder, dir, getFile = get) {
+  fs.mkdirSync(dir, { recursive: true });
+  const compiler = compilerOf(), engine = await getFile("/data/engine.json?new");
+  if (!engine) throw new Error("the site has no engine");
+  fs.writeFileSync(path.join(dir, "engine.json"), engine);
+  const wanted = [], make = {};
+  // The ones Get code compiles (compilable in index.html)
+  const courses = JSON.parse(await getFile("/data/game.json")).courses.filter((x) => /\.opy$/.test(x.file || ""));
+  // Four at a time, as the site puts each one together when it's asked for
+  const files = new Map(), left = [...courses];
+  await Promise.all(Array.from({ length: 4 }, async () => { for (let c; (c = left.shift());) files.set(c.n, await getFile(`/data/course/${c.n}.json?new`)); }));
+  for (const c of courses) {
+    const course = files.get(c.n);
+    if (!course) { console.log(`course ${c.n}: not there yet`); continue; }
+    const codes = ["play", "editor"].map((build) => ({ build, file: `${codeName(compiler, engine, course, build)}.json` }));
+    wanted.push(...codes.map((x) => x.file));
+    const missing = codes.filter((x) => !fs.existsSync(path.join(folder, x.file)));
+    console.log(`course ${c.n}: ${missing.length ? `${missing.map((x) => x.build).join(" and ")} to make` : "already made"}`);
+    if (!missing.length) continue;
+    make[c.n] = missing;
+    fs.writeFileSync(path.join(dir, `course-${c.n}.json`), course);
+  }
+  const made = { compiler, wanted, make };
+  fs.writeFileSync(path.join(dir, "plan.json"), JSON.stringify(made));
+  return made;
+}
+// Makes the codes of these courses that are in the plan, in `out`. → how many couldn't be
+async function make(dir, courses, out) {
+  const { compiler, make: missing } = planOf(dir);
+  // Their names say which compiler they're from
+  if (compiler !== compilerOf()) throw new Error("the plan is for another version of the compiler");
+  fs.mkdirSync(out, { recursive: true });
+  const engine = read(dir, "engine.json");
+  const jobs = courses.flatMap((n) => (missing[n] || []).map(({ build, file }) => ({ n: Number(n), build, course: read(dir, `course-${n}.json`), file: path.join(out, file) })));
+  let failed = 0;
   // Each in a thread of its own, as the compiler is all globals, a few at a time
   const run = (job) => new Promise((ok) => {
     const t = Date.now();
@@ -237,8 +267,22 @@ async function main(folder) {
     });
   });
   await Promise.all(Array.from({ length: Math.min(4, os.availableParallelism(), jobs.length) }, async () => { while (jobs.length) await run(jobs.shift()); }));
-  tidy(folder, wanted);
-  if (failed) process.exitCode = 1;
+  return failed;
+}
+// Puts the codes from `made` that the plan has in `folder`, and nothing else that's there
+export function collect(dir, made, folder, now = Date.now()) {
+  const { wanted } = planOf(dir);
+  fs.mkdirSync(folder, { recursive: true });
+  for (const f of wanted) if (/^[0-9a-f]{32}\.json$/.test(f) && fs.existsSync(path.join(made, f))) fs.copyFileSync(path.join(made, f), path.join(folder, f));
+  tidy(folder, new Set(wanted), now);
+}
+async function main(folder) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ballkour-codes-")), made = path.join(dir, "made");
+  try {
+    const { make: missing } = await plan(folder, dir);
+    if (await make(dir, Object.keys(missing), made)) process.exitCode = 1;
+    collect(dir, made, folder);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }
 // Deletes the codes that haven't been wanted for an hour, and notes since when the others haven't
 export function tidy(folder, wanted, now = Date.now()) {
@@ -260,10 +304,13 @@ async function makeOne({ n, build, engine, course, file }) {
 if (!isMainThread && workerData && workerData.file) {
   makeOne(workerData).then(() => parentPort.postMessage(""), (e) => parentPort.postMessage(e.message)).finally(() => process.exit());
 } else if (process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const arg = process.argv[2];
+  const arg = process.argv[2], rest = process.argv.slice(3);
   if (arg === "--stamp") {
     const file = path.join(ROOT, "cloudflare/compiler.js");
     fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace(/COMPILER = "[^"]*"/, `COMPILER = "${compilerOf()}"`));
-  } else if (arg && !arg.startsWith("-")) await main(path.resolve(arg));
-  else { console.error("node tools/course-codes.mjs <folder>, or --stamp"); process.exitCode = 1; }
+  } else if (arg === "--plan" && rest.length === 2) await plan(...rest);
+  else if (arg === "--make" && rest.length === 3) { if (await make(rest[0], [rest[1]], rest[2])) process.exitCode = 1; }
+  else if (arg === "--collect" && rest.length === 3) collect(...rest);
+  else if (arg && !arg.startsWith("-")) await main(path.resolve(arg));
+  else { console.error("node tools/course-codes.mjs <folder>, or --stamp, --plan <folder> <plan>, --make <plan> <n> <made>, --collect <plan> <made> <folder>"); process.exitCode = 1; }
 }

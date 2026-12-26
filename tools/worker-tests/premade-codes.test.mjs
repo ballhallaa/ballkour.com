@@ -6,7 +6,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { SITE, makeSite, quietly } from "./harness.mjs";
-import { added, check, codeName, learn, learnEditor, renamed, tidy } from "../course-codes.mjs";
+import { added, check, codeName, collect, compilerOf, learn, learnEditor, plan, renamed, tidy } from "../course-codes.mjs";
 await import("../../editor/premade.js");
 const { fillCode, hostPicks } = globalThis.BallkourPremade;
 
@@ -127,6 +127,34 @@ test("codes from before are kept for an hour", () => {
     tidy(folder, new Set([b]), minutes(62));
     assert.deepEqual(there(), [b]);
   } finally { fs.rmSync(folder, { recursive: true, force: true }); }
+});
+
+test("only what's missing is planned, and only what's planned is kept", async () => {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), "ballkour-codes-")), at = (...p) => path.join(base, ...p);
+  const site = {
+    "/data/engine.json?new": ENGINE, "/data/course/1.json?new": COURSE, "/data/course/2.json?new": COURSE.replace("a course", "another"),
+    "/data/game.json": JSON.stringify({ courses: [{ n: 1, file: "leaderboards/1.opy" }, { n: 2, file: "leaderboards/2.opy" }, { n: 3, file: "leaderboards/3.opy" }, { n: 8, file: "leaderboards/8.json" }] }),
+  };
+  const name = (n, build) => `${codeName(compilerOf(), ENGINE, site[`/data/course/${n}.json?new`], build)}.json`;
+  const ask = async (where) => site[where] || null;
+  const old = `${"c".repeat(32)}.json`, stray = `${"d".repeat(32)}.json`;
+  try {
+    for (const d of ["codes", "made"]) fs.mkdirSync(at(d));
+    for (const f of [name(1, "play"), name(1, "editor"), name(2, "play"), old]) fs.writeFileSync(at("codes", f), "{}");
+    await quietly(() => plan(at("codes"), at("plan"), ask));
+    const made = (dir) => JSON.parse(fs.readFileSync(at(dir, "plan.json"), "utf8")).make;
+    assert.deepEqual(made("plan"), { 2: [{ build: "editor", file: name(2, "editor") }] });
+    assert.deepEqual(fs.readdirSync(at("plan")).sort(), ["course-2.json", "engine.json", "plan.json"]);
+    // One that isn't in the plan stays out, and one from before is kept for now
+    for (const f of [name(2, "editor"), stray, "README.md"]) fs.writeFileSync(at("made", f), "{}");
+    collect(at("plan"), at("made"), at("codes"));
+    assert.deepEqual(fs.readdirSync(at("codes")).sort(), [name(1, "play"), name(1, "editor"), name(2, "play"), name(2, "editor"), old, "old.json"].sort());
+    await quietly(() => plan(at("codes"), at("plan2"), ask));
+    assert.deepEqual(made("plan2"), {});
+    // With none made, the ones there stay
+    collect(at("plan2"), at("nothing"), at("codes"));
+    assert.equal(fs.readdirSync(at("codes")).length, 6);
+  } finally { fs.rmSync(base, { recursive: true, force: true }); }
 });
 
 /* A stand-in for the compiler: a code shaped like the game's, whose short names change with the settings, as
