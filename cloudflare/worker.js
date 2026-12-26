@@ -5416,10 +5416,11 @@ const courseJson = (env, ctx, n, fresh = false) => cached(`course-${n}-${fresh ?
    so a code from before a new run, a change to the course, or a release isn't found, and the page compiles the course
    itself, as it always does for To move the lobby and previews.
 
-   Every 5 minutes, the cron starts the workflow if anything the codes are made from has changed (checkCodes). It makes
-   them from the files as they are on GitHub (?new), and keeps the ones from before for an hour. As each location keeps
-   its copy of the files for up to ENGINE_TTL, the new codes are mostly there by the time it has the new files. Not
-   finding one starts the workflow too (askForCodes), in case the cron missed something. */
+   A release of the game starts the workflow as soon as it's on main, and every 5 minutes, the cron starts it if anything
+   the codes are made from has changed (checkCodes). It makes them from the files as they are on GitHub (?new), and keeps
+   the ones from before for an hour. As each location keeps its copy of the files for up to ENGINE_TTL, the new codes are
+   mostly there by the time it has the new files. Not finding one starts the workflow too (askForCodes), in case the cron
+   missed something. */
 const CODES_BRANCH = "course-codes", CODES_WORKFLOW = "course-codes.yml";
 const CODES_ASKED = "course-codes-asked";
 async function premadeCode(env, ctx, n, build) {
