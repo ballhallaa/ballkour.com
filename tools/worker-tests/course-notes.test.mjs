@@ -6,7 +6,7 @@ import { createRequire } from "node:module";
 import { ADMIN, COURSES, OTHER, PLAYER, PRIVATE_REPO, REPO, makeSite, quietly } from "./harness.mjs";
 const I = createRequire(import.meta.url)("../../editor/import.js");
 
-const layout = (x) => I.courseData(I.readCourseData(JSON.stringify({ ballkourCourse: 1, name: "Hundred", author: "Someone", map: "Hanamura", mode: "Skirmish",
+const layout = (x) => I.courseData(I.readCourseData(JSON.stringify({ courseDataVersion: 1, name: "Hundred", author: "Someone", map: "Hanamura", mode: "Skirmish",
   lobby: { spot: [1, 2, 3], angle: 4, tilt: 5 },
   checkpoints: [{ at: [0, 1, 2], abilities: [7, 1], goalOrbs: [{ at: [1.23, 4, 5], size: 1.5 }] }, { at: [x, 1, 2], abilities: [0, 1], colors: [1, 2, 3], rules: 10 }, { at: [20, 1, 2] }],
   hints: [{ cp: 0, points: [[0, 1, 2], [3, 1.5, 2]], times: [0, 0.11], actions: [[0.3, 0.55, 4], [0.6, 1, 1]], anchors: [null, [1, 2, 3]] }] })));
@@ -106,6 +106,6 @@ test("a lobby can be changed in the text, with the comments left as they are", (
   const text = noted(A, 'not "lobby": 1 {'), moved = I.dataWithLobby(text, { spot: null, angle: 0, tilt: 0 });
   assert.ok(moved.includes('// not "lobby": 1 {'));
   assert.deepEqual(I.readCourseData(moved).lobby, { spot: null, angle: 0, tilt: 0 });
-  const without = '{ // mine\n  "ballkourCourse": 1, "checkpoints": [{ "at": [0, 0, 0], "abilities": [7, 1] }, { "at": [1, 0, 0] }] }';
+  const without = '{ // mine\n  "courseDataVersion": 1, "checkpoints": [{ "at": [0, 0, 0], "abilities": [7, 1] }, { "at": [1, 0, 0] }] }';
   assert.deepEqual(I.readCourseData(I.dataWithLobby(without, { spot: [1, 2, 3], angle: 4, tilt: 5 })).lobby, { spot: [1, 2, 3], angle: 4, tilt: 5 });
 });

@@ -1087,14 +1087,15 @@ rule "Checkpoints":
 
   /* ---------- Course data ----------
      A course as text to read, change by hand, copy, and paste back (ballkour.com/make-course's Course data box): JSON,
-     marked with "ballkourCourse", one checkpoint a line. courseData writes it from what parseExport or parseCode gives,
+     marked with "courseDataVersion", one checkpoint a line. courseData writes it from what parseExport or parseCode gives,
      readCourseData reads it back into the same, and exportLines writes that as one export's lines, so the text goes
      anywhere a log does (latestExport reads it): the course maker, Submit your course, and a course's Edit form, whose
      Worker keeps exports as lines. A checkpoint's keys past "at" and "abilities" are left out where they're the
      course's own, and a key it doesn't know is an error, so a typo isn't lost without a word. Comments (// and slash-star)
      are skipped, and courseData writes a few, for the numbers that don't say what they are. */
-  const DATA_MARK = "ballkourCourse";
-  const DATA_VERSION = 1;
+  const DATA_MARK = "courseDataVersion";
+  const OLD_DATA_MARK = "ballkourCourse"; // its name until 2026-12-26, still read
+  const DATA_VERSION = 1; // the text's format, not the course's version or the game's
   // A new course's sizes and colors (checkpointsTemplate), for an export from before the colors
   const TEMPLATE_DEFAULTS = [2.5, 1, 2.5, 0, 16, 13];
   const SIZE_KEYS = ["ring", "goalOrb", "endRing"];
@@ -1130,7 +1131,7 @@ rule "Checkpoints":
   // The text without its comments, each a space for every character, so JSON.parse's errors still say the right place.
   // Text in quotes is matched first, so a // in a name stays.
   const withoutNotes = (text) => String(text).replace(/"(?:\\.|[^"\\\n])*"|\/\/[^\n]*|\/\*[\s\S]*?\*\//g, (m) => (m[0] === '"' ? m : m.replace(/[^\r\n]/g, " ")));
-  const isCourseData = (text) => /^\s*\{/.test(String(text)) && String(text).includes(`"${DATA_MARK}"`);
+  const isCourseData = (text) => /^\s*\{/.test(String(text)) && [DATA_MARK, OLD_DATA_MARK].some((k) => String(text).includes(`"${k}"`));
   // A value on one line, with a space after each comma and colon
   const inline = (v) => (Array.isArray(v) ? `[${v.map(inline).join(", ")}]`
     : v && typeof v === "object" ? `{ ${Object.entries(v).map(([k, x]) => `${JSON.stringify(k)}: ${inline(x)}`).join(", ")} }`
@@ -1197,11 +1198,16 @@ rule "Checkpoints":
   const dataWithLobby = (text, lobby) => dataWith(text, "lobby", lobby);
   const dataWithTeam = (text, team) => dataWith(text, "team", team);
   // Course data with each checkpoint's "cp" as its place in the list, put in where it's missing (text from before
-  // 2026-12-26 has none), the rest as it's written. Text that can't be read stays as it is.
+  // 2026-12-26 has none), and its mark by its name now, the rest as it's written. Text that can't be read stays as it is.
   function numberCps(text) {
-    let rows;
-    try { rows = JSON.parse(withoutNotes(text)).checkpoints; } catch (e) { return text; }
+    let data;
+    try { data = JSON.parse(withoutNotes(text)); } catch (e) { return text; }
+    const rows = data && data.checkpoints;
     if (!Array.isArray(rows) || !rows.every((r) => r && typeof r === "object" && !Array.isArray(r) && Object.keys(r).length)) return text;
+    if (data[OLD_DATA_MARK] !== undefined && data[DATA_MARK] === undefined) {
+      const old = JSON.stringify(OLD_DATA_MARK), at = withoutNotes(text).search(new RegExp(`${old}\\s*:`));
+      if (at >= 0) text = text.slice(0, at) + JSON.stringify(DATA_MARK) + text.slice(at + old.length);
+    }
     const [from, to] = valueAt(text, "checkpoints");
     let out = text.slice(0, from), done = from, depth = 0, start = 0, i = 0;
     for (const m of withoutNotes(text).slice(from, to).matchAll(/"(?:\\.|[^"\\\n])*"|[{}[\]]/g)) {
@@ -1224,6 +1230,10 @@ rule "Checkpoints":
     try { data = JSON.parse(withoutNotes(text)); } catch (e) { wrong(e.message); }
     // A course form's Copy details (index.html), whole: the course data in it
     if (data && data.ballkourDetails === 1 && data.courseData) data = data.courseData;
+    if (data && typeof data === "object" && data[OLD_DATA_MARK] !== undefined) {
+      if (data[DATA_MARK] === undefined) data[DATA_MARK] = data[OLD_DATA_MARK];
+      delete data[OLD_DATA_MARK];
+    }
     if (!data || typeof data !== "object" || Array.isArray(data) || data[DATA_MARK] !== DATA_VERSION) wrong(`"${DATA_MARK}" should be ${DATA_VERSION}`);
     const isNum = (n) => typeof n === "number" && Number.isFinite(n);
     const num = (v, where, min = -Infinity) => (isNum(v) && v >= min ? v : wrong(`${where} should be a number${min > -Infinity ? ` of ${min} or more` : ""}`));
