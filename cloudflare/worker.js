@@ -3934,8 +3934,9 @@ const editShown = (x, k) => (k === "map" ? (MAP_FLAGS[x.map] ? `${MAP_FLAGS[x.ma
   : k === "layout" ? (!Number.isInteger(x.cps) ? "Its original layout"
     : [`${x.cps} checkpoints`, ...[x.hints, x.hinted].filter(Number.isInteger).slice(0, 1).map((h) => `${h} hints`),
       ...(x.elements ? [`${x.elements.toLocaleString("en")} elements`] : [])].join(", "))
-  // Where its lobby is: as its layout has it (until the lobby finder moved it), moved, or back above CP 0
-  : k === "lobby" ? (!x.lobby ? "As its layout has it" : x.lobby.spot ? "Moved" : "The usual spot, above CP 0")
+  // Where its lobby is: as its layout has it (until the lobby finder moved it), where it was moved and
+  // which way it looks, or back above CP 0
+  : k === "lobby" ? (!x.lobby ? "As its layout has it" : x.lobby.spot ? `Moved to (${x.lobby.spot.join(", ")}), facing ${x.lobby.angle || 0}°, tilted down ${x.lobby.tilt || 0}°` : "The usual spot, above CP 0")
   : k === "author" ? madeBy(x) || "None"
   : mdSafe(String(x[k] || "")) || "None");
 // Its text hints' changes, a checkpoint a line: one taken off (−), one added (+), and one whose text changed (from → to)
@@ -3947,7 +3948,7 @@ function hintChanges(was, c) {
 }
 // What changed, from what to what, a field each
 const editFields = (was, c, changed) => changed.map((k) => ({ name: EDIT_LABELS[k],
-  value: (k === "hintTexts" ? hintChanges(was, c) : `${editShown(was, k)} → **${editShown(c, k)}**`).slice(0, 1024), inline: !["description", "layout", "hintTexts"].includes(k) }));
+  value: (k === "hintTexts" ? hintChanges(was, c) : `${editShown(was, k)} → **${editShown(c, k)}**`).slice(0, 1024), inline: !["description", "layout", "lobby", "hintTexts"].includes(k) }));
 // Why it changed, in a quote of its own at the top: for a new layout or map, and for every undo and redo; and why it's
 // broken, when it's marked broken with the change (broke). With both, each is a quote of its own, a line each.
 const editWhy = (changed, reason, step, broke) => {
