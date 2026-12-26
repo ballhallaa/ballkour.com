@@ -1662,6 +1662,9 @@ a.tag-tier:focus-visible { outline-offset: 2px; }
    flag. It's two columns over the fields under it, or under 600px wide one column in the page that pushes the form
    down, since the panel would cut a long list off. */
 .sub-pick-wrap { position: relative; min-width: 0; }
+.sub-form .sub-pick:disabled { opacity: .55; cursor: not-allowed; }
+/* Spawn (see renderScTeam): a team a line */
+.sub-course-menu.sc-team-menu { grid-template-columns: minmax(0, 1fr); }
 .sub-form .sub-pick { display: flex; align-items: center; gap: 10px; text-align: left; cursor: pointer; }
 .sub-pick-current { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; }
 .sub-pick-current .opt-num { font-size: 13.5px; }
@@ -2577,6 +2580,17 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
               <ul class="menu sub-course-menu" id="sc-map-menu" role="listbox" tabindex="-1" aria-labelledby="sc-map-label" hidden></ul>
             </div>
           </div>
+          <!-- Changing a course: which team players start on, which is in its course data (see "Spawn") -->
+          <div class="field field-wide" id="sc-team-field" hidden>
+            <label class="field-label" id="sc-team-label" for="sc-team" data-i18n="ed.spawn">Spawn</label>
+            <div class="sub-pick-wrap" id="sc-team-wrap">
+              <button class="sub-pick" id="sc-team" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="sc-team-menu" aria-labelledby="sc-team-label sc-team-current">
+                <span class="sub-pick-current" id="sc-team-current"></span>
+                <svg class="icon chev" aria-hidden="true"><use href="#i-chev"/></svg>
+              </button>
+              <ul class="menu sub-course-menu sc-team-menu" id="sc-team-menu" role="listbox" tabindex="-1" aria-labelledby="sc-team-label" hidden></ul>
+            </div>
+          </div>
           <div class="field" id="sc-author-field">
             <span class="sc-desc-head"><label class="field-label" id="sc-author-label" for="sc-author" data-i18n="sc.author">Made by</label><span class="sc-count" id="sc-author-count" aria-hidden="true">0/100</span></span>
             <div class="sub-pick-wrap" id="sc-author-wrap">
@@ -3440,6 +3454,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "sc.detailsBad": "Not in the form yet, as there’s a mistake in the text: {detail}",
   "sc.detailsNote": "comments go inside courseData, so move this one there or take it out: {note}",
   "sc.found": "Export found on {map}: {cps} checkpoints, {hints} hints, and {objects} objects:",
+  "ed.spawn1": "Team 1’s",
+  "ed.spawn2": "Team 2’s, on the map’s other side",
   "ed.objCount": "{count} × {name}",
   "ed.objGoalOrb": "Goal Orb",
   "ed.objAntiOrb": "Anti-Orb",
@@ -11573,6 +11589,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const d = scf("diff-current");
     d.classList.toggle("empty", !scDiff);
     d.innerHTML = `<span class="opt-label">${scDiff ? diffTag(scDiff) : esc(diffText(""))}</span>`;
+    renderScTeam();
     renderScDetails();
   }
 
@@ -11587,7 +11604,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   let scLogRead = Promise.resolve(); // the newest log being read, which Preview waits for
   /* The course's own layout as course data, in its Edit form's Course data box to read and change with no log, with the
      comments kept with it (see "Comments in the course data" in cloudflare/worker.js): { text, key (which layout it
-     is), notes (whether it has comments) }, or null for one it can't be read for ("base" is the export of the layout one
+     is), notes (whether it has comments), team (1 or 2) }, or null for one it can't be read for ("base" is the export of the layout one
      of 1–15 was made with, see layoutHash there). What's read that's still
      this layout isn't a new one (scEx.same), so changing just its comments needs no reason and leaves its runs alone. */
   let scOwn = null;
@@ -11602,7 +11619,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       try { if (d.notes && lib.layoutKey(d.notes) === lib.layoutKey(text)) { text = lib.numberCps(d.notes); notes = true; } } catch (e) { /* without them */ }
       // A lobby moved since goes over the layout's
       if (c.lobby) text = lib.dataWithLobby(text, c.lobby);
-      scOwn = { text, key: lib.layoutKey(text), notes };
+      scOwn = { text, key: lib.layoutKey(text), notes, team: lib.readCourseData(text).team };
+      renderScTeam();
       if (scEx || scFromData || scf("log").value.trim()) return;
       scf("data-text").value = text;
       renderScFound();
@@ -11671,7 +11689,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     try {
       const ex = lib.parseExport(lines);
       scLog = lines.map(([k, r]) => `editor export ${k}${r ? ` ${r}` : ""}`).join("\n") + "\n";
-      scEx = { name: ex.name, author: ex.author, mapName: ex.map, cps: ex.cps.length - 1, hints: ex.hints.length, objects: lib.objectCounts(ex),
+      scEx = { name: ex.name, author: ex.author, mapName: ex.map, team: ex.team === 2 ? 2 : 1, cps: ex.cps.length - 1, hints: ex.hints.length, objects: lib.objectCounts(ex),
         locs: ex.cps.map((c) => c.loc), layout: ++scLayoutN, clears: lib.clearedCps(text) };
       // Cleared from start to finish as it is now, by the game's own log: the tick box for that ticks itself. It's off
       // again for a log that says some checkpoints aren't, to tick when it was finished another time, or by someone else.
@@ -11692,7 +11710,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       scEx.same = true;
       delete scEx.locs;
       scOtherOut();
-    }
+    } else if (scEdit && scOwn) scEx.onlyTeam = lib.layoutKey(lib.courseData({ ...read, team: scOwn.team })) === scOwn.key;
     // With the lobby finder's lobby, as typed in, the text is all there is
     if (!fromData) scf("data-text").value = !scEx.same ? lib.courseData(scLobby ? { ...read, lobby: scLobby } : read) : scLobby ? lib.dataWithLobby(scOwn.text, scLobby) : scOwn.text;
     // What the export says, where nothing's typed yet ("New Course" and "Unknown" are the editor's own blanks)
@@ -11719,6 +11737,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   function renderScFound() {
     renderScReason();
     scMoveHints();
+    renderScTeam();
     const p = scf("found");
     renderScData(p);
     p.hidden = !scEx;
@@ -11831,6 +11850,40 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     p.hidden = !kind;
     p.className = `sc-found ${kind}`;
     p.innerHTML = kind ? `${icon(kind === "ok" ? "check" : "help")}<span>${esc(t(key))}</span>` : "";
+  }
+
+  /* ---------- Spawn ----------
+     Which team players start on, while a course is changed: 1, or 2 for the map's other spawn. It's the "team" in its
+     course data, so picking one is the same as typing it there: a new layout, with a reason, that Undo puts back. It
+     shows once there's a layout to read, and is grayed out while that has a mistake in it, and on a deathmatch map,
+     whose players spawn all over it, not in a team's spawn room (isDeathmatch in editor/compile-worker.js). */
+  const SC_DEATHMATCH = new Set(("blackForest blackForestWinter castillo chateauGuillard chateauGuillardHalloween ecopointAntarctica ecopointAntarcticaWinter " +
+    "iliosLighthouse iliosRuins iliosWell kanezaka lijiangControlCenter lijiangControlCenterLny lijiangGarden lijiangGardenLny lijiangNightMarket " +
+    "lijiangNightMarketLny malevento necropolis nepalSanctum nepalShrine nepalVillage oasisCityCenter oasisGardens oasisUniversity petra").split(" "));
+  // The team in what's read, or else in the course's own layout, or 0 when it can't be told
+  const scTeamNow = () => (!scEdit || (scEx && scEx.error) ? 0 : (scEx && scEx.team) || (scOwn ? scOwn.team : 0));
+  const scTeamPicker = makeMenu(scf("team-wrap"), scf("team"), scf("team-menu"), () => 1, (k) => { setScTeam(Number(k)); });
+  function setScTeam(team) {
+    const lib = window.BallkourImport;
+    if (!lib || !scTeamNow() || team === scTeamNow()) return;
+    let text = scDetailsNow().data;
+    // An export's own lines, or a whole form's details, typed in the box: as course data first
+    try { if (!lib.isCourseData(text) || text.includes(`"${DETAILS_MARK}"`)) text = lib.courseData(lib.parseExport(lib.latestExport(text))); } catch (e) { return; }
+    // A lobby its lobby finder moved isn't in that text, and stays moved
+    if (scLobby && !scLog && !scFromData) scPutLobby = scLobby;
+    scf("data-text").value = lib.dataWithTeam(text, team);
+    scf("data-text").removeAttribute("aria-invalid");
+    scDataTyped();
+    scLogRead.then(renderScDetails);
+  }
+  function renderScTeam() {
+    const team = scTeamNow();
+    scf("team-field").hidden = !scEdit || !(team || scOwn || scf("data-text").value.trim());
+    scf("team").disabled = !team || SC_DEATHMATCH.has(scMap);
+    if (!team) return;
+    scTeamPicker.fill([1, 2].map((n) => `<li class="opt" role="option" id="sc-team-opt-${n}" data-value="${n}" aria-selected="false"><span class="opt-label">${esc(t(`ed.spawn${n}`))}</span>${CHECK}</li>`).join(""));
+    scTeamPicker.select(String(team));
+    scf("team-current").innerHTML = `<span class="opt-label">${esc(t(`ed.spawn${team}`))}</span>`;
   }
 
   /* ---------- Undo paste ----------
@@ -12975,7 +13028,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const bad = scLogBad() ? "log" : !COURSE_NAME_OK.test(name) ? "name" : author && !COURSE_TEXT_OK.test(author) ? "author" : !MAP_FLAGS[map] ? "map" : "";
     if (bad) return scShow("err", bad === "log" ? scLogBadText() : esc(t(`sc.err.${bad}`)), bad);
     // A new export made on another map than the one picked would put its checkpoints in the air
-    const made = scLog && scEx && scEx.mapName ? await mapKeyAnyLang(scEx.mapName).catch(() => "") : "";
+    const made = scLog && scEx && scEx.mapName && !scEx.onlyTeam ? await mapKeyAnyLang(scEx.mapName).catch(() => "") : "";
     if (made && made !== map) return scShow("err", esc(t("sc.err.ownMap", { map: mapName(made), course: mapName(map) })), "log");
     const hintBad = scHintsBad();
     if (hintBad) return scShow("err", esc(hintBad.msg), hintBad.field);
@@ -13015,7 +13068,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       !same(now.difficulty, was.difficulty) && "sc.diff",
       !same(now.description, was.description) && "sc.desc",
       !same(now.video, was.video) && "sc.video",
-      !!now.log && "sc.sureLayout",
+      !!now.log && !(scEx && scEx.onlyTeam) && "sc.sureLayout",
+      !!now.log && !!scOwn && scTeamNow() !== scOwn.team && "ed.spawn",
       !!now.lobby && "sc.sureLobby",
       now.notes !== undefined && !now.log && "sc.sureNotes",
       !!now.hints && "sc.hintTexts",
@@ -13086,7 +13140,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       ...(typeof s.at === "string" ? { at: s.at } : {}),
       was: { ...Object.fromEntries(SC_STEP_SHOWN.filter((k) => typeof was[k] === "string").map((k) => [k, was[k]])),
         ...(Array.isArray(was.makers) ? { makers: was.makers.map((m) => m && m.name).filter((x) => typeof x === "string") } : {}),
-        ...Object.fromEntries(["cps", "hints"].filter((k) => Number.isInteger(was[k])).map((k) => [k, was[k]])),
+        ...Object.fromEntries(["cps", "hints", "team"].filter((k) => Number.isInteger(was[k])).map((k) => [k, was[k]])),
         ...(was.lobby && typeof was.lobby === "object" ? { lobby: was.lobby } : {}),
         ...(Array.isArray(was.hintTexts) ? { hintTexts: was.hintTexts } : {}) },
       ...(edit && typeof edit.reason === "string" && edit.reason ? { reason: edit.reason } : {}),
@@ -13127,7 +13181,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         // Its counts come with an export, so a line without them has the layout it started with (its files' own)
         if (!Number.isInteger(x.cps)) return t("sc.stepLayoutOriginal");
         const n = (key, count) => t(count === 1 ? `${key}.one` : `${key}.other`, { count: count.toLocaleString(htmlLang()) });
-        return n("sc.cps", x.cps) + (Number.isInteger(x.hints) ? `, ${n("sc.hints", x.hints)}` : "");
+        return n("sc.cps", x.cps) + (Number.isInteger(x.hints) ? `, ${n("sc.hints", x.hints)}` : "") + (x.team === 2 ? `, ${scLabel("ed.spawn")}: ${t("ed.spawn2")}` : "");
       }
       if (k === "lobby") {
         const l = x.lobby, num = (v) => (Number(v) || 0).toLocaleString(htmlLang());
@@ -13149,7 +13203,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const part = (step, how) => {
       const was = step.was || {};
       const then = { ...Object.fromEntries(SC_STEP_SHOWN.map((k) => [k, Object.hasOwn(was, k) ? was[k] : ""])), makers: was.makers || [],
-        cps: was.cps, hints: was.hints, lobby: was.lobby || null, hintTexts: was.hintTexts || [] };
+        cps: was.cps, hints: was.hints, team: was.team, lobby: was.lobby || null, hintTexts: was.hintTexts || [] };
       // Undo goes from now back to then; Redo, from now back to how it was before the undo (then, too)
       const [from, to] = how === "undo" ? [then, now] : [now, then];
       const rows = step.changed.map((k) => {
@@ -13304,7 +13358,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const hintBad = scHintsBad();
     if (hintBad) return scShow("err", esc(hintBad.msg), hintBad.field);
     // A new export made on another map than the one picked would put its checkpoints in the air
-    const made = editing && scLog && scEx && scEx.mapName ? await mapKeyAnyLang(scEx.mapName).catch(() => "") : "";
+    const made = editing && scLog && scEx && scEx.mapName && !scEx.onlyTeam ? await mapKeyAnyLang(scEx.mapName).catch(() => "") : "";
     if (made && made !== scMap) return scShow("err", esc(t("sc.err.ownMap", { map: mapName(made), course: mapName(scMap) })), "log");
     if (editing && !scSureNow(editing, { name, author, makers: scTagged(), map: scMap, difficulty: scDiff, description: desc, video, log: scLog, lobby: scLobby, notes: scNotesOut(), hints: scHintsChanged(), broken })) return;
     scBusy = true;

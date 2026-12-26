@@ -938,15 +938,20 @@ rule "Checkpoints":
 #!define CONTROL_POINT ${point}
 `;
 
+  // A course file's text with its players starting on that team (1 or 2), whichever tool wrote it (the game repo's
+  // tools/course.py has a comment of its own, and the courses on the site include game-settings.opy from closer by)
+  const TEAM_2_LINES = /^# Players start on team 2.*\n#!allowMacroRedeclaration\n#!define PLAYER_TEAM .*\n#!define TEAM_NUMBER .*\n#!define TEAM_SLOTS .*\n/m;
+  function withTeam(text, team) {
+    const one = text.replace(TEAM_2_LINES, "");
+    return team === 2 ? one.replace(/^#!include "[^"\n]*game-settings\.opy"\n/m, (line) => line + TEAM_2) : one;
+  }
+
   // The course file: its name, author, team, control point and game mode (tools/course_import.py write_template and
   // update_main)
   function mainOpy({ name, author, team, point, mapKey, modeKey }) {
     let text = MAIN_TEMPLATE.replace('"New Course"', opyString(name));
     if (author) text = text.replace(/^#!define COURSE_AUTHOR .*$/m, () => `#!define COURSE_AUTHOR ${opyString(author)}`);
-    if (team) {
-      text = text.replace(TEAM_2, "");
-      if (team === 2) text = text.replace(GAME_SETTINGS_INCLUDE, GAME_SETTINGS_INCLUDE + TEAM_2);
-    }
+    if (team) text = withTeam(text, team);
     if (isPoint(point)) text = text.replace(GAME_SETTINGS_INCLUDE, GAME_SETTINGS_INCLUDE + pointLines(point));
     return text.replace(/^settings editorCourseSettings\((.*)\)$/m, (m, mode) =>
       `settings editorCourseSettings(${mapKey ? gamemodeSetting(mapKey, modeKey, point) : mode})`);
@@ -988,6 +993,7 @@ rule "Checkpoints":
       author: author || "Unknown",
       map: mapKey,
       mapName: ex.map,
+      team: ex.team === 2 ? 2 : 1,
       cps: ex.cps.length - 1,
       hints: Object.keys(hints).length,
       files: folderFiles(s, main, checkpointsOpy(`${s}.opy`, ex.cps, defaults, options.lobby || ex.lobby), hintsOpy(hints)),
@@ -1181,13 +1187,15 @@ rule "Checkpoints":
     }
     return found;
   }
-  // Course data with another lobby, the rest as it's written
-  function dataWithLobby(text, lobby) {
-    const at = valueAt(text, "lobby");
-    if (at) return text.slice(0, at[0]) + inline(lobby) + text.slice(at[1]);
+  // Course data with another lobby, or team (1 or 2), the rest as it's written
+  function dataWith(text, key, value) {
+    const at = valueAt(text, key);
+    if (at) return text.slice(0, at[0]) + inline(value) + text.slice(at[1]);
     const open = withoutNotes(text).indexOf("{") + 1;
-    return `${text.slice(0, open)}\n  "lobby": ${inline(lobby)},${text.slice(open)}`;
+    return `${text.slice(0, open)}\n  "${key}": ${inline(value)},${text.slice(open)}`;
   }
+  const dataWithLobby = (text, lobby) => dataWith(text, "lobby", lobby);
+  const dataWithTeam = (text, team) => dataWith(text, "team", team);
   // Course data with each checkpoint's "cp" as its place in the list, put in where it's missing (text from before
   // 2026-12-26 has none), the rest as it's written. Text that can't be read stays as it is.
   function numberCps(text) {
@@ -1337,7 +1345,7 @@ rule "Checkpoints":
     return out;
   }
 
-  const api = { latestExport, clearedCps, latestLobby, parseExport, parseCode, courseFiles, codeFiles, newCourseFiles, simplify, slug, gamemodeSetting, defaultMode, opyString, hintLines, withHintTexts, cpLocs, objectCounts, isCourseData, withoutNotes, courseData, readCourseData, exportLines, valueAt, dataWithLobby, numberCps, layoutKey };
+  const api = { latestExport, clearedCps, latestLobby, parseExport, parseCode, courseFiles, codeFiles, newCourseFiles, simplify, slug, gamemodeSetting, defaultMode, opyString, hintLines, withHintTexts, cpLocs, objectCounts, isCourseData, withoutNotes, courseData, readCourseData, exportLines, valueAt, dataWithLobby, dataWithTeam, withTeam, numberCps, layoutKey };
   // Node (the tests) by its own process object, as the worker has a module stand-in of its own for OverPy
   if (typeof process === "object" && process.versions && process.versions.node) module.exports = api;
   else root.BallkourImport = api;
