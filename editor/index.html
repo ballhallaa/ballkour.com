@@ -312,7 +312,7 @@ html[data-motion="reduce"] .logo-link::before { animation-play-state: paused; }
     </div>
   </div>
   <header>
-    <a class="logo-link" id="logo-link" href="/" aria-label="Back to the home page"><img id="logo" src="/assets/logo.webp?v=7" width="96" height="96" alt=""></a>
+    <a class="logo-link" id="logo-link" href="/" data-home aria-label="Back to the home page"><img id="logo" src="/assets/logo.webp?v=7" width="96" height="96" alt=""></a>
     <h1 data-i18n="ed.title">Make a course</h1>
     <p data-i18n="ed.text">Make your own Ballkour course in Overwatch: build one on any map, alone or with friends in multiplayer, then get its Workshop code here to share.</p>
   </header>
@@ -517,7 +517,7 @@ html[data-motion="reduce"] .logo-link::before { animation-play-state: paused; }
   </dialog>
 
   <nav class="links" aria-label="Ballkour">
-    <a class="link-row" href="/">
+    <a class="link-row" href="/" data-home>
       <span class="lr-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></g></svg></span>
       <span class="lr-text">
         <span class="lr-title" data-i18n="nf.home">Back to the home page</span>
@@ -998,6 +998,9 @@ html[data-motion="reduce"] .logo-link::before { animation-play-state: paused; }
     $("page-lang-menu").setAttribute("aria-label", t("lang.label"));
     pageLangPicker.select(lang);
     $("motion-btn").title = t("motion.label");
+    // The language in the address, if there is one, goes along to the home page
+    const linked = langParam();
+    document.querySelectorAll("[data-home]").forEach((a) => { a.href = linked ? `/?lang=${linked}` : "/"; });
   }
 
   function refresh() {
