@@ -2534,8 +2534,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
               <span class="field-hint" data-i18n="sc.hintTextsHint">Each one shows at the top of the screen on its checkpoint, while hints are on, in lines of up to 70 characters. A new layout of the same course moves each hint to the checkpoint in the same spot (e.g. deleting CP 4 moves CP 5’s hint to CP 4).</span>
             </div>
           </div>
-          <!-- The details (name, Made by, difficulty, description, and video) as text, copied to paste into another
-               course's form, or pasted here (see "Copy and paste the details") -->
+          <!-- What's in the form (the details, the map, and a new layout and text hints, if any) as text, copied to keep
+               and paste back later, or pasted here (see "Copy and paste the details") -->
           <div class="field field-wide" id="sc-details-field">
             <div class="sc-file-row">
               <button class="btn btn-sm" type="button" id="sc-details-copy" aria-describedby="sc-details-hint"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span data-i18n="sc.detailsCopy">Copy details</span></button>
@@ -2543,7 +2543,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
               <p class="sc-found" id="sc-details-found" role="status" hidden></p>
             </div>
             <textarea id="sc-details-box" rows="3" spellcheck="false" autocomplete="off" hidden data-i18n-aria="sc.detailsBox" aria-label="Paste the details here" data-i18n-placeholder="sc.detailsBox" placeholder="Paste the details here"></textarea>
-            <span class="field-hint" id="sc-details-hint" data-i18n="sc.detailsHint">The course name, Made by, difficulty, description, and video, to paste into another course’s form.</span>
+            <span class="field-hint" id="sc-details-hint" data-i18n="sc.detailsHint">The details, map, text hints, and new layout (as course data) in this form, as text. Keep it to paste back later, in any browser, or into another course’s form.</span>
           </div>
           <div class="field">
             <span class="sc-desc-head"><label class="field-label" for="sc-name" data-i18n="sc.name">Course name</label><span class="sc-count" id="sc-name-count" aria-hidden="true">0/25</span></span>
@@ -3413,8 +3413,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "sc.diffProg": "Progressive: gets harder as it goes",
   "sc.mapPick": "Pick its map",
   "sc.diffNone": "Not given",
-  "sc.detailsCopied": "Copied. Paste them into another course’s form with Paste details.",
+  "sc.detailsCopied": "Copied. Save the text somewhere, and bring it back later with Paste details.",
   "sc.detailsPasted": "Pasted. Check them before you save.",
+  "sc.detailsPart": "Pasted, without the map, lobby, and text hints, as they’re for another course’s layout.",
   "sc.detailsWrong": "That’s not a course’s details. Copy them with Copy details first.",
   "sc.found": "Export found: {cps} checkpoints, {hints} hints, and {objects} objects, made on {map}",
   "ed.objCount": "{count} × {name}",
@@ -12338,10 +12339,12 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   scForm.addEventListener("input", (e) => { if (e.target.removeAttribute) e.target.removeAttribute("aria-invalid"); });
 
   /* ---------- Copy and paste the details ----------
-     The form's name, Made by (with the makers it tags), difficulty, description, and video as text (JSON, marked
-     "ballkourDetails"), to paste into another course's form, in this tab or another. Paste reads the clipboard; where
-     the browser won't let the page do that, a box opens to paste into. Only what the text has changes, each as its
-     field allows, and the map, layout, and text hints stay as they are. */
+     What's in the form as text (JSON, marked "ballkourDetails"), to keep and paste back later, in another browser too,
+     or into another course's form: the name, Made by (with the makers it tags), map, difficulty, description, and video;
+     a new layout, as its Course data; a new lobby; and the text hints. Paste reads the clipboard; where the browser
+     won't let the page do that, a box opens to paste into. Only what the text has changes, each as its field allows.
+     Without a layout in it, the map, lobby, and text hints are for the layout of the course it was copied from
+     ("course", its number, or null for a new one), so another course's form leaves them out. */
   const DETAILS_MARK = "ballkourDetails";
   const scDetailsBox = scf("details-box");
   function scDetailsSay(kind, key) {
@@ -12357,14 +12360,19 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     }
   }
   const scDetailsText = () => JSON.stringify({
-    [DETAILS_MARK]: 1, name: scLine(scf("name").value), author: scAuthor(false), makers: scTagged(), difficulty: scDiff,
+    [DETAILS_MARK]: 1, course: scEdit ? scEdit.n : null,
+    name: scLine(scf("name").value), author: scAuthor(false), makers: scTagged(), map: scMap, difficulty: scDiff,
     description: scf("desc").value.trim(), video: scLine(scf("video").value),
+    // Each hint on the layout it'd be saved with; one whose checkpoint is gone has no number, to give it one
+    ...(scEdit && !scf("hints-field").hidden ? { hintTexts: scHints.map((h) => ({ cp: Number.isInteger(h.cp) && h.note !== "gone" ? h.cp : null, text: h.text })) } : {}),
+    // The layout's text has its new lobby too
+    ...(scf("data-text").value.trim() ? { courseData: scf("data-text").value } : scLobby ? { lobby: scLobby } : {}),
   }, null, 2) + "\n";
-  // The details in the text into the form, or false when it isn't a course's details
-  function scUseDetails(text) {
+  // The details in the text into the form → the message that says so (its key), or "" when it isn't a course's details
+  async function scUseDetails(text) {
     let d;
-    try { d = JSON.parse(String(text)); } catch (e) { return false; }
-    if (!d || typeof d !== "object" || d[DETAILS_MARK] !== 1) return false;
+    try { d = JSON.parse(String(text)); } catch (e) { return ""; }
+    if (!d || typeof d !== "object" || d[DETAILS_MARK] !== 1) return "";
     if (typeof d.name === "string") scf("name").value = scLine(d.name).slice(0, 25);
     if (typeof d.author === "string") {
       const makers = Array.isArray(d.makers) ? d.makers.filter((m) => m && typeof m.id === "string" && typeof m.name === "string") : [];
@@ -12374,9 +12382,50 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (typeof d.description === "string") scf("desc").value = d.description.trim().slice(0, 200);
     if (typeof d.video === "string") scf("video").value = scLine(d.video).slice(0, 300);
     ["name", "author", "desc", "video"].forEach((k) => scf(k).removeAttribute("aria-invalid"));
+    const editing = scEdit, layout = typeof d.courseData === "string" && !!d.courseData.trim();
+    const ours = layout || d.course === (editing ? editing.n : null);
+    if (ours && typeof d.map === "string" && MAP_FLAGS[d.map]) setScMap(d.map);
     renderScPicks();
     scCount();
-    return true;
+    const l = d.lobby;
+    if (layout) {
+      // As if typed in the Course data box
+      scf("data-text").value = d.courseData;
+      scf("log").value = "";
+      scf("file").value = "";
+      ["log", "data-text"].forEach((k) => scf(k).removeAttribute("aria-invalid"));
+      scf("done").checked = false;
+      const read = scLogRead = scUseLog(d.courseData, true);
+      await read;
+      // The form went on to something else meanwhile
+      if (scEdit !== editing || scLogRead !== read) return "sc.detailsPasted";
+    } else if (ours && editing && l && typeof l === "object" && Number.isFinite(l.angle) && Number.isFinite(l.tilt)
+      && (l.spot === null || (Array.isArray(l.spot) && l.spot.length === 3 && l.spot.every(Number.isFinite)))) {
+      // As if its lobby finder's log was pasted
+      scf("log").value = "";
+      scf("file").value = "";
+      scLogRead = scUseLog("");
+      await scLogRead;
+      if (scEdit !== editing) return "sc.detailsPasted";
+      scLobby = { spot: l.spot, angle: l.angle, tilt: l.tilt };
+      scEx = { lobby: scLobby };
+      renderScFound();
+    }
+    if (ours && editing && !scf("hints-field").hidden && Array.isArray(d.hintTexts)) {
+      // On the layout they came with, or else the course's own
+      const on = layout ? scHintLayout() : "";
+      scHints = d.hintTexts.filter((h) => h && typeof h.text === "string").slice(0, SC_HINTS_MOST).map((h) => {
+        const cp = Number.isInteger(h.cp) ? h.cp : NaN;
+        return { cp, cp0: cp, layout0: on, text: h.text.slice(0, SC_HINT_MOST), note: "" };
+      });
+      scHintsOpen = scHints.length <= SC_HINTS_SHUT;
+      scMoveHints();
+    }
+    return ours || !(d.map || d.lobby || (Array.isArray(d.hintTexts) && d.hintTexts.length)) ? "sc.detailsPasted" : "sc.detailsPart";
+  }
+  async function scPasteDetails(text) {
+    const said = await scUseDetails(text);
+    if (said) { scDetailsSay(""); scDetailsSay("ok", said); } else scDetailsSay("err", "sc.detailsWrong");
   }
   scf("details-copy").addEventListener("click", () => {
     const text = scDetailsText();
@@ -12397,13 +12446,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       scDetailsBox.focus();
       return;
     }
-    if (scUseDetails(text)) { scDetailsSay(""); scDetailsSay("ok", "sc.detailsPasted"); } else scDetailsSay("err", "sc.detailsWrong");
+    scPasteDetails(text);
   });
-  scDetailsBox.addEventListener("input", () => {
-    if (!scDetailsBox.value.trim()) return;
-    // Pasted in, it goes in the form, and the box goes; the details copied out of it stay for the next paste
-    if (scUseDetails(scDetailsBox.value)) { scDetailsSay(""); scDetailsSay("ok", "sc.detailsPasted"); } else scDetailsSay("err", "sc.detailsWrong");
-  });
+  // Pasted in, it goes in the form, and the box goes; the details copied out of it stay for the next paste
+  scDetailsBox.addEventListener("input", () => { if (scDetailsBox.value.trim()) scPasteDetails(scDetailsBox.value); });
 
   // Whether there's an export (pasted, from a file, or typed in as course data) that can't be used, and what's wrong
   const scLogBad = () => !scLog && !scLobby && (!!(scEx && scEx.error) || !!scf("log").value.trim());
