@@ -91,7 +91,11 @@ test("the numbers are put right after a line's added, with the comments and the 
 });
 
 test("a course form's copied details, with the course data in them, are read as that course data", () => {
-  const details = `{\n  "ballkourDetails": 1,\n  "name": "B",\n  "courseData": ${text.trim().replace(/\n(?=.)/g, "\n  ")}\n}\n`;
+  const details = `{\n  "detailsVersion": 1,\n  "name": "B",\n  "courseData": ${text.trim().replace(/\n(?=.)/g, "\n  ")}\n}\n`;
   assert.ok(I.isCourseData(details));
   assert.deepEqual(I.readCourseData(details), I.readCourseData(text));
+  // What it was called until 2026-12-26
+  const older = details.replace('"detailsVersion"', '"ballkourDetails"');
+  assert.notEqual(older, details);
+  assert.deepEqual(I.readCourseData(older), I.readCourseData(text));
 });

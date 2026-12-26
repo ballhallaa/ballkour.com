@@ -11816,7 +11816,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     try { text = await navigator.clipboard.readText(); } catch (e) { box.focus(); box.select(); return; }
     try {
       lib = await loadImport();
-      if (text.includes(`"${DETAILS_MARK}"`)) data = scDetailsData(text, JSON.parse(lib.withoutNotes(text)), lib);
+      if (scIsDetails(text)) data = scDetailsData(text, scReadDetails(text, lib), lib);
       else if (lib.isCourseData(text)) data = text.trim();
     } catch (e) { /* not course data */ }
     if (scEdit !== editing) return;
@@ -12642,7 +12642,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   });
 
   /* ---------- Copy and paste the details ----------
-     What's in the form as text (JSON, marked "ballkourDetails"), to keep and paste back later, in another browser too,
+     What's in the form as text (JSON, marked "detailsVersion"), to keep and paste back later, in another browser too,
      or into another course's form: the name, Made by (with the makers it tags), map, difficulty, description, and video;
      its layout, new or not, as its Course data (last, with its own lines and comments, to read and change by hand); a new
      lobby; and the text hints. The course's own layout pasted back into its form isn't a new one (see scOwn), and
@@ -12650,7 +12650,19 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
      into. Only what the text has changes, each as its field allows.
      Without a layout in it (text from before 2026-12-27 left out one that hadn't changed), the map, lobby, and text hints are for the layout of the course it was copied from
      ("course", its number, or null for a new one), so another course's form leaves them out. */
-  const DETAILS_MARK = "ballkourDetails";
+  const DETAILS_MARK = "detailsVersion";
+  const OLD_DETAILS_MARK = "ballkourDetails"; // its name until 2026-12-26, still read
+  const DETAILS_VERSION = 1; // the text's format, not the course's version
+  const scIsDetails = (text) => [DETAILS_MARK, OLD_DETAILS_MARK].some((k) => String(text).includes(`"${k}"`));
+  // The details in the text, with their mark by its name now, or an error when it isn't JSON
+  function scReadDetails(text, lib) {
+    const d = JSON.parse(lib.withoutNotes(text));
+    if (d && typeof d === "object" && d[OLD_DETAILS_MARK] !== undefined) {
+      if (d[DETAILS_MARK] === undefined) d[DETAILS_MARK] = d[OLD_DETAILS_MARK];
+      delete d[OLD_DETAILS_MARK];
+    }
+    return d;
+  }
   const scDetailsBox = scf("details-box");
   function scDetailsSay(kind, key) {
     const p = scf("details-found");
@@ -12669,7 +12681,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     // With only its lobby moved, the layout is still the course's own, and the lobby is apart, so it's pasted as that
     const data = (scLobby && !scLog && !scFromData ? (scOwn ? scOwn.text : "") : scf("data-text").value).trim();
     const d = {
-      [DETAILS_MARK]: 1, course: scEdit ? scEdit.n : null,
+      [DETAILS_MARK]: DETAILS_VERSION, course: scEdit ? scEdit.n : null,
       name: scLine(scf("name").value), author: scAuthor(false), makers: scTagged(), map: scMap, difficulty: scDiff,
       description: scf("desc").value.trim(), video: scLine(scf("video").value),
       // Each hint on the layout it'd be saved with; one whose checkpoint is gone has no number, to give it one
@@ -12699,11 +12711,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   }
   // The details in the text into the form → the message that says so (its key), or "" when it isn't a course's details
   async function scUseDetails(text) {
-    if (!String(text).includes(`"${DETAILS_MARK}"`)) return "";
+    if (!scIsDetails(text)) return "";
     const from = scEdit;
     let d, lib;
-    try { lib = await loadImport(); d = JSON.parse(lib.withoutNotes(text)); } catch (e) { return ""; }
-    if (!d || typeof d !== "object" || d[DETAILS_MARK] !== 1 || scEdit !== from) return "";
+    try { lib = await loadImport(); d = scReadDetails(text, lib); } catch (e) { return ""; }
+    if (!d || typeof d !== "object" || d[DETAILS_MARK] !== DETAILS_VERSION || scEdit !== from) return "";
     return scPutDetails(d, scDetailsData(String(text), d, lib));
   }
   // Details (d) and their course data (layout, or "") into the form → the message that says so (its key)
@@ -12872,11 +12884,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     // Typed in again meanwhile: that's read next
     if (scEdit !== editing || scDetailsArea.value !== text) return;
     const mistake = (detail) => scDetailsWrong(esc(t("sc.detailsBad", { detail })));
-    try { d = JSON.parse(lib.withoutNotes(text)); } catch (e) { return mistake(e.message); }
+    try { d = scReadDetails(text, lib); } catch (e) { return mistake(e.message); }
     if (!d || typeof d !== "object" || Array.isArray(d)) return mistake(text.trim().slice(0, 60));
     const was = scDetailsSeen, layout = scDetailsData(text, d, lib).trim();
     // Another course's, pasted over it: as Paste details does
-    if (d[DETAILS_MARK] === 1 && d.course !== undefined && d.course !== was.course) {
+    if (d[DETAILS_MARK] === DETAILS_VERSION && d.course !== undefined && d.course !== was.course) {
       const before = { ...scFormNow(), typed: null }, said = await scPutDetails(d, layout);
       if (scEdit !== editing) return;
       scPasted("details", before);
