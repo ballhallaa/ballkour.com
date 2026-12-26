@@ -13,7 +13,8 @@
    /data/players.json  Players' Discord names and pictures for the leaderboards (also at /players.json):
                          { "<discord id>": { "name": "server nickname, display name or username", "avatar": "https://cdn.discordapp.com/…" } }
                        Looked up with Ballkyrie's token, only for players on a board, each about once an hour.
-   /data/code/<n>.json A course's Workshop code, made ahead of time, for Get code. See "Codes made ahead".
+   /data/code/<n>.json A course's Workshop code, made ahead of time, for Get code, and /data/code/<n>-editor.json its code
+                       to edit it. See "Codes made ahead".
    /api/…              Signing in with Discord, and runs sent from the form under Submit a run, which go on the boards
                        straight away. See "Signing in with Discord, and runs sent from the website" below. Players'
                        stats on their Discord profiles too: see "Stats on Discord profiles". And players claiming their
@@ -5406,13 +5407,14 @@ const courseJson = (env, ctx, n, fresh = false) => cached(`course-${n}-${fresh ?
 
 /* ---------- Codes made ahead ----------
    Get code compiled a course each time, though only the host's settings differ from one time to the next. So its code
-   is made ahead, with what each setting adds to it (editor/premade.js), and the page only puts the settings in.
+   is made ahead, with what each setting adds to it (editor/premade.js), and the page only puts the settings in. Its code
+   to edit it (To edit) is made ahead too, and only takes the host's language.
 
    course-codes.yml in the game repo makes them (tools/course-codes.mjs here), on the game repo's course-codes branch.
    Each one's file is named after a fingerprint of everything it's made from: the site's compiler (COMPILER), the
    engine, and the course's files with its in-game top 10. Here that name is worked out from what the site has right now,
    so a code from before a new run, a change to the course, or a release isn't found, and the page compiles the course
-   itself, as it does for everything but To play.
+   itself, as it always does for To move the lobby and previews.
 
    Every 5 minutes, the cron starts the workflow if anything the codes are made from has changed (checkCodes). It makes
    them from the files as they are on GitHub (?new), and keeps the ones from before for an hour. As each location keeps
@@ -5420,20 +5422,20 @@ const courseJson = (env, ctx, n, fresh = false) => cached(`course-${n}-${fresh ?
    finding one starts the workflow too (askForCodes), in case the cron missed something. */
 const CODES_BRANCH = "course-codes", CODES_WORKFLOW = "course-codes.yml";
 const CODES_ASKED = "course-codes-asked";
-async function premadeCode(env, ctx, n) {
+async function premadeCode(env, ctx, n, build) {
   const none = () => answer(404, { error: "not made" });
   if (!COMPILER) return none();
   const [engine, course] = await Promise.all([engineJson(env, ctx), courseJson(env, ctx, n)]);
   if (course === "null") return none();
   // The same as codeName in tools/course-codes.mjs
-  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", utf8.encode(`${COMPILER}\n${engine}\n${course}`)));
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", utf8.encode(`${COMPILER}\n${engine}\n${course}${build === "play" ? "" : `\n${build}`}`)));
   const name = [...digest.slice(0, 16)].map((b) => b.toString(16).padStart(2, "0")).join("");
   const key = cacheKey(`code-${name}`);
   const kept = await caches.default.match(key);
   if (kept) return json(kept.body, 60);
   const r = await fetch(`${GAME}/${CODES_BRANCH}/${name}.json`, { headers: githubHeaders(env), signal: AbortSignal.timeout(5000) }).catch(() => null);
   if (!r || !r.ok) {
-    if (r && r.status === 404) ctx.waitUntil(askForCodes(env, name).catch((e) => console.error(`course ${n}'s code: couldn't start ${CODES_WORKFLOW}: ${(e && e.message) || e}`)));
+    if (r && r.status === 404) ctx.waitUntil(askForCodes(env, name).catch((e) => console.error(`course ${n}'s code (${build}): couldn't start ${CODES_WORKFLOW}: ${(e && e.message) || e}`)));
     return none();
   }
   const body = await r.text();
@@ -6164,8 +6166,8 @@ async function handle(request, env, ctx) {
     if (path === "/data/game.json") return json(await game(env, ctx), 60);
     const fresh = new URL(request.url).searchParams.has("new");
     if (path === "/data/engine.json") return json(await engineJson(env, ctx, fresh), fresh ? 0 : ENGINE_TTL);
-    const premade = /^\/data\/code\/(\d{1,3})\.json$/.exec(path);
-    if (premade) return await premadeCode(env, ctx, Number(premade[1]));
+    const premade = /^\/data\/code\/(\d{1,3})(-editor)?\.json$/.exec(path);
+    if (premade) return await premadeCode(env, ctx, Number(premade[1]), premade[2] ? "editor" : "play");
     const courseFile = /^\/data\/course\/(\d{1,3})\.json$/.exec(path);
     if (courseFile) {
       const n = Number(courseFile[1]);

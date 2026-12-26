@@ -6,7 +6,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { SITE, makeSite, quietly } from "./harness.mjs";
-import { added, check, codeName, learn, renamed, tidy } from "../course-codes.mjs";
+import { added, check, codeName, learn, learnEditor, renamed, tidy } from "../course-codes.mjs";
 await import("../../editor/premade.js");
 const { fillCode, hostPicks } = globalThis.BallkourPremade;
 
@@ -43,6 +43,21 @@ test("a code made from what the site has now is served, and one from before isn'
   assert.equal((await site.ask("GET", "/data/code/1.json")).status, 404);
   // Another compiler
   assert.notEqual(codeName("other", ENGINE, COURSE), codeName("test", ENGINE, COURSE));
+});
+
+test("its code to edit is another one, asked for on its own", async () => {
+  const play = `${codeName("test", ENGINE, COURSE)}.json`, editor = `${codeName("test", ENGINE, COURSE, "editor")}.json`;
+  assert.notEqual(play, editor);
+  const long = '{"text":"Neon Junction 972777519512068154"}';
+  const site = await siteWith({ made: { [play]: '{"text":"to play"}', [editor]: long }, env: { REF_SECRET: "a secret for the refs", DATA_REFS: "on" } });
+  assert.deepEqual((await site.ask("GET", "/data/code/1-editor.json")).body, JSON.parse(long));
+  assert.deepEqual((await site.ask("GET", "/data/code/1.json")).body, { text: "to play" });
+  assert.deepEqual(site.workflows, []);
+  const without = await siteWith({ made: { [play]: '{"text":"to play"}' } });
+  assert.equal((await without.ask("GET", "/data/code/1.json")).status, 200);
+  assert.deepEqual(without.workflows, []);
+  assert.equal((await without.ask("GET", "/data/code/1-editor.json")).status, 404);
+  assert.deepEqual(without.workflows, [{ workflow: "course-codes.yml", ref: "main" }]);
 });
 
 test("a course with no files has no code, and asks for none", async () => {
@@ -148,6 +163,18 @@ test("a code with the settings put in is what compiling them gives", async () =>
       assert.equal(filled.elements, made.elements, JSON.stringify(host));
     }
   }
+});
+test("a code to edit only takes the language", async () => {
+  // As compile-worker.js does, which leaves the other settings out
+  const compile = (host) => standIn()(host && { language: host.language }), code = await learnEditor(compile);
+  await check(code, compile, fillCode);
+  assert.deepEqual(fillCode(code, null), await compile(null));
+  assert.deepEqual(fillCode(code, { colors: [1, 2, 3], hud: [3], hints: true, start: 2 }), await compile(null));
+  for (const language of [0, 1, 13]) {
+    const made = await compile({ language }), filled = fillCode(code, { language, assist: true });
+    assert.deepEqual(filled, { text: renamed(made.text, code.text), elements: made.elements });
+  }
+  await assert.rejects(async () => learnEditor(async () => ({ text: "variables {\n}", elements: 1 })), /adds 0 blocks, not 2/);
 });
 test("a code that wouldn't match isn't kept", async () => {
   const compile = standIn({ broken: true });

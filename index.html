@@ -9058,7 +9058,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   let ccPreview = null;
   let ccWorker = null;
   const ccJob = { step: "", error: null, build: null };
-  /* A course's code to play, made ahead of time (see "Codes made ahead" in cloudflare/worker.js), so only the host's
+  /* A course's code to play, or to edit it, made ahead of time (see "Codes made ahead" in cloudflare/worker.js), so only the host's
      settings are left to put in (/editor/premade.js). Read as the dialog opens, and again after a minute, as the course
      can change. → what puts the settings in, or null when there's none for the course as it is now, which is compiled
      here instead (startCompile) */
@@ -9073,10 +9073,13 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     document.head.append(s);
   }));
   function ccReadMade(n) {
-    if (ccMade && ccMade.n === n && Date.now() - ccMade.at < 60000) return ccMade.read;
-    const read = Promise.all([fetch(`/data/code/${n}.json`).then((r) => (r.ok ? r.json() : null)), loadPremade()])
+    const codeFor = ccCodeFor();
+    if (codeFor === "lobby") return Promise.resolve(null);
+    const file = `/data/code/${n}${codeFor === "edit" ? "-editor" : ""}.json`;
+    if (ccMade && ccMade.file === file && Date.now() - ccMade.at < 60000) return ccMade.read;
+    const read = Promise.all([fetch(file).then((r) => (r.ok ? r.json() : null)), loadPremade()])
       .then(([code, lib]) => (code ? (h) => lib.fillCode(code, h) : null)).catch(() => null);
-    ccMade = { n, at: Date.now(), read };
+    ccMade = { file, at: Date.now(), read };
     return read;
   }
 
@@ -9496,7 +9499,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       if (!codeFor) ccOkId = "";
       ccAsk(ccOkId === c.id);
     }
-    if (ccCodeFor() === "play") ccReadMade(c.n);
+    ccReadMade(c.n);
     renderCc();
     if (!cc.open) cc.showModal();
     // Its link while it's open (/courses/9/get-code), with the address from before put back as it closes
@@ -9559,7 +9562,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const job = (ccStarted = {});
     Object.assign(ccJob, { step: "engine", error: null, build: null });
     renderCc();
-    if (codeFor === "play" && !preview) {
+    if (!preview) {
       // One that takes this long to come isn't worth waiting for
       const fill = await Promise.race([ccReadMade(c.n), new Promise((ok) => setTimeout(ok, 4000, null))]);
       let build = null;
@@ -9622,6 +9625,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       ccFor = value === "edit" || value === "lobby" ? value : "play";
       // The other code, so the one made before is out of date
       Object.assign(ccJob, { step: "", error: null, build: null });
+      if (!ccPreview) ccReadMade(ccCourse.n);
       renderCc();
       const again = cc.querySelector('[data-cc-pick="for"]');
       if (again) again.focus();

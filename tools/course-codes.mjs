@@ -9,9 +9,10 @@
    and course files a visitor's browser would get (/data/engine.json and /data/course/<n>.json, with ?new for the newest). It's compiled a few
    times with different host settings, to find the lines each setting changes (learn), then a few more times to check
    that putting the settings in (fillCode in editor/premade.js) gives what compiling them does (check). One that doesn't
-   match isn't kept, and Get code compiles that course in the browser.
+   match isn't kept, and Get code compiles that course in the browser. Each course has two: its code to play, and its code
+   to edit it (To edit), which only takes the host's language.
 
-   A code's file is named after a fingerprint of all it was made from: the compiler, the engine, and the course. So a
+   A code's file is named after a fingerprint of all it was made from: the compiler, the engine, the course, and which of the two it is. So a
    code is only ever found by a site with those same files, never an old one. Codes already in <folder> aren't made
    again. The ones from before are kept for an hour (old.json has since when), as the site can have the files from
    before for up to 10 minutes, then deleted the next time this runs.
@@ -34,12 +35,12 @@ const sha256 = (s) => createHash("sha256").update(s).digest("hex");
 // The compiler's scripts, as they are in the repo (the deploy takes their comments out after --stamp)
 export const compilerOf = (dir = EDITOR) => sha256(["overpy.js", "import.js", "premade.js", "compile-worker.js"].map((f) => sha256(fs.readFileSync(path.join(dir, f)))).join("\n")).slice(0, 32);
 // The same as codeName in cloudflare/worker.js
-export const codeName = (compiler, engine, course) => sha256(`${compiler}\n${engine}\n${course}`).slice(0, 32);
+export const codeName = (compiler, engine, course, build = "play") => sha256(`${compiler}\n${engine}\n${course}${build === "play" ? "" : `\n${build}`}`).slice(0, 32);
 
 /* ---------- The site's compiler, in Node ----------
    compile-worker.js is a Web Worker, so it gets stand-ins for what those have: importScripts, postMessage, and a fetch
-   that only knows the engine and the course. → compile(host): { text, elements } */
-export function siteCompiler(n, engine, course) {
+   that only knows the engine and the course. build is "play" or "editor". → compile(host): { text, elements } */
+export function siteCompiler(n, engine, course, build = "play") {
   const files = { "/data/engine.json": engine, [`/data/course/${n}.json`]: course };
   let waiting = null;
   Object.assign(globalThis, {
@@ -50,13 +51,13 @@ export function siteCompiler(n, engine, course) {
       if (!waiting || (m.type !== "done" && m.type !== "error")) return;
       const { ok, no } = waiting;
       waiting = null;
-      if (m.type === "done") ok(m.builds.play); else no(new Error(`${m.error} ${m.detail || ""}`.trim()));
+      if (m.type === "done") ok(m.builds[build]); else no(new Error(`${m.error} ${m.detail || ""}`.trim()));
     },
   });
   globalThis.importScripts("compile-worker.js");
   return (host) => new Promise((ok, no) => {
     waiting = { ok, no };
-    globalThis.onmessage({ data: { type: "compile", kind: "course", course: n, host } });
+    globalThis.onmessage({ data: { type: "compile", kind: "course", course: n, host, build } });
   });
 }
 
@@ -166,6 +167,15 @@ export async function learn(compile) {
     start: Object.fromEntries(Object.entries(starts).map(([k, s]) => [k, { at: s.blocks[1].at, elements: s.elements - ref.elements, lines: s.blocks[1].lines }])),
   };
 }
+// The same for a course's code to edit, which only takes the language
+export async function learnEditor(compile) {
+  const base = await compile(null), made = await compile({ language: 31 });
+  const blocks = added(base.text, renamed(made.text, base.text));
+  if (blocks.length !== 2) throw new Error(`the language adds ${blocks.length} blocks, not 2`);
+  // The first is the host's other settings, none of them picked
+  blocks[1].lines = blocks[1].lines.map((l) => (l.includes("31") ? slots(l, ["31"]) : l));
+  return { text: base.text, elements: base.elements, language: { elements: made.elements - base.elements, blocks } };
+}
 // Settings unlike the ones it learned from: a 0 in each list, everything at once, and one thing alone
 const CHECKS = [
   { colors: [0, 17, 5], hud: [0], language: 0, resetPress: [true, false], start: 3 },
@@ -206,10 +216,12 @@ async function main(folder) {
   for (const c of JSON.parse(await get("/data/game.json")).courses.filter((x) => /\.opy$/.test(x.file || ""))) {
     const course = await get(`/data/course/${c.n}.json?new`);
     if (!course) { console.log(`course ${c.n}: not there yet`); continue; }
-    const file = `${codeName(compiler, engine, course)}.json`;
-    wanted.add(file);
-    if (fs.existsSync(path.join(folder, file))) console.log(`course ${c.n}: already made`);
-    else jobs.push({ n: c.n, course, file: path.join(folder, file) });
+    for (const build of ["play", "editor"]) {
+      const file = `${codeName(compiler, engine, course, build)}.json`;
+      wanted.add(file);
+      if (fs.existsSync(path.join(folder, file))) console.log(`course ${c.n}, ${build}: already made`);
+      else jobs.push({ n: c.n, build, course, file: path.join(folder, file) });
+    }
   }
   // Each in a thread of its own, as the compiler is all globals, a few at a time
   const run = (job) => new Promise((ok) => {
@@ -220,7 +232,7 @@ async function main(folder) {
     thread.on("error", (e) => { said = e.message; });
     thread.on("exit", () => {
       if (said) failed++;
-      console.log(said ? `::error::course ${job.n}: no code, as ${said}` : `course ${job.n}: made in ${((Date.now() - t) / 1000).toFixed(1)} s`);
+      console.log(said ? `::error::course ${job.n}, ${job.build}: no code, as ${said}` : `course ${job.n}, ${job.build}: made in ${((Date.now() - t) / 1000).toFixed(1)} s`);
       ok();
     });
   });
@@ -238,9 +250,9 @@ export function tidy(folder, wanted, now = Date.now()) {
   }
   if (Object.keys(old).length) fs.writeFileSync(list, JSON.stringify(old)); else fs.rmSync(list, { force: true });
 }
-async function makeOne({ n, engine, course, file }) {
-  const compile = siteCompiler(n, engine, course);
-  const code = await learn(compile);
+async function makeOne({ n, build, engine, course, file }) {
+  const compile = siteCompiler(n, engine, course, build);
+  const code = await (build === "editor" ? learnEditor : learn)(compile);
   await check(code, compile, globalThis.BallkourPremade.fillCode);
   fs.writeFileSync(file, JSON.stringify(code));
 }
