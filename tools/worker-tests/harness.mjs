@@ -25,7 +25,7 @@ for (const f of fs.readdirSync(path.join(ROOT, "cloudflare")).filter((x) => x.en
   fs.writeFileSync(path.join(tmp, f), fs.readFileSync(path.join(ROOT, "cloudflare", f), "utf8")
     .replace('import { DurableObject } from "cloudflare:workers";', "class DurableObject { constructor(ctx, env) { this.ctx = ctx; this.env = env; } }")
     // As a deploy fills it in (cloudflare/compiler.js)
-    .replace('COMPILER = ""', 'COMPILER = "test"'));
+    .replace('COMPILER = ""', 'COMPILER = "test"').replace('PREMADE = ""', 'PREMADE = "test"'));
 }
 const worker = (await import(pathToFileURL(path.join(tmp, "worker.js")).href)).default;
 

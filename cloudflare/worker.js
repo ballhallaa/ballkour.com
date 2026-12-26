@@ -61,7 +61,7 @@
 
 import { DurableObject } from "cloudflare:workers";
 import { loadCourses, rate, combine, standings, playerKey, score, sameRun } from "./ratings.js";
-import { COMPILER } from "./compiler.js";
+import { COMPILER, PREMADE } from "./compiler.js";
 
 const GUILD_ID = "1212553452283101245";
 // Where players open a ticket on our Discord (the site's ticket button links to it too)
@@ -5413,35 +5413,49 @@ const courseJson = (env, ctx, n, fresh = false) => cached(`course-${n}-${fresh ?
    is made ahead, with what each setting adds to it (editor/premade.js), and the page only puts the settings in. Its code
    to edit it (To edit) is made ahead too, and only takes the host's language.
 
-   course-codes.yml in the game repo makes them (tools/course-codes.mjs here), on the game repo's course-codes branch.
-   Each one's file is named after a fingerprint of everything it's made from: the site's compiler (COMPILER), the
-   engine, and the course's files with its in-game top 10. Here that name is worked out from what the site has right now,
-   so a code from before a new run, a change to the course, or a release isn't found, and the page compiles the course
-   itself, as it always does for To move the lobby and previews.
+   course-codes.yml in the game repo makes them (tools/course-codes.mjs here), on the game repo's course-codes branch,
+   where now.json says which are the newest: { at, premade, courses: { n: { course, play, editor } } }, course being a
+   fingerprint of the course's files they were made from, and play and editor the codes' own files. A release of the game
+   starts the workflow as soon as it's on main, and every 5 minutes, the cron starts it if anything the codes are made
+   from has changed (checkCodes). It makes them from the files as they are on GitHub (?new), and keeps the ones from
+   before for an hour.
 
-   A release of the game starts the workflow as soon as it's on main, and every 5 minutes, the cron starts it if anything
-   the codes are made from has changed (checkCodes). It makes them from the files as they are on GitHub (?new), and keeps
-   the ones from before for an hour. As each location keeps its copy of the files for up to ENGINE_TTL, the new codes are
-   mostly there by the time it has the new files. Not finding one starts the workflow too (askForCodes), in case the cron
-   missed something. */
-const CODES_BRANCH = "course-codes", CODES_WORKFLOW = "course-codes.yml";
+   After a release, or with a new version of the compiler here, the codes from before are used until the new ones are
+   made, a minute or two later, so Get code is never slow (user, 2026-12-26). They used to be found by a fingerprint of the
+   engine and compiler the site had at that moment. That missed every code until the workflow was done, and then for up
+   to ENGINE_TTL more, as the site's copy of the engine was still the one from before. With changes that haven't been made
+   after CODES_LATE, something's wrong, so the page compiles the course itself until they are.
+   A course that changed (or has a new run in its in-game top 10) doesn't get its code from before once the site has its
+   new files: the page compiles that one until its new code is there, as it always does for To move the lobby and previews. Not finding one starts the
+   workflow too (askForCodes), in case the cron missed something. */
+const CODES_BRANCH = "course-codes", CODES_WORKFLOW = "course-codes.yml", CODES_NOW = "now.json";
 const CODES_ASKED = "course-codes-asked";
+const CODES_LATE = 20 * 60 * 1000;
+const sha32 = async (text) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", utf8.encode(text))).slice(0, 16)].map((b) => b.toString(16).padStart(2, "0")).join("");
+// now.json, with when the cron last found a change (changed)
+const codesNow = async (env, ctx) => JSON.parse(await cached("codes-now", 60, ctx, async () => {
+  const [files, asked] = await Promise.all([repoFiles(env, [CODES_NOW], CODES_BRANCH), env.PROFILES ? env.PROFILES.get(CODES_ASKED, "json") : null]);
+  return JSON.stringify({ ...JSON.parse(files[CODES_NOW]), changed: (asked && asked.changed) || 0 });
+}));
 async function premadeCode(env, ctx, n, build) {
   const none = () => answer(404, { error: "not made" });
   if (!COMPILER) return none();
-  const [engine, course] = await Promise.all([engineJson(env, ctx), courseJson(env, ctx, n)]);
+  const missing = () => {
+    ctx.waitUntil(askForCodes(env, `${n}-${build}`).catch((e) => console.error(`course ${n}'s code (${build}): couldn't start ${CODES_WORKFLOW}: ${(e && e.message) || e}`)));
+    return none();
+  };
+  const [now, course] = await Promise.all([codesNow(env, ctx).catch(() => null), courseJson(env, ctx, n)]);
   if (course === "null") return none();
-  // The same as codeName in tools/course-codes.mjs
-  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", utf8.encode(`${COMPILER}\n${engine}\n${course}${build === "play" ? "" : `\n${build}`}`)));
-  const name = [...digest.slice(0, 16)].map((b) => b.toString(16).padStart(2, "0")).join("");
-  const key = cacheKey(`code-${name}`);
+  const code = now && now.premade === PREMADE && now.courses[n];
+  if (!code || !/^[0-9a-f]{32}\.json$/.test(code[build] || "")) return missing();
+  if (now.changed > now.at && Date.now() - now.changed > CODES_LATE) return missing();
+  // This location's copy of the course can be older than the code, so the newest is checked too before giving up on it
+  if ((await sha32(course)) !== code.course && (await sha32(await courseJson(env, ctx, n, true))) !== code.course) return missing();
+  const key = cacheKey(`code-${code[build].slice(0, 32)}`);
   const kept = await caches.default.match(key);
   if (kept) return json(kept.body, 60);
-  const r = await fetch(`${GAME}/${CODES_BRANCH}/${name}.json`, { headers: githubHeaders(env), signal: AbortSignal.timeout(5000) }).catch(() => null);
-  if (!r || !r.ok) {
-    if (r && r.status === 404) ctx.waitUntil(askForCodes(env, name).catch((e) => console.error(`course ${n}'s code (${build}): couldn't start ${CODES_WORKFLOW}: ${(e && e.message) || e}`)));
-    return none();
-  }
+  const r = await fetch(`${GAME}/${CODES_BRANCH}/${code[build]}`, { headers: githubHeaders(env), signal: AbortSignal.timeout(5000) }).catch(() => null);
+  if (!r || !r.ok) return none();
   const body = await r.text();
   ctx.waitUntil(caches.default.put(key, new Response(body, { headers: { "Cache-Control": "public, max-age=86400" } })).catch(() => {}));
   return json(body, 60);
@@ -5493,9 +5507,14 @@ async function checkCodes(env) {
   const from = b64url(new Uint8Array(digest));
   const before = (await env.PROFILES.get(CODES_ASKED, "json")) || {};
   if (before.from === from) return;
-  // Kept only once it's started, so it's tried again in 5 minutes if it couldn't be
-  await startCodes(env);
-  await env.PROFILES.put(CODES_ASKED, JSON.stringify({ ...before, at: Date.now(), from }));
+  // from is kept only once it's started, so it's tried again in 5 minutes if it couldn't be. changed is when this change
+  // was first found (see CODES_LATE).
+  const noted = { ...before, next: from, changed: before.next === from ? before.changed : Date.now() };
+  try { await startCodes(env); } catch (e) {
+    await env.PROFILES.put(CODES_ASKED, JSON.stringify(noted));
+    throw e;
+  }
+  await env.PROFILES.put(CODES_ASKED, JSON.stringify({ ...noted, at: Date.now(), from }));
   console.log("the courses' codes: something they're made from changed, so they're being made again");
 }
 // The importer's page is at /make-course since December 2026. /editor (its address before, on Discord and in the game

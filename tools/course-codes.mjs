@@ -19,10 +19,10 @@
    match isn't kept, and Get code compiles that course in the browser. Each course has two: its code to play, and its code
    to edit it (To edit), which only takes the host's language.
 
-   A code's file is named after a fingerprint of all it was made from: the compiler, the engine, the course, and which of the two it is. So a
-   code is only ever found by a site with those same files, never an old one. Codes already in <folder> aren't made
-   again. The ones from before are kept for an hour (old.json has since when), as the site can have the files from
-   before for up to 10 minutes, then deleted the next time this runs.
+   now.json in <folder> says which codes are the newest, for the site to find them (see codesNow in cloudflare/worker.js).
+   A code's file is named after a fingerprint of all it was made from: the compiler, the engine, the course, and which of the two it is. So one
+   already in <folder> for the same files isn't made again. The ones from before are kept for an hour (old.json has since
+   when), as the site can go by the now.json from before for a few minutes, then deleted the next time this runs.
 
    Needs Node 20 or newer, and no packages. */
 import { createHash } from "node:crypto";
@@ -41,7 +41,10 @@ const SITE = "https://ballkour.com";
 const sha256 = (s) => createHash("sha256").update(s).digest("hex");
 // The compiler's scripts, as they are in the repo (the deploy takes their comments out after --stamp)
 export const compilerOf = (dir = EDITOR) => sha256(["overpy.js", "import.js", "premade.js", "compile-worker.js"].map((f) => sha256(fs.readFileSync(path.join(dir, f)))).join("\n")).slice(0, 32);
-// The same as codeName in cloudflare/worker.js
+// editor/premade.js's alone (PREMADE in cloudflare/compiler.js)
+export const premadeOf = (dir = EDITOR) => sha256(fs.readFileSync(path.join(dir, "premade.js"))).slice(0, 32);
+// The same as sha32 in cloudflare/worker.js
+export const courseOf = (course) => sha256(course).slice(0, 32);
 export const codeName = (compiler, engine, course, build = "play") => sha256(`${compiler}\n${engine}\n${course}${build === "play" ? "" : `\n${build}`}`).slice(0, 32);
 
 /* ---------- The site's compiler, in Node ----------
@@ -216,14 +219,16 @@ async function get(where) {
 const read = (...at) => fs.readFileSync(path.join(...at), "utf8");
 const planOf = (dir) => JSON.parse(read(dir, "plan.json"));
 /* What there is to make: the engine and the courses' files as they are now, kept in `dir`, so every course is made from
-   the same ones, with plan.json: { compiler, wanted: [every code's file], make: { n: [{ build, file }] } }, make only
+   the same ones, with plan.json: { compiler, now: what now.json will be, make: { n: [{ build, file }] } }, make only
    having the courses with a code that isn't in `folder` yet. */
 export async function plan(folder, dir, getFile = get) {
   fs.mkdirSync(dir, { recursive: true });
+  // From before the files are read, so a change after that is newer than the codes
+  const now = { at: Date.now(), premade: premadeOf(), courses: {} };
   const compiler = compilerOf(), engine = await getFile("/data/engine.json?new");
   if (!engine) throw new Error("the site has no engine");
   fs.writeFileSync(path.join(dir, "engine.json"), engine);
-  const wanted = [], make = {};
+  const make = {};
   // The ones Get code compiles (compilable in index.html)
   const courses = JSON.parse(await getFile("/data/game.json")).courses.filter((x) => /\.opy$/.test(x.file || ""));
   // Four at a time, as the site puts each one together when it's asked for
@@ -233,14 +238,14 @@ export async function plan(folder, dir, getFile = get) {
     const course = files.get(c.n);
     if (!course) { console.log(`course ${c.n}: not there yet`); continue; }
     const codes = ["play", "editor"].map((build) => ({ build, file: `${codeName(compiler, engine, course, build)}.json` }));
-    wanted.push(...codes.map((x) => x.file));
+    now.courses[c.n] = { course: courseOf(course), ...Object.fromEntries(codes.map((x) => [x.build, x.file])) };
     const missing = codes.filter((x) => !fs.existsSync(path.join(folder, x.file)));
     console.log(`course ${c.n}: ${missing.length ? `${missing.map((x) => x.build).join(" and ")} to make` : "already made"}`);
     if (!missing.length) continue;
     make[c.n] = missing;
     fs.writeFileSync(path.join(dir, `course-${c.n}.json`), course);
   }
-  const made = { compiler, wanted, make };
+  const made = { compiler, now, make };
   fs.writeFileSync(path.join(dir, "plan.json"), JSON.stringify(made));
   return made;
 }
@@ -269,12 +274,16 @@ async function make(dir, courses, out) {
   await Promise.all(Array.from({ length: Math.min(4, os.availableParallelism(), jobs.length) }, async () => { while (jobs.length) await run(jobs.shift()); }));
   return failed;
 }
-// Puts the codes from `made` that the plan has in `folder`, and nothing else that's there
-export function collect(dir, made, folder, now = Date.now()) {
-  const { wanted } = planOf(dir);
+// Puts the codes from `made` that the plan has in `folder`, and nothing else that's there, with now.json, which leaves
+// out the ones that couldn't be made
+export function collect(dir, made, folder, at = Date.now()) {
+  const { now } = planOf(dir);
+  const wanted = Object.values(now.courses).flatMap((c) => [c.play, c.editor]);
   fs.mkdirSync(folder, { recursive: true });
   for (const f of wanted) if (/^[0-9a-f]{32}\.json$/.test(f) && fs.existsSync(path.join(made, f))) fs.copyFileSync(path.join(made, f), path.join(folder, f));
-  tidy(folder, new Set(wanted), now);
+  for (const c of Object.values(now.courses)) for (const build of ["play", "editor"]) if (!fs.existsSync(path.join(folder, c[build]))) delete c[build];
+  fs.writeFileSync(path.join(folder, "now.json"), JSON.stringify(now));
+  tidy(folder, new Set(wanted), at);
 }
 async function main(folder) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ballkour-codes-")), made = path.join(dir, "made");
@@ -307,7 +316,7 @@ if (!isMainThread && workerData && workerData.file) {
   const arg = process.argv[2], rest = process.argv.slice(3);
   if (arg === "--stamp") {
     const file = path.join(ROOT, "cloudflare/compiler.js");
-    fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace(/COMPILER = "[^"]*"/, `COMPILER = "${compilerOf()}"`));
+    fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace(/COMPILER = "[^"]*"/, `COMPILER = "${compilerOf()}"`).replace(/PREMADE = "[^"]*"/, `PREMADE = "${premadeOf()}"`));
   } else if (arg === "--plan" && rest.length === 2) await plan(...rest);
   else if (arg === "--make" && rest.length === 3) { if (await make(rest[0], [rest[1]], rest[2])) process.exitCode = 1; }
   else if (arg === "--collect" && rest.length === 3) collect(...rest);
