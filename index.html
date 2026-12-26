@@ -11749,7 +11749,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
      it), itsMap, itsHints (what came) }, or null. Once that layout's taken out again, those go with it, or the course's
      own checkpoints would be on the other one's map. One that was changed since stays as it is. */
   let scOther = null;
-  const scRowsKey = () => JSON.stringify(scHints.map((h) => [h.cp0, h.text]));
+  const scRowsKey = () => JSON.stringify(scHints.map((h) => JSON.stringify([h.cp0, h.text])).sort()); // in any order, as they're sorted
   function scOtherOut() {
     const was = scOther;
     if (!was) return;
@@ -11910,7 +11910,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
      the wrong one. One it can't move stays on its
      number, marked: "gone" (no checkpoint is in that spot now), which its maker fixes or removes before saving, or
      "unknown" (the course's files couldn't be read), to check. The course's own layout is read from its
-     checkpoints.opy (import.js cpLocs), as courses from before December 2026 have no export. */
+     checkpoints.opy (import.js cpLocs), as courses from before December 2026 have no export.
+     The rows go by checkpoint (scSortHints), but not while one is being changed: typing 23 would move it at the 2. */
   const SC_HINTS_MOST = 100, SC_HINT_MOST = 200, SC_HINT_WORD = 30;
   const SC_HINT_NEAR = 0.5; // metres: a checkpoint this close is in the same spot
   const SC_HINT_OK = /^(?=.*[\p{L}\p{N}])[\p{L}\p{M}\p{N} .,:;!?'’&()+/-]+$/u;
@@ -11978,14 +11979,34 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       else if (to !== h.cp0) Object.assign(h, { cp: to, note: "moved" });
     }
     if (scHints.some((h) => h.note)) scHintsOpen = true;
+    if (!scf("hints").contains(document.activeElement)) scHints = scHintsSorted();
     renderScHints();
+  }
+  // The rows by checkpoint, ones without a number last. Not while the details' text is typed in or has a mistake in it,
+  // as its hints are matched to the rows by their order.
+  function scHintsSorted() {
+    if (scDetailsBad || document.activeElement === scf("details-text")) return scHints;
+    const at = (h) => (Number.isFinite(h.cp) ? h.cp : Infinity);
+    return [...scHints].sort((a, b) => (at(a) === at(b) ? 0 : at(a) - at(b)));
+  }
+  // The rows put in order, with the one being typed in staying where it is on the screen
+  function scSortHints() {
+    const was = scHints, now = scHintsSorted();
+    if (now.every((h, i) => h === was[i])) return;
+    const top = () => (scf("hints").contains(document.activeElement) ? document.activeElement.getBoundingClientRect().top : null);
+    const before = top();
+    scHints = now;
+    renderScHints(was);
+    const after = top();
+    if (before !== null && after !== null) window.scrollBy({ top: after - before, behavior: "instant" });
   }
   function scHintNote(h) {
     if (!h.note) return "";
     const key = { moved: "sc.hintMoved", gone: "sc.hintGone", unknown: "sc.hintUnknown" }[h.note];
     return `<p class="sc-hint-note${h.note === "moved" ? "" : " err"}" data-sc-hint-note>${esc(t(key, { from: h.cp0 }))}</p>`;
   }
-  function renderScHints() {
+  // was: the rows as they were drawn, when they're in another order now
+  function renderScHints(was = null) {
     const box = scf("hints"), max = scHintMax();
     // A row being typed in keeps its caret
     const act = document.activeElement, keep = act && box.contains(act) ? { id: act.id, from: act.selectionStart, to: act.selectionEnd } : null;
@@ -12001,6 +12022,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scf("hints-toggle").setAttribute("aria-expanded", String(scHintsOpen));
     scf("hints-count").textContent = `${scHints.length}/${SC_HINTS_MOST}`;
     renderScDetails();
+    if (keep && was) keep.id = keep.id.replace(/\d+$/, (i) => scHints.indexOf(was[i]));
     if (keep && keep.id && document.getElementById(keep.id)) {
       const el = document.getElementById(keep.id);
       el.focus({ preventScroll: true });
@@ -12023,6 +12045,23 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       row.querySelector("[data-sc-hint-count]").textContent = `${h.text.length}/${SC_HINT_MOST}`;
     }
   });
+  // Leaving a row puts them in order: after the click that left it, or what's being pressed would move from under it
+  let scPressing = false, scSortDue = false;
+  function scSortSoon() {
+    if (scPressing) { scSortDue = true; return; }
+    setTimeout(scSortHints);
+  }
+  document.addEventListener("pointerdown", () => { scPressing = true; }, true);
+  for (const k of ["pointerup", "pointercancel"]) document.addEventListener(k, () => {
+    scPressing = false;
+    if (scSortDue) { scSortDue = false; scSortSoon(); }
+  }, true);
+  scf("hints").addEventListener("focusout", (e) => {
+    const row = e.target.closest("[data-sc-hint]");
+    // Still in it, or only the window was left
+    if (!row || row.contains(e.relatedTarget) || document.activeElement === e.target) return;
+    scSortSoon();
+  });
   scf("hints").addEventListener("click", (e) => {
     const b = e.target.closest("[data-sc-hint-del]");
     const at = b && scHintAt(b);
@@ -12040,9 +12079,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const taken = scHints.map((h) => h.cp).filter(Number.isInteger), max = scHintMax();
     const next = taken.length ? Math.max(...taken) + 1 : 0;
     const cp = max === null || next < max ? next : NaN;
-    scHints.push({ cp, cp0: cp, layout0: scHintLayout(), text: "", note: "" });
+    const h = { cp, cp0: cp, layout0: scHintLayout(), text: "", note: "" };
+    scHints.push(h);
+    scHints = scHintsSorted();
     renderScHints();
-    $(`#sc-hint-text-${scHints.length - 1}`).focus();
+    $(`#sc-hint-text-${scHints.indexOf(h)}`).focus();
   });
   // The hints as they'd be saved, by checkpoint
   const scHintsOut = () => scHints.map((h) => ({ cp: h.cp, text: scHintText(h.text) })).sort((a, b) => a.cp - b.cp);
@@ -12908,7 +12949,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const editing = scEdit;
     scDetailsRead = scDetailsRead.then(() => (scEdit === editing && scDetailsOpen ? scDetailsType() : null)).catch(() => {});
   });
-  scDetailsArea.addEventListener("blur", () => { scDetailsRead.then(() => fillScDetails()); });
+  scDetailsArea.addEventListener("blur", () => { scDetailsRead.then(() => { scSortHints(); fillScDetails(); }); });
   // Whether a mistake in the text stops the form (it says so, and goes to it)
   function scDetailsStop() {
     if (!scDetailsBad) return false;
