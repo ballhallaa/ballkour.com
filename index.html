@@ -615,6 +615,9 @@ main:focus { outline: none; }
 /* Course data: the export as text, under a button like Text hints', one checkpoint a line (lines don't wrap) */
 #sc-data { margin-top: 6px; }
 .sc-form #sc-data-text { min-height: 260px; white-space: pre; overflow-wrap: normal; overflow-x: auto; }
+/* The details as text: the same, as tall as they are, up to most of the screen (its long lines don't widen the form) */
+#sc-details-body { contain: inline-size; width: 100%; }
+.sc-form #sc-details-text { min-height: 260px; max-height: 75dvh; field-sizing: content; white-space: pre; overflow-wrap: normal; overflow-x: auto; }
 /* Text hints: a row each, its checkpoint's number and Remove over its text, and a note under it when a new layout
    moved it, or couldn't */
 .sc-hints-toggle { display: flex; align-items: center; gap: 8px; width: fit-content; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
@@ -2506,7 +2509,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
                 <textarea id="sc-data-text" rows="14" spellcheck="false" autocomplete="off" aria-labelledby="sc-data-label" aria-describedby="sc-data-hint"></textarea>
                 <div class="sc-file-row">
                   <button class="btn btn-sm" type="button" id="sc-data-copy"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span data-i18n="cc.copy">Copy</span></button>
+                  <button class="btn btn-sm" type="button" id="sc-data-paste"><svg class="icon" aria-hidden="true"><use href="#i-clipboard"/></svg><span data-i18n="sc.dataPaste">Paste</span></button>
+                  <button class="btn btn-sm" type="button" id="sc-data-unpaste" hidden><svg class="icon" aria-hidden="true"><use href="#i-undo"/></svg><span data-i18n="sc.pasteUndo">Undo paste</span></button>
                 </div>
+                <p class="sc-found" id="sc-data-said" role="status" hidden></p>
               </div>
             </div>
           </div>
@@ -2537,13 +2543,24 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
           <!-- What's in the form (the details, the map, and a new layout and text hints, if any) as text, copied to keep
                and paste back later, or pasted here (see "Copy and paste the details") -->
           <div class="field field-wide" id="sc-details-field">
+            <!-- All of it, to read and change in one place, under a button like Text hints' (see "The details as text") -->
+            <button class="sc-hints-toggle" type="button" id="sc-details-toggle" aria-expanded="false" aria-controls="sc-details-body">
+              <span class="field-label" id="sc-details-label" data-i18n="sc.detailsView">View or edit details</span>
+              <svg class="icon chev" aria-hidden="true"><use href="#i-chev"/></svg>
+            </button>
+            <div class="sc-hints-body" id="sc-details-body" hidden>
+              <span class="field-hint" id="sc-details-text-hint" data-i18n="sc.detailsViewHint">The form’s details and layout, as text. Change them here, and the form changes too. Comments (after //) go inside courseData, which is the same text as Course data above. If there’s a mistake you can’t find, empty this box and click outside it, and it fills in from the form again.</span>
+              <textarea id="sc-details-text" rows="14" spellcheck="false" autocomplete="off" aria-labelledby="sc-details-label" aria-describedby="sc-details-text-hint sc-details-text-found"></textarea>
+              <p class="sc-found err" id="sc-details-text-found" role="status" hidden></p>
+            </div>
             <div class="sc-file-row">
               <button class="btn btn-sm" type="button" id="sc-details-copy" aria-describedby="sc-details-hint"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span data-i18n="sc.detailsCopy">Copy details</span></button>
               <button class="btn btn-sm" type="button" id="sc-details-paste" aria-describedby="sc-details-hint"><svg class="icon" aria-hidden="true"><use href="#i-clipboard"/></svg><span data-i18n="sc.detailsPaste">Paste details</span></button>
+              <button class="btn btn-sm" type="button" id="sc-details-unpaste" hidden><svg class="icon" aria-hidden="true"><use href="#i-undo"/></svg><span data-i18n="sc.pasteUndo">Undo paste</span></button>
               <p class="sc-found" id="sc-details-found" role="status" hidden></p>
             </div>
             <textarea id="sc-details-box" rows="3" spellcheck="false" autocomplete="off" hidden data-i18n-aria="sc.detailsBox" aria-label="Paste the details here" data-i18n-placeholder="sc.detailsBox" placeholder="Paste the details here"></textarea>
-            <span class="field-hint" id="sc-details-hint" data-i18n="sc.detailsHint">The details, map, text hints, and new layout (as course data) in this form, as text. Keep it to paste back later, in any browser, or into another course’s form.</span>
+            <span class="field-hint" id="sc-details-hint" data-i18n="sc.detailsHint">The details, map, text hints, and layout (as course data) in this form, as text. Keep it to paste back later, in any browser, or into another course’s form.</span>
           </div>
           <div class="field">
             <span class="sc-desc-head"><label class="field-label" for="sc-name" data-i18n="sc.name">Course name</label><span class="sc-count" id="sc-name-count" aria-hidden="true">0/25</span></span>
@@ -3416,7 +3433,12 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "sc.detailsCopied": "Copied. Save the text somewhere, and bring it back later with Paste details.",
   "sc.detailsPasted": "Pasted. Check them before you save.",
   "sc.detailsPart": "Pasted, without the map, lobby, and text hints, as they’re for another course’s layout.",
+  "sc.pasteUndone": "Undone. The form is how it was before you pasted.",
+  "sc.dataWrong": "That’s not course data. Copy it from a course’s Course data first.",
+  "sc.detailsOther": "Pasted, with the other course’s layout. Saving would replace this course’s own layout with it.",
   "sc.detailsWrong": "That’s not a course’s details. Copy them with Copy details first.",
+  "sc.detailsBad": "Not in the form yet, as there’s a mistake in the text: {detail}",
+  "sc.detailsNote": "comments go inside courseData, so move this one there or take it out: {note}",
   "sc.found": "Export found on {map}: {cps} checkpoints, {hints} hints, and {objects} objects:",
   "ed.objCount": "{count} × {name}",
   "ed.objGoalOrb": "Goal Orb",
@@ -11547,6 +11569,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const d = scf("diff-current");
     d.classList.toggle("empty", !scDiff);
     d.innerHTML = `<span class="opt-label">${scDiff ? diffTag(scDiff) : esc(diffText(""))}</span>`;
+    renderScDetails();
   }
 
   // The log, pasted or from a file, and what's in its newest export
@@ -11594,13 +11617,15 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // fromData: the text is the Course data box's, typed in, which then stays as it's typed
   async function scUseLog(text, fromData = false) {
     const mine = ++scReading;
+    scDataSay("");
     scLog = null;
     scEx = null;
     scLobby = null;
     scFromData = fromData;
-    if (!fromData) scf("data-text").value = "";
+    if (!fromData) { scf("data-text").value = ""; scPutLobby = null; }
     if (!text || !text.trim()) {
       if (!fromData && scOwn) scf("data-text").value = scOwn.text;
+      scOtherOut();
       renderScFound();
       return;
     }
@@ -11662,6 +11687,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       scLog = null;
       scEx.same = true;
       delete scEx.locs;
+      scOtherOut();
     }
     // With the lobby finder's lobby, as typed in, the text is all there is
     if (!fromData) scf("data-text").value = !scEx.same ? lib.courseData(scLobby ? { ...read, lobby: scLobby } : read) : scLobby ? lib.dataWithLobby(scOwn.text, scLobby) : scOwn.text;
@@ -11711,6 +11737,33 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
      too, so the course's layout stays as it is. */
   let scFromData = false; // whether what's read is the box's, typed in
   let scDataOpen = false;
+  // The details as text (see "The details as text"): whether it's open, what its text says as the form last had it, what's
+  // wrong with what's typed in it ("" for nothing), the fill that's due, and what's typed going into the form
+  let scDetailsOpen = false, scDetailsSeen = null, scDetailsBad = "", scDetailsDue = 0;
+  let scDetailsRead = Promise.resolve();
+  /* Another course's details, pasted with their layout, bring their map and text hints: { map, hints (the form's before
+     it), itsMap, itsHints (what came) }, or null. Once that layout's taken out again, those go with it, or the course's
+     own checkpoints would be on the other one's map. One that was changed since stays as it is. */
+  let scOther = null;
+  const scRowsKey = () => JSON.stringify(scHints.map((h) => [h.cp0, h.text]));
+  function scOtherOut() {
+    const was = scOther;
+    if (!was) return;
+    scOther = null;
+    if (scMap === was.itsMap) setScMap(was.map);
+    if (scRowsKey() === was.itsHints) {
+      scHints = was.hints;
+      scHintsOpen = scHints.length <= SC_HINTS_SHUT;
+    }
+    scDetailsSay("");
+  }
+  // A lobby pasted with the course's own layout (see scPutDetails) isn't in the box's text, so it's kept as that's typed in
+  let scPutLobby = null;
+  function scKeepLobby() {
+    if (!scPutLobby || scLobby || !scEx || scEx.error) return;
+    scLobby = scEx.lobby = scPutLobby;
+    renderScFound();
+  }
   function renderScData(found) {
     const on = scFromData || !!scf("data-text").value;
     scf("data").hidden = !on;
@@ -11722,15 +11775,17 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (found.parentNode !== at) at.append(found);
   }
   scf("data-toggle").addEventListener("click", () => { scDataOpen = !scDataOpen; renderScData(scf("found")); });
-  scf("data-text").addEventListener("input", () => {
+  // What's in the box, typed or pasted, into the form
+  function scDataTyped() {
     const text = scf("data-text").value;
     scf("file").value = "";
     if (!text.trim()) scf("log").value = "";
     scf("log").removeAttribute("aria-invalid");
     // Changed by hand, it's not the course the log says was cleared
     if (scEx && scEx.clears) scf("done").checked = false;
-    scLogRead = scUseLog(text, true);
-  });
+    scLogRead = scUseLog(text, true).then(scKeepLobby);
+  }
+  scf("data-text").addEventListener("input", scDataTyped);
   scf("data-copy").addEventListener("click", () => {
     const label = scf("data-copy").querySelector("span");
     navigator.clipboard.writeText(scf("data-text").value).then(() => {
@@ -11738,6 +11793,100 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       setTimeout(() => { label.textContent = t("cc.copy"); }, 1500);
     }).catch(() => { scf("data-text").focus(); scf("data-text").select(); });
   });
+  // Paste puts the clipboard's course data in place of the box's (a form's copied details have theirs in them); anything
+  // else leaves the box as it is, and says so. Where the browser won't let the page read it, the text is selected, to
+  // paste over by hand.
+  scf("data-paste").addEventListener("click", async () => {
+    const box = scf("data-text"), editing = scEdit;
+    let text, lib, data = "";
+    try { text = await navigator.clipboard.readText(); } catch (e) { box.focus(); box.select(); return; }
+    try {
+      lib = await loadImport();
+      if (text.includes(`"${DETAILS_MARK}"`)) data = scDetailsData(text, JSON.parse(lib.withoutNotes(text)), lib);
+      else if (lib.isCourseData(text)) data = text.trim();
+    } catch (e) { /* not course data */ }
+    if (scEdit !== editing) return;
+    if (!data) return scDataSay("err", "sc.dataWrong");
+    scPasted("data", scFormNow());
+    box.value = data;
+    box.removeAttribute("aria-invalid");
+    scDataTyped();
+  });
+  function scDataSay(kind, key) {
+    const p = scf("data-said");
+    p.hidden = !kind;
+    p.className = `sc-found ${kind}`;
+    p.innerHTML = kind ? `${icon(kind === "ok" ? "check" : "help")}<span>${esc(t(key))}</span>` : "";
+  }
+
+  /* ---------- Undo paste ----------
+     Beside Paste details, or Course data's Paste, once it's put something in the form: the form as it was right before
+     that paste, with what wasn't saved yet. Each paste is kept until the form's saved or cancelled, so pressing it again
+     undoes the one before, and the button is where the latest one was pasted. What a paste leaves alone (the reason, and
+     the tick boxes but "someone has finished it") stays as it is. */
+  let scPastes = []; // [{ where ("details" or "data"), was (see scFormNow) }]
+  const scFormNow = () => ({
+    values: Object.fromEntries(["name", "author", "desc", "video", "log", "data-text"].map((k) => [k, scf(k).value])),
+    chips: scChips.slice(), map: scMap, diff: scDiff, done: scf("done").checked, hints: scHints.map((h) => ({ ...h })), hintsOpen: scHintsOpen,
+    log: scLog, ex: scEx && { ...scEx }, lobby: scLobby, fromData: scFromData, putLobby: scPutLobby, other: scOther,
+    // What's typed in the details' box with a mistake in it, and the message under Paste details
+    typed: scDetailsBad ? { text: scf("details-text").value, bad: scDetailsBad, seen: scDetailsSeen } : null,
+    said: scf("details-found").hidden ? null : [scf("details-found").className, scf("details-found").innerHTML],
+  });
+  function scPasted(where, was) {
+    scPastes.push({ where, was });
+    renderScPastes();
+  }
+  function renderScPastes() {
+    const last = scPastes[scPastes.length - 1];
+    for (const k of ["details", "data"]) scf(`${k}-unpaste`).hidden = !last || last.where !== k;
+  }
+  async function scUnpaste() {
+    const editing = scEdit;
+    // What's still going in first, so it doesn't after
+    await scDetailsRead;
+    await scLogRead;
+    if (scBusy || scEdit !== editing || !scPastes.length) return;
+    const { where, was } = scPastes.pop();
+    scReading++;
+    Object.entries(was.values).forEach(([k, v]) => { scf(k).value = v; scf(k).removeAttribute("aria-invalid"); });
+    scf("file").value = "";
+    scChips = was.chips;
+    scMap = was.map;
+    scDiff = was.diff;
+    scf("map").removeAttribute("aria-invalid");
+    scf("done").checked = was.done;
+    scHints = was.hints;
+    scHintsOpen = was.hintsOpen;
+    scLog = was.log;
+    scEx = was.ex;
+    scLobby = was.lobby;
+    scFromData = was.fromData;
+    scPutLobby = was.putLobby;
+    scOther = was.other;
+    // The course's own layout, when it came after the paste
+    if (scOwn && !scEx && !scFromData && !was.values.log.trim()) scf("data-text").value = scOwn.text;
+    renderScChips();
+    renderScPicks();
+    renderScFound();
+    fillScDetails(true);
+    if (was.typed && scDetailsOpen) {
+      scDetailsArea.value = was.typed.text;
+      scDetailsSeen = was.typed.seen;
+      scDetailsWrong(was.typed.bad);
+    }
+    renderScPastes();
+    scDataSay("");
+    scDetailsSay("");
+    if (where === "data") {
+      scDataSay("ok", "sc.pasteUndone");
+      if (was.said) Object.assign(scf("details-found"), { hidden: false, className: was.said[0], innerHTML: was.said[1] });
+    } else scDetailsSay("ok", "sc.pasteUndone");
+    const next = scPastes.length && scPastes[scPastes.length - 1].where === where ? "unpaste" : "paste";
+    scf(`${where}-${next}`).focus({ preventScroll: true });
+  }
+  scf("details-unpaste").addEventListener("click", scUnpaste);
+  scf("data-unpaste").addEventListener("click", scUnpaste);
 
   /* ---------- Text hints ----------
      A course's text hints (see "Text hints" in cloudflare/worker.js), a row each in its Edit form: a checkpoint's
@@ -11837,6 +11986,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scf("hints-body").hidden = !scHintsOpen;
     scf("hints-toggle").setAttribute("aria-expanded", String(scHintsOpen));
     scf("hints-count").textContent = `${scHints.length}/${SC_HINTS_MOST}`;
+    renderScDetails();
     if (keep && keep.id && document.getElementById(keep.id)) {
       const el = document.getElementById(keep.id);
       el.focus({ preventScroll: true });
@@ -11953,6 +12103,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scf("desc-count").textContent = `${scf("desc").value.length}/200`;
     scf("reason-count").textContent = `${scf("reason").value.length}/300`;
     scf("broken-reason-count").textContent = `${scf("broken-reason").value.length}/300`;
+    renderScDetails();
   };
   scf("name").addEventListener("input", scCount);
   scf("author").addEventListener("input", scCount);
@@ -12372,6 +12523,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scEx = null;
     scLobby = null;
     scOwn = null;
+    scPutLobby = null;
+    scOther = null;
+    scPastes = [];
+    renderScPastes();
+    scDataSay("");
     scMap = "";
     scDiff = "";
     scEdit = null;
@@ -12379,6 +12535,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scCurLocs = null;
     scExportLocs.clear();
     scDetailsSay("");
+    scDetailsOpen = false;
+    scDetailsWrong("");
+    showScDetails();
     renderScFound();
     renderScPicks();
     scCount();
@@ -12422,15 +12581,19 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const back = id ? $(`#sc-mine [data-sc-edit="${id}"]`) : null;
     if (back) back.focus();
   });
-  scForm.addEventListener("input", (e) => { if (e.target.removeAttribute) e.target.removeAttribute("aria-invalid"); });
+  scForm.addEventListener("input", (e) => {
+    if (e.target.removeAttribute) e.target.removeAttribute("aria-invalid");
+    renderScDetails();
+  });
 
   /* ---------- Copy and paste the details ----------
      What's in the form as text (JSON, marked "ballkourDetails"), to keep and paste back later, in another browser too,
      or into another course's form: the name, Made by (with the makers it tags), map, difficulty, description, and video;
-     a new layout, as its Course data (last, with its own lines and comments, to read and change by hand); a new lobby;
-     and the text hints. Paste reads the clipboard; where the browser won't let the page do that, a box opens to paste
+     its layout, new or not, as its Course data (last, with its own lines and comments, to read and change by hand); a new
+     lobby; and the text hints. The course's own layout pasted back into its form isn't a new one (see scOwn), and
+     another course's says it's come along. Paste reads the clipboard; where the browser won't let the page do that, a box opens to paste
      into. Only what the text has changes, each as its field allows.
-     Without a layout in it, the map, lobby, and text hints are for the layout of the course it was copied from
+     Without a layout in it (text from before 2026-12-27 left out one that hadn't changed), the map, lobby, and text hints are for the layout of the course it was copied from
      ("course", its number, or null for a new one), so another course's form leaves them out. */
   const DETAILS_MARK = "ballkourDetails";
   const scDetailsBox = scf("details-box");
@@ -12446,19 +12609,23 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       scf("details-box").value = "";
     }
   }
-  function scDetailsText() {
-    // Not the course's own layout, which it has already, or with nothing new but its lobby
-    const own = scOwn && scf("data-text").value === scOwn.text;
-    const data = own || (scLobby && !scLog) ? "" : scf("data-text").value.trim();
-    const d = JSON.stringify({
+  // What's in the form: { d (the details), data (the layout's course data, or "" for none) }
+  function scDetailsNow() {
+    // With only its lobby moved, the layout is still the course's own, and the lobby is apart, so it's pasted as that
+    const data = (scLobby && !scLog && !scFromData ? (scOwn ? scOwn.text : "") : scf("data-text").value).trim();
+    const d = {
       [DETAILS_MARK]: 1, course: scEdit ? scEdit.n : null,
       name: scLine(scf("name").value), author: scAuthor(false), makers: scTagged(), map: scMap, difficulty: scDiff,
       description: scf("desc").value.trim(), video: scLine(scf("video").value),
       // Each hint on the layout it'd be saved with; one whose checkpoint is gone has no number, to give it one
       ...(scEdit && !scf("hints-field").hidden ? { hintTexts: scHints.map((h) => ({ cp: Number.isInteger(h.cp) && h.note !== "gone" ? h.cp : null, text: h.text })) } : {}),
-      // The layout's text has its new lobby too
-      ...(!data && scLobby ? { lobby: scLobby } : {}),
-    }, null, 2);
+      // A new layout from a log has its new lobby in its text
+      ...(scLobby && (!scLog || scFromData) ? { lobby: scLobby } : {}),
+    };
+    return { d, data };
+  }
+  function scDetailsText(now = scDetailsNow()) {
+    const d = JSON.stringify(now.d, null, 2), data = now.data;
     if (!data) return d + "\n";
     // As it is in its box, comments and all, a step further in, or in quotes when it isn't JSON, which would break the rest
     let inside = JSON.stringify(data);
@@ -12482,6 +12649,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     let d, lib;
     try { lib = await loadImport(); d = JSON.parse(lib.withoutNotes(text)); } catch (e) { return ""; }
     if (!d || typeof d !== "object" || d[DETAILS_MARK] !== 1 || scEdit !== from) return "";
+    return scPutDetails(d, scDetailsData(String(text), d, lib));
+  }
+  // Details (d) and their course data (layout, or "") into the form → the message that says so (its key)
+  async function scPutDetails(d, layout) {
+    const before = scOther || { map: scMap, hints: scHints };
     if (typeof d.name === "string") scf("name").value = scLine(d.name).slice(0, 25);
     if (typeof d.author === "string") {
       const makers = Array.isArray(d.makers) ? d.makers.filter((m) => m && typeof m.id === "string" && typeof m.name === "string") : [];
@@ -12491,12 +12663,13 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (typeof d.description === "string") scf("desc").value = d.description.trim().slice(0, 200);
     if (typeof d.video === "string") scf("video").value = scLine(d.video).slice(0, 300);
     ["name", "author", "desc", "video"].forEach((k) => scf(k).removeAttribute("aria-invalid"));
-    const editing = scEdit, layout = scDetailsData(String(text), d, lib);
+    const editing = scEdit;
     const ours = layout || d.course === (editing ? editing.n : null);
     if (ours && typeof d.map === "string" && MAP_FLAGS[d.map]) setScMap(d.map);
     renderScPicks();
     scCount();
-    const l = d.lobby;
+    const l = d.lobby, lobby = ours && l && typeof l === "object" && Number.isFinite(l.angle) && Number.isFinite(l.tilt)
+      && (l.spot === null || (Array.isArray(l.spot) && l.spot.length === 3 && l.spot.every(Number.isFinite))) ? { spot: l.spot, angle: l.angle, tilt: l.tilt } : null;
     if (layout) {
       // As if typed in the Course data box
       scf("data-text").value = layout;
@@ -12504,19 +12677,29 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       scf("file").value = "";
       ["log", "data-text"].forEach((k) => scf(k).removeAttribute("aria-invalid"));
       scf("done").checked = false;
-      const read = scLogRead = scUseLog(layout, true);
+      scPutLobby = null;
+      let read = scLogRead = scUseLog(layout, true);
       await read;
       // The form went on to something else meanwhile
       if (scEdit !== editing || scLogRead !== read) return "sc.detailsPasted";
-    } else if (ours && editing && l && typeof l === "object" && Number.isFinite(l.angle) && Number.isFinite(l.tilt)
-      && (l.spot === null || (Array.isArray(l.spot) && l.spot.length === 3 && l.spot.every(Number.isFinite)))) {
+      if (lobby && scLog) {
+        // A new layout has it in its own text
+        const text = scf("data-text").value = window.BallkourImport.dataWithLobby(layout, lobby);
+        read = scLogRead = scUseLog(text, true);
+        await read;
+        if (scEdit !== editing || scLogRead !== read) return "sc.detailsPasted";
+      } else if (lobby && scEx && scEx.same) {
+        scPutLobby = lobby;
+        scKeepLobby();
+      }
+    } else if (lobby && editing) {
       // As if its lobby finder's log was pasted
       scf("log").value = "";
       scf("file").value = "";
       scLogRead = scUseLog("");
       await scLogRead;
       if (scEdit !== editing) return "sc.detailsPasted";
-      scLobby = { spot: l.spot, angle: l.angle, tilt: l.tilt };
+      scLobby = lobby;
       scEx = { lobby: scLobby };
       renderScFound();
     }
@@ -12530,13 +12713,20 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       scHintsOpen = scHints.length <= SC_HINTS_SHUT;
       scMoveHints();
     }
+    if (editing && layout && scLog && d.course !== editing.n) {
+      scOther = { map: before.map, hints: before.hints, itsMap: scMap, itsHints: scRowsKey() };
+      return "sc.detailsOther";
+    }
     return ours || !(d.map || d.lobby || (Array.isArray(d.hintTexts) && d.hintTexts.length)) ? "sc.detailsPasted" : "sc.detailsPart";
   }
   async function scPasteDetails(text) {
-    const said = await scUseDetails(text);
-    if (said) { scDetailsSay(""); scDetailsSay("ok", said); } else scDetailsSay("err", "sc.detailsWrong");
+    const was = scFormNow(), editing = scEdit, said = await scUseDetails(text);
+    if (scEdit !== editing) return;
+    if (said) scPasted("details", was);
+    if (said) { scDetailsSay(""); scDetailsSay("ok", said); fillScDetails(true); } else scDetailsSay("err", "sc.detailsWrong");
   }
-  scf("details-copy").addEventListener("click", () => {
+  scf("details-copy").addEventListener("click", async () => {
+    await scOwnRead; // the course's own layout, when it's still on its way
     const text = scDetailsText();
     navigator.clipboard.writeText(text).then(() => { scDetailsSay(""); scDetailsSay("ok", "sc.detailsCopied"); }).catch(() => {
       // No clipboard: the text in the box, selected, to copy by hand
@@ -12560,6 +12750,159 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // Pasted in, it goes in the form, and the box goes; the details copied out of it stay for the next paste
   scDetailsBox.addEventListener("input", () => { if (scDetailsBox.value.trim()) scPasteDetails(scDetailsBox.value); });
 
+  /* ---------- The details as text ----------
+     What Copy details copies, in a box under a button, to read and change in one place.
+     Comments go only in its course data, which is the Course data box's text, so there's one set of them, saved with the
+     layout (user, 2026-12-26: not all over the place); one anywhere else is a mistake. The box follows the form, except while
+     it's being typed in, or has a mistake in it. What's typed goes in the form as soon as it can be read: only what
+     changed since the form last filled it (scDetailsSeen), so changing the name doesn't read the layout again, or undo
+     something changed in the form meanwhile. Something taken out of the text is emptied in the form (a new layout or
+     lobby goes back to the course's own). With a mistake in it, none of it goes in, and the form can't be saved. */
+  const scDetailsArea = scf("details-text");
+  const SC_DETAILS_KEYS = [DETAILS_MARK, "course", "name", "author", "makers", "map", "difficulty", "description", "video", "hintTexts", "lobby", "courseData"];
+  function scDetailsWrong(html, holds = !!html) {
+    scDetailsBad = holds ? html : "";
+    const p = scf("details-text-found");
+    p.hidden = !html;
+    p.innerHTML = html ? `${icon("help")}<span>${html}</span>` : "";
+    if (!html) scf("details-text").removeAttribute("aria-invalid");
+  }
+  function showScDetails() {
+    scf("details-body").hidden = !scDetailsOpen;
+    scf("details-toggle").setAttribute("aria-expanded", String(scDetailsOpen));
+  }
+  // The form changed: the text follows, once for all that changed
+  function renderScDetails() {
+    if (!scDetailsOpen || scDetailsDue) return;
+    scDetailsDue = requestAnimationFrame(() => { scDetailsDue = 0; fillScDetails(); });
+  }
+  // force: over what's typed in it too
+  function fillScDetails(force = false) {
+    if (!scDetailsOpen || (!force && (scDetailsBad || document.activeElement === scDetailsArea))) return;
+    const now = scDetailsNow(), text = scDetailsText(now), top = scDetailsArea.scrollTop;
+    scDetailsSeen = { ...now.d, courseData: now.data };
+    if (scDetailsArea.value !== text) { scDetailsArea.value = text; scDetailsArea.scrollTop = top; }
+    scDetailsWrong(now.data && scLogBad() ? scLogBadText() : "", false);
+  }
+  const scSameJson = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  // What can't be used in the text's details, of what changed, or ""
+  function scDetailsBadIn(d, changed) {
+    const line = (k, most) => d[k] === undefined || (typeof d[k] === "string" && scLine(d[k]).length <= most);
+    const l = d.lobby, ok = {
+      map: () => d.map === undefined || d.map === "" || (typeof d.map === "string" && !!(MAP_FLAGS[d.map] || mapKeyOf(d.map))),
+      difficulty: () => d.difficulty === undefined || d.difficulty === "" || DIFFICULTIES.includes(d.difficulty) || PROGRESSIVE.includes(d.difficulty),
+      makers: () => d.makers === undefined || (Array.isArray(d.makers) && d.makers.every((m) => m && typeof m.id === "string" && typeof m.name === "string")),
+      hintTexts: () => d.hintTexts === undefined || (!!scEdit && !scf("hints-field").hidden && Array.isArray(d.hintTexts) && d.hintTexts.length <= SC_HINTS_MOST
+        && d.hintTexts.every((h) => h && typeof h.text === "string" && h.text.length <= SC_HINT_MOST && (h.cp === undefined || h.cp === null || Number.isInteger(h.cp)))),
+      lobby: () => l === undefined || (!!scEdit && !!l && Number.isFinite(l.angle) && Number.isFinite(l.tilt)
+        && (l.spot === null || (Array.isArray(l.spot) && l.spot.length === 3 && l.spot.every(Number.isFinite)))),
+      courseData: () => d.courseData === undefined || typeof d.courseData === "string" || (!!d.courseData && typeof d.courseData === "object"),
+    };
+    // These say what they can be
+    for (const [k, most, key] of [["name", 25, "name"], ["author", 100, "author"], ["description", 200, "desc"], ["video", 300, "video"]])
+      if (changed(k) && !line(k, most)) return t(`sc.err.${key}`);
+    const k = Object.keys(d).find((x) => !SC_DETAILS_KEYS.includes(x) || (ok[x] && changed(x) && !ok[x]()));
+    if (!k) return "";
+    const v = JSON.stringify(d[k]);
+    return `"${k}": ${v.length > 60 ? `${v.slice(0, 60)}…` : v}`;
+  }
+  // What's typed in the box into the form
+  async function scDetailsType() {
+    const text = scDetailsArea.value, editing = scEdit;
+    // Emptied, it fills in from the form again once it's left
+    if (!text.trim()) return scDetailsWrong("");
+    let lib, d;
+    try { lib = await loadImport(); } catch (e) { return scDetailsWrong(esc(t("sc.err.engine"))); }
+    // Typed in again meanwhile: that's read next
+    if (scEdit !== editing || scDetailsArea.value !== text) return;
+    const mistake = (detail) => scDetailsWrong(esc(t("sc.detailsBad", { detail })));
+    try { d = JSON.parse(lib.withoutNotes(text)); } catch (e) { return mistake(e.message); }
+    if (!d || typeof d !== "object" || Array.isArray(d)) return mistake(text.trim().slice(0, 60));
+    const was = scDetailsSeen, layout = scDetailsData(text, d, lib).trim();
+    // Another course's, pasted over it: as Paste details does
+    if (d[DETAILS_MARK] === 1 && d.course !== undefined && d.course !== was.course) {
+      const before = { ...scFormNow(), typed: null }, said = await scPutDetails(d, layout);
+      if (scEdit !== editing) return;
+      scPasted("details", before);
+      scDetailsSay("");
+      scDetailsSay("ok", said);
+      return fillScDetails(true);
+    }
+    const changed = (k) => (k === "courseData" ? layout !== was.courseData : !scSameJson(d[k], was[k]));
+    const bad = scDetailsBadIn(d, changed);
+    if (bad) return mistake(bad);
+    // A comment outside the course data: the text without comments is as long, with spaces in their place
+    const clean = lib.withoutNotes(text), [from, to] = lib.valueAt(text, "courseData") || [text.length, text.length];
+    const note = (() => { for (let i = 0; i < text.length; i++) if (i === from) i = to - 1; else if (text[i] !== clean[i]) return i; return -1; })();
+    if (note >= 0) return mistake(t("sc.detailsNote", { note: text.slice(note).split("\n")[0].trim().slice(0, 60) }));
+    scDetailsSeen = { ...d, course: was.course, courseData: layout };
+    const put = { course: was.course };
+    for (const k of ["name", "difficulty", "description", "video"]) if (changed(k)) put[k] = d[k] ?? "";
+    if (changed("author") || changed("makers")) Object.assign(put, { author: d.author ?? "", makers: d.makers ?? [] });
+    if (changed("map")) {
+      put.map = MAP_FLAGS[d.map] ? d.map : mapKeyOf(d.map);
+      if (!put.map) setScMap("");
+    }
+    // The layout and its lobby go in together
+    const moved = changed("courseData") || changed("lobby");
+    if (moved && d.lobby) put.lobby = d.lobby;
+    // Both taken out: the course's own again
+    if (moved && !layout && !d.lobby) {
+      scf("log").value = "";
+      scf("file").value = "";
+      scLogRead = scUseLog("");
+      await scLogRead;
+      if (scEdit !== editing) return;
+    }
+    const rows = scHints;
+    await scPutDetails(put, moved ? layout : "");
+    if (scEdit !== editing) return;
+    if (changed("hintTexts")) {
+      // A hint whose number is as it was keeps its row, which knows the checkpoint it's from
+      const old = Array.isArray(was.hintTexts) ? was.hintTexts : [], used = new Set(), on = scHintLayout();
+      const rowOf = (h, i) => {
+        const same = (j) => !used.has(j) && old[j] && rows[j] && rows[j].text === old[j].text && (old[j].cp ?? null) === (h.cp ?? null);
+        const j = same(i) ? i : old.findIndex((o, k) => same(k) && o.text === h.text);
+        if (j < 0) return null;
+        used.add(j);
+        return rows[j];
+      };
+      scHints = (d.hintTexts || []).map((h, i) => {
+        const row = rowOf(h, i), cp = Number.isInteger(h.cp) ? h.cp : NaN;
+        return row ? { ...row, text: h.text } : { cp, cp0: cp, layout0: on, text: h.text, note: "" };
+      });
+      scMoveHints();
+    }
+    // A new layout moved the hints: their numbers in the text too, so the next change to one is on the right checkpoint
+    const now = scDetailsNow().d.hintTexts, at = now && scDetailsArea.value === text && d.hintTexts ? lib.valueAt(text, "hintTexts") : null;
+    if (at && !scSameJson(now, d.hintTexts.map((h) => ({ cp: h.cp ?? null, text: h.text })))) {
+      scDetailsArea.setRangeText(JSON.stringify(now, null, 2).replace(/\n/g, "\n  "), at[0], at[1], "preserve");
+      scDetailsSeen.hintTexts = now;
+    }
+    // Course data that can't be used is in its own box too, which Save changes goes to
+    scDetailsWrong(layout && scLogBad() ? scLogBadText() : "", false);
+  }
+  scf("details-toggle").addEventListener("click", () => {
+    scDetailsOpen = !scDetailsOpen;
+    showScDetails();
+    if (!scDetailsOpen) return;
+    loadImport().catch(() => {});
+    fillScDetails();
+  });
+  scDetailsArea.addEventListener("input", () => {
+    const editing = scEdit;
+    scDetailsRead = scDetailsRead.then(() => (scEdit === editing && scDetailsOpen ? scDetailsType() : null)).catch(() => {});
+  });
+  scDetailsArea.addEventListener("blur", () => { scDetailsRead.then(() => fillScDetails()); });
+  // Whether a mistake in the text stops the form (it says so, and goes to it)
+  function scDetailsStop() {
+    if (!scDetailsBad) return false;
+    scDetailsOpen = true;
+    showScDetails();
+    scShow("err", scDetailsBad, "details-text");
+    return true;
+  }
+
   // Whether there's an export (pasted, from a file, or typed in as course data) that can't be used, and what's wrong
   const scLogBad = () => !scLog && !scLobby && !(scEx && scEx.same) && (!!(scEx && scEx.error) || !!scf("log").value.trim());
   const scLogBadText = () => esc(t((scEx && scEx.error) || "sc.err.log", { detail: (scEx && scEx.detail) || "" }));
@@ -12568,8 +12911,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const editing = scEdit;
     if (!editing || !me || scBusy) return;
     scAddTyped();
+    await scDetailsRead;
     await scLogRead;
-    if (scEdit !== editing) return;
+    if (scEdit !== editing || scDetailsStop()) return;
     const c = course(editing.n);
     const name = scLine(scf("name").value), author = scAuthor(false), map = scMap || editing.map;
     const bad = scLogBad() ? "log" : !COURSE_NAME_OK.test(name) ? "name" : author && !COURSE_TEXT_OK.test(author) ? "author" : !MAP_FLAGS[map] ? "map" : "";
@@ -12888,8 +13232,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     // Made by as typed, with its "@name" tags, and without the "@"s, as the course will have it (see readMakers in
     // cloudflare/worker.js)
     scAddTyped();
+    await scDetailsRead;
     await scLogRead;
-    if (scBusy || !me) return;
+    if (scBusy || !me || scDetailsStop()) return;
     const name = scLine(scf("name").value), typed = scAuthor(), author = scAuthor(false), desc = scLine(scf("desc").value);
     const rawVideo = scf("video").value.trim(), video = rawVideo ? cleanVideo(rawVideo) : "";
     const editing = scEdit, reason = scLine(scf("reason").value);
