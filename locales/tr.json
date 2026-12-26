@@ -616,7 +616,7 @@
   "sc.detailsPasted": "Yapıştırıldı. Kaydetmeden önce kontrol et.",
   "sc.detailsPart": "Yapıştırıldı; harita, lobi ve metin ipuçları başka bir parkurun düzenine ait olduğu için eklenmedi.",
   "sc.detailsWrong": "Bunlar bir parkurun ayrıntıları değil. Önce “Ayrıntıları kopyala” ile kopyala.",
-  "sc.found": "Dışa aktarım bulundu: {cps} kontrol noktası, {hints} ipucu ve {objects} nesne, {map} haritasında yapılmış",
+  "sc.found": "{map} haritasında dışa aktarım bulundu: {cps} kontrol noktası, {hints} ipucu ve {objects} nesne:",
   "sc.makerRemove": "Kaldır: {name}",
   "sc.cleared": "Son değişikliklerinden bu yana her kontrol noktasını geçtin",
   "sc.clearedNone": "Bu kayıtta son değişikliklerinden bu yana geçtiğin kontrol noktası yok, bu yüzden yayınlamadan önce birinin parkuru bitirdiğinden emin ol",

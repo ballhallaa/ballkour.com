@@ -3417,7 +3417,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "sc.detailsPasted": "Pasted. Check them before you save.",
   "sc.detailsPart": "Pasted, without the map, lobby, and text hints, as they’re for another course’s layout.",
   "sc.detailsWrong": "That’s not a course’s details. Copy them with Copy details first.",
-  "sc.found": "Export found: {cps} checkpoints, {hints} hints, and {objects} objects, made on {map}",
+  "sc.found": "Export found on {map}: {cps} checkpoints, {hints} hints, and {objects} objects:",
   "ed.objCount": "{count} × {name}",
   "ed.objGoalOrb": "Goal Orb",
   "ed.objAntiOrb": "Anti-Orb",
@@ -11697,7 +11697,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const count = (n) => n.toLocaleString(htmlLang()), kinds = (scEx.objects || []).filter(([, k]) => k);
     p.innerHTML = scEx.error ? `${icon("help")}<span>${esc(t(scEx.error, { detail: scEx.detail || "" }))}</span>`
       : `${icon("check")}<span>${[
-        scEx.cps !== undefined && esc(t("sc.found", { cps: count(scEx.cps), hints: count(scEx.hints), objects: count(kinds.reduce((n, [, k]) => n + k, 0)), map: scEx.mapName || "?" })),
+        // It ends in a colon for the kinds of object listed under it, which comes off when there are none
+        scEx.cps !== undefined && esc(t("sc.found", { cps: count(scEx.cps), hints: count(scEx.hints), objects: count(kinds.reduce((n, [, k]) => n + k, 0)), map: scEx.mapName || "?" }).replace(kinds.length ? "" : /\s*[:：]$/, "")),
         // Each kind of object it has, as the course maker shows them: 45 × Goal Orb · 3 × Anti-Orb
         kinds.map(([key, k]) => esc(t("ed.objCount", { count: count(k), name: t(key) }))).join(" · "),
         !scEdit && esc(scClearsText(scEx.clears)), // a change's log has the rest of the course too, cleared long ago
