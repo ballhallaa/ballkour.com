@@ -1220,8 +1220,9 @@ rule "Checkpoints":
     const wrong = (what) => { throw Object.assign(new Error("data"), { detail: what }); };
     let data;
     try { data = JSON.parse(withoutNotes(text)); } catch (e) { wrong(e.message); }
-    // A course form's Copy details (index.html), whole: the course data in it
-    if (data && data.ballkourDetails === 1 && data.courseData) data = data.courseData;
+    // A course form's Copy details (index.html), whole: the course data in it. They were marked "ballkourDetails" until
+    // 2026-12-26.
+    if (data && (data.detailsVersion === 1 || data.ballkourDetails === 1) && data.courseData) data = data.courseData;
     if (data && typeof data === "object" && data[OLD_DATA_MARK] !== undefined) {
       if (data[DATA_MARK] === undefined) data[DATA_MARK] = data[OLD_DATA_MARK];
       delete data[OLD_DATA_MARK];
