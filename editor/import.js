@@ -1160,11 +1160,41 @@ rule "Checkpoints":
       `${notes(CP_NOTES)}  "checkpoints": ${list(cps)},\n  "hints": ${list(hints)}\n}\n`;
   }
 
+  // Where a key's value is in the text's outermost { } (course data, or a course form's copied details): [from, to], or
+  // null when it isn't there. Without its comments, everything in the text is still in the same place.
+  function valueAt(text, key) {
+    const clean = withoutNotes(text);
+    let depth = 0, from = -1, found = null;
+    for (const m of clean.matchAll(/"(?:\\.|[^"\\\n])*"|[{}[\]]/g)) {
+      if (m[0] === "{" || m[0] === "[") depth++;
+      else if (m[0] === "}" || m[0] === "]") {
+        if (--depth === 1 && from >= 0) { found = [from, m.index + 1]; from = -1; }
+      } else if (depth === 1 && m[0] === JSON.stringify(key)) {
+        const at = m.index + m[0].length, value = /^(\s*:\s*)([{[]|"(?:\\.|[^"\\\n])*"|[^\s,}]+)/.exec(clean.slice(at));
+        if (!value) continue;
+        const start = at + value[1].length;
+        if (/^[{[]/.test(value[2])) from = start; else found = [start, start + value[2].length];
+      }
+    }
+    return found;
+  }
+  // Course data with another lobby, the rest as it's written
+  function dataWithLobby(text, lobby) {
+    const at = valueAt(text, "lobby");
+    if (at) return text.slice(0, at[0]) + inline(lobby) + text.slice(at[1]);
+    const open = withoutNotes(text).indexOf("{") + 1;
+    return `${text.slice(0, open)}\n  "lobby": ${inline(lobby)},${text.slice(open)}`;
+  }
+  // What course data's layout is, the same for two with the same one, whatever comments, name, maker, and map they have
+  const layoutKey = (text) => JSON.stringify(exportLines(readCourseData(text)).filter(([kind]) => !["course", "author", "map"].includes(kind)));
+
   // The course in course data, as parseExport gives an export, or an Error("data") whose detail says what's wrong
   function readCourseData(text) {
     const wrong = (what) => { throw Object.assign(new Error("data"), { detail: what }); };
     let data;
     try { data = JSON.parse(withoutNotes(text)); } catch (e) { wrong(e.message); }
+    // A course form's Copy details (index.html), whole: the course data in it
+    if (data && data.ballkourDetails === 1 && data.courseData) data = data.courseData;
     if (!data || typeof data !== "object" || Array.isArray(data) || data[DATA_MARK] !== DATA_VERSION) wrong(`"${DATA_MARK}" should be ${DATA_VERSION}`);
     const isNum = (n) => typeof n === "number" && Number.isFinite(n);
     const num = (v, where, min = -Infinity) => (isNum(v) && v >= min ? v : wrong(`${where} should be a number${min > -Infinity ? ` of ${min} or more` : ""}`));
@@ -1286,7 +1316,7 @@ rule "Checkpoints":
     return out;
   }
 
-  const api = { latestExport, clearedCps, latestLobby, parseExport, parseCode, courseFiles, codeFiles, newCourseFiles, simplify, slug, gamemodeSetting, defaultMode, opyString, hintLines, withHintTexts, cpLocs, objectCounts, isCourseData, withoutNotes, courseData, readCourseData, exportLines };
+  const api = { latestExport, clearedCps, latestLobby, parseExport, parseCode, courseFiles, codeFiles, newCourseFiles, simplify, slug, gamemodeSetting, defaultMode, opyString, hintLines, withHintTexts, cpLocs, objectCounts, isCourseData, withoutNotes, courseData, readCourseData, exportLines, valueAt, dataWithLobby, layoutKey };
   // Node (the tests) by its own process object, as the worker has a module stand-in of its own for OverPy
   if (typeof process === "object" && process.versions && process.versions.node) module.exports = api;
   else root.BallkourImport = api;

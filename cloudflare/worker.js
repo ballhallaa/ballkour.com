@@ -980,7 +980,8 @@ const editRuns = (env, edit) => editData(env, RUNS_FILE, loadRuns, dumpRuns, edi
                       (the last 50) } } }
    Ballkour's first courses (1–15) weren't sent from the website: their sender is who can change them besides admins
    (Senimar on 8–15), and one without a line has nobody but admins.
-   It's kept here for a minute (privateCourses), as /api/me says which courses are theirs on every page load. A course
+   Beside it, course-data/ has layouts' course data with their makers' comments (see "Comments in the course data").
+   courses.json is kept here for a minute (privateCourses), as /api/me says which courses are theirs on every page load. A course
    line from before (in the test copy's data) has its sender in its own "discord", which a change moves here. */
 const PRIVATE_REPO = "ballhallaa/ballkour-private";
 const PRIVATE_COURSES = "courses.json";
@@ -2589,7 +2590,8 @@ async function reviewClaim(request, env, ctx) {
    the course up on our Discord: its role, its two forums and its Onboarding answer. Until its files are there, the
    course is on the list from courses.json alone: its board and its runs work, and Get code says it's still
    being added (a 409 from /data/course/<n>.json). The page compiles the export with the editor's compiler before it's
-   sent, so one that doesn't compile or is too big to paste never gets this far.
+   sent, so one that doesn't compile or is too big to paste never gets this far. Both take "notes" too, the course
+   data with its maker's comments, which GET /api/courses/data gives back (see "Comments in the course data").
      POST /api/courses/submit   { log, name, author, makers, map, difficulty, description, video, elements } → { ok, course }
                                 or { error }: login, log (no complete export in it), name, author, map, difficulty,
                                 description, video, big (over Workshop's element limit), same (already a course, with
@@ -2957,6 +2959,55 @@ async function cleanExport(log, { name, author, map }) {
 // Free text on one line: control characters out, spaces squeezed, at most max characters
 const oneLine = (v, max) => String(v ?? "").replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
 
+/* ---------- Comments in the course data ----------
+   A layout's course data (editor/import.js courseData) can have comments its maker typed in. Its export has only
+   numbers, and anyone can read it, so the text with the comments is kept privately (see "Private data"), just as it's
+   written, in course-data/<its course's sender>-<its export's hash>.txt: a layout that's undone or redone has its own
+   again, and the same layout sent by someone else doesn't get them. An empty one means its comments were taken out.
+   It's never compiled: the form reads it back only where it's still the export's layout (scOwnStart in index.html).
+     POST /api/courses/submit and /api/courses/edit take it as "notes" ("" for none any more; left out, what's kept
+     stays). It's saved before the course is, so when it can't be, nothing is ({ error: "notes" }).
+     GET /api/courses/data?id=<course id>   → { ok, export (its layout's hash), log (that export), notes }, or just
+     { ok } for a layout with neither an export nor a base, for whoever can change the course, or { error }: login, gone, mine, rate or off */
+// The export of the layout a course has now. Ballkour's first courses (1–15) have none for the layout they were made
+// with ("export" is only a new one's), so their lines have it as "base", for its Edit form to show: nothing builds
+// from it, as course.yml puts that layout back from original/ in its folder.
+const layoutHash = (c) => c.export || c.base || "";
+const MAX_NOTES = 900 * 1024; // bytes: GitHub's API hands over files up to 1 MB
+const HASH_OK = /^[0-9a-f]{32}$/;
+const notesFile = (sender, hash) => `course-data/${sender || "nobody"}-${hash}.txt`;
+// The notes in a request → text ("" for none), or null when it has none to save
+const cleanNotes = (v) => (typeof v === "string" ? v.replace(/\r\n?/g, "\n").replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, "").trim() : null);
+// → { ok, same: whether that's what was kept already }
+async function saveNotes(env, sender, hash, notes, what) {
+  if (!HASH_OK.test(hash || "") || utf8.encode(notes).length > MAX_NOTES) return { ok: false };
+  const saved = await editData(env, notesFile(sender, hash), (raw) => ({ text: raw || "" }), (d) => d.text, (d) => {
+    if (d.text === notes) return { skip: true };
+    d.text = notes;
+    return { message: `chore: ${notes ? "keep" : "take out"} the comments in the course data of ${what}` };
+  }, privateWhere(env));
+  return { ok: !saved.error, same: !!saved.skip };
+}
+async function courseDataOf(request, env) {
+  if (!loginOn(env)) return answer(503, { error: "off" });
+  const user = await readSession(request, env);
+  if (!user) return answer(401, { error: "login" });
+  if (env.MEMBERS_LIMIT && !(await env.MEMBERS_LIMIT.limit({ key: `course-data:${user.id}` })).success) return answer(429, { error: "rate" });
+  const id = new URL(request.url).searchParams.get("id") || "";
+  try {
+    const headers = await runsApi(env);
+    const [list, priv] = await Promise.all([readData(env, headers, COURSES_FILE), privateCourses(env, true)]);
+    const c = loadList(list.raw).courses.find((x) => x && x.id === id);
+    if (!isApproved(c)) return answer(404, { error: "gone" });
+    const sender = senderIn(priv, c);
+    if (sender !== user.id && !(await isAdmin(env, user))) return answer(403, { error: "mine" });
+    const hash = layoutHash(c);
+    if (!HASH_OK.test(hash)) return answer(200, { ok: true });
+    const [ex, notes] = await Promise.all([readData(env, headers, `${EXPORTS_DIR}/${hash}.txt`), readData(env, headers, notesFile(sender, hash), privateWhere(env))]);
+    return answer(200, { ok: true, export: hash, log: ex.raw || "", notes: notes.raw || "" });
+  } catch (e) { console.error(`course data: ${e.message}`); return answer(502, { error: "off" }); }
+}
+
 async function submitCourse(request, env, ctx) {
   if (request.method !== "POST") return answer(405, { error: "bad" });
   const url = new URL(request.url);
@@ -2972,7 +3023,7 @@ async function submitCourse(request, env, ctx) {
   let body;
   try {
     const raw = await request.text();
-    body = raw.length <= MAX_EXPORT + 8192 ? JSON.parse(raw) : null;
+    body = raw.length <= 2 * MAX_EXPORT + 8192 ? JSON.parse(raw) : null; // the export, and its course data with comments
   } catch (e) { body = null; }
   if (!body || typeof body !== "object") return answer(400, { error: "bad" });
   const name = oneLine(body.name, 26), map = String(body.map || "");
@@ -3018,6 +3069,8 @@ async function submitCourse(request, env, ctx) {
     before = refused(loadList((await readData(env, headers, COURSES_FILE)).raw));
   } catch (e) { console.error(`course: ${e.message}`); return answer(502, { error: "off" }); }
   if (before) return answer(before.status, { error: before.error, ...(before.same ? { status: before.same.status, n: before.same.n } : {}) });
+  const notes = cleanNotes(body.notes);
+  if (notes !== null && !(await saveNotes(env, user.id, ex.hash, notes, name)).ok) return answer(502, { error: "notes" });
   const path = `${EXPORTS_DIR}/${ex.hash}.txt`;
   const put = await fetch(`https://api.github.com/repos/${REPO}/contents/${path}`, {
     method: "PUT",
@@ -3124,7 +3177,7 @@ async function editCourse(request, env, ctx) {
   let body;
   try {
     const raw = await request.text();
-    body = raw.length <= MAX_EXPORT + 8192 ? JSON.parse(raw) : null;
+    body = raw.length <= 2 * MAX_EXPORT + 8192 ? JSON.parse(raw) : null; // the export, and its course data with comments
   } catch (e) { body = null; }
   if (!body || typeof body !== "object") return answer(400, { error: "bad" });
   const id = String(body.id || "");
@@ -3179,7 +3232,7 @@ async function editCourse(request, env, ctx) {
     // Layout, lobby and text hints aren't in wanted: they're asked about under it
     const changed = EDIT_FIELDS.filter((k) => k !== "layout" && k !== "lobby" && k !== "hintTexts" && String(c[k] || "") !== wanted[k]);
     if (!changed.includes("author") && tagsOf(c.makers) !== tagsOf(makers)) changed.push("author");
-    const layout = ex && ex.hash !== c.export;
+    const layout = ex && ex.hash !== layoutHash(c);
     if (layout) changed.push("layout");
     // A new layout takes the moved lobby off, so a lobby sent with it is always a change
     if (lobby && JSON.stringify(lobby) !== JSON.stringify(layout ? null : c.lobby || null)) changed.push("lobby");
@@ -3195,12 +3248,23 @@ async function editCourse(request, env, ctx) {
     if (info && info.broken && !info.remake) return answer(409, { error: "hand" });
     try { breaking = broken !== !!loadBroken((await readData(env, headers, BROKEN_FILE)).raw).courses[before.n]; } catch (e) { console.error(`course edit: broken.json: ${e.message}`); return answer(502, { error: "off" }); }
   }
-  if (!changed.length && !breaking) return answer(400, { error: "nothing" });
+  // Its course data's comments, on their own or with a new layout (see "Comments in the course data")
+  const notes = cleanNotes(body.notes);
+  if (!changed.length && !breaking && notes === null) return answer(400, { error: "nothing" });
   if ((changed.includes("layout") || changed.includes("map")) && !reason) return answer(400, { error: "reason" });
   if (breaking && broken && !brokenReason) return answer(400, { error: "brokenReason" });
   if (ex && changed.includes("layout")) {
     const same = list.find((c) => c && c.id !== id && c.shape === ex.shape && c.status !== "declined" && c.status !== "deleted");
     if (same) return answer(409, { error: "same", status: same.status, n: same.n });
+  }
+  let noted = false;
+  if (notes !== null) {
+    const kept = await saveNotes(env, sender, changed.includes("layout") ? ex.hash : layoutHash(before), notes, `course ${before.n}`);
+    if (!kept.ok) return answer(502, { error: "notes" });
+    noted = !kept.same;
+    if (!changed.length && !breaking && !noted) return answer(400, { error: "nothing" });
+  }
+  if (ex && changed.includes("layout")) {
     // The export first, so the list never names one that isn't there
     const put = await fetch(`https://api.github.com/repos/${REPO}/contents/${EXPORTS_DIR}/${ex.hash}.txt`, {
       method: "PUT",
@@ -3259,7 +3323,7 @@ async function editCourse(request, env, ctx) {
     await unarchiveRuns(env, headers, before, archived, mine ? { ...user, name: "its sender" } : user);
     archived = null;
   }
-  if (!edited && !(saved.error === "nothing" && breaking)) return answer(saved.status, { error: saved.error });
+  if (!edited && !(saved.error === "nothing" && (breaking || noted))) return answer(saved.status, { error: saved.error });
   if (edited) {
     await logPrivately(env, course, sender, user, editAt, "edit");
     await showList(env, saved.text, null).catch((e) => console.error(`course edit: couldn't update the cached copy: ${(e && e.message) || e}`));
@@ -5969,6 +6033,7 @@ async function handle(request, env, ctx) {
       if (path === "/api/courses/edit") return await editCourse(request, env, ctx);
       if (path === "/api/courses/delete") return await deleteCourse(request, env, ctx);
       if (path === "/api/courses/undo") return await undoCourse(request, env, ctx);
+      if (path === "/api/courses/data" && request.method === "GET") return await courseDataOf(request, env);
       if (path === "/api/members" && request.method === "GET") return await memberSearch(request, env);
       if (path.startsWith("/api/join-roles/") && request.method === "GET") {
         const id = path.slice("/api/join-roles/".length);

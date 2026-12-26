@@ -49,3 +49,9 @@ test("a comment keeps every other character where it was, for the errors that sa
   assert.equal(plain.length, text.length);
   assert.equal(plain.indexOf('"checkpoints": ['), text.indexOf('"checkpoints": ['));
 });
+
+test("a course form's copied details, with the course data in them, are read as that course data", () => {
+  const details = `{\n  "ballkourDetails": 1,\n  "name": "B",\n  "courseData": ${text.trim().replace(/\n(?=.)/g, "\n  ")}\n}\n`;
+  assert.ok(I.isCourseData(details));
+  assert.deepEqual(I.readCourseData(details), I.readCourseData(text));
+});
