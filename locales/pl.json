@@ -616,7 +616,7 @@
   "sc.detailsPasted": "Wklejono. Sprawdź je przed zapisaniem.",
   "sc.detailsPart": "Wklejono bez mapy, lobby i podpowiedzi tekstowych, bo dotyczą układu innej trasy.",
   "sc.detailsWrong": "To nie są szczegóły trasy. Najpierw skopiuj je przyciskiem „Kopiuj szczegóły”.",
-  "sc.found": "Znaleziono eksport: punkty kontrolne: {cps}, podpowiedzi: {hints}, obiekty: {objects}, mapa {map}",
+  "sc.found": "Znaleziono eksport z mapy {map}: punkty kontrolne ({cps}), podpowiedzi ({hints}), obiekty ({objects}):",
   "sc.makerRemove": "Usuń {name}",
   "sc.cleared": "Każdy punkt kontrolny został zaliczony od jego ostatniej zmiany",
   "sc.clearedNone": "W tym logu nie ma punktów kontrolnych zaliczonych od ich ostatniej zmiany, więc przed publikacją upewnij się, że ktoś ukończył trasę",
