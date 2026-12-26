@@ -3448,8 +3448,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "sc.hintMoved": "Moved from CP {from}, to the checkpoint in the same spot",
   "sc.hintGone": "No checkpoint in this layout is where CP {from} was. Give it one, or remove it.",
   "sc.hintUnknown": "Couldn’t read where the course’s checkpoints are, so it’s still on CP {from}. Check that’s the right one.",
-  "sc.foundLobby": "Lobby finder found: Save changes moves the course’s lobby where you set it",
-  "sc.foundLobbyUsual": "Lobby finder found: Save changes puts the course’s lobby back in the usual spot, above the first checkpoint",
+  "sc.foundLobby": "New lobby found: Save changes moves the course’s lobby where you set it ({spot})",
+  "sc.foundLobbyUsual": "Lobby reset found: Save changes puts the course’s lobby back in the usual spot, in the sky above the first checkpoint",
   "sc.reason": "Why it changed",
   "sc.reasonHint": "Needed for a new layout or map. It’s posted on our Discord with the change.",
   "sc.archive": "Move its runs to a legacy board",
@@ -11401,7 +11401,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // One line of free text, like the Worker's oneLine()
   const scLine = (v) => String(v || "").replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g, " ").replace(/\s+/g, " ").trim();
   let scLog = null; // the export's own lines, as they're sent
-  let scEx = null; // what's in it: { name, author, mapName, cps, hints, objects }, { lobby, usual } for a lobby finder's, or { error }
+  let scEx = null; // what's in it: { name, author, mapName, cps, hints, objects }, { lobby, spot } for a lobby finder's (spot null for the usual one), or { error }
   // While a course is changed, the lobby its lobby finder set, from a log with no export in it, as it's sent (see
   // cleanLobby in cloudflare/worker.js): { spot ([x, y, z], or null for the usual one), angle, tilt }
   let scLobby = null;
@@ -11548,7 +11548,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       if (found.courseId !== scEdit.n) scEx = { error: "sc.err.lobbyOther" };
       else {
         scLobby = { spot: found.spot, angle: found.angle, tilt: found.tilt };
-        scEx = { lobby: true, usual: !found.spot };
+        scEx = { lobby: true, spot: found.spot };
       }
       renderScFound();
       return;
@@ -11577,7 +11577,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const also = scEdit ? lib.latestLobby(text) : null;
     if (also && also.courseId === scEdit.n) {
       scLobby = { spot: also.spot, angle: also.angle, tilt: also.tilt };
-      Object.assign(scEx, { lobby: true, usual: !also.spot });
+      Object.assign(scEx, { lobby: true, spot: also.spot });
     }
     // With the lobby finder's lobby, as typed in, the text is all there is
     if (!fromData) scf("data-text").value = lib.courseData(scLobby ? { ...read, lobby: scLobby } : read);
@@ -11617,7 +11617,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         // Each kind of object it has, as the course maker shows them: 45 × Goal Orb · 3 × Anti-Orb
         kinds.map(([key, k]) => esc(t("ed.objCount", { count: count(k), name: t(key) }))).join(" · "),
         !scEdit && esc(scClearsText(scEx.clears)), // a change's log has the rest of the course too, cleared long ago
-        scEx.lobby && esc(t(scEx.usual ? "sc.foundLobbyUsual" : "sc.foundLobby")),
+        scEx.lobby && esc(scEx.spot ? t("sc.foundLobby", { spot: scEx.spot.join(", ") }) : t("sc.foundLobbyUsual")),
       ].filter(Boolean).join("<br>")}</span>`;
   }
   /* ---------- Course data by hand ----------
