@@ -4196,11 +4196,13 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // Translations may only use <b> and <code>; everything else is shown as text. The footer's {overwatch} and
   // {blizzard} become links to their sites (Overwatch by its name in the language), and ballkour.com/make-course links
   // to the course importer, in a new tab so the form or dialog it's in stays open.
+  // The course importer's address, in the language of this one if it has one (?lang=)
+  const makeCourseUrl = () => { const l = langParam(); return l ? `/make-course?lang=${l}` : "/make-course"; };
   const outLink = (href, text) => `<a href="${href}" target="_blank" rel="noopener">${esc(text)}</a>`;
   const safeHtml = (s) => esc(s).replace(/&lt;(\/?)(b|code|kbd)&gt;/g, "<$1$2>")
     .replace("{overwatch}", () => outLink("https://overwatch.blizzard.com/", t("foot.overwatch")))
     .replace("{blizzard}", () => outLink("https://www.blizzard.com/", "Blizzard Entertainment"))
-    .replace("ballkour.com/make-course", (m) => outLink("/make-course", m));
+    .replace("ballkour.com/make-course", (m) => outLink(makeCourseUrl(), m));
   // The English is already on the page, but its {overwatch}, {blizzard}, and ballkour.com/make-course still need their links
   $$("[data-i18n-html]").forEach((el) => { if (/\{(overwatch|blizzard)\}|ballkour\.com\/make-course/.test(el.innerHTML)) el.innerHTML = safeHtml(EN[el.dataset.i18nHtml]); });
 
@@ -4375,6 +4377,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     $("#lang-btn").title = `${t("lang.label")}: ${cur[1]}`;
     langMenu.setAttribute("aria-label", t("lang.label"));
     langPicker.select(lang);
+    $("a.make-own-go").href = makeCourseUrl();
     $$("#lang-chips button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
   }
 
