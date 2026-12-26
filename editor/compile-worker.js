@@ -267,8 +267,8 @@ async function compileRequest(msg) {
    tools/course.py update writes a change: a new export's checkpoints and hints in
    checkpoints.opy and hints.opy, and the form's name, Made by, and
    map in the main file (COURSE_NAME, COURSE_AUTHOR, and courseSettings, on the map's own mode, only where the map is
-   another one), and its text hints in hint-texts.opy (see withHintTexts in import.js). Its team and control point
-   stay as the file has them. preview: { log?, name, author, map, hintTexts? ([{ cp, text }], the form's) }. */
+   another one), the team players start on, with a new export, and its text hints in hint-texts.opy (see withHintTexts
+   in import.js). Its control point stays as the file has it. preview: { log?, name, author, map, hintTexts? ([{ cp, text }], the form's) }. */
 const PREVIEW_SETTINGS = /^settings courseSettings\((.*)\)$/m;
 function previewFiles(official, preview) {
   const files = official.files, main = official.main;
@@ -279,6 +279,7 @@ function previewFiles(official, preview) {
     const own = (file) => made.files[file].replace(/^#!mainFile .*$/m, `#!mainFile "${main.slice(folder.length)}"`);
     files[`${folder}checkpoints.opy`] = own("checkpoints.opy");
     files[`${folder}hints.opy`] = own("hints.opy");
+    text = BallkourImport.withTeam(text, made.team);
   }
   const define = (macro, value) => { text = text.replace(new RegExp(`^#!define ${macro} .*$`, "m"), () => `#!define ${macro} ${BallkourImport.opyString(value)}`); };
   if (preview.name) define("COURSE_NAME", preview.name);

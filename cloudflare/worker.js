@@ -2653,7 +2653,8 @@ async function reviewClaim(request, env, ctx) {
        "hints" (recordings started), "hinted" (checkpoints with a whole one, since December 2026), "elements", "export"
        (its file's hash), "shape" (its numbers' hash, for sending it twice), "lobby" (where its lobby is, once it was
        moved with the lobby finder: { "spot": [x, y, z] or null for the usual one, "angle", "tilt" }, see cleanLobby; a
-       new layout takes it off, as its export has its own), "hintTexts" (its text hints, see cleanHintTexts), "n" and
+       new layout takes it off, as its export has its own), "team": 2 (only when its export has players start on team 2,
+       to say so), "hintTexts" (its text hints, see cleanHintTexts), "n" and
        "slug" (its number and folder, <n>-<name>), "flag" (its map's, for the leaderboard bot), and on the ones a
        moderator checked, "checkedBy", "checkedAt", and on a turned-down one, "reason", and once it's changed,
        "edits": [{ "at", "by" ("sender" or "admin"), "changed" (EDIT_FIELDS), "reason", "archived", and "undo" or
@@ -2922,7 +2923,7 @@ async function cleanExport(log, { name, author, map }) {
   const block = exportIn(lines) || exportIn(lines.slice().reverse());
   if (!block) return null;
   const out = [], numbers = [];
-  let cps = 0, hints = 0, last = false;
+  let cps = 0, hints = 0, last = false, team = 1;
   // The checkpoints with a whole hint recording (hinted), as the importers keep them (editor/import.js recordings):
   // a start with its number of points, that many points of 4 numbers each, then its end
   const recording = {}, hinted = new Set();
@@ -2954,13 +2955,14 @@ async function cleanExport(log, { name, author, map }) {
       }
     }
     if (kind === "last") last = true;
+    if (kind === "team") team = Number(rest) === 2 ? 2 : 1;
     out.push(rest ? `${kind} ${rest}` : kind);
     numbers.push(out[out.length - 1]);
   }
   if (!cps || !last) return null;
   const hex = async (s) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", utf8.encode(s)))].map((b) => b.toString(16).padStart(2, "0")).join("");
   const text = out.map((l) => `editor export ${l}`).join("\n") + "\n";
-  return { text, cps, hints, hinted: hinted.size, shape: (await hex(numbers.join("\n"))).slice(0, 32), hash: (await hex(text)).slice(0, 32) };
+  return { text, cps, hints, ...(team === 2 ? { team } : {}), hinted: hinted.size, shape: (await hex(numbers.join("\n"))).slice(0, 32), hash: (await hex(text)).slice(0, 32) };
 }
 // Free text on one line: control characters out, spaces squeezed, at most max characters
 const oneLine = (v, max) => String(v ?? "").replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
@@ -3063,7 +3065,7 @@ async function submitCourse(request, env, ctx) {
   const course = {
     id: "", status: "approved", name, author, ...(makers.length ? { makers } : {}), map, difficulty, ...(description ? { description } : {}), ...(video ? { video } : {}),
     sentAt, cps: ex.cps, hints: ex.hints, hinted: ex.hinted, ...(Number.isInteger(elements) && elements > 0 ? { elements } : {}),
-    export: ex.hash, shape: ex.shape,
+    export: ex.hash, shape: ex.shape, ...(ex.team ? { team: ex.team } : {}),
   };
   const { courses } = await gameInfo(env, ctx);
   // The export first, so the list never names one that isn't there (the same export sent again is already there). Who
@@ -3301,12 +3303,13 @@ async function editCourse(request, env, ctx) {
     const edit = { at: stamp(), by: mine ? "sender" : "admin", changed: done, ...((done.includes("layout") || done.includes("map")) ? { reason } : {}), ...(archived ? { archived: archived.i } : {}) };
     course = data.courses[at] = {
       ...c, name, author, makers, map, difficulty, flag: MAP_FLAGS[map][0],
-      ...(ex && done.includes("layout") ? { cps: ex.cps, hints: ex.hints, hinted: ex.hinted, export: ex.hash, shape: ex.shape, ...(Number.isInteger(elements) && elements > 0 ? { elements } : {}) } : {}),
+      ...(ex && done.includes("layout") ? { cps: ex.cps, hints: ex.hints, hinted: ex.hinted, export: ex.hash, shape: ex.shape, team: ex.team, ...(Number.isInteger(elements) && elements > 0 ? { elements } : {}) } : {}),
       ...(lobby && done.includes("lobby") ? { lobby } : {}),
       edits: [...(Array.isArray(c.edits) ? c.edits : []), edit].slice(-50),
     };
     // A new layout's export has its own lobby, unless the lobby finder's came with it
     if (done.includes("layout") && !done.includes("lobby")) delete course.lobby;
+    if (!course.team) delete course.team;
     // Its text hints, when they changed, or with a new layout (on its checkpoints). Sent without any, a new layout
     // keeps the ones it has checkpoints for.
     const hints = hintTexts && (done.includes("hintTexts") || done.includes("layout")) ? hintTexts
@@ -3732,7 +3735,7 @@ async function archiveRuns(env, headers, c, reason, user, retired = false) {
 const UNDO_STEPS = 20;
 // Which keys of a course's line each field of a change is kept in (its flag goes with its map)
 // (a new layout takes its moved lobby off, and moves its text hints to its checkpoints, so undoing it puts those back too)
-const FIELD_KEYS = { name: ["name"], author: ["author", "makers"], map: ["map"], layout: ["export", "cps", "hints", "hinted", "shape", "elements", "lobby", "hintTexts"],
+const FIELD_KEYS = { name: ["name"], author: ["author", "makers"], map: ["map"], layout: ["export", "cps", "hints", "hinted", "shape", "elements", "team", "lobby", "hintTexts"],
   lobby: ["lobby"], hintTexts: ["hintTexts"], difficulty: ["difficulty"], description: ["description"], video: ["video"] };
 const keysOf = (changed) => [...new Set((Array.isArray(changed) ? changed : []).flatMap((k) => FIELD_KEYS[k] || []))];
 // Line x's keys for those fields, as they are
@@ -4003,7 +4006,7 @@ const editShown = (x, k) => (k === "map" ? (MAP_FLAGS[x.map] ? `${MAP_FLAGS[x.ma
   // and with neither, the hints are left out rather than shown as 0.
   : k === "layout" ? (!Number.isInteger(x.cps) ? "Its original layout"
     : [`${x.cps} checkpoints`, ...[x.hints, x.hinted].filter(Number.isInteger).slice(0, 1).map((h) => `${h} hints`),
-      ...(x.elements ? [`${x.elements.toLocaleString("en")} elements`] : [])].join(", "))
+      ...(x.elements ? [`${x.elements.toLocaleString("en")} elements`] : []), ...(x.team === 2 ? ["team 2's spawn"] : [])].join(", "))
   // Where its lobby is: as its layout has it (until the lobby finder moved it), where it was moved and
   // which way it looks, or back above CP 0
   : k === "lobby" ? (!x.lobby ? "As its layout has it" : x.lobby.spot ? `Moved to (${x.lobby.spot.join(", ")}), facing ${x.lobby.angle || 0}°, tilted down ${x.lobby.tilt || 0}°` : "The usual spot, above CP 0")
