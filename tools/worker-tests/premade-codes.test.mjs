@@ -6,58 +6,91 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { SITE, makeSite, quietly } from "./harness.mjs";
-import { added, check, codeName, collect, compilerOf, learn, learnEditor, plan, renamed, tidy } from "../course-codes.mjs";
+import { added, check, codeName, collect, compilerOf, courseOf, learn, learnEditor, plan, premadeOf, renamed, tidy } from "../course-codes.mjs";
 await import("../../editor/premade.js");
 const { fillCode, hostPicks } = globalThis.BallkourPremade;
 
 const ENGINE = JSON.stringify({ files: { "src/ballkour.opy": "the engine" } });
 const COURSE = JSON.stringify({ main: "src/courses/1.opy", files: { "src/courses/1.opy": "a course" } });
 const cacheOf = (name) => `${SITE}/__cache/v6/${name}`;
-async function siteWith({ made = {}, env = {} } = {}) {
+const MINUTE = 60000;
+const fileOf = (letter) => `${letter.repeat(32)}.json`;
+// made: the codes on the course-codes branch. now: its now.json, or null for none
+const NOW = () => ({ at: Date.now(), premade: "test", courses: { 1: { course: courseOf(COURSE), play: fileOf("a"), editor: fileOf("b") } } });
+const MADE = { [fileOf("a")]: '{"text":"to play"}', [fileOf("b")]: '{"text":"to edit"}' };
+async function siteWith({ made = MADE, now = NOW(), env = {} } = {}) {
   const site = makeSite({ env });
-  site.remember(cacheOf("engine-main"), ENGINE);
   site.remember(cacheOf("course-1-main"), COURSE);
-  site.made = made;
-  site.intercept = (url) => {
+  site.remember(cacheOf("course-1-new-main"), COURSE);
+  Object.assign(site, { made, now });
+  site.intercept = (url, init) => {
+    if (url.pathname === "/graphql" && init.body.includes("course-codes:now.json")) return Response.json({ data: { repository: { f0_0: site.now && { text: JSON.stringify(site.now), isTruncated: false } } } });
     const m = /^\/ballhallaa\/ballkour\/course-codes\/(.+)$/.exec(url.pathname);
-    return m ? new Response(site.made[m[1]] || "404", { status: site.made[m[1]] ? 200 : 404 }) : null;
+    const text = m && (m[1] === "now.json" ? site.now && JSON.stringify(site.now) : site.made[m[1]]);
+    return m ? new Response(text || "404", { status: text ? 200 : 404 }) : null;
   };
+  // A minute later, when the copy of now.json runs out
+  site.forget = () => site.remember(cacheOf("codes-now"), JSON.stringify({ ...site.now, changed: (JSON.parse(site.kept.get("course-codes-asked") || "{}")).changed || 0 }));
   return site;
 }
 
-test("a code made from what the site has now is served, and one from before isn't", async () => {
-  const now = `${codeName("test", ENGINE, COURSE)}.json`;
+test("the newest code is served, to play and to edit", async () => {
   // Its map's long number isn't a Discord ID, so it stays as it is
-  const site = await siteWith({ made: { [now]: '{"text":"Neon Junction 972777519512068154"}' }, env: { REF_SECRET: "a secret for the refs", DATA_REFS: "on" } });
+  const long = '{"text":"Neon Junction 972777519512068154"}';
+  const site = await siteWith({ made: { ...MADE, [fileOf("a")]: long }, env: { REF_SECRET: "a secret for the refs", DATA_REFS: "on" } });
   const got = await site.ask("GET", "/data/code/1.json");
   assert.equal(got.status, 200);
-  assert.deepEqual(got.body, { text: "Neon Junction 972777519512068154" });
+  assert.deepEqual(got.body, JSON.parse(long));
   assert.deepEqual((await site.ask("GET", "/data/code/1.json")).body, got.body, "from the cache");
-  // A new run in the course's in-game top 10
-  site.remember(cacheOf("course-1-main"), COURSE.replace("a course", "a course with a new run"));
-  assert.equal((await site.ask("GET", "/data/code/1.json")).status, 404);
-  // A release
-  site.remember(cacheOf("course-1-main"), COURSE);
-  assert.equal((await site.ask("GET", "/data/code/1.json")).status, 200);
-  site.remember(cacheOf("engine-main"), ENGINE.replace("the engine", "the new engine"));
-  assert.equal((await site.ask("GET", "/data/code/1.json")).status, 404);
-  // Another compiler
-  assert.notEqual(codeName("other", ENGINE, COURSE), codeName("test", ENGINE, COURSE));
+  assert.deepEqual((await site.ask("GET", "/data/code/1-editor.json")).body, { text: "to edit" });
+  assert.deepEqual(site.workflows, []);
 });
 
-test("its code to edit is another one, asked for on its own", async () => {
-  const play = `${codeName("test", ENGINE, COURSE)}.json`, editor = `${codeName("test", ENGINE, COURSE, "editor")}.json`;
-  assert.notEqual(play, editor);
-  const long = '{"text":"Neon Junction 972777519512068154"}';
-  const site = await siteWith({ made: { [play]: '{"text":"to play"}', [editor]: long }, env: { REF_SECRET: "a secret for the refs", DATA_REFS: "on" } });
-  assert.deepEqual((await site.ask("GET", "/data/code/1-editor.json")).body, JSON.parse(long));
-  assert.deepEqual((await site.ask("GET", "/data/code/1.json")).body, { text: "to play" });
-  assert.deepEqual(site.workflows, []);
-  const without = await siteWith({ made: { [play]: '{"text":"to play"}' } });
-  assert.equal((await without.ask("GET", "/data/code/1.json")).status, 200);
-  assert.deepEqual(without.workflows, []);
-  assert.equal((await without.ask("GET", "/data/code/1-editor.json")).status, 404);
-  assert.deepEqual(without.workflows, [{ workflow: "course-codes.yml", ref: "main" }]);
+test("after a release, the code from before is served until the new one is made, then the new one straight away", async () => {
+  const site = await siteWith();
+  const text = async () => { const r = await site.ask("GET", "/data/code/1.json"); return r.status === 200 ? r.body.text : r.status; };
+  // The release: this location's copy of the engine doesn't matter, whichever it is
+  for (const engine of [ENGINE, ENGINE.replace("the engine", "the new engine")]) {
+    site.remember(cacheOf("engine-main"), engine);
+    assert.equal(await text(), "to play");
+  }
+  // The cron finds it, and the codes aren't there yet
+  const asked = (minutes) => site.kept.set("course-codes-asked", JSON.stringify({ changed: Date.now() - minutes * MINUTE }));
+  site.now.at = Date.now() - 60 * MINUTE;
+  asked(5); site.forget();
+  assert.equal(await text(), "to play");
+  asked(21); site.forget();
+  assert.equal(await text(), 404, "they should've been made by now");
+  // Made
+  site.made[fileOf("c")] = '{"text":"the new one"}';
+  site.now = { ...NOW(), courses: { 1: { ...NOW().courses[1], play: fileOf("c") } } };
+  site.forget();
+  assert.equal(await text(), "the new one");
+});
+
+test("a course that changed doesn't get its code from before", async () => {
+  const site = await siteWith(), status = async () => (await site.ask("GET", "/data/code/1.json")).status;
+  const changed = COURSE.replace("a course", "a course with a new run");
+  site.remember(cacheOf("course-1-main"), changed);
+  site.remember(cacheOf("course-1-new-main"), changed);
+  assert.equal(await status(), 404);
+  assert.equal(site.workflows.length, 1);
+  // Its new code is made, and another location still has the course from before
+  site.now.courses[1].course = courseOf(changed);
+  site.forget();
+  assert.equal(await status(), 200);
+  site.remember(cacheOf("course-1-main"), COURSE);
+  assert.equal(await status(), 200);
+});
+
+test("without a code for it, or with one for another version of the page, there's none", async () => {
+  const cases = { "no list": { now: null }, "another premade.js": { now: { ...NOW(), premade: "other" } }, "not on the list": { now: { ...NOW(), courses: {} } },
+    "couldn't be made": { now: { ...NOW(), courses: { 1: { course: courseOf(COURSE), editor: fileOf("b") } } } }, "an odd name": { now: { ...NOW(), courses: { 1: { ...NOW().courses[1], play: "../main/x.json" } } } } };
+  for (const [what, given] of Object.entries(cases)) {
+    const site = await siteWith(given);
+    assert.equal((await quietly(() => site.ask("GET", "/data/code/1.json"))).out.status, 404, what);
+    assert.deepEqual(site.workflows, [{ workflow: "course-codes.yml", ref: "main" }], what);
+  }
 });
 
 test("a course with no files has no code, and asks for none", async () => {
@@ -68,7 +101,7 @@ test("a course with no files has no code, and asks for none", async () => {
 });
 
 test("one that's missing is asked for, but not over and over", async () => {
-  const site = await siteWith();
+  const site = await siteWith({ now: { ...NOW(), courses: {} } });
   const asked = () => site.workflows.length;
   const ask = () => site.ask("GET", "/data/code/1.json");
   const later = (minutes) => { const x = JSON.parse(site.kept.get("course-codes-asked")); x.at -= minutes * 60000; site.kept.set("course-codes-asked", JSON.stringify(x)); };
@@ -80,7 +113,7 @@ test("one that's missing is asked for, but not over and over", async () => {
 });
 
 test("the test copy never starts the workflow", async () => {
-  const site = await siteWith({ env: { DATA_BRANCH: "test-data" } });
+  const site = await siteWith({ now: { ...NOW(), courses: {} }, env: { DATA_BRANCH: "test-data" } });
   assert.equal((await site.ask("GET", "/data/code/1.json")).status, 404);
   assert.deepEqual(site.workflows, []);
 });
@@ -104,8 +137,12 @@ test("every 5 minutes, new codes are asked for when something they're made from 
   repo.courses.oid = "c2";
   fails = true;
   assert.equal(await started(), 0);
+  const kept = () => JSON.parse(site.kept.get("course-codes-asked"));
+  const first = kept().changed;
+  site.kept.set("course-codes-asked", JSON.stringify({ ...kept(), changed: first - 5 * MINUTE }));
   fails = false;
   assert.equal(await started(), 1, "tried again after it couldn't be started");
+  assert.equal(kept().changed, first - 5 * MINUTE, "since it was first found");
   assert.equal(await started(), 0);
   repo.engine.oid = "e3";
   for (const minute of [0, 1, 2, 3, 5, 6, 7, 8]) assert.equal(await started(minute), 0, `minute ${minute} has another job`);
@@ -145,15 +182,23 @@ test("only what's missing is planned, and only what's planned is kept", async ()
     const made = (dir) => JSON.parse(fs.readFileSync(at(dir, "plan.json"), "utf8")).make;
     assert.deepEqual(made("plan"), { 2: [{ build: "editor", file: name(2, "editor") }] });
     assert.deepEqual(fs.readdirSync(at("plan")).sort(), ["course-2.json", "engine.json", "plan.json"]);
+    const now = (dir) => JSON.parse(fs.readFileSync(at(dir, "now.json"), "utf8"));
+    collect(at("plan"), at("made"), at("codes"));
+    assert.deepEqual(now("codes").courses, {
+      1: { course: courseOf(COURSE), play: name(1, "play"), editor: name(1, "editor") },
+      2: { course: courseOf(site["/data/course/2.json?new"]), play: name(2, "play") },
+    }, "without the one that couldn't be made");
+    assert.equal(now("codes").premade, premadeOf());
     // One that isn't in the plan stays out, and one from before is kept for now
     for (const f of [name(2, "editor"), stray, "README.md"]) fs.writeFileSync(at("made", f), "{}");
     collect(at("plan"), at("made"), at("codes"));
-    assert.deepEqual(fs.readdirSync(at("codes")).sort(), [name(1, "play"), name(1, "editor"), name(2, "play"), name(2, "editor"), old, "old.json"].sort());
+    assert.deepEqual(fs.readdirSync(at("codes")).sort(), [name(1, "play"), name(1, "editor"), name(2, "play"), name(2, "editor"), old, "now.json", "old.json"].sort());
+    assert.equal(now("codes").courses[2].editor, name(2, "editor"));
     await quietly(() => plan(at("codes"), at("plan2"), ask));
     assert.deepEqual(made("plan2"), {});
     // With none made, the ones there stay
     collect(at("plan2"), at("nothing"), at("codes"));
-    assert.equal(fs.readdirSync(at("codes")).length, 6);
+    assert.equal(fs.readdirSync(at("codes")).length, 7);
   } finally { fs.rmSync(base, { recursive: true, force: true }); }
 });
 
