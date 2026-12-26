@@ -1095,7 +1095,8 @@ rule "Checkpoints":
   const COLOR_KEYS = ["ring", "endRing", "lightShaft"];
   // "bot" is a boop-practice bot's spot, gone from the game (2026-12-20): course data from before then can have it, and
   // it's left out, like its bounce pads and shield bounces
-  const CP_KEYS = ["at", "abilities", "ring", "endRing", "landing", "rules", "colors", "goalOrbs", "objects", "bot"];
+  // "cp" is only there to read: a checkpoint's place in the list is its number, whatever it says (see numberCps)
+  const CP_KEYS = ["cp", "at", "abilities", "ring", "endRing", "landing", "rules", "colors", "goalOrbs", "objects", "bot"];
   // The game's numbers for what can't be told from them: ringColors and RING_NONE, abilities (ABILITY_COOLDOWN), and
   // checkpoint rules (CP_FREEWALK, CP_BHOPS), all in its src/declarations.opy. Short lines, as the box doesn't wrap.
   const COLOR_NOTES = [
@@ -1104,6 +1105,8 @@ rule "Checkpoints":
     "13 Gray, 14 Black, 15 Rainbow (no light shaft for lightShaft), 16 Color Cycle",
   ];
   const CP_NOTES = [
+    "cp: the checkpoint's number, to find it by. Its place in the list is what counts,",
+    "  so after adding, moving, or taking out a line, the numbers put themselves right",
     "abilities: [grapples, piledriver]",
     "  grapples: 0 to 5, or 7 for unlimited, + 8 for each second of cooldown (up to 5)",
     "  piledriver: 1 on, 0 off",
@@ -1130,7 +1133,7 @@ rule "Checkpoints":
     const d = (i) => (typeof ex.defaults[i] === "number" ? ex.defaults[i] : TEMPLATE_DEFAULTS[i]);
     const last = ex.cps.length - 1;
     const cps = ex.cps.map((cp, i) => {
-      const row = { at: cp.loc };
+      const row = { cp: i, at: cp.loc };
       if (cp.abilities && (i < last || !sameVect(cp.abilities, LAST_ABILITIES))) row.abilities = [cp.abilities[0], cp.abilities[2]];
       if (cp.size !== null && cp.size !== undefined) row.ring = cp.size;
       if (cp.endSize !== null && cp.endSize !== undefined) row.endRing = cp.endSize;
@@ -1184,6 +1187,24 @@ rule "Checkpoints":
     if (at) return text.slice(0, at[0]) + inline(lobby) + text.slice(at[1]);
     const open = withoutNotes(text).indexOf("{") + 1;
     return `${text.slice(0, open)}\n  "lobby": ${inline(lobby)},${text.slice(open)}`;
+  }
+  // Course data with each checkpoint's "cp" as its place in the list, put in where it's missing (text from before
+  // 2026-12-26 has none), the rest as it's written. Text that can't be read stays as it is.
+  function numberCps(text) {
+    let rows;
+    try { rows = JSON.parse(withoutNotes(text)).checkpoints; } catch (e) { return text; }
+    if (!Array.isArray(rows) || !rows.every((r) => r && typeof r === "object" && !Array.isArray(r) && Object.keys(r).length)) return text;
+    const [from, to] = valueAt(text, "checkpoints");
+    let out = text.slice(0, from), done = from, depth = 0, start = 0, i = 0;
+    for (const m of withoutNotes(text).slice(from, to).matchAll(/"(?:\\.|[^"\\\n])*"|[{}[\]]/g)) {
+      if (m[0] === "{" || m[0] === "[") { if (++depth === 2) start = from + m.index; } else if ((m[0] === "}" || m[0] === "]") && --depth === 1) {
+        const end = from + m.index + 1, row = text.slice(start, end), at = valueAt(row, "cp");
+        out += text.slice(done, start) + (at ? row.slice(0, at[0]) + i + row.slice(at[1]) : `{ "cp": ${i},${row.slice(1)}`);
+        done = end;
+        i++;
+      }
+    }
+    return out + text.slice(done);
   }
   // What course data's layout is, the same for two with the same one, whatever comments, name, maker, and map they have
   const layoutKey = (text) => JSON.stringify(exportLines(readCourseData(text)).filter(([kind]) => !["course", "author", "map"].includes(kind)));
@@ -1316,7 +1337,7 @@ rule "Checkpoints":
     return out;
   }
 
-  const api = { latestExport, clearedCps, latestLobby, parseExport, parseCode, courseFiles, codeFiles, newCourseFiles, simplify, slug, gamemodeSetting, defaultMode, opyString, hintLines, withHintTexts, cpLocs, objectCounts, isCourseData, withoutNotes, courseData, readCourseData, exportLines, valueAt, dataWithLobby, layoutKey };
+  const api = { latestExport, clearedCps, latestLobby, parseExport, parseCode, courseFiles, codeFiles, newCourseFiles, simplify, slug, gamemodeSetting, defaultMode, opyString, hintLines, withHintTexts, cpLocs, objectCounts, isCourseData, withoutNotes, courseData, readCourseData, exportLines, valueAt, dataWithLobby, numberCps, layoutKey };
   // Node (the tests) by its own process object, as the worker has a module stand-in of its own for OverPy
   if (typeof process === "object" && process.versions && process.versions.node) module.exports = api;
   else root.BallkourImport = api;

@@ -1178,6 +1178,11 @@ html[data-motion="reduce"] .logo-link::before { animation-play-state: paused; }
      Typed in, the box is the course Make Workshop code makes (useLog with fromData), so the box above isn't read again
      until something's pasted or picked there. Copy and Download take the text as it is. */
   dataText.addEventListener("input", () => { fileInput.value = ""; useLog(dataText.value.trim() ? dataText.value : null, null, null, true); });
+  // Left, its checkpoints' numbers are put right, for any lines added, moved, or taken out
+  dataText.addEventListener("change", () => {
+    const text = BallkourImport.numberCps(dataText.value), top = dataText.scrollTop;
+    if (text !== dataText.value) { dataText.value = text; dataText.scrollTop = top; }
+  });
   const dataName = () => BallkourImport.slug((state.course && state.course.name) || "course");
   $("data-copy").addEventListener("click", (e) => {
     const btn = e.currentTarget;

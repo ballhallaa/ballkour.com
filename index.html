@@ -11599,7 +11599,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scOwnRead = Promise.all([fetch(`/api/courses/data?id=${encodeURIComponent(c.id)}`, { cache: "no-store", signal: AbortSignal.timeout(15000) }).then((r) => r.json()), loadImport()]).then(([d, lib]) => {
       if (scEdit !== c || !d.ok || d.export !== hash) return;
       let text = lib.courseData(lib.parseExport(lib.latestExport(d.log))), notes = false;
-      try { if (d.notes && lib.layoutKey(d.notes) === lib.layoutKey(text)) { text = d.notes; notes = true; } } catch (e) { /* without them */ }
+      try { if (d.notes && lib.layoutKey(d.notes) === lib.layoutKey(text)) { text = lib.numberCps(d.notes); notes = true; } } catch (e) { /* without them */ }
       // A lobby moved since goes over the layout's
       if (c.lobby) text = lib.dataWithLobby(text, c.lobby);
       scOwn = { text, key: lib.layoutKey(text), notes };
@@ -11611,8 +11611,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // The course data's text to keep for its comments: "" when it has none any more, or undefined when there's nothing
   // to keep (it's from a log, or it's the course's own, as it was)
   function scNotesOut() {
-    const text = scf("data-text").value, lib = window.BallkourImport;
-    if (!scFromData || !lib || !text.trim() || !(scLog || (scEx && scEx.same))) return undefined;
+    const lib = window.BallkourImport, text = lib ? lib.numberCps(scf("data-text").value) : "";
+    if (!scFromData || !text.trim() || !(scLog || (scEx && scEx.same))) return undefined;
     if (!scLog && text.trim() === scOwn.text.trim()) return undefined;
     let plain = false;
     try { plain = lib.courseData(lib.readCourseData(text)).trim() === text.trim(); } catch (e) { return undefined; }
@@ -11790,6 +11790,16 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scLogRead = scUseLog(text, true).then(scKeepLobby);
   }
   scf("data-text").addEventListener("input", scDataTyped);
+  // Left, its checkpoints' numbers are put right, for any lines added, moved, or taken out
+  function scNumberData() {
+    const box = scf("data-text"), lib = window.BallkourImport, text = lib ? lib.numberCps(box.value) : box.value;
+    if (text === box.value) return;
+    const top = box.scrollTop;
+    box.value = text;
+    box.scrollTop = top;
+    renderScDetails();
+  }
+  scf("data-text").addEventListener("change", scNumberData);
   scf("data-copy").addEventListener("click", () => {
     const label = scf("data-copy").querySelector("span");
     navigator.clipboard.writeText(scf("data-text").value).then(() => {
@@ -11812,7 +11822,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (scEdit !== editing) return;
     if (!data) return scDataSay("err", "sc.dataWrong");
     scPasted("data", scFormNow());
-    box.value = data;
+    box.value = lib.numberCps(data);
     box.removeAttribute("aria-invalid");
     scDataTyped();
   });
@@ -12675,7 +12685,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const l = d.lobby, lobby = ours && l && typeof l === "object" && Number.isFinite(l.angle) && Number.isFinite(l.tilt)
       && (l.spot === null || (Array.isArray(l.spot) && l.spot.length === 3 && l.spot.every(Number.isFinite))) ? { spot: l.spot, angle: l.angle, tilt: l.tilt } : null;
     if (layout) {
-      // As if typed in the Course data box
+      // As if typed in the Course data box, and left
+      layout = window.BallkourImport.numberCps(layout);
       scf("data-text").value = layout;
       scf("log").value = "";
       scf("file").value = "";
