@@ -1146,10 +1146,10 @@ rule "Checkpoints":
       name: ex.name || "New Course",
       author: ex.author || "",
       map: ex.map || "",
-      ...(ex.mode ? { mode: ex.mode } : {}),
-      ...(ex.courseId >= 0 ? { course: ex.courseId } : {}),
-      team: ex.team || 1,
       point: ex.point || 0,
+      team: ex.team || 1,
+      ...(ex.mode ? { mode: ex.mode } : {}),
+      ...(ex.courseId >= 0 ? { courseId: ex.courseId } : {}),
       lobby: ex.lobby || null,
       sizes: Object.fromEntries(SIZE_KEYS.map((k, i) => [k, d(i)])),
       colors: Object.fromEntries(COLOR_KEYS.map((k, i) => [k, d(3 + i)])),
@@ -1181,13 +1181,18 @@ rule "Checkpoints":
       if (extra) wrong(`${where} has "${extra}", which isn't one of ${keys.map((k) => `"${k}"`).join(", ")}`);
       return v;
     };
-    obj(data, "The course", [DATA_MARK, "name", "author", "map", "mode", "course", "team", "point", "lobby", "sizes", "colors", "checkpoints", "hints"]);
+    // Its number was "course" until 2026-12-26
+    if (data.course !== undefined) {
+      if (data.courseId === undefined) data.courseId = data.course;
+      delete data.course;
+    }
+    obj(data, "The course", [DATA_MARK, "name", "author", "map", "point", "team", "mode", "courseId", "lobby", "sizes", "colors", "checkpoints", "hints"]);
     const ex = { defaults: {}, courseId: -1, name: "", author: "", map: "", mode: "", team: 0, point: 0, lobby: null };
     ex.name = str(data.name ?? "", '"name"');
     ex.author = str(data.author ?? "", '"author"');
     ex.map = str(data.map ?? "", '"map"');
     ex.mode = str(data.mode ?? "", '"mode"');
-    if (data.course !== undefined) ex.courseId = int(data.course, '"course"', -1, 9999);
+    if (data.courseId !== undefined) ex.courseId = int(data.courseId, '"courseId"', -1, 9999);
     ex.team = int(data.team ?? 1, '"team"', 1, 2);
     ex.point = int(data.point ?? 0, '"point"', 0, 3);
     if (data.lobby !== undefined && data.lobby !== null) {

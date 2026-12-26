@@ -36,6 +36,14 @@ test("abilities are grapples and piledriver, and older copies with shield bounce
   assert.throws(() => I.readCourseData(text.replace('"abilities": [7, 1]', '"abilities": [7]')), (e) => /2 numbers, like \[7, 1\]/.test(e.detail));
 });
 
+test("the course's number is courseId, and older copies that call it course still work", () => {
+  assert.match(text, /"courseId": 3,/);
+  const older = text.replace('"courseId": 3', '"course": 3');
+  assert.notEqual(older, text);
+  assert.equal(I.readCourseData(older).courseId, 3);
+  assert.deepEqual(I.readCourseData(older), I.readCourseData(text));
+});
+
 test("a comment keeps every other character where it was, for the errors that say where", () => {
   const plain = I.withoutNotes(text);
   assert.equal(plain.length, text.length);
