@@ -50,6 +50,26 @@ test("a comment keeps every other character where it was, for the errors that sa
   assert.equal(plain.indexOf('"checkpoints": ['), text.indexOf('"checkpoints": ['));
 });
 
+test("each checkpoint's line says its number, which is only its place in the list", () => {
+  assert.match(text, /\n    \{ "cp": 0, "at": \[0, 1, 2\]/);
+  assert.match(text, /\n    \{ "cp": 1, "at": \[10, 1, 2\]/);
+  const older = text.replace(/\{ "cp": \d+, "at"/g, '{ "at"');
+  assert.notEqual(older, text);
+  assert.deepEqual(I.readCourseData(older), I.readCourseData(text));
+  assert.equal(I.numberCps(older), text);
+  assert.equal(I.numberCps(text), text);
+});
+
+test("the numbers are put right after a line's added, with the comments and the hints' numbers as they were", () => {
+  const more = text.replace('    { "cp": 0,', '    { "cp": 0, "at": [5, 5, 5], "abilities": [7, 1] }, // new { "cp": 9 }\n    { /* old */ "cp": 0,')
+    .replace('"hints": []', '"hints": [{ "cp": 0, "points": [[0, 1, 2], [3, 1, 2]], "times": [0, 1] }]');
+  const right = I.numberCps(more);
+  assert.equal(right, more.replace('{ "cp": 1, "at": [10', '{ "cp": 2, "at": [10').replace('/* old */ "cp": 0', '/* old */ "cp": 1'));
+  assert.deepEqual(I.readCourseData(right), I.readCourseData(more));
+  assert.equal(I.layoutKey(right), I.layoutKey(more));
+  assert.equal(I.numberCps(more.slice(0, -3)), more.slice(0, -3)); // can't be read
+});
+
 test("a course form's copied details, with the course data in them, are read as that course data", () => {
   const details = `{\n  "ballkourDetails": 1,\n  "name": "B",\n  "courseData": ${text.trim().replace(/\n(?=.)/g, "\n  ")}\n}\n`;
   assert.ok(I.isCourseData(details));
