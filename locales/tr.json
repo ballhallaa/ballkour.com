@@ -158,8 +158,6 @@
   "foot.openDiscord": "Discord’da aç",
   "foot.copyEmail": "E-posta adresini kopyala",
   "foot.writeEmail": "E-posta yaz",
-  "beta.title": "Dikkat",
-  "beta.text": "Editör beta aşamasında. Oyunun log dosyası açıkken, sen düzenledikçe parkurunu kaydeder, yani oyun çökse de parkurun kaybolmaz.",
   "beta.ok": "Anladım",
   "steps.goto": "Overwatch’ta <b>Oyna → Diğer → Özel Oyunlar → Oluştur</b> yolunu izle.",
   "steps.get": "Aşağıdaki bir parkurda <b>Kodu al</b>'a bas, kodu kopyala, sonra oyunda <b>Ayarlar → Ayarları yapıştır</b> ile yapıştır.",

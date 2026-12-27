@@ -249,14 +249,18 @@ a:focus-visible { outline: 2px solid var(--volt); outline-offset: 3px; }
 .data .build-actions svg { width: 16px; height: 16px; flex: none; }
 .data-said { font-size: 14px; overflow-wrap: anywhere; }
 .data-said.error { color: var(--bad); }
-/* The beta warning: Understood before the first editor code (see "The beta warning") */
-.beta { width: min(440px, calc(100vw - 32px)); padding: 22px; border: 1px solid rgba(249, 158, 26, .45); border-radius: 14px; background: #08100d; color: var(--ink); box-shadow: 0 30px 80px rgba(0, 0, 0, .6); }
+/* The beta warning, with the log settings to turn on and their clip: Understood before the first editor code (see "The
+   beta warning"). It's as wide as the clip gets, so on a short screen it scrolls. */
+.beta { width: min(640px, calc(100vw - 32px)); padding: 22px; border: 1px solid rgba(249, 158, 26, .45); border-radius: 14px; background: #08100d; color: var(--ink); box-shadow: 0 30px 80px rgba(0, 0, 0, .6); }
 .beta[open] { display: grid; gap: 14px; animation: pop .16s ease-out; }
 .beta::backdrop { background: rgba(2, 5, 4, .7); }
 .beta h2 { display: flex; align-items: center; gap: 10px; color: var(--warn); }
 .beta h2 svg { width: 24px; height: 24px; flex: none; }
 .beta p { color: var(--ink-2); }
-/* The paste clips (see "The paste clips"): the game, from Play to the course's menu in-game, with a note while it loads the
+/* Understood waiting out its 3 seconds (see okAfterWait), with the seconds left after its word */
+#beta-ok[aria-disabled="true"] { opacity: .55; cursor: not-allowed; }
+.ok-wait { display: inline-block; min-width: 1ch; margin-left: 8px; font-variant-numeric: tabular-nums; }
+/* The clips (see "The clips"). The paste clips: the game, from Play to the course's menu in-game, with a note while it loads the
    code. Restart, Back 5 seconds and 1, pause, then Forward 1 second and 5, in the bottom left corner (the game's Escape Back is bottom right), sticky so they stay
    in view with the clip's bottom scrolled off screen; a click on the clip opens it big. As on the home page. */
 .clip { margin: 0; }
@@ -502,18 +506,35 @@ html[data-motion="reduce"] .logo-link::before { animation-play-state: paused; }
 
   <p class="credit" id="credit"></p>
 
-  <!-- The beta warning, before the first code with the editor in it (the home page's Get code has the same one) -->
-  <dialog class="beta" id="beta" aria-labelledby="beta-title" aria-describedby="beta-text">
-    <h2 id="beta-title"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></g></svg><span data-i18n="beta.title">Heads up</span></h2>
-    <p id="beta-text" data-i18n="beta.text">The editor is in beta. With the game’s log file on, it saves your course as you edit, so a crash won’t lose it.</p>
-    <button class="primary" id="beta-ok" type="button" data-i18n="beta.ok">Understood</button>
+  <!-- The beta warning, before the first code with the editor in it: the same words and clip as the home page's Get code
+       (#cc-warn-home there), as the editor only logs edits while these settings are on. Its clip shows where they are. -->
+  <dialog class="beta" id="beta" aria-labelledby="beta-title" aria-describedby="beta-text beta-log beta-lag">
+    <h2 id="beta-title"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></g></svg><span data-i18n="sc.logWarn">Turn these on before you start editing</span></h2>
+    <p id="beta-text" data-i18n="cc.logBeta">The editor is in beta.</p>
+    <p id="beta-log" data-i18n-html="sc.logSetting">The editor saves your changes to the game’s log only while <b>Enable Workshop Inspector</b> and <b>Enable Workshop Inspector Log File</b> are on, in <b>Options → Gameplay → General</b>. Changes made while they’re off are lost: turn them on, restart the match, and make those changes again.</p>
+    <p id="beta-lag" data-i18n-html="sc.logLag">If players start lagging because the Workshop Inspector has recorded a lot of course data, export your course data into ballkour.com/make-course and restart the match with the new code.</p>
+    <figure class="clip">
+      <div class="clip-box">
+        <video data-src="/assets/inspector-settings-zoom.mp4?v=2" width="1440" height="810" muted loop playsinline disablepictureinpicture aria-hidden="true"></video>
+        <div class="clip-bar">
+          <button class="clip-restart" type="button" data-i18n-aria="sc.videoRestart" aria-label="Restart video"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20 4.5v15a1 1 0 0 1-1.52.85l-10.98-6.9V18.5a1.25 1.25 0 0 1-2.5 0v-13a1.25 1.25 0 0 1 2.5 0v5.05l10.98-6.9A1 1 0 0 1 20 4.5Z"/></svg></button>
+          <button class="clip-step" type="button" data-step="-5" data-i18n-aria="sc.videoBack5" aria-label="Rewind 5 seconds"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path stroke-width="1.9" d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5"/><path stroke-width="1.7" d="M14.2 8.5h-3.7l-.35 3.3c.5-.35 1.1-.5 1.75-.5a2.3 2.3 0 0 1 0 4.6c-.85 0-1.55-.3-2.05-.95"/></g></svg></button>
+          <button class="clip-step" type="button" data-step="-1" data-i18n-aria="sc.videoBack" aria-label="Rewind 1 second"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path stroke-width="1.9" d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5"/><path stroke-width="1.7" d="M10.4 9.9 12.4 8.5v7.4"/></g></svg></button>
+          <button class="clip-pause" type="button" aria-pressed="false" data-i18n-aria="sc.videoPause" aria-label="Pause"><svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor"><rect x="6" y="4.5" width="4" height="15" rx="1"/><rect x="14" y="4.5" width="4" height="15" rx="1"/></g></svg><svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 4.5v15a1 1 0 0 0 1.52.85l12-7.5a1 1 0 0 0 0-1.7l-12-7.5A1 1 0 0 0 7 4.5Z"/></svg></button>
+          <button class="clip-step" type="button" data-step="1" data-i18n-aria="sc.videoForward" aria-label="Fast forward 1 second"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path stroke-width="1.9" d="M21 12a9 9 0 1 1-9-9 9.75 9.75 0 0 1 6.74 2.74L21 8M21 3v5h-5"/><path stroke-width="1.7" d="M10.4 9.9 12.4 8.5v7.4"/></g></svg></button>
+          <button class="clip-step" type="button" data-step="5" data-i18n-aria="sc.videoForward5" aria-label="Fast forward 5 seconds"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path stroke-width="1.9" d="M21 12a9 9 0 1 1-9-9 9.75 9.75 0 0 1 6.74 2.74L21 8M21 3v5h-5"/><path stroke-width="1.7" d="M14.2 8.5h-3.7l-.35 3.3c.5-.35 1.1-.5 1.75-.5a2.3 2.3 0 0 1 0 4.6c-.85 0-1.55-.3-2.05-.95"/></g></svg></button>
+          <input class="clip-seek" type="range" min="0" max="1" step="any" value="0" data-i18n-aria="sc.videoSeek" aria-label="Video position">
+        </div>
+      </div>
+    </figure>
+    <button class="primary" id="beta-ok" type="button" autofocus><span data-i18n="beta.ok">Understood</span></button>
   </dialog>
 
-  <!-- A paste clip, enlarged (see "The paste clips") -->
+  <!-- A clip, enlarged: whichever it was opened from (see "The clips") -->
   <dialog class="clip-big" id="clip-big">
     <figure class="clip">
       <div class="clip-box">
-        <video data-src="/assets/paste-settings.mp4?v=3" width="1440" height="810" muted loop playsinline disablepictureinpicture aria-hidden="true"></video>
+        <video width="1440" height="810" muted loop playsinline disablepictureinpicture aria-hidden="true"></video>
         <div class="clip-bar">
           <button class="clip-restart" type="button" data-i18n-aria="sc.videoRestart" aria-label="Restart video"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20 4.5v15a1 1 0 0 1-1.52.85l-10.98-6.9V18.5a1.25 1.25 0 0 1-2.5 0v-13a1.25 1.25 0 0 1 2.5 0v5.05l10.98-6.9A1 1 0 0 1 20 4.5Z"/></svg></button>
           <button class="clip-step" type="button" data-step="-5" data-i18n-aria="sc.videoBack5" aria-label="Rewind 5 seconds"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path stroke-width="1.9" d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5"/><path stroke-width="1.7" d="M14.2 8.5h-3.7l-.35 3.3c.5-.35 1.1-.5 1.75-.5a2.3 2.3 0 0 1 0 4.6c-.85 0-1.55-.3-2.05-.95"/></g></svg></button>
@@ -1070,18 +1091,58 @@ html[data-motion="reduce"] .logo-link::before { animation-play-state: paused; }
   /* ---------- The beta warning ----------
      Before the first code with the editor in it on each visit (Make editor code, or an import's, which has To keep
      editing): it only goes with Understood, which then makes the code (user, 2026-11-29). Escape can't close it; a
-     browser that closes it anyway makes nothing. */
+     browser that closes it anyway makes nothing. It says which settings to turn on first, as the home page's Get code
+     does, and its Understood waits 3 seconds the same way. */
+  /* Understood can't be pressed until it's been on screen for 3 seconds, so the warning gets read (as the home page's
+     okAfterWait): it counts down on the button, and starts over if it leaves the screen first. */
+  function okAfterWait(btn) {
+    const left = document.createElement("span");
+    left.className = "ok-wait";
+    left.setAttribute("aria-hidden", "true");
+    let timer = 0;
+    let done = false;
+    const wait = (on) => {
+      if (on) btn.setAttribute("aria-disabled", "true"); else btn.removeAttribute("aria-disabled");
+      if (on) btn.append(left); else left.remove();
+    };
+    const stop = () => { clearInterval(timer); timer = 0; };
+    // A browser that can't tell when it's on screen doesn't make anyone wait
+    if (!("IntersectionObserver" in window)) return { waiting: () => false };
+    wait(true);
+    left.textContent = "3";
+    const seen = new IntersectionObserver((seen) => {
+      if (done) return;
+      stop();
+      let n = 3;
+      left.textContent = String(n);
+      if (!seen[seen.length - 1].isIntersecting) return;
+      timer = setInterval(() => {
+        n -= 1;
+        left.textContent = String(n);
+        if (n > 0) return;
+        stop();
+        done = true;
+        wait(false);
+      }, 1000);
+    });
+    seen.observe(btn);
+    return { waiting: () => !done };
+  }
   const beta = $("beta");
+  const betaWait = okAfterWait($("beta-ok"));
   let betaOk = false;
   let betaThen = null;
   function afterBeta(go) {
     if (betaOk) return go();
     betaThen = go;
-    if (!beta.open) beta.showModal();
+    if (beta.open) return;
+    beta.showModal();
+    beta.scrollTop = 0; // from its top, as Understood, which has the focus, is at its bottom
   }
   beta.addEventListener("cancel", (e) => e.preventDefault());
   beta.addEventListener("close", () => { if (!betaOk) betaThen = null; });
   $("beta-ok").addEventListener("click", () => {
+    if (betaWait.waiting()) return;
     betaOk = true;
     const go = betaThen;
     betaThen = null;
@@ -1361,7 +1422,8 @@ html[data-motion="reduce"] .logo-link::before { animation-play-state: paused; }
     }
   });
 
-  /* The paste clips, under each "Paste it in-game": as the home page's (see wireClip there). Each loops until it's
+  /* The clips: how to paste the code, under each "Paste it in-game", and where the log settings are, in the beta
+     warning. They work as the home page's (see wireClip there). Each loops until it's
      paused with its button (Back and Forward step 5 seconds or 1, and Restart plays it from the start), a pause kept on this device for every clip ("ballkour-howto" in localStorage, the home
      page's too), and with Reduce motion they start paused. Pausing keeps the frame it's on. Hidden with its
      code, it's back on its first frame the next time, playing or paused. It loads and plays only while it's on screen,
@@ -1461,6 +1523,12 @@ html[data-motion="reduce"] .logo-link::before { animation-play-state: paused; }
     const isPaused = () => b.getAttribute("aria-pressed") === "true";
     let ready = null;
     const wake = () => ready || (ready = clipFile(v.dataset.src).then((url) => { v.src = url; }));
+    // The big one's, from the clip it's opened from
+    const load = (src) => {
+      if (v.dataset.src === src) return;
+      v.dataset.src = src;
+      ready = null;
+    };
     const shown = () => (big ? clipBig.open : seen);
     // A browser that won't play it on its own (Low Power Mode, say) leaves it paused, so the button offers play. A play
     // cut short by the clip being moved or paused isn't that.
@@ -1502,7 +1570,7 @@ html[data-motion="reduce"] .logo-link::before { animation-play-state: paused; }
       }).observe(v);
     }
     set(wantsStill() || clipKept(), false);
-    const clip = { v, set, isPaused, wake };
+    const clip = { v, set, isPaused, wake, load };
     clips.push(clip);
     return clip;
   }
@@ -1514,6 +1582,7 @@ html[data-motion="reduce"] .logo-link::before { animation-play-state: paused; }
     // On the same frame, paused or not
     const at = from.currentTime;
     clipBig.showModal();
+    bigClip.load(from.dataset.src);
     bigClip.wake().then(() => {
       bigClip.v.currentTime = at;
       bigClip.set(paused, false);

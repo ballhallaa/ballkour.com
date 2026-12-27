@@ -158,8 +158,6 @@
   "foot.openDiscord": "Auf Discord öffnen",
   "foot.copyEmail": "E-Mail-Adresse kopieren",
   "foot.writeEmail": "E-Mail schreiben",
-  "beta.title": "Achtung",
-  "beta.text": "Der Editor ist in der Beta. Mit eingeschalteter Log-Datei des Spiels speichert er deine Strecke, während du baust, damit sie bei einem Absturz nicht verloren geht.",
   "beta.ok": "Verstanden",
   "steps.goto": "Gehe in Overwatch zu <b>Spielen → Mehr → Benutzerdefinierte Spiele → Erstellen</b>.",
   "steps.get": "Drück bei einer Strecke unten auf <b>Code holen</b>, kopier den Code und füge ihn dann im Spiel über <b>Einstellungen → Einstellungen einfügen</b> ein.",

@@ -158,8 +158,6 @@
   "foot.openDiscord": "Apri su Discord",
   "foot.copyEmail": "Copia indirizzo email",
   "foot.writeEmail": "Scrivi un’email",
-  "beta.title": "Attenzione",
-  "beta.text": "L’editor è in beta. Con il file di log del gioco attivo, salva il tuo percorso mentre lo modifichi, quindi un crash non te lo farà perdere.",
   "beta.ok": "Ho capito",
   "steps.goto": "In Overwatch, vai su <b>Gioca → Altro → Partite personalizzate → Crea</b>.",
   "steps.get": "Premi <b>Ottieni il codice</b> su un percorso qui sotto, copia il codice, poi incollalo nel gioco con <b>Impostazioni → Incolla impostazioni</b>.",

@@ -158,8 +158,6 @@
   "foot.openDiscord": "Otwórz na Discordzie",
   "foot.copyEmail": "Kopiuj adres e-mail",
   "foot.writeEmail": "Napisz e-mail",
-  "beta.title": "Uwaga",
-  "beta.text": "Edytor jest w wersji beta. Gdy plik logu gry jest włączony, zapisuje twoją trasę na bieżąco, więc nie stracisz jej przy awarii.",
   "beta.ok": "Rozumiem",
   "steps.goto": "W Overwatch przejdź do <b>Graj → Więcej → Gry niestandardowe → Utwórz</b>.",
   "steps.get": "Naciśnij <b>Pobierz kod</b> przy trasie poniżej, skopiuj kod, a potem wklej go w grze przez <b>Ustawienia → Wklej ustawienia</b>.",
