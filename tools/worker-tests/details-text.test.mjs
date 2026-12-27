@@ -15,21 +15,34 @@ const data = `{
       { "at": [10, 1, 2] }
     ]
   }`;
-const details = `{\n  "detailsVersion": 1,\n  "name": "New",\n  "author": "B",\n  "map": "hanamura",\n  "description": "Kept",\n  "courseData": ${data},\n  "hintTexts": [{ "cp": 0, "text": "Kept too" }]\n}\n`;
+const TAGGED = { id: "123456789012345678", name: "B" };
+const details = `{\n  "detailsVersion": 1,\n  "name": "New",\n  "makers": [${JSON.stringify(TAGGED)}, "C", "D"],\n  "map": "hanamura",\n  "description": "Kept",\n  "courseData": ${data},\n  "hintTexts": [{ "cp": 0, "text": "Kept too" }]\n}\n`;
+// From before 2026-12-27, with the makers' names in "author" and only the tagged ones in "makers"
+const old = `{\n  "detailsVersion": 1,\n  "name": "New",\n  "author": "B",\n  "map": "hanamura",\n  "description": "Kept",\n  "courseData": ${data},\n  "hintTexts": [{ "cp": 0, "text": "Kept too" }]\n}\n`;
 
 test("the details' own name, maker, map, and lobby are the course's", () => {
   const read = (text) => I.readCourseData(I.plainData(text, (key) => (key === "hanamura" ? "Hanamura" : "")));
   const c = read(details);
-  assert.deepEqual([c.name, c.author, c.map, c.lobby], ["New", "B", "Hanamura", null]);
+  assert.deepEqual([c.name, c.author, c.map, c.lobby], ["New", "B, C, & D", "Hanamura", null]);
+  assert.equal(read(old).author, "B");
+  assert.equal(read(old.replace('"author": "B"', `"author": "B & C", "makers": [${JSON.stringify(TAGGED)}]`)).author, "B & C");
+  assert.equal(read(details.replace(/"makers": .*,/, '"makers": [],')).author, "A");
   assert.deepEqual(read(I.dataWithLobby(details, { spot: [1, 2, 3], angle: 90, tilt: 0 })).lobby, { spot: [1, 2, 3], angle: 90, tilt: 0 });
   assert.equal(I.plainData(data, () => "Hanamura"), data);
 });
 
 test("another maker goes in both places, and the rest stays as it's written", () => {
-  const out = I.textWith(details, "author", 'C "x"'), all = JSON.parse(I.withoutNotes(out));
+  const out = I.textWith(old, "author", 'C "x"'), all = JSON.parse(I.withoutNotes(out));
   assert.deepEqual([all.author, all.courseData.author], ['C "x"', 'C "x"']);
-  assert.equal(out.replaceAll('"C \\"x\\""', "?"), details.replace('"author": "B"', '"author": ?').replace('"author": "A"', '"author": ?'));
+  assert.equal(out.replaceAll('"C \\"x\\""', "?"), old.replace('"author": "B"', '"author": ?').replace('"author": "A"', '"author": ?'));
   assert.equal(JSON.parse(I.withoutNotes(I.textWith(data, "author", "C"))).author, "C");
+});
+
+test("another maker goes in the list of makers, where the tagged ones stay tagged", () => {
+  const out = I.textWith(details, "author", "C, b, & E"), all = JSON.parse(I.withoutNotes(out));
+  assert.deepEqual([all.makers, all.courseData.author, all.author], [["C", TAGGED, "E"], "C, b, & E", undefined]);
+  assert.match(out, /its name in the game/);
+  assert.deepEqual(JSON.parse(I.withoutNotes(I.textWith(details, "lobby", null))).makers, [TAGGED, "C", "D"]);
 });
 
 test("the checkpoints are numbered inside the details too", () => {
