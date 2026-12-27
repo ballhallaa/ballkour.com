@@ -5,7 +5,7 @@ Website for Ballkour — Wrecking Ball parkour courses for Overwatch. One static
 ```
 index.html               the page (English text lives here)
 404.html                 the "page not found" page
-editor/                  the course importer at /make-course (see below), with OverPy
+editor/                  the scripts Make a course reads and compiles courses with (see below), with OverPy
 robots.txt, sitemap.xml  for search engines
 assets/                  logo, icons, link-preview image (og.jpg)
 assets/fonts/            the site's fonts (Open Font License), served from ballkour.com
@@ -39,11 +39,11 @@ The older `#9-temple-of-anubis` and `#pause` forms still work too.
 The browser tab's title follows the address (`titleOfPage()` in `index.html`): **FAQ · Ballkour** at the FAQ, and a course's, a board's, a run's, or a player's name at theirs, in the visitor's language.
 
 A link to a run, a board, or a player shows its own preview when it's pasted on Discord (or anywhere else that reads a page's `og:` tags), instead of the site's: the run's player, time, course, and where it is now ("COLDSKIN · 4:05.81 on Course 1 🇬🇮 Watchpoint: Gibraltar", "#2 of 15 on the board · 2 mistakes · 2026-08-26"), a board's top 3, or a player's place, rating, and Top %. The Worker works them out as it serves the page (`previewOf()` in `cloudflare/worker.js`), in English like Ballkyrie's posts.
-- **A language:** `ballkour.com/?lang=ja` opens the page in Japanese; it works with any of the links above, and with `ballkour.com/make-course`. Picking a language, with the language button at the top right (by Reduce motion), puts it in the address.
+- **A language:** `ballkour.com/?lang=ja` opens the page in Japanese; it works with any of the links above. Picking a language, with the language button at the top right (by Reduce motion), puts it in the address.
 
-## The course importer
+## Make a course
 
-`ballkour.com/make-course` (`editor/index.html`, and `/editor` and `/course-maker` go there) turns a course made with the game's editor into Workshop code, with nothing to install: the creator drops in the Workshop Inspector log of the match where they used **Export Course**, and gets the course to play and the course with the editor in it, each with Copy and Download. It does what the game's `tools/editor.py import` does for a course of their own, and its output is the same, byte for byte:
+**Make a course**, under **Make your own** on the courses list, opens there, and `ballkour.com/make-course` opens the page with it open (`/editor` and `/course-maker` go there). It was a page of its own until December 27, 2026. Its scripts, OverPy's 3 MB with them, only load once it's opened. **Review and submit course** puts the course in the **Submit your course** form under it, or in its Edit form for one of Ballkour's that the visitor can change, with nothing to copy, and signed out it's kept in that tab until they're back from Discord (`scTake` in `index.html`). It turns a course made with the game's editor into Workshop code, with nothing to install: the creator drops in the Workshop Inspector log of the match where they used **Export Course**, and gets the course to play and the course with the editor in it, each with Copy and Download. It does what the game's `tools/editor.py import` does for a course of their own, and its output is the same, byte for byte:
 
 - `editor/import.js` reads the newest export in the log and writes the course's OverPy files (a port of the game's `tools/course_import.py`, kept in step with it). The page's CP ring and end ring colors start on the export's, and picking others does what `--cp-color` and `--end-color` do there.
 - **Updating a course:** the same box takes a course's Workshop code instead of a log (To keep editing, To play, or To move the lobby, pasted or picked as a file, even one copied back out of the game in another language), and makes the codes again with the newest engine, so a course made with an older version gets the engine's fixes without opening it in the game to export it. The worker decompiles the code with OverPy, only the rules the course is in (0.1 s instead of 3), in the language whose word for "settings" it starts with, and `BallkourImport.parseCode` reads the course back out of it: the map, mode, team, and control point from its settings, its name and who made it from the description, and the checkpoints, orbs, objects, colors, lobby, and hints from its packed data. `minify.js` renames the variables, so each block is found by where it is in the course's Checkpoints rule and in the engine's Checkpoint: Expand Data. A code read back this way gives the same OverPy files as an Export Course of it would, and the updated code has the same packed data.
@@ -54,7 +54,7 @@ A link to a run, a board, or a player shows its own preview when it's pasted on 
 
 ## Reduce motion
 
-The pause button at the top right turns Reduce motion on or off. It's lit up green while it's on. With it on, the background and the logo stop where they are, the hamster doesn't roll or throw balls, and the page doesn't animate or scroll smoothly. It starts out the way the device's own Reduce motion setting is, and the browser keeps what it's set to (`ballkour-motion` in localStorage), so it stays that way on every page, the 404 page too. Make a course has the same button, next to its own language button. Setting it back to match the device forgets it, so the site then follows the device again.
+The pause button at the top right turns Reduce motion on or off. It's lit up green while it's on. With it on, the background and the logo stop where they are, the hamster doesn't roll or throw balls, and the page doesn't animate or scroll smoothly. It starts out the way the device's own Reduce motion setting is, and the browser keeps what it's set to (`ballkour-motion` in localStorage), so it stays that way on every page, the 404 page too. Setting it back to match the device forgets it, so the site then follows the device again.
 
 ## Previewing
 

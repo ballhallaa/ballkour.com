@@ -1018,7 +1018,7 @@
   "ed.lobbySub": "I giocatori partono nella lobby, in cielo sopra il primo checkpoint. Se la vuoi altrove, ospita questo codice: vola dove dovrebbe stare e segui i comandi in alto a sinistra.",
   "ed.language": "Lingua",
   "ed.lobbyDrop": "Log-….txt in Documents/Overwatch/Workshop, della partita in cui hai ospitato il codice della lobby",
-  "ed.lobbyDetails": "I dettagli del percorso ora hanno questa lobby. Copiali per conservarli o per inviare il percorso su ballkour.com.",
+  "ed.lobbyDetails": "I dettagli del percorso ora hanno questa lobby.",
   "ed.makeLobby": "Crea il codice con questa lobby",
   "ed.paste": "Incollalo nel gioco con <b>Impostazioni → Incolla impostazioni</b>.",
   "ed.pasteLog": "Scegli o trascina il <b>file di log</b> del gioco, oppure incolla qui il log",
@@ -1072,5 +1072,7 @@
   "ed.err.engine": "Impossibile recuperare il codice di Ballkour in questo momento. Riprova tra un minuto.",
   "ed.err.overpy": "OverPy non è riuscito a compilare il percorso:",
   "ed.logLag": "Se i giocatori iniziano a laggare perché il Workshop Inspector ha registrato molti dati del percorso, esporta i dati del tuo percorso qui e riavvia la partita con il nuovo codice.",
-  "ed.credit": "Compilato nel tuo browser da {overpy} ({license}), con il codice più recente di Ballkour."
+  "ed.credit": "Compilato nel tuo browser da {overpy} ({license}), con il codice più recente di Ballkour.",
+  "ed.submit": "Controlla e invia il percorso",
+  "sc.signinKept": "Il tuo percorso sarà nel modulo una volta effettuato l’accesso."
 }

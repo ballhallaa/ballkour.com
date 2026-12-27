@@ -5574,17 +5574,13 @@ async function checkCodes(env) {
   await env.PROFILES.put(CODES_ASKED, JSON.stringify({ ...noted, at: Date.now(), from }));
   console.log("the courses' codes: something they're made from changed, so they're being made again");
 }
-// The importer's page is at /make-course since December 2026. /editor (its address before, on Discord and in the game
-// repo's tools) and /course-maker go there. Its files stay in editor/ (/editor/import.js, /editor/compile-worker.js,
-// …): only the page's address moved. tools/serve.py does the same: keep the two in step.
+// Make a course is a section of the home page since 2026-12-27 (user: a dropdown, like Submit a course), which a link to
+// /make-course opens (DEEP_LINK), with a link preview of its own as when it was a page. /editor (its address until
+// December 2026, on Discord and in the game repo's tools) and /course-maker go there. Its scripts are in editor/.
+// tools/serve.py does the same: keep the two in step.
 const MAKE_COURSE = /^\/make-course\/?$/i;
 const MAKE_COURSE_OLD = /^\/(?:editor|course-maker)\/?$/i;
-// The importer's page, with the visitor's translation baked in like the page that isn't there (see langBlock)
-async function editorPage(request, env) {
-  const url = new URL(request.url);
-  const res = await file(new Request(new URL("/editor/", url), { method: "GET", headers: request.headers }), env);
-  return res.ok ? notFound(res, await langBlock(env, url, langOf(request, url))) : res;
-}
+const MAKE_COURSE_PREVIEW = { title: "Make a course", description: "Turn a course made with Ballkour's editor into Workshop code." };
 
 /* ---------- The visitor's language ----------
    Every page gets the visitor's translation baked in too (<script type="application/json" id="i18n-lang">), so it draws
@@ -5625,8 +5621,7 @@ async function langBlock(env, url, lang) {
   const text = r && r.ok ? await r.text() : "";
   return text ? `<script type="application/json" id="i18n-lang" data-lang="${lang}">${text.replace(/</g, "\\u003c")}</script>` : "";
 }
-// The page that isn't there (404.html, which picks the language the same way) gets just the translation (block), and
-// so does the course importer (editorPage)
+// The page that isn't there (404.html, which picks the language the same way) gets just the translation (block)
 function notFound(res, block) {
   if (!block) return res;
   return new HTMLRewriter().on("head", { element(el) { el.append(block, { html: true }); } }).transform(new Response(res.body, res));
@@ -5757,7 +5752,7 @@ const isPage = (path) => DEEP_LINK.test(path) || PROFILE_LINK.test(path);
 // a course's Get code, its Edit form, and its name in the address (/courses/9-paraiso), and the players' links from before
 const canonicalOf = (pathname) => pathname.replace(/\/$/, "").replace(/^\/players\//i, "/profile/")
   .replace(/^(\/courses\/\d+)-[\w-]*/i, "$1").replace(/^(\/courses\/\d+)\/(?:get-code|edit)$/i, "$1")
-  .replace(/^(\/ratings)\/global$/i, "$1").replace(/^\/(?:courses|ratings|runs|profile)\b/i, (s) => s.toLowerCase());
+  .replace(/^(\/ratings)\/global$/i, "$1").replace(/^\/(?:courses|ratings|runs|profile|make-course)\b/i, (s) => s.toLowerCase());
 /* /sitemap.xml, for search engines: the home page, the course maker, the ratings, and every course and its boards, from
    the game data, so a course is on it as soon as it's published. Runs and players are left out: they're linked from
    the boards. sitemap.xml in the repo is what's served when the game data can't be read. */
@@ -5930,7 +5925,7 @@ function previewOf(pathname, data, players) {
 // /stats/2026-11-05/week, /stats/day, /stats/3-months), and each player's panel (/players/<number or name>, see "Players' own links",
 // and /players/<…>/runs for their Runs), are the home page. On ballkour.com a Cloudflare rule already serves the
 // sections that way, but the test copy on workers.dev has no such rule, so the Worker does it too.
-const DEEP_LINK = /^\/(?:(?:courses|submit|submit-course|features|faq|source-code|translations|runs|stats|my-stats)\/?|courses\/\d+(?:-[\w-]*)?(?:\/get-code|\/edit|\/leaderboard(?:\/legacy(?:\/\d+(?:\/assisted)?)?|\/assisted|\/views|\/\d+)?)?\/?|ratings(?:\/unassisted|\/assisted|\/global|\/legacy-assisted|\/legacy)?\/?|faq\/[\w-]+\/?|runs\/[\w-]+\/?|stats(?:\/\d{4}-\d{2}-\d{2})?(?:\/(?:day|week|3-months|6-months|12-months))?\/?|players\/[^/]{1,300}(?:\/runs)?\/?)$/i;
+const DEEP_LINK = /^\/(?:(?:courses|submit|submit-course|make-course|features|faq|source-code|translations|runs|stats|my-stats)\/?|courses\/\d+(?:-[\w-]*)?(?:\/get-code|\/edit|\/leaderboard(?:\/legacy(?:\/\d+(?:\/assisted)?)?|\/assisted|\/views|\/\d+)?)?\/?|ratings(?:\/unassisted|\/assisted|\/global|\/legacy-assisted|\/legacy)?\/?|faq\/[\w-]+\/?|runs\/[\w-]+\/?|stats(?:\/\d{4}-\d{2}-\d{2})?(?:\/(?:day|week|3-months|6-months|12-months))?\/?|players\/[^/]{1,300}(?:\/runs)?\/?)$/i;
 async function page(request, env, ctx) {
   // Ask for the full page every time (no 304 Not Modified), so a browser never reuses old data from its cache
   const headers = new Headers(request.headers);
@@ -5984,10 +5979,10 @@ async function page(request, env, ctx) {
       if (botId(env)) el.setAttribute("data-bot", botId(env));
     } });
   }
-  // Its link preview (see "Link previews"), for a run, a board, or a player
+  // Its link preview (see "Link previews"), for a run, a board, or a player, and Make a course
   let preview = null;
   const where = new URL(request.url).pathname;
-  try { preview = gameData && PREVIEWED.test(where) && previewOf(where, JSON.parse(gameData), players && JSON.parse(players)); }
+  try { preview = MAKE_COURSE.test(where) ? MAKE_COURSE_PREVIEW : gameData && PREVIEWED.test(where) && previewOf(where, JSON.parse(gameData), players && JSON.parse(players)); }
   catch (e) { console.error(`preview: ${(e && e.message) || e}`); }
   if (preview) {
     const link = `https://ballkour.com${new URL(request.url).pathname.replace(/\/$/, "")}`;
@@ -6258,7 +6253,6 @@ async function handle(request, env, ctx) {
       const adding = courses.some((c) => c.n === n && !c.retired);
       return adding ? answer(409, { error: "adding" }) : answer(404, { error: "That course can't be compiled here" });
     }
-    if (MAKE_COURSE.test(path)) return await editorPage(request, env);
     if (MAKE_COURSE_OLD.test(path)) return Response.redirect(new URL("/make-course" + new URL(request.url).search, request.url).href, 301);
     if (path === "/data/widget.json") return json(await cached("widget", 60, ctx, widgetSource(env)), 60);
     if (path === "/data/players.json" || path === "/players.json") {

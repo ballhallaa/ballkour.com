@@ -29,7 +29,7 @@ AGENT = {"User-Agent": "ballkour.com preview"}
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8000
 # The addresses that are the home page, like the Worker and Cloudflare's rules serve them
-PAGES = re.compile(r"^/(?:(courses|submit|submit-course|features|faq|source-code|translations|runs|my-stats|players)(/[^/]+(/runs)?)?"
+PAGES = re.compile(r"^/(?:(courses|submit|submit-course|make-course|features|faq|source-code|translations|runs|my-stats|players)(/[^/]+(/runs)?)?"
                    r"|courses/\d+(?:-[\w-]*)?(/get-code|/edit|/leaderboard(/legacy(/\d+(/assisted)?)?|/assisted|/views|/\d+)?)?"
                    r"|ratings(/unassisted|/assisted|/global|/legacy|/legacy-assisted)?"
                    r"|stats(/\d{4}-\d{2}-\d{2})?(/day|/week|/3-months|/6-months|/12-months)?)/?$", re.I)
@@ -149,11 +149,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             except Exception as e:  # offline: the page falls back to the runs written into it
                 self.send_error(503, f"ballkour.com can't be reached: {e}")
             return
-        # The course importer's page, at /make-course like on ballkour.com, and its old address (/editor) and /course-maker
-        # sending you there (MAKE_COURSE in cloudflare/worker.js: keep the two in step)
-        if re.match(r"^/make-course/?$", path, re.I):
-            self.path = "/editor/index.html"
-            return super().do_GET()
+        # Make a course's old address (/editor) and /course-maker go to it (MAKE_COURSE_OLD in cloudflare/worker.js: keep
+        # the two in step)
         if re.match(r"^/(?:editor|course-maker)/?$", path, re.I):
             query = self.path.partition("?")[2]
             self.send_response(301)

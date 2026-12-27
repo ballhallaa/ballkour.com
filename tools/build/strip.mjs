@@ -16,7 +16,7 @@ import { transform } from "esbuild";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const OUT = process.argv[2] ? path.resolve(process.argv[2]) : ROOT;
-const PAGES = ["index.html", "404.html", "editor/index.html"];
+const PAGES = ["index.html", "404.html"];
 // The page's own scripts. editor/overpy.js is OverPy's, and stays as it comes.
 const SCRIPTS = ["editor/import.js", "editor/premade.js", "editor/compile-worker.js"];
 
