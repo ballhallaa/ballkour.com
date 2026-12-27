@@ -47,7 +47,7 @@
   "sc.detailsViewHint": "Les détails du formulaire et le tracé, sous forme de texte. Modifiez-les ici, et le formulaire change aussi. Les commentaires (après //) vont dans courseData : ils sont enregistrés avec le parcours, et seules les personnes qui peuvent modifier ce parcours les voient. Si vous ne trouvez pas une erreur, videz ce champ et cliquez en dehors : il se remplit à nouveau à partir du formulaire.",
   "sc.detailsCopy": "Copier les détails",
   "sc.detailsPaste": "Coller les détails",
-  "sc.detailsHint": "Les détails, la carte, les indices écrits et le tracé (en données du parcours) de ce formulaire, sous forme de texte. Gardez-le pour le coller plus tard, dans n’importe quel navigateur, ou dans le formulaire d’un autre parcours.",
+  "sc.detailsHint": "Les détails du parcours, la carte, les indices et les données du parcours (tracé et paramètres) de ce formulaire, sous forme de texte. Gardez-le pour le coller plus tard, dans n’importe quel navigateur, ou dans le formulaire d’un autre parcours.",
   "sc.name": "Nom du parcours",
   "sc.map": "Carte",
   "sc.author": "Fait par",

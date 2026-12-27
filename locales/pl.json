@@ -47,7 +47,7 @@
   "sc.detailsViewHint": "Szczegóły z formularza i układ w postaci tekstu. Gdy zmienisz je tutaj, zmieni się też formularz. Komentarze (po //) wpisuj w courseData: zapisują się razem z trasą i widzą je tylko osoby, które mogą zmieniać tę trasę. Jeśli nie możesz znaleźć błędu, wyczyść to pole i kliknij poza nim: wypełni się ponownie danymi z formularza.",
   "sc.detailsCopy": "Kopiuj szczegóły",
   "sc.detailsPaste": "Wklej szczegóły",
-  "sc.detailsHint": "Szczegóły, mapa, podpowiedzi tekstowe i układ (jako dane toru) z tego formularza w postaci tekstu. Zachowaj go, aby wkleić później w dowolnej przeglądarce albo w formularzu innej trasy.",
+  "sc.detailsHint": "Szczegóły trasy, mapa, podpowiedzi i dane toru (układ i ustawienia) z tego formularza w postaci tekstu. Zachowaj go, aby wkleić później w dowolnej przeglądarce albo w formularzu innej trasy.",
   "sc.name": "Nazwa trasy",
   "sc.map": "Mapa",
   "sc.author": "Autor",

@@ -58,7 +58,7 @@
   "sc.detailsCopy": "Copy details",
   "sc.detailsPaste": "Paste details",
   "sc.pasteUndo": "Undo paste",
-  "sc.detailsHint": "The details, map, text hints, and layout (as course data) in this form, as text. Keep it to paste back later, in any browser, or into another course’s form.",
+  "sc.detailsHint": "The course details, map, hints, and course data (layout and settings) in this form, as text. Keep it to paste back later, in any browser, or into another course’s form.",
   "sc.broken": "It’s broken",
   "sc.brokenHint": "While it’s broken, it doesn’t count for the ratings. Its boards and runs stay, and runs can still be submitted for it. Untick it once it’s fixed.",
   "sc.brokenReason": "Why it’s broken",

@@ -47,7 +47,7 @@
   "sc.detailsViewHint": "Formdaki ayrıntılar ve düzen, metin hâlinde. Burada değiştirirsen form da değişir. Yorumlar (// işaretinden sonra) courseData içine yazılır: Parkurla birlikte kaydedilir ve yalnızca parkuru değiştirebilenler görür. Bulamadığın bir hata varsa bu kutuyu boşaltıp dışına tıkla: Formdaki bilgilerle yeniden dolar.",
   "sc.detailsCopy": "Ayrıntıları kopyala",
   "sc.detailsPaste": "Ayrıntıları yapıştır",
-  "sc.detailsHint": "Bu formdaki ayrıntılar, harita, metin ipuçları ve düzen (parkur verisi olarak), metin hâlinde. Daha sonra herhangi bir tarayıcıda ya da başka bir parkurun formuna yapıştırmak için sakla.",
+  "sc.detailsHint": "Bu formdaki parkur ayrıntıları, harita, ipuçları ve parkur verisi (düzen ve ayarlar), metin hâlinde. Daha sonra herhangi bir tarayıcıda ya da başka bir parkurun formuna yapıştırmak için sakla.",
   "sc.name": "Parkur adı",
   "sc.map": "Harita",
   "sc.author": "Yapan",

@@ -47,7 +47,7 @@
   "sc.detailsViewHint": "Los detalles del formulario y el diseño, en texto. Si los cambias aquí, el formulario también cambia. Los comentarios (después de //) van dentro de courseData: se guardan con el recorrido y solo los ven quienes pueden cambiar este recorrido. Si hay un error que no encuentras, vacía este cuadro y haz clic fuera: se rellena de nuevo con lo del formulario.",
   "sc.detailsCopy": "Copiar detalles",
   "sc.detailsPaste": "Pegar detalles",
-  "sc.detailsHint": "Los detalles, el mapa, las pistas de texto y el diseño (como datos del recorrido) de este formulario, en texto. Guárdalo para pegarlo más tarde, en cualquier navegador, o en el formulario de otro recorrido.",
+  "sc.detailsHint": "Los detalles del recorrido, el mapa, las pistas y los datos del recorrido (diseño y ajustes) de este formulario, en texto. Guárdalo para pegarlo más tarde, en cualquier navegador, o en el formulario de otro recorrido.",
   "sc.name": "Nombre del recorrido",
   "sc.map": "Mapa",
   "sc.author": "Hecho por",
