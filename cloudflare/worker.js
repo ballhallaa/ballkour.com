@@ -4004,16 +4004,16 @@ const editsChannel = (env) => env.COURSE_EDITS_CHANNEL || env.COURSES_CHANNEL;
 // A change to a course, in COURSE_EDITS_CHANNEL: what changed, from what to what, and for a new layout or map, why, in a
 // quote of its own at the top. An admin's change to someone else's course says so.
 const EDIT_LABELS = { name: "Name", author: "Made by", map: "Map", layout: "Layout", lobby: "Lobby", hintTexts: "Text hints", difficulty: "Difficulty", description: "Description", video: "Video" };
-// A course's k (one of EDIT_FIELDS), as a change's post says it
-const editShown = (x, k) => (k === "map" ? (MAP_FLAGS[x.map] ? `${MAP_FLAGS[x.map][0]} ${MAP_FLAGS[x.map][1]}` : mdSafe(String(x.map || "")) || "?")
+// A course's k (one of EDIT_FIELDS), as a change's post says it (spawn: with the team a layout's players start on)
+const editShown = (x, k, spawn = false) => (k === "map" ? (MAP_FLAGS[x.map] ? `${MAP_FLAGS[x.map][0]} ${MAP_FLAGS[x.map][1]}` : mdSafe(String(x.map || "")) || "?")
   : k === "difficulty" ? difficultyName(x.difficulty)
   : k === "video" ? (x.video ? `[Watch](${x.video})` : "None")
   // Its counts come with an export, so a line without them has the layout it started with (its files' own). 1–15's
   // lines have cps and hinted from their files but no hints (recordings started), so hinted stands in for it there,
   // and with neither, the hints are left out rather than shown as 0.
-  : k === "layout" ? (!Number.isInteger(x.cps) ? "Its original layout"
-    : [`${x.cps} checkpoints`, ...[x.hints, x.hinted].filter(Number.isInteger).slice(0, 1).map((h) => `${h} hints`),
-      ...(x.elements ? [`${x.elements.toLocaleString("en")} elements`] : []), ...(x.team === 2 ? ["team 2's spawn"] : [])].join(", "))
+  : k === "layout" ? [...(!Number.isInteger(x.cps) ? ["Its original layout"]
+    : [`${x.cps} checkpoints`, ...[x.hints, x.hinted].filter(Number.isInteger).slice(0, 1).map((h) => `${h} hints`)]),
+    ...(spawn ? [`team ${x.team === 2 ? 2 : 1}'s spawn`] : []), ...(x.elements ? [`${x.elements.toLocaleString("en")} elements`] : [])].join(", ")
   // Where its lobby is: as its layout has it (until the lobby finder moved it), where it was moved and
   // which way it looks, or back above CP 0
   : k === "lobby" ? (!x.lobby ? "As its layout has it" : x.lobby.spot ? `Moved to (${x.lobby.spot.join(", ")}), facing ${x.lobby.angle || 0}°, tilted down ${x.lobby.tilt || 0}°` : "The usual spot, above CP 0")
@@ -4026,9 +4026,10 @@ function hintChanges(was, c) {
   return [...new Set([...a.keys(), ...b.keys()])].sort((x, y) => x - y).flatMap((cp) => !b.has(cp) ? [`− CP ${cp}: ${mdSafe(a.get(cp))}`]
     : !a.has(cp) ? [`+ CP ${cp}: **${mdSafe(b.get(cp))}**`] : a.get(cp) !== b.get(cp) ? [`CP ${cp}: ${mdSafe(a.get(cp))} → **${mdSafe(b.get(cp))}**`] : []).join("\n") || "None";
 }
-// What changed, from what to what, a field each
+// What changed, from what to what, a field each. A layout's spawn is on both sides when either is team 2's, and on
+// neither when both are team 1's, as nearly every course's is (and a deathmatch map has no team spawns).
 const editFields = (was, c, changed) => changed.map((k) => ({ name: EDIT_LABELS[k],
-  value: (k === "hintTexts" ? hintChanges(was, c) : `${editShown(was, k)} → **${editShown(c, k)}**`).slice(0, 1024), inline: !["description", "layout", "lobby", "hintTexts"].includes(k) }));
+  value: (k === "hintTexts" ? hintChanges(was, c) : [was, c].map((x) => editShown(x, k, was.team === 2 || c.team === 2)).join(" → **") + "**").slice(0, 1024), inline: !["description", "layout", "lobby", "hintTexts"].includes(k) }));
 // Why it changed, in a quote of its own at the top: for a new layout or map, and for every undo and redo; and why it's
 // broken, when it's marked broken with the change (broke). With both, each is a quote of its own, a line each.
 const editWhy = (changed, reason, step, broke) => {
