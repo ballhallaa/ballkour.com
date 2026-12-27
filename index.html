@@ -144,6 +144,13 @@ a { color: inherit; }
 button { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--volt); outline-offset: 3px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* Text cut to one line with an … is clipped at its box, and a short line's box ends inside the letters: a g loses its
+   tail, an Å its ring, a j at the start its hook. So these boxes are a bit bigger than their text all around, and the
+   negative margins take that back, so nothing moves. New text with text-overflow: ellipsis goes in this list. */
+.opt-label, .sections-pick-label, .find-btn > span, .make-own-row .copy-val, .cl-pick-name, .rec-name, .who-link > span,
+.run-name, button.run-name, .run-dc > span, .rev-dc > span, .sc-chip-name, .sc-tag-user, #sub-me-name, .res-link, .res-label {
+  margin: -.3em -.15em; padding: .3em .15em;
+}
 /* Skip link: hidden until a keyboard user tabs to it */
 .skip { position: absolute; top: 10px; left: 50%; z-index: 30; padding: 9px 16px; border-radius: 10px; transform: translate(-50%, calc(-100% - 20px));
   background: var(--volt); color: var(--on-volt); font: 500 15px/1.2 var(--body); text-decoration: none; transition: transform .15s ease; }
@@ -896,11 +903,11 @@ main:focus { outline: none; }
 .rec-line { max-width: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .rec-line .rec { flex: none; }
 /* Both cut off what's outside them (for the "…" on a long name), and the #1's line is too short to hold the underline
-   a name gets on hover, so each has 3px more room below it, taken back by its margin, so nothing moves (like
-   button.run-name) */
-.rec-who { min-width: 0; margin: 7px 0 -3px; padding-bottom: 3px; font: 500 12.5px/1.2 var(--mono); color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+   a name gets on hover, so each has more room around it, taken back by its margin (the name's with the
+   other cut-off text's, at the top) */
+.rec-who { min-width: 0; margin: calc(7px - .3em) -.15em -.3em; padding: .3em .15em; font: 500 12.5px/1.2 var(--mono); color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .who-link { min-width: 0; max-width: 100%; display: inline-flex; align-items: center; gap: 5px; padding: 0; border: 0; background: none; font: inherit; color: var(--ink); text-align: start; vertical-align: bottom; cursor: pointer; }
-.who-link > span { min-width: 0; margin-bottom: -3px; padding-bottom: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.who-link > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .who-link:focus-visible, .who-link:focus-visible > span { outline: none; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
 @media (hover: hover) { .who-link:hover > span { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; } }
 .course-meta .who-link .run-pfp { width: 14px; height: 14px; }
@@ -956,9 +963,7 @@ main:focus { outline: none; }
 .run-pts .icon { width: 12px; height: 12px; color: var(--gold); }
 .run-cpts .icon { color: var(--ink-3); }
 .run-dc { grid-area: dc; align-self: start; min-width: 0; display: flex; align-items: center; gap: 6px; margin-top: 3px; font: 500 14.5px/1.2 var(--body); color: #b9befc; }
-/* Its name cuts off what's outside it (for the "…" on a long one), and its line is too short to hold the underline it
-   gets on hover, so it has 3px more room below it, taken back by its margin, so nothing moves (like .who-link's) */
-.run-dc > span { min-width: 0; margin-bottom: -3px; padding-bottom: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.run-dc > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .run-pfp { width: 16px; height: 16px; flex: none; border-radius: 50%; object-fit: cover; background: var(--line); }
 .run .stat { justify-content: flex-end; font: 600 14.5px/1 var(--mono); color: var(--ink-2); }
 a.stat { text-decoration: none; border-radius: 6px; }
@@ -1114,8 +1119,7 @@ a.stat .play { width: 11px; height: 11px; color: var(--ink-3); transition: color
 .lb-more .chev { width: 15px; height: 15px; flex: none; color: var(--ink-3); transition: transform .2s ease; }
 .lb-more[aria-expanded="true"] .chev { transform: rotate(180deg); }
 /* Names on the boards open the player's runs */
-/* The padding (taken back by the margin) leaves room for the underline, which the cut-off "…" would hide otherwise */
-button.run-name { max-width: 100%; margin-block: -3px; padding: 3px 0; border: 0; background: none; text-align: left; cursor: pointer; }
+button.run-name { max-width: 100%; border: 0; background: none; text-align: left; cursor: pointer; }
 button.run-name:focus-visible { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
 @media (hover: hover) { button.run-name:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; } }
 /* A player's runs: a panel on the right, the whole width on phones */
@@ -1967,7 +1971,7 @@ button.rev-run { width: 100%; font: inherit; text-align: left; cursor: pointer; 
 .tag-run.pending { color: var(--gold); background: rgba(255, 213, 79, .1); border-color: rgba(255, 213, 79, .3); }
 .tag-run.declined { color: var(--coral); background: rgba(255, 106, 79, .1); border-color: rgba(255, 106, 79, .34); }
 /* A run's page, in the player panel's place: the run, its video, what it did, and for reviewers, Approve and Turn down */
-.pl-name button.run-name { margin: 0; padding: 0; font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; }
+.pl-name button.run-name { font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; }
 .run-tags { margin-top: 9px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
 .run-tags .pl-dc { margin-top: 0; }
 .run-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; padding: 14px 18px 0; }
