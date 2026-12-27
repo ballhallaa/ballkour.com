@@ -4007,6 +4007,38 @@ const editsChannel = (env) => env.COURSE_EDITS_CHANNEL || env.COURSES_CHANNEL;
 // A change to a course, in COURSE_EDITS_CHANNEL: what changed, from what to what, and for a new layout or map, why, in a
 // quote of its own at the top. An admin's change to someone else's course says so.
 const EDIT_LABELS = { name: "Name", author: "Made by", map: "Map", layout: "Layout", lobby: "Lobby", hintTexts: "Text hints", difficulty: "Difficulty", description: "Description", video: "Video" };
+// Where a course's lobby is and which way it looks: where the lobby finder moved it (x.lobby), or else where its layout
+// has it (x.layoutLobby, see withLayoutLobby). The usual spot is LOBBY_HEIGHT above CP 0. Without its layout's (it
+// couldn't be read), it says so in words.
+const LOBBY_HEIGHT = 500; // m, the game's (src/engine/lobby.opy)
+function lobbyShown(x) {
+  const own = x.layoutLobby, l = x.lobby || own;
+  if (!l) return "As its layout has it";
+  const at = l.spot || (own && own.usual);
+  return `${l.spot ? `${x.lobby ? "Moved to" : "At"} ` : `The usual spot, above CP 0${at ? " " : ""}`}${at ? `(${at.join(", ")})` : ""}, facing ${l.angle || 0}°, tilted down ${l.tilt || 0}°`;
+}
+// The lobby in a layout's export → { spot: [x, y, z], or null for the usual one, angle, tilt, usual: where the usual one
+// is }, or null without a CP 0. An export from before the editor logged the lobby has the usual one.
+function lobbyIn(raw) {
+  const nums = (kind) => {
+    const m = new RegExp(`^editor export ${kind} (.*)$`, "m").exec(raw || "");
+    return m ? (m[1].match(/-?\d+(?:\.\d+)?(?:e[-+]?\d+)?/gi) || []).map((v) => Math.round(Number(v) * 100) / 100) : [];
+  };
+  const cp = nums("cp 0"), l = nums("lobby");
+  if (cp.length < 3) return null;
+  return { spot: l.length > 4 ? l.slice(0, 3) : null, angle: l[l.length - 2] || 0, tilt: l[l.length - 1] || 0,
+    usual: [cp[0], Math.round((cp[1] + LOBBY_HEIGHT) * 100) / 100, cp[2]] };
+}
+// Course x with its layout's lobby, for a post that says where its lobby is. One the lobby finder moved to a spot of its
+// own doesn't need it.
+async function withLayoutLobby(env, x) {
+  const hash = layoutHash(x);
+  if ((x.lobby && x.lobby.spot) || !HASH_OK.test(hash)) return x;
+  try { return { ...x, layoutLobby: lobbyIn((await readData(env, await runsApi(env), `${EXPORTS_DIR}/${hash}.txt`)).raw) }; } catch (e) {
+    console.error(`course ${x.id}: couldn't read its layout's lobby for its post: ${(e && e.message) || e}`);
+    return x;
+  }
+}
 // A course's k (one of EDIT_FIELDS), as a change's post says it (spawn: with the team a layout's players start on)
 const editShown = (x, k, spawn = false) => (k === "map" ? (MAP_FLAGS[x.map] ? `${MAP_FLAGS[x.map][0]} ${MAP_FLAGS[x.map][1]}` : mdSafe(String(x.map || "")) || "?")
   : k === "difficulty" ? difficultyName(x.difficulty)
@@ -4017,9 +4049,7 @@ const editShown = (x, k, spawn = false) => (k === "map" ? (MAP_FLAGS[x.map] ? `$
   : k === "layout" ? [...(!Number.isInteger(x.cps) ? ["Its original layout"]
     : [`${x.cps} checkpoints`, ...[x.hints, x.hinted].filter(Number.isInteger).slice(0, 1).map((h) => `${h} hints`)]),
     ...(spawn ? [`team ${x.team === 2 ? 2 : 1}'s spawn`] : []), ...(x.elements ? [`${x.elements.toLocaleString("en")} elements`] : [])].join(", ")
-  // Where its lobby is: as its layout has it (until the lobby finder moved it), where it was moved and
-  // which way it looks, or back above CP 0
-  : k === "lobby" ? (!x.lobby ? "As its layout has it" : x.lobby.spot ? `Moved to (${x.lobby.spot.join(", ")}), facing ${x.lobby.angle || 0}°, tilted down ${x.lobby.tilt || 0}°` : "The usual spot, above CP 0")
+  : k === "lobby" ? lobbyShown(x)
   : k === "author" ? madeBy(x) || "None"
   : mdSafe(String(x[k] || "")) || "None");
 // Its text hints' changes, a checkpoint a line: one taken off (−), one added (+), and one whose text changed (from → to)
@@ -4086,7 +4116,9 @@ function editPost(was, c, changed, user, admin, reason, site, archived, step = n
 async function postEdit(env, was, c, changed, user, admin, reason, site, archived, known, step = null, broke = null) {
   // Map Maker for whoever it tags newly, its sender too
   for (const id of newlyTagged(c, was)) await giveMapMaker(env, c, id, known && known.get(id)).catch((e) => console.error(`course ${c.id}: couldn't give ${id} Map Maker: ${(e && e.message) || e}`));
-  if (editsChannel(env) && env.DISCORD_BOT_TOKEN) await postIn(env, editsChannel(env), editPost(was, c, changed, user, admin, reason, site, archived, step, broke), `course ${c.id}`);
+  if (!editsChannel(env) || !env.DISCORD_BOT_TOKEN) return;
+  if (changed.includes("lobby")) [was, c] = await Promise.all([was, c].map((x) => withLayoutLobby(env, x)));
+  await postIn(env, editsChannel(env), editPost(was, c, changed, user, admin, reason, site, archived, step, broke), `course ${c.id}`);
 }
 // The Map Maker role on our Discord, for the makers a course tags (its sender too, if they tag themselves): MAP_MAKER_ROLE (wrangler.toml),
 // which the test copy leaves out, so it never gives it. Ballkyrie needs Manage Roles, with its own role above Map Maker
