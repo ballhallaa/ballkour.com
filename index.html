@@ -11629,11 +11629,18 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // to keep (it's from a log, or it's the course's own, as it was)
   function scNotesOut() {
     const lib = window.BallkourImport, text = lib ? lib.numberCps(scData) : "";
-    if (!scFromData || !text.trim() || !(scLog || (scEx && scEx.same))) return undefined;
+    if (!scNoted || !text.trim() || !(scLog || (scEx && scEx.same))) return undefined;
     if (!scLog && text.trim() === scOwn.text.trim()) return undefined;
     let plain = false;
     try { plain = lib.courseData(lib.readCourseData(text)).trim() === text.trim(); } catch (e) { return undefined; }
     return plain ? (scEdit && (scLog || scOwn.notes) ? "" : undefined) : text;
+  }
+  // Course data pasted in Export, or a form's details with it in them, as it's written, comments and all, or "" for a log
+  function scWritten(text, lib) {
+    try {
+      const data = scIsDetails(text) ? scDetailsData(text, scReadDetails(text, lib), lib) : text;
+      return lib.isCourseData(data) ? lib.numberCps(data).trim() : "";
+    } catch (e) { return ""; }
   }
   // fromData: the text is the details' course data, which then stays as it's written there
   async function scUseLog(text, fromData = false) {
@@ -11641,7 +11648,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scLog = null;
     scEx = null;
     scLobby = null;
-    scFromData = fromData;
+    scFromData = scNoted = fromData;
     if (!fromData) { scData = ""; scPutLobby = null; }
     if (!text || !text.trim()) {
       if (!fromData && scOwn) scData = scOwn.text;
@@ -11709,8 +11716,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       delete scEx.locs;
       scOtherOut();
     } else if (scEdit && scOwn) scEx.onlyTeam = lib.layoutKey(lib.courseData({ ...read, team: scOwn.team })) === scOwn.key;
+    const written = fromData ? "" : scWritten(text, lib);
     // With the lobby finder's lobby, as typed in, the text is all there is
-    if (!fromData) scData = !scEx.same ? lib.courseData(scLobby ? { ...read, lobby: scLobby } : read) : scLobby ? lib.dataWithLobby(scOwn.text, scLobby) : scOwn.text;
+    if (written) { scData = written; scNoted = true; }
+    else if (!fromData) scData = !scEx.same ? lib.courseData(scLobby ? { ...read, lobby: scLobby } : read) : scLobby ? lib.dataWithLobby(scOwn.text, scLobby) : scOwn.text;
     // What the export says, where nothing's typed yet ("New Course" and "Unknown" are the editor's own blanks)
     if (!scf("name").value.trim() && scEx.name && scEx.name !== "New Course") scf("name").value = scEx.name.slice(0, 25);
     if (!scChips.length && !scf("author").value.trim() && scEx.author && scEx.author !== "Unknown") scSetAuthor(scEx.author.slice(0, 100));
@@ -11758,6 +11767,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
      2026-12-26 (user: the details have all of it, so one box is enough). */
   let scData = "";
   let scFromData = false; // whether what's read is the details' course data, not Export's
+  let scNoted = false; // whether it's written by hand, there or as course data in Export, so its comments are kept
   // The details as text (see "The details as text"): whether it's open, what its text says as the form last had it, what's
   // wrong with what's typed in it ("" for nothing), the fill that's due, and what's typed going into the form
   let scDetailsOpen = false, scDetailsSeen = null, scDetailsBad = "", scDetailsDue = 0;
@@ -11850,7 +11860,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   const scFormNow = () => ({
     values: Object.fromEntries(["name", "author", "desc", "video", "log"].map((k) => [k, scf(k).value])), data: scData,
     chips: scChips.slice(), map: scMap, diff: scDiff, done: scf("done").checked, hints: scHints.map((h) => ({ ...h })), hintsOpen: scHintsOpen,
-    log: scLog, ex: scEx && { ...scEx }, lobby: scLobby, fromData: scFromData, putLobby: scPutLobby, other: scOther,
+    log: scLog, ex: scEx && { ...scEx }, lobby: scLobby, fromData: scFromData, noted: scNoted, putLobby: scPutLobby, other: scOther,
     // What's typed in the details' box with a mistake in it
     typed: scDetailsBad ? { text: scf("details-text").value, bad: scDetailsBad, seen: scDetailsSeen } : null,
   });
@@ -11881,6 +11891,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scEx = was.ex;
     scLobby = was.lobby;
     scFromData = was.fromData;
+    scNoted = was.noted;
     scPutLobby = was.putLobby;
     scOther = was.other;
     // The course's own layout, when it came after the paste
@@ -12582,7 +12593,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scf("done").checked = false;
     scf("archive").checked = false;
     scData = "";
-    scFromData = false;
+    scFromData = scNoted = false;
     scLog = null;
     scEx = null;
     scLobby = null;
