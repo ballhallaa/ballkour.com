@@ -1068,5 +1068,6 @@
   "ed.err.lobby-other": "Diese Lobby wurde für {name} gesetzt, nicht für diesen Kurs. Wähle das Log aus dem Lobby-Code dieses Kurses.",
   "ed.err.engine": "Ballkours Code ließ sich gerade nicht laden. Versuch es in einer Minute noch einmal.",
   "ed.err.overpy": "OverPy konnte den Kurs nicht kompilieren:",
+  "ed.logLag": "Wenn es bei Spielern anfängt zu laggen, weil der Workshop Inspector viele Streckendaten aufgezeichnet hat, exportiere deine Streckendaten hierher und starte das Match mit dem neuen Code neu.",
   "ed.credit": "In deinem Browser kompiliert von {overpy} ({license}), mit Ballkours neuestem Code."
 }

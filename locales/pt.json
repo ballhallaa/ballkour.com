@@ -1068,5 +1068,6 @@
   "ed.err.lobby-other": "Esse lobby foi definido para {name}, não para este percurso. Escolha o log do código do lobby deste percurso.",
   "ed.err.engine": "Não foi possível buscar o código do Ballkour agora. Tente de novo em um minuto.",
   "ed.err.overpy": "O OverPy não conseguiu compilar o percurso:",
+  "ed.logLag": "Se os jogadores começarem a ter lag porque o Workshop Inspector gravou muitos dados do percurso, exporte os dados do seu percurso aqui e reinicie a partida com o novo código.",
   "ed.credit": "Compilado no seu navegador pelo {overpy} ({license}), com o código mais novo do Ballkour."
 }
