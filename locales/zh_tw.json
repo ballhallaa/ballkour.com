@@ -668,7 +668,7 @@
   "sc.hints.one": "{count} 個提示",
   "sc.hints.other": "{count} 個提示",
   "sc.elements": "{count} 個元素",
-  "sc.err.log": "那份日誌裡沒有關卡。請選擇你開啟記錄檔並主持編輯器的那局遊戲的日誌。",
+  "sc.err.log": "那份日誌裡沒有關卡。請選擇你開啟記錄檔（Options → Gameplay → General：Enable Workshop Inspector 和 Enable Workshop Inspector Log File）並主持編輯器的那局遊戲的日誌。",
   "sc.err.incomplete": "無法讀取那份日誌中的關卡。請重新主持編輯器，並選擇那局遊戲的日誌。",
   "sc.err.blank": "那個關卡還沒有起點和終點。請先在編輯器中放置（檢查點 → 放置起點，然後放置落點）。",
   "sc.err.data": "該關卡資料有錯誤：{detail}",

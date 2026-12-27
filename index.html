@@ -543,19 +543,17 @@ main:focus { outline: none; }
 .sc-form textarea:focus-visible { outline: 2px solid var(--volt); outline-offset: 1px; border-color: var(--volt); }
 .sc-form .field.over textarea { border-color: var(--volt); background: rgba(0, 223, 176, .06); }
 .sc-file-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
-/* Turn the game's log on before editing: a warning at the top of the form, in the ember orange, with the clip of
+/* Turn the game's log on before editing: Get code's warning (#cc-warn-home), in the ember orange, with the clip of
    where it's turned on. Edits made while it's off are never logged, so they're lost. */
-.sc-warn { margin: 0 18px 16px; padding: 12px 14px 14px; border: 1px solid rgba(249, 158, 26, .5); border-radius: 10px; background: rgba(249, 158, 26, .08); }
+.sc-warn { margin: 0; padding: 12px 14px 14px; border: 1px solid rgba(249, 158, 26, .5); border-radius: 10px; background: rgba(249, 158, 26, .08); }
 .sc-warn-title { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font: 600 15px/1.3 var(--body); color: var(--ember); }
 .sc-warn-title .icon { flex: none; width: 18px; height: 18px; }
 .sc-warn-text { margin: 0 0 10px; font: 400 14px/1.45 var(--body); color: var(--ink-2); }
 .sc-warn-text b { color: var(--ink); }
 .sc-warn-text a { color: var(--volt-hi); text-underline-offset: 3px; }
 .sc-howto { margin: 0; display: flex; flex-direction: column; gap: 6px; }
-/* Understood, under the clip: the rest of the form stays hidden until it's pressed (see "Submit your course") */
+/* Understood, under the clip */
 .sc-warn-ok { display: flex; justify-content: flex-end; margin-top: 12px; }
-.sc-body:not(.sc-locked) .sc-warn-ok { display: none; }
-.sc-body.sc-locked > :not(.sc-warn) { display: none !important; }
 /* Understood waiting out its 3 seconds (see okAfterWait), with the seconds left after its word */
 .sc-warn-ok .btn[aria-disabled="true"] { opacity: .55; cursor: not-allowed; transform: none; box-shadow: none; }
 .ok-wait { min-width: 1ch; font: 600 13px/1 var(--mono); font-variant-numeric: tabular-nums; }
@@ -724,8 +722,8 @@ main:focus { outline: none; }
 .group + .group { border-top: 1px solid var(--line); }
 
 #leaderboards, #runs, #submit { scroll-margin-top: 72px; }
-/* Below the nav bar when Get code's Edit course scrolls to the course form, or to its warning */
-#sc-form, #sc-want, #sc-body .sc-warn { scroll-margin-top: 72px; }
+/* Below the nav bar when Get code's Edit course scrolls to the course form */
+#sc-form, #sc-want { scroll-margin-top: 72px; }
 .course, .qa { scroll-margin-top: 80px; }
 .by { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; padding: 16px 18px 6px; }
 .by-title { margin: 0; font: italic 700 22px/1 var(--display); letter-spacing: .02em; text-transform: uppercase; color: var(--ink-3); }
@@ -1458,9 +1456,8 @@ button.dc-open { padding: 0; border: 0; background: none; text-align: left; curs
 .cc-intro a { color: var(--volt-hi); text-underline-offset: 3px; }
 /* The Workshop Inspector's Copy to clipboard all log button, as the game shows it (a 2x picture) */
 .cc-shot { display: block; width: 225px; max-width: 100%; height: auto; margin-top: 10px; border-radius: 8px; border: 1px solid var(--line); }
-/* To edit's and To move the lobby's warning: the editor's beta note and Submit your course's box (.sc-warn) in one,
+/* To edit's and To move the lobby's warning: the editor's beta note and the log settings in one box,
    with its Understood until it's pressed (Make Workshop code only shows after) */
-.cc-warn { margin: 0; }
 .cc-warn .sc-warn-text.cc-warn-beta { margin-bottom: 4px; }
 .cc-warn.ok .sc-warn-ok { display: none; }
 .cc-note { margin: 0; color: var(--ink-3); font-size: 12.5px; }
@@ -2445,7 +2442,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
           </span>
           <button class="get-code make-own-go" id="sc-open" type="button" aria-expanded="false" aria-controls="sc-body"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg><span data-i18n="sc.label">Submit a course</span><svg class="icon chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
         </div>
-        <div class="sc-body sc-locked" id="sc-body" hidden>
+        <div class="sc-body" id="sc-body" hidden>
         <!-- A link to a course's Edit form (ballkour.com/courses/9/edit), until the form opens: signed out, or for
              someone who can't change that course, it says who can (see renderScWant) -->
         <div class="sc-want" id="sc-want" hidden>
@@ -2454,34 +2451,6 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
             <button class="btn btn-sm" type="button" id="sc-want-cancel"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg><span data-i18n="rev.cancel">Cancel</span></button>
           </div>
           <p class="sub-status" id="sc-want-why" role="status" hidden></p>
-        </div>
-        <!-- Turn the game's log on before editing, first thing in the form (signed in or not), so it's seen before the
-             course is made: the editor logs the course as the match starts and then each edit, so edits made while
-             it's off are lost, and the match has to be restarted with it on. The clip (a muted loop,
-             assets/inspector-settings-zoom.mp4) shows where: Options → Gameplay → General, Enable Workshop Inspector
-             and Enable Workshop Inspector Log File, zoomed in on each step. Its button pauses it, and a click on the
-             clip opens it big (see wireClip). -->
-        <div class="sc-warn" role="note" aria-labelledby="sc-warn-title">
-          <p class="sc-warn-title" id="sc-warn-title"><svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg><span data-i18n="sc.logWarn">Turn these on before you start editing</span></p>
-          <p class="sc-warn-text" data-i18n-html="sc.logSetting">The editor saves your changes to the game’s log only while <b>Enable Workshop Inspector</b> and <b>Enable Workshop Inspector Log File</b> are on, in <b>Options → Gameplay → General</b>. Changes made while they’re off are lost: turn them on, restart the match, and make those changes again.</p>
-          <p class="sc-warn-text" data-i18n-html="sc.logLag">If players start lagging because the Workshop Inspector has recorded a lot of course data, export your course data into ballkour.com/make-course and restart the match with the new code.</p>
-          <figure class="sc-howto">
-            <div class="sc-howto-clip">
-              <video id="sc-howto-video" data-src="/assets/inspector-settings-zoom.mp4?v=2" width="1440" height="810" muted loop playsinline disablepictureinpicture aria-hidden="true"></video>
-              <div class="sc-howto-bar">
-                <button class="sc-howto-restart" type="button" data-i18n-aria="sc.videoRestart" aria-label="Restart video"><svg class="icon" aria-hidden="true"><use href="#i-restart"/></svg></button>
-                <button class="sc-howto-step" type="button" data-step="-5" data-i18n-aria="sc.videoBack5" aria-label="Rewind 5 seconds"><svg class="icon" aria-hidden="true"><use href="#i-back-5"/></svg></button>
-                <button class="sc-howto-step" type="button" data-step="-1" data-i18n-aria="sc.videoBack" aria-label="Rewind 1 second"><svg class="icon" aria-hidden="true"><use href="#i-back-1"/></svg></button>
-                <button class="sc-howto-pause" id="sc-howto-pause" type="button" aria-pressed="false" data-i18n-aria="sc.videoPause" aria-label="Pause"><svg class="icon i-pause" aria-hidden="true"><use href="#i-pause-bars"/></svg><svg class="icon i-play" aria-hidden="true"><use href="#i-play"/></svg></button>
-                <button class="sc-howto-step" type="button" data-step="1" data-i18n-aria="sc.videoForward" aria-label="Fast forward 1 second"><svg class="icon" aria-hidden="true"><use href="#i-forward-1"/></svg></button>
-                <button class="sc-howto-step" type="button" data-step="5" data-i18n-aria="sc.videoForward5" aria-label="Fast forward 5 seconds"><svg class="icon" aria-hidden="true"><use href="#i-forward-5"/></svg></button>
-                <input class="sc-howto-seek" type="range" min="0" max="1" step="any" value="0" data-i18n-aria="sc.videoSeek" aria-label="Video position">
-              </div>
-            </div>
-          </figure>
-          <div class="sc-warn-ok">
-            <button class="btn btn-sm btn-primary" id="sc-warn-ok" type="button"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="beta.ok">Understood</span></button>
-          </div>
         </div>
         <p class="sc-how" id="sc-how" hidden data-i18n="sc.how">Open a ticket on our Discord and share your course’s export with us.</p>
         <div class="sub-signin" id="sc-signin" hidden>
@@ -3543,7 +3512,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "sc.hints.one": "{count} hint",
   "sc.hints.other": "{count} hints",
   "sc.elements": "{count} elements",
-  "sc.err.log": "There’s no course in that log. Pick the log from a game where you hosted the editor, with its log file on.",
+  "sc.err.log": "There’s no course in that log. Pick the log from a game where you hosted the editor, with its log file on (Options → Gameplay → General: Enable Workshop Inspector and Enable Workshop Inspector Log File).",
   "sc.err.incomplete": "Couldn’t read the course in that log. Host the editor again and pick that game’s log.",
   "sc.err.blank": "That course has no start and finish yet. Place them in the editor first (Checkpoints → Place Start, then Place End).",
   "sc.err.data": "That course data has a mistake in it: {detail}",
@@ -9160,7 +9129,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   const ccEditIntro = () => ccMayEdit(ccCourse)
     ? `<p class="cc-intro">${safeHtml(t("cc.editMine"))}</p><img class="cc-shot" src="/assets/copy-all-log.webp" width="225" height="59" alt="" loading="lazy">`
     : `<p class="cc-intro">${safeHtml(t("cc.editIntro"))}</p>`;
-  /* The game's clips: where the log file is turned on (Submit your course's and Get code's), and how a code is pasted
+  /* The game's clips: where the log file is turned on (Get code's), and how a code is pasted
      (Show me how's and Get code's, after the code). Each loops until it's paused with its button, Back and Forward
      step 5 seconds or 1, and Restart plays it from the start. A pause is kept on this device for all of them ("ballkour-howto" in localStorage), and with Reduce
      motion they start paused. Pausing keeps the frame it's on. Closed with its form or dialog (clipAway), it's back
@@ -9564,8 +9533,6 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (ccOkWait.waiting()) return;
     ccOk = true;
     ccOkId = ccCourse.id;
-    // The course form's warning is the same one, so it's done there too (opening that form again asks again: see scLock)
-    scUnlock();
     ccWarn.classList.add("ok");
     renderCc();
     // Its button's gone, so focus goes on to Make Workshop code, now there
@@ -11489,29 +11456,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // cleanLobby in cloudflare/worker.js): { spot ([x, y, z], or null for the usual one), angle, tilt }
   let scLobby = null;
 
-  // The clip of where the log file is turned on (see wireClip)
-  const scClipPlay = wireClip($("#sc-body .sc-howto"));
-  // The warning's Understood: until it's pressed, the rest of the form is hidden (.sc-locked, there from the start).
-  // It asks every time the form opens for a new course (user, 2026-12-21: scLock). Changing a course, there's no
-  // warning (user, 2026-12-24): only its Get editor code and Move the lobby ask, in the dialog they open (see ccAsk).
   const scBody = $("#sc-body");
-  const scWarn = scBody.querySelector(".sc-warn");
-  function scUnlock() {
-    scBody.classList.remove("sc-locked");
-  }
-  function scLock() {
-    if (scEdit || scWant) return;
-    scBody.classList.add("sc-locked");
-    scOkWait.reset();
-  }
-  const scOkWait = okAfterWait($("#sc-warn-ok"));
-  $("#sc-warn-ok").addEventListener("click", () => {
-    if (scOkWait.waiting()) return;
-    scUnlock();
-    // The button's gone, so focus moves on to what's next: the Export box, or Sign in
-    const next = !scForm.hidden ? scf("log") : !$("#sc-signin").hidden ? $("#sc-login") : null;
-    if (next) next.focus({ preventScroll: true });
-  });
   let scMap = ""; // the map's settings key (MAP_FLAGS)
   let scDiff = "";
   let scBusy = false;
@@ -12431,12 +12376,6 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     hideScSure();
     scf("editing").hidden = !editing;
     if (editing) scf("editing-text").textContent = t("sc.editing", { n: scEdit.n, name: scEdit.name });
-    // The log warning is only for a new course (see scLock); its clip stops while it's hidden
-    const noWarn = editing || !!scWant;
-    if (scWarn.hidden !== noWarn) {
-      scWarn.hidden = noWarn;
-      if (noWarn) clipAway(scWarn.querySelector("video")); else scClipPlay();
-    }
     scf("log-keep").hidden = !editing;
     scf("lobby-field").hidden = !editing || !compilable(course(scEdit.n) || {});
     scf("layout-field").hidden = scf("lobby-field").hidden;
@@ -12647,7 +12586,6 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scCount();
     renderScEditing();
     renderScWant();
-    scUnlock();
     openSubmitCourse();
     scForm.scrollIntoView({ block: "start", behavior: reduced ? "auto" : "smooth" });
     scf(focus).focus({ preventScroll: true });
@@ -12681,7 +12619,6 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scWant = 0;
     openSubmitCourse(false);
     renderSubmitCourse();
-    scLock();
   }
   scf("want-cancel").addEventListener("click", () => {
     const n = scWant;
@@ -13527,12 +13464,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // The row opens the rest, and so does a link to /submit-course (see openSubmitCourse's callers)
   function openSubmitCourse(open = true) {
     $("#sc-body").hidden = !open;
-    if (open) scClipPlay(); else clipAway($("#sc-howto-video"));
     $("#sc-open").setAttribute("aria-expanded", String(open));
   }
   $("#sc-open").addEventListener("click", () => {
     const open = $("#sc-body").hidden;
-    if (open) scLock();
     openSubmitCourse(open);
   });
   function renderSubmitCourse() {
@@ -15004,7 +14939,6 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   const startEdit = startOpens === "edit" && loginOn && !startCourse.retired ? startCourse : null;
   if (startEdit) {
     scWant = startEdit.n;
-    scUnlock();
     openSubmitCourse();
   } else if (startOpens === "edit") {
     try { history.replaceState(history.state, "", `/courses/${startCourse.n}${location.search}`); } catch (e) { /* address stays as it is */ }
@@ -15046,7 +14980,6 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   function goTo(route, smooth) {
     if (route === "submit-course") {
       if (scWant) dropScWant(); // a new course's form was asked for instead
-      if ($("#sc-body").hidden) scLock();
       openSubmitCourse();
     }
     if (route === "leaderboards" && !openCourse) { openCourse = 1; refreshCourse(course(1)); }

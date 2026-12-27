@@ -668,7 +668,7 @@
   "sc.hints.one": "{count} Hinweis",
   "sc.hints.other": "{count} Hinweise",
   "sc.elements": "{count} Elemente",
-  "sc.err.log": "In diesem Log ist keine Strecke. Wähle das Log aus einem Spiel, in dem du den Editor mit eingeschalteter Log-Datei gehostet hast.",
+  "sc.err.log": "In diesem Log ist keine Strecke. Wähle das Log aus einem Spiel, in dem du den Editor mit eingeschalteter Log-Datei (Options → Gameplay → General: Enable Workshop Inspector und Enable Workshop Inspector Log File) gehostet hast.",
   "sc.err.incomplete": "Die Strecke in diesem Log ließ sich nicht lesen. Hoste den Editor noch einmal und wähle das Log dieses Spiels.",
   "sc.err.blank": "Diese Strecke hat noch keinen Start und kein Ziel. Setz sie zuerst im Editor (Checkpoints → Start platzieren, dann Ende platzieren).",
   "sc.err.data": "In diesen Streckendaten steckt ein Fehler: {detail}",

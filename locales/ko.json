@@ -668,7 +668,7 @@
   "sc.hints.one": "힌트 {count}개",
   "sc.hints.other": "힌트 {count}개",
   "sc.elements": "요소 {count}개",
-  "sc.err.log": "그 로그에는 코스가 없습니다. 로그 파일을 켜고 에디터를 호스트한 게임의 로그를 고르세요.",
+  "sc.err.log": "그 로그에는 코스가 없습니다. 로그 파일을 켜고(Options → Gameplay → General: Enable Workshop Inspector와 Enable Workshop Inspector Log File) 에디터를 호스트한 게임의 로그를 고르세요.",
   "sc.err.incomplete": "그 로그의 코스를 읽지 못했습니다. 에디터를 다시 호스트하고 그 게임의 로그를 고르세요.",
   "sc.err.blank": "그 코스에는 아직 시작과 끝이 없습니다. 먼저 에디터에서 배치하세요 (체크포인트 → 시작 배치, 그다음 착지점 배치).",
   "sc.err.data": "그 코스 데이터에 잘못된 부분이 있습니다: {detail}",
