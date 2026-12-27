@@ -44,12 +44,13 @@ test("its export, post, and Undo have the team", async () => {
   assert.deepEqual([body.changed, line(site).team], [["layout"], 2]);
   assert.match(site.read(`exports/${line(site).export}.txt`), /^editor export team 2$/m);
   const last = () => site.posts.filter((p) => p.channel === "edits").at(-1).embeds[0].fields.find((f) => f.name === "Layout").value;
-  assert.equal(last(), "2 checkpoints, 0 hints → **2 checkpoints, 0 hints, team 2's spawn**");
+  assert.equal(last(), "2 checkpoints, 0 hints, team 1's spawn → **2 checkpoints, 0 hints, team 2's spawn**");
   assert.equal((await site.post("/api/courses/undo", PLAYER, { id: "100", reason: "back" })).status, 200);
   assert.equal("team" in line(site), false);
   assert.equal((await site.post("/api/courses/undo", PLAYER, { id: "100", redo: true, reason: "again" })).status, 200);
   assert.equal(line(site).team, 2);
-  // Back on team 1 by a change, not Undo
-  await edit(site, { log: lines(text) });
+  // Back on team 1 by a change, not Undo, with its elements after the spawn
+  await edit(site, { log: lines(text), elements: 29570 });
   assert.equal("team" in line(site), false);
+  assert.equal(last(), "2 checkpoints, 0 hints, team 2's spawn → **2 checkpoints, 0 hints, team 1's spawn, 29,570 elements**");
 });
