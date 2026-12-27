@@ -668,7 +668,7 @@
   "sc.hints.one": "ヒント{count}個",
   "sc.hints.other": "ヒント{count}個",
   "sc.elements": "{count}要素",
-  "sc.err.log": "そのログにはコースがありません。ログファイルをオンにしてエディターをホストしたゲームのログを選んでください。",
+  "sc.err.log": "そのログにはコースがありません。ログファイルをオンにして（Options → Gameplay → General：Enable Workshop Inspector と Enable Workshop Inspector Log File）エディターをホストしたゲームのログを選んでください。",
   "sc.err.incomplete": "そのログのコースを読み取れませんでした。もう一度エディターをホストして、そのゲームのログを選んでください。",
   "sc.err.blank": "そのコースにはまだスタートとゴールがありません。先にエディターで置いてください（チェックポイント → スタートを置く、次に着地点を置く）。",
   "sc.err.data": "そのコースデータに誤りがあります：{detail}",

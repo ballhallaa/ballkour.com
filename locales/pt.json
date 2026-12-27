@@ -668,7 +668,7 @@
   "sc.hints.one": "{count} dica",
   "sc.hints.other": "{count} dicas",
   "sc.elements": "{count} elementos",
-  "sc.err.log": "Não há nenhum percurso nesse log. Escolha o log de uma partida em que você hospedou o editor, com o arquivo de log ligado.",
+  "sc.err.log": "Não há nenhum percurso nesse log. Escolha o log de uma partida em que você hospedou o editor, com o arquivo de log ligado (Options → Gameplay → General: Enable Workshop Inspector e Enable Workshop Inspector Log File).",
   "sc.err.incomplete": "Não deu para ler o percurso nesse log. Hospede o editor de novo e escolha o log dessa partida.",
   "sc.err.blank": "Esse percurso ainda não tem início nem chegada. Coloque-os primeiro no editor (Pontos de controle → Colocar início, depois Colocar chegada).",
   "sc.err.data": "Esses dados do percurso têm um erro: {detail}",

@@ -668,7 +668,7 @@
   "sc.hints.one": "{count} ipucu",
   "sc.hints.other": "{count} ipucu",
   "sc.elements": "{count} öğe",
-  "sc.err.log": "O günlükte parkur yok. Editörü log dosyası açıkken host ettiğin bir oyunun günlüğünü seç.",
+  "sc.err.log": "O günlükte parkur yok. Editörü log dosyası açıkken (Options → Gameplay → General: Enable Workshop Inspector ve Enable Workshop Inspector Log File) host ettiğin bir oyunun günlüğünü seç.",
   "sc.err.incomplete": "O günlükteki parkur okunamadı. Editörü yeniden host et ve o oyunun günlüğünü seç.",
   "sc.err.blank": "O parkurun henüz başlangıcı ve bitişi yok. Önce onları editörde yerleştir (Kontrol noktaları → Başlangıcı yerleştir, sonra İnişi yerleştir).",
   "sc.err.data": "Bu parkur verisinde bir hata var: {detail}",

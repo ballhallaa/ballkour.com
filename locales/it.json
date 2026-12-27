@@ -668,7 +668,7 @@
   "sc.hints.one": "{count} suggerimento",
   "sc.hints.other": "{count} suggerimenti",
   "sc.elements": "{count} elementi",
-  "sc.err.log": "In quel log non c’è nessun percorso. Scegli il log di una partita in cui hai ospitato l’editor, con il suo file di log attivo.",
+  "sc.err.log": "In quel log non c’è nessun percorso. Scegli il log di una partita in cui hai ospitato l’editor, con il suo file di log attivo (Options → Gameplay → General: Enable Workshop Inspector e Enable Workshop Inspector Log File).",
   "sc.err.incomplete": "Non è stato possibile leggere il percorso in quel log. Ospita di nuovo l’editor e scegli il log di quella partita.",
   "sc.err.blank": "Quel percorso non ha ancora partenza e arrivo. Mettili prima nell’editor (Checkpoint → Posiziona partenza, poi Posiziona arrivo).",
   "sc.err.data": "Questi dati del percorso contengono un errore: {detail}",

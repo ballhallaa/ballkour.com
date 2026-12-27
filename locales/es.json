@@ -668,7 +668,7 @@
   "sc.hints.one": "{count} pista",
   "sc.hints.other": "{count} pistas",
   "sc.elements": "{count} elementos",
-  "sc.err.log": "No hay ningún recorrido en ese registro. Elige el registro de una partida en la que alojaste el editor, con su archivo de registro activado.",
+  "sc.err.log": "No hay ningún recorrido en ese registro. Elige el registro de una partida en la que alojaste el editor, con su archivo de registro activado (Options → Gameplay → General: Enable Workshop Inspector y Enable Workshop Inspector Log File).",
   "sc.err.incomplete": "No se pudo leer el recorrido de ese registro. Vuelve a alojar el editor y elige el registro de esa partida.",
   "sc.err.blank": "Ese recorrido todavía no tiene inicio ni final. Colócalos primero en el editor (Puntos de control → Colocar inicio, luego Colocar final).",
   "sc.err.data": "Esos datos del recorrido tienen un error: {detail}",

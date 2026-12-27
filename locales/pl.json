@@ -668,7 +668,7 @@
   "sc.hints.one": "{count} podpowiedź",
   "sc.hints.other": "Podpowiedzi: {count}",
   "sc.elements": "Elementy: {count}",
-  "sc.err.log": "W tym logu nie ma trasy. Wybierz log z gry, w której hostowałeś edytor z włączonym plikiem logu.",
+  "sc.err.log": "W tym logu nie ma trasy. Wybierz log z gry, w której hostowałeś edytor z włączonym plikiem logu (Options → Gameplay → General: Enable Workshop Inspector i Enable Workshop Inspector Log File).",
   "sc.err.incomplete": "Nie udało się odczytać trasy z tego logu. Hostuj edytor jeszcze raz i wybierz log z tej gry.",
   "sc.err.blank": "Ta trasa nie ma jeszcze startu ani mety. Najpierw umieść je w edytorze (Punkty kontrolne → Umieść start, potem Umieść lądowanie).",
   "sc.err.data": "W tych danych trasy jest błąd: {detail}",

@@ -668,7 +668,7 @@
   "sc.hints.one": "{count} indice",
   "sc.hints.other": "{count} indices",
   "sc.elements": "{count} éléments",
-  "sc.err.log": "Il n’y a pas de parcours dans ce journal. Choisissez le journal d’une partie où vous avez hébergé l’éditeur, avec son fichier journal activé.",
+  "sc.err.log": "Il n’y a pas de parcours dans ce journal. Choisissez le journal d’une partie où vous avez hébergé l’éditeur, avec son fichier journal activé (Options → Gameplay → General : Enable Workshop Inspector et Enable Workshop Inspector Log File).",
   "sc.err.incomplete": "Impossible de lire le parcours dans ce journal. Hébergez à nouveau l’éditeur et choisissez le journal de cette partie.",
   "sc.err.blank": "Ce parcours n’a pas encore de départ ni d’arrivée. Placez-les d’abord dans l’éditeur (Points de passage → Placer le départ, puis Placer l'arrivée).",
   "sc.err.data": "Ces données de parcours contiennent une erreur : {detail}",
