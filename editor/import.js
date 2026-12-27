@@ -1218,9 +1218,11 @@ rule "Checkpoints":
   const joinNames = (names) => (names.length < 3 ? names.join(" & ") : `${names.slice(0, -1).join(", ")}, & ${names[names.length - 1]}`);
   const splitNames = (text) => String(text).split(/\s*,\s*(?:&\s*)?|\s+&\s+/).map((n) => n.trim()).filter(Boolean);
   const makerName = (m) => String((m && typeof m === "object" ? m.name : m) || "").trim();
-  // Who made it in a form's details (d, read), as the course says it, or "" when they don't say
+  // Who made it in a form's details (d, read), as the course says it: "" for nobody (left out, to stay
+  // anonymous), or null when they don't say
   function detailsAuthor(d) {
     const makers = Array.isArray(d.makers) ? d.makers : [];
+    if (d.author === undefined && !Array.isArray(d.makers)) return null;
     if (typeof d.author === "string" && !makers.some((m) => typeof m === "string")) return d.author.trim();
     return joinNames(makers.map(makerName).filter(Boolean));
   }
@@ -1245,7 +1247,7 @@ rule "Checkpoints":
     try { d = JSON.parse(withoutNotes(text)); } catch (e) { return text; }
     if (typeof d.name === "string" && d.name.trim()) data = dataWith(data, "name", d.name);
     const author = detailsAuthor(d);
-    if (author) data = dataWith(data, "author", author);
+    if (author !== null) data = dataWith(data, "author", author);
     const map = typeof d.map === "string" && d.map && mapNameOf(d.map);
     if (map) data = dataWith(data, "map", map);
     return d.lobby ? dataWith(data, "lobby", d.lobby) : data;

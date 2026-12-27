@@ -26,7 +26,10 @@ test("the details' own name, maker, map, and lobby are the course's", () => {
   assert.deepEqual([c.name, c.author, c.map, c.lobby], ["New", "B, C, & D", "Hanamura", null]);
   assert.equal(read(old).author, "B");
   assert.equal(read(old.replace('"author": "B"', `"author": "B & C", "makers": [${JSON.stringify(TAGGED)}]`)).author, "B & C");
-  assert.equal(read(details.replace(/"makers": .*,/, '"makers": [],')).author, "A");
+  // Nobody in the list is anonymous, not whoever the course data says; without a list, it's them
+  assert.equal(read(details.replace(/"makers": .*,/, '"makers": [],')).author, "");
+  assert.equal(read(old.replace('"author": "B"', '"author": ""')).author, "");
+  assert.equal(read(details.replace(/"makers": .*,/, "")).author, "A");
   assert.deepEqual(read(I.dataWithLobby(details, { spot: [1, 2, 3], angle: 90, tilt: 0 })).lobby, { spot: [1, 2, 3], angle: 90, tilt: 0 });
   assert.equal(I.plainData(data, () => "Hanamura"), data);
 });
