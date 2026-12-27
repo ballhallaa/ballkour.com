@@ -47,7 +47,7 @@
   "sc.detailsViewHint": "Os detalhes do formulário e o traçado, em texto. Se você os alterar aqui, o formulário também muda. Os comentários (depois de //) ficam dentro de courseData: eles são salvos com o percurso, e só quem pode alterar este percurso os vê. Se houver um erro que você não encontra, esvazie esta caixa e clique fora dela: ela é preenchida de novo com o que está no formulário.",
   "sc.detailsCopy": "Copiar detalhes",
   "sc.detailsPaste": "Colar detalhes",
-  "sc.detailsHint": "Os detalhes, o mapa, as dicas em texto e o traçado (como dados do percurso) deste formulário, em texto. Guarde para colar mais tarde, em qualquer navegador, ou no formulário de outro percurso.",
+  "sc.detailsHint": "Os detalhes do percurso, o mapa, as dicas e os dados do percurso (traçado e configurações) deste formulário, em texto. Guarde para colar mais tarde, em qualquer navegador, ou no formulário de outro percurso.",
   "sc.name": "Nome do percurso",
   "sc.map": "Mapa",
   "sc.author": "Feito por",

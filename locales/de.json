@@ -47,7 +47,7 @@
   "sc.detailsViewHint": "Die Details des Formulars und das Layout als Text. Änderst du sie hier, ändert sich auch das Formular. Kommentare (nach //) gehören in courseData: Sie werden mit der Strecke gespeichert, und nur wer diese Strecke ändern kann, sieht sie. Wenn du einen Fehler nicht findest, leere dieses Feld und klicke daneben: Dann wird es wieder aus dem Formular gefüllt.",
   "sc.detailsCopy": "Details kopieren",
   "sc.detailsPaste": "Details einfügen",
-  "sc.detailsHint": "Die Details, die Karte, die Texthinweise und das Layout (als Streckendaten) aus diesem Formular als Text. Heb ihn auf, um ihn später in einem beliebigen Browser oder im Formular einer anderen Strecke einzufügen.",
+  "sc.detailsHint": "Die Details der Strecke, die Karte, die Hinweise und die Streckendaten (Layout und Einstellungen) aus diesem Formular als Text. Heb ihn auf, um ihn später in einem beliebigen Browser oder im Formular einer anderen Strecke einzufügen.",
   "sc.name": "Name der Strecke",
   "sc.map": "Karte",
   "sc.author": "Gebaut von",
