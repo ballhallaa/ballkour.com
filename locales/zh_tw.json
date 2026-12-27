@@ -708,7 +708,7 @@
   "sc.err.stepReason": "請說明原因，最多 300 個字元。",
   "sc.err.moved": "此頁面載入後關卡已被變更。請重新整理頁面後再試。",
   "sc.err.lost": "它的舊佈局已不再保存，所以無法復原。",
-  "sc.err.reason": "請說明佈局或地圖為什麼改了，最多 300 個字元。",
+  "sc.err.reason": "請說明佈局或地圖為什麼改了。",
   "sc.err.brokenAfter": "其他修改已儲存，但暫時無法標記為失效或已修復。請再試一次。",
   "sc.del": "封存",
   "sc.delLabel": "封存 {name}",

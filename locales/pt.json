@@ -708,7 +708,7 @@
   "sc.err.stepReason": "Diga por quê, em até 300 caracteres.",
   "sc.err.moved": "O percurso mudou desde que esta página carregou. Recarregue a página e tente de novo.",
   "sc.err.lost": "O traçado antigo dele não está mais guardado, então não pode voltar.",
-  "sc.err.reason": "Diga por que o traçado ou o mapa mudou, em até 300 caracteres.",
+  "sc.err.reason": "Diga por que o traçado ou o mapa mudou.",
   "sc.err.brokenAfter": "As outras mudanças foram salvas, mas não deu para marcar como quebrado ou consertado agora. Tente de novo.",
   "sc.del": "Arquivar",
   "sc.delLabel": "Arquivar {name}",

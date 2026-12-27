@@ -708,7 +708,7 @@
   "sc.err.stepReason": "Napisz, dlaczego, w maksymalnie 300 znakach.",
   "sc.err.moved": "Trasa zmieniła się od wczytania tej strony. Wczytaj stronę ponownie i spróbuj jeszcze raz.",
   "sc.err.lost": "Jej dawny układ nie jest już przechowywany, więc nie może wrócić.",
-  "sc.err.reason": "Napisz, dlaczego zmienił się układ lub mapa, maksymalnie w 300 znakach.",
+  "sc.err.reason": "Napisz, dlaczego zmienił się układ lub mapa.",
   "sc.err.brokenAfter": "Pozostałe zmiany są zapisane, ale nie udało się teraz oznaczyć jej jako zepsutej ani naprawionej. Spróbuj ponownie.",
   "sc.del": "Archiwizuj",
   "sc.delLabel": "Archiwizuj {name}",

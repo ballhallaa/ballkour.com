@@ -2612,7 +2612,7 @@ async function reviewClaim(request, env, ctx) {
                                 broken"). A different map moves the course there, with a reason, like a new layout.
                                 → { ok, course } or { error }: login, gone (no such course), mine (not theirs, and
                                 they're not tagged in it or an admin), nothing (nothing changed), reason (a new layout or map needs one,
-                                up to 300 characters), brokenReason (marking it broken needs one, up to 300
+                                up to MAX_WHY characters), brokenReason (marking it broken needs one, up to 300
                                 characters), hintTexts (one isn't for a CP of its layout, two are for one CP, or
                                 a text breaks the rules), hand (broken in courses.json), the same as /api/courses/submit's, rate,
                                 off or bad. log is a new export, or "" to keep the layout. With archive, the answer
@@ -2677,6 +2677,9 @@ const MAX_A_DAY = 10;
 // An export is a few hundred KB at most (4,000 lines for a long course with every hint recorded)
 const MAX_EXPORT = 2 * 1024 * 1024;
 const ELEMENT_LIMIT = 32768;
+// Why a layout or map changed, as long as it needs to be: this only keeps courses.json well under the 1 MB GitHub hands
+// over (index.html has it too). The other reasons (undoing, marking broken, deleting) are up to 300.
+const MAX_WHY = 5000;
 const DIFFICULTIES = ["easy", "medium", "hard", "expert"];
 // "" (not given), one of DIFFICULTIES, or a Progressive course's: where it starts and where it ends up, the second
 // harder than the first ("easy-hard")
@@ -3201,7 +3204,7 @@ async function editCourse(request, env, ctx) {
   const name = oneLine(body.name, 26), rawAuthor = oneLine(body.author, 101), map = String(body.map || "");
   const difficulty = String(body.difficulty || ""), description = oneLine(body.description, 201);
   const rawVideo = String(body.video ?? "").trim(), video = rawVideo ? cleanVideo(rawVideo) : "";
-  const elements = Number(body.elements), reason = oneLine(body.reason, 301), archive = body.archive === true;
+  const elements = Number(body.elements), reason = oneLine(body.reason, MAX_WHY + 1), archive = body.archive === true;
   const log = typeof body.log === "string" ? body.log : "";
   // Marked broken (true) or fixed (false) with the rest, or left as it is (see "Marking a course broken")
   const broken = typeof body.broken === "boolean" ? body.broken : null, brokenReason = oneLine(body.brokenReason, 301);
@@ -3215,7 +3218,7 @@ async function editCourse(request, env, ctx) {
   if (!difficultyOk(difficulty)) return answer(400, { error: "difficulty" });
   if (description.length > 200) return answer(400, { error: "description" });
   if (rawVideo && !video) return answer(400, { error: "video" });
-  if (reason.length > 300) return answer(400, { error: "reason" });
+  if (reason.length > MAX_WHY) return answer(400, { error: "reason" });
   if (log.trim() && Number.isInteger(elements) && elements > ELEMENT_LIMIT) return answer(400, { error: "big" });
   const author = oneLine(rawAuthor.replace(/@/g, ""), 101) || "Anonymous";
   if (!COURSE_TEXT_OK.test(author)) return answer(400, { error: "author" });
@@ -4040,29 +4043,43 @@ const editWhy = (changed, reason, step, broke) => {
   ].filter(Boolean);
   return whys.length ? { description: whys.map(([head, why]) => `**${head}**\n${whys.length > 1 ? ">" : ">>>"} ${mdSafe(why)}`).join("\n") } : {};
 };
+// Discord turns down a whole post when an embed's description is over 4,096 letters, or all its text is over 6,000
+const embedText = (e) => [e.title, e.description, ...(e.fields || []).flatMap((f) => [f.name, f.value])].join("").length;
+const embedFits = (e) => (e.description || "").length <= 4096 && embedText(e) <= 6000;
 // step: { how: "undo" or "redo", swapped } for an undo or redo (see "Undoing a change"); broke: { mark } when it's
 // marked broken (mark: its mark) or fixed (mark: null) with the change, in red or green then, like brokenPost
 function editPost(was, c, changed, user, admin, reason, site, archived, step = null, broke = null) {
   const link = `${site}/courses/${c.n}`;
   const ping = toPing(c);
   const fields = editFields(was, c, changed);
+  const embed = {
+    title: step ? `Change to course ${c.n} ${step.how === "redo" ? "redone" : "undone"}: ${titleSafe(c.name)}`
+      : `Course ${c.n} changed${broke ? ` and marked ${broke.mark ? "broken" : "fixed"}` : ""}: ${titleSafe(c.name)}`,
+    url: link,
+    color: !broke ? BLUE : broke.mark ? RED : GREEN,
+    ...editWhy(changed, reason, step, broke),
+    fields: [...fields,
+      ...(broke ? [{ name: broke.mark ? "Marked broken" : "Marked fixed", value: broke.mark ? "It doesn't count for the ratings while it's broken. Its runs stay, and runs can still be sent for it."
+        : "It counts for the ratings again.", inline: false }] : []),
+      ...(archived ? [{ name: "Runs archived", value: `${archived.runs} run${archived.runs === 1 ? "" : "s"} onto [legacy board ${archived.i}](${link}/leaderboard/legacy/${archived.i}), ${archived.from} to ${archived.to}. The board starts empty.`, inline: false }] : []),
+      ...(step && step.swapped ? [swapField(step.swapped, link)] : []),
+      { name: step ? (step.how === "redo" ? "Redone by" : "Undone by") : "Changed by", value: byWho(c, user, admin), inline: true }],
+    timestamp: new Date().toISOString(),
+  };
+  // A long reason is cut to what fits, with a … (the course keeps all of it)
+  if (reason && !embedFits(embed)) {
+    const said = [...reason], cut = (n) => editWhy(changed, `${said.slice(0, n).join("").trimEnd()}…`, step, broke);
+    let most = 0;
+    for (let over = said.length; over - most > 1;) {
+      const n = (most + over) >> 1;
+      if (embedFits({ ...embed, ...cut(n) })) most = n; else over = n;
+    }
+    Object.assign(embed, cut(most));
+  }
   return {
     ...pings(c, ping),
     allowed_mentions: { parse: [], users: ping },
-    embeds: [{
-      title: step ? `Change to course ${c.n} ${step.how === "redo" ? "redone" : "undone"}: ${titleSafe(c.name)}`
-        : `Course ${c.n} changed${broke ? ` and marked ${broke.mark ? "broken" : "fixed"}` : ""}: ${titleSafe(c.name)}`,
-      url: link,
-      color: !broke ? BLUE : broke.mark ? RED : GREEN,
-      ...editWhy(changed, reason, step, broke),
-      fields: [...fields,
-        ...(broke ? [{ name: broke.mark ? "Marked broken" : "Marked fixed", value: broke.mark ? "It doesn't count for the ratings while it's broken. Its runs stay, and runs can still be sent for it."
-          : "It counts for the ratings again.", inline: false }] : []),
-        ...(archived ? [{ name: "Runs archived", value: `${archived.runs} run${archived.runs === 1 ? "" : "s"} onto [legacy board ${archived.i}](${link}/leaderboard/legacy/${archived.i}), ${archived.from} to ${archived.to}. The board starts empty.`, inline: false }] : []),
-        ...(step && step.swapped ? [swapField(step.swapped, link)] : []),
-        { name: step ? (step.how === "redo" ? "Redone by" : "Undone by") : "Changed by", value: byWho(c, user, admin), inline: true }],
-      timestamp: new Date().toISOString(),
-    }],
+    embeds: [embed],
     components: [{ type: 1, components: [{ type: 2, style: 5, label: "Open course", url: link }] }],
   };
 }

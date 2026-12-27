@@ -708,7 +708,7 @@
   "sc.err.stepReason": "Di por qué, en hasta 300 caracteres.",
   "sc.err.moved": "El recorrido cambió desde que se cargó esta página. Recarga la página y vuelve a intentarlo.",
   "sc.err.lost": "Su diseño anterior ya no se guarda, así que no puede volver.",
-  "sc.err.reason": "Di por qué cambió el diseño o el mapa, en hasta 300 caracteres.",
+  "sc.err.reason": "Di por qué cambió el diseño o el mapa.",
   "sc.err.brokenAfter": "Los demás cambios están guardados, pero ahora mismo no se pudo marcar como roto o arreglado. Inténtalo de nuevo.",
   "sc.del": "Archivar",
   "sc.delLabel": "Archivar {name}",

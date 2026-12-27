@@ -708,7 +708,7 @@
   "sc.err.stepReason": "Sag, warum, in bis zu 300 Zeichen.",
   "sc.err.moved": "Die Strecke hat sich geändert, seit diese Seite geladen wurde. Lade die Seite neu und versuch es noch einmal.",
   "sc.err.lost": "Ihr altes Layout wird nicht mehr aufbewahrt, also kann es nicht zurückkommen.",
-  "sc.err.reason": "Schreib, warum sich das Layout oder die Karte geändert hat, in bis zu 300 Zeichen.",
+  "sc.err.reason": "Schreib, warum sich das Layout oder die Karte geändert hat.",
   "sc.err.brokenAfter": "Die anderen Änderungen sind gespeichert, aber sie konnte gerade nicht als kaputt oder repariert markiert werden. Versuch es noch mal.",
   "sc.del": "Archivieren",
   "sc.delLabel": "{name} archivieren",
