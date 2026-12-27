@@ -2493,6 +2493,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
             </div>
             <span class="field-hint" data-i18n="sc.lobbyHint">Hosts the course’s lobby finder. Put the lobby where you want it, then paste that game’s log in Export above. Changing the layout too? Paste both logs there, one after the other, and both change at once.</span>
           </div>
+          <!-- A new course, once its layout's in: how to move its lobby, which has no code of its own on the list yet -->
+          <div class="field field-wide" id="sc-lobby-new" hidden>
+            <span class="field-label" data-i18n="sc.lobby">Lobby</span>
+            <span class="field-hint" data-i18n-html="sc.lobbyNewHint">Players start in the lobby, in the sky above the first checkpoint. To move it, use Copy details below, paste them into ballkour.com/make-course, and host its To move the lobby code. Then paste that game’s log in Export above: the course stays in the form, with its new lobby.</span>
+          </div>
           <!-- Changing a course: its text hints, a row each (a checkpoint and its text, see scHints), under a button
                with how many there are that shows or hides them (user, 2026-12-18, for a course with a lot of them) -->
           <div class="field field-wide" id="sc-hints-field" hidden>
@@ -3516,6 +3521,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "sc.err.incomplete": "Couldn’t read the course in that log. Host the editor again and pick that game’s log.",
   "sc.err.blank": "That course has no start and finish yet. Place them in the editor first (Checkpoints → Place Start, then Place End).",
   "sc.err.data": "That course data has a mistake in it: {detail}",
+  "ed.lobbyFound": "Lobby set at {spot}, facing {angle}°",
+  "ed.lobbyUsual": "Lobby back above the first checkpoint, facing {angle}°",
+  "sc.err.lobbyFirst": "That’s the log from a lobby code, with no course in it. Put the course in first, with its own log or Paste details, then this one.",
+  "ed.err.lobby-other": "That lobby was set for {name}, not this course. Pick the log from this course’s lobby code.",
   "sc.err.lobbyOther": "That lobby was set on another course. Host this course’s lobby finder with Move the lobby, and paste its log.",
   "sc.err.hintCp": "Each hint needs a checkpoint, from 0 to {last}.",
   "sc.err.hintCpAny": "Each hint needs a checkpoint.",
@@ -11591,15 +11600,30 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       return lib.isCourseData(data) ? lib.numberCps(data).trim() : "";
     } catch (e) { return ""; }
   }
+  /* A new course's lobby finder's log, in Export: the course in the form stays, with that lobby in its course data, as
+     sent. It's the course from under the log (scUnder), its course data as it was, which another lobby finder's log goes
+     over in turn, and which comes back once Export is emptied. */
+  let scUnder = "";
+  // Whether the lobby finder's log (found) is for the new course in the course data (data): one of Ballkour's by its
+  // number, else by its name, there or in the form, as the course maker does (useLobbyLog in editor/index.html)
+  function scLobbyOurs(found, data, lib) {
+    const ex = lib.readCourseData(data);
+    return found.courseId >= 0 ? found.courseId === ex.courseId : [ex.name, scf("name").value].some((name) => name && lib.slug(name) === lib.slug(found.name));
+  }
   // fromData: the text is the details' course data, which then stays as it's written there
   async function scUseLog(text, fromData = false) {
     const mine = ++scReading;
+    // The new course a lobby finder's log would go over, and whether it stays under a log with something wrong in it
+    // (one only Export had is replaced by what's typed there)
+    const under = scEdit || fromData ? "" : scUnder || (scEx && !scEx.error ? scData : ""), stays = under && (scUnder || scFromData) ? under : "";
+    scUnder = stays;
     scLog = null;
     scEx = null;
     scLobby = null;
     scFromData = scNoted = fromData;
     if (!fromData) { scData = ""; scPutLobby = null; }
     if (!text || !text.trim()) {
+      if (stays) return scUseLog(scData = stays, true);
       if (!fromData && scOwn) scData = scOwn.text;
       scOtherOut();
       renderScFound();
@@ -11630,6 +11654,21 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       renderScFound();
       return;
     }
+    const moved = !lines && !scEdit && !fromData ? lib.latestLobby(text) : null;
+    if (moved) {
+      scUnder = under;
+      if (!under) scEx = { error: "sc.err.lobbyFirst" };
+      else if (!scLobbyOurs(moved, under, lib)) scEx = { error: "ed.err.lobby-other", name: moved.name };
+      else {
+        const lobby = { spot: moved.spot, angle: moved.angle, tilt: moved.tilt };
+        await scUseLog(scData = lib.dataWithLobby(under, lobby), true);
+        if (scReading !== mine + 1) return;
+        scUnder = under;
+        if (scEx && !scEx.error) scEx.newLobby = lobby;
+      }
+      renderScFound();
+      return;
+    }
     if (!lines) {
       scEx = { error: "sc.err.log" };
       // In the details, it's course data with a mistake in it, even one that no longer says it's any
@@ -11642,9 +11681,17 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     let read = null;
     try {
       const ex = lib.parseExport(lines);
+      // A new course's lobby finder's log pasted with its own: its lobby goes in its export
+      const put = scEdit || fromData ? null : lib.latestLobby(text);
+      const newLobby = put && scLobbyOurs(put, lib.courseData(ex), lib) ? { spot: put.spot, angle: put.angle, tilt: put.tilt } : null;
+      if (newLobby) {
+        ex.lobby = newLobby;
+        lines = lib.latestExport(lib.courseData(ex));
+      }
+      scUnder = "";
       scLog = lines.map(([k, r]) => `editor export ${k}${r ? ` ${r}` : ""}`).join("\n") + "\n";
       scEx = { name: ex.name, author: ex.author, mapName: ex.map, team: ex.team === 2 ? 2 : 1, cps: ex.cps.length - 1, hints: ex.hints.length, objects: lib.objectCounts(ex),
-        locs: ex.cps.map((c) => c.loc), layout: ++scLayoutN, clears: lib.clearedCps(text) };
+        locs: ex.cps.map((c) => c.loc), layout: ++scLayoutN, clears: lib.clearedCps(text), ...(newLobby ? { newLobby } : {}) };
       // Cleared from start to finish as it is now, by the game's own log: the tick box for that ticks itself. It's off
       // again for a log that says some checkpoints aren't, to tick when it was finished another time, or by someone else.
       if (scEx.clears) scf("done").checked = scEx.clears.of > 0 && scEx.clears.cleared.length === scEx.clears.of;
@@ -11694,18 +11741,20 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     renderScReason();
     scMoveHints();
     renderScTeam();
+    scf("lobby-new").hidden = !!scEdit || !scEx || !!scEx.error;
     const p = scf("found");
     p.hidden = !scEx;
     if (!scEx) return;
     p.className = `sc-found ${scEx.error ? "err" : "ok"}`;
     const count = (n) => n.toLocaleString(htmlLang()), kinds = (scEx.objects || []).filter(([, k]) => k);
-    p.innerHTML = scEx.error ? `${icon("help")}<span>${esc(t(scEx.error, { detail: scEx.detail || "" }))}</span>`
+    p.innerHTML = scEx.error ? `${icon("help")}<span>${esc(t(scEx.error, { detail: scEx.detail || "", name: scEx.name || "" }))}</span>`
       : `${icon("check")}<span>${[
         // It ends in a colon for the kinds of object listed under it, which comes off when there are none
         scEx.cps !== undefined && esc(t("sc.found", { cps: count(scEx.cps), hints: count(scEx.hints), objects: count(kinds.reduce((n, [, k]) => n + k, 0)), map: scEx.mapName || "?" }).replace(kinds.length ? "" : /\s*[:：]$/, "")),
         // Each kind of object it has, as the course maker shows them: 45 × Goal Orb · 3 × Anti-Orb
         kinds.map(([key, k]) => esc(t("ed.objCount", { count: count(k), name: t(key) }))).join(" · "),
         !scEdit && esc(scClearsText(scEx.clears)), // a change's log has the rest of the course too, cleared long ago
+        scEx.newLobby && esc(t(scEx.newLobby.spot ? "ed.lobbyFound" : "ed.lobbyUsual", { spot: scEx.newLobby.spot && `(${scEx.newLobby.spot.join(", ")})`, angle: scEx.newLobby.angle })),
         scEx.lobby && esc(scEx.lobby.spot ? t("sc.foundLobby", { ...scEx.lobby, spot: scEx.lobby.spot.join(", ") }) : t("sc.foundLobbyUsual")),
       ].filter(Boolean).join("<br>")}</span>`;
   }
@@ -11809,7 +11858,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   const scFormNow = () => ({
     values: Object.fromEntries(["name", "author", "desc", "video", "log"].map((k) => [k, scf(k).value])), data: scData,
     chips: scChips.slice(), map: scMap, diff: scDiff, done: scf("done").checked, hints: scHints.map((h) => ({ ...h })), hintsOpen: scHintsOpen,
-    log: scLog, ex: scEx && { ...scEx }, lobby: scLobby, fromData: scFromData, noted: scNoted, putLobby: scPutLobby, other: scOther,
+    log: scLog, ex: scEx && { ...scEx }, lobby: scLobby, fromData: scFromData, noted: scNoted, under: scUnder, putLobby: scPutLobby, other: scOther,
     // What's typed in the details' box with a mistake in it
     typed: scDetailsBad ? { text: scf("details-text").value, bad: scDetailsBad, seen: scDetailsSeen } : null,
   });
@@ -11841,6 +11890,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scLobby = was.lobby;
     scFromData = was.fromData;
     scNoted = was.noted;
+    scUnder = was.under;
     scPutLobby = was.putLobby;
     scOther = was.other;
     // The course's own layout, when it came after the paste
@@ -12537,7 +12587,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scf("ok").checked = false;
     scf("done").checked = false;
     scf("archive").checked = false;
-    scData = "";
+    scData = scUnder = "";
     scFromData = scNoted = false;
     scLog = null;
     scEx = null;
@@ -12929,6 +12979,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (moved && d.lobby) put.lobby = d.lobby;
     // Both taken out: the course's own again
     if (moved && !layout && !d.lobby) {
+      scUnder = "";
+      scFromData = false; // a new course's isn't kept under the emptied Export
       scf("log").value = "";
       scf("file").value = "";
       scLogRead = scUseLog("");
@@ -12986,7 +13038,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
 
   // Whether there's an export (pasted, from a file, or typed in as course data) that can't be used, and what's wrong
   const scLogBad = () => !scLog && !scLobby && !(scEx && scEx.same) && (!!(scEx && scEx.error) || !!scf("log").value.trim());
-  const scLogBadText = () => esc(t((scEx && scEx.error) || "sc.err.log", { detail: (scEx && scEx.detail) || "" }));
+  const scLogBadText = () => esc(t((scEx && scEx.error) || "sc.err.log", { detail: (scEx && scEx.detail) || "", name: (scEx && scEx.name) || "" }));
   // Preview: the form's changes checked as Save changes checks them, then the course with them in the Get code dialog
   scf("preview").addEventListener("click", async () => {
     const editing = scEdit;
