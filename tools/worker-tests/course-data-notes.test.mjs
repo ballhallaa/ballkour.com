@@ -64,6 +64,21 @@ test("the format's version is courseDataVersion, and older copies that call it b
     assert.throws(() => I.readCourseData(wrong), (e) => e.detail === '"courseDataVersion" should be 1');
 });
 
+test("the recorded hints are hintEffects, and older copies that call them hints still work", () => {
+  const now = text.replace('"hintEffects": []', '"hintEffects": [{ "cp": 0, "points": [[0, 1, 2], [3, 1, 2]], "times": [0, 1] }] // was "hints": []')
+    .replace('"author": "A"', '"author": "hints"');
+  const older = now.replace('"hintEffects":', '"hints":');
+  assert.notEqual(older, now);
+  assert.equal(I.readCourseData(older).hints.length, 1);
+  assert.deepEqual(I.readCourseData(older), I.readCourseData(now));
+  assert.equal(I.layoutKey(older), I.layoutKey(now));
+  // They get the new name when it's loaded or pasted, and the rest stays as it's written
+  assert.equal(I.numberCps(older), now);
+  assert.equal(I.numberCps(now), now);
+  const both = now.replace('"checkpoints":', '"hints": [], "checkpoints":');
+  assert.throws(() => I.readCourseData(both), (e) => /has "hints", which isn't one of/.test(e.detail));
+});
+
 test("a comment keeps every other character where it was, for the errors that say where", () => {
   const plain = I.withoutNotes(text);
   assert.equal(plain.length, text.length);
@@ -82,7 +97,7 @@ test("each checkpoint's line says its number, which is only its place in the lis
 
 test("the numbers are put right after a line's added, with the comments and the hints' numbers as they were", () => {
   const more = text.replace('    { "cp": 0,', '    { "cp": 0, "at": [5, 5, 5], "abilities": [7, 1] }, // new { "cp": 9 }\n    { /* old */ "cp": 0,')
-    .replace('"hints": []', '"hints": [{ "cp": 0, "points": [[0, 1, 2], [3, 1, 2]], "times": [0, 1] }]');
+    .replace('"hintEffects": []', '"hintEffects": [{ "cp": 0, "points": [[0, 1, 2], [3, 1, 2]], "times": [0, 1] }]');
   const right = I.numberCps(more);
   assert.equal(right, more.replace('{ "cp": 1, "at": [10', '{ "cp": 2, "at": [10').replace('/* old */ "cp": 0', '/* old */ "cp": 1'));
   assert.deepEqual(I.readCourseData(right), I.readCourseData(more));

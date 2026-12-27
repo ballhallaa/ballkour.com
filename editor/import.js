@@ -1095,6 +1095,8 @@ rule "Checkpoints":
      are skipped, and courseData writes a few, for the numbers that don't say what they are. */
   const DATA_MARK = "courseDataVersion";
   const OLD_DATA_MARK = "ballkourCourse"; // its name until 2026-12-26, still read
+  const HINTS_KEY = "hintEffects"; // the hints recorded in the game (the site's text hints are "hintTexts", apart from this)
+  const OLD_HINTS_KEY = "hints"; // its name until 2026-12-26, still read
   const DATA_VERSION = 1; // the text's format, not the course's version or the game's
   // A new course's sizes and colors (checkpointsTemplate), for an export from before the colors
   const TEMPLATE_DEFAULTS = [2.5, 1, 2.5, 0, 16, 13];
@@ -1167,7 +1169,7 @@ rule "Checkpoints":
     const hints = ex.hints.map(([cp, points, times, actions, anchors]) => ({ cp, points, times, actions, anchors }));
     const list = (rows) => (rows.length ? `[\n${rows.map((r) => `    ${inline(r)}`).join(",\n")}\n  ]` : "[]");
     return "{\n" + Object.entries(head).map(([k, v]) => `${k === "colors" ? notes(COLOR_NOTES) : ""}  ${JSON.stringify(k)}: ${inline(v)},\n`).join("") +
-      `${notes(CP_NOTES)}  "checkpoints": ${list(cps)},\n  "hints": ${list(hints)}\n}\n`;
+      `${notes(CP_NOTES)}  "checkpoints": ${list(cps)},\n  "${HINTS_KEY}": ${list(hints)}\n}\n`;
   }
 
   // Where a key's value is in the text's outermost { } (course data, or a course form's copied details): [from, to], or
@@ -1198,15 +1200,16 @@ rule "Checkpoints":
   const dataWithLobby = (text, lobby) => dataWith(text, "lobby", lobby);
   const dataWithTeam = (text, team) => dataWith(text, "team", team);
   // Course data with each checkpoint's "cp" as its place in the list, put in where it's missing (text from before
-  // 2026-12-26 has none), and its mark by its name now, the rest as it's written. Text that can't be read stays as it is.
+  // 2026-12-26 has none), and its mark and hints by their names now, the rest as it's written. Text that can't be read stays as it is.
   function numberCps(text) {
     let data;
     try { data = JSON.parse(withoutNotes(text)); } catch (e) { return text; }
     const rows = data && data.checkpoints;
     if (!Array.isArray(rows) || !rows.every((r) => r && typeof r === "object" && !Array.isArray(r) && Object.keys(r).length)) return text;
-    if (data[OLD_DATA_MARK] !== undefined && data[DATA_MARK] === undefined) {
-      const old = JSON.stringify(OLD_DATA_MARK), at = withoutNotes(text).search(new RegExp(`${old}\\s*:`));
-      if (at >= 0) text = text.slice(0, at) + JSON.stringify(DATA_MARK) + text.slice(at + old.length);
+    for (const [was, now] of [[OLD_DATA_MARK, DATA_MARK], [OLD_HINTS_KEY, HINTS_KEY]]) {
+      if (data[was] === undefined || data[now] !== undefined) continue;
+      const old = JSON.stringify(was), at = withoutNotes(text).search(new RegExp(`${old}\\s*:`));
+      if (at >= 0) text = text.slice(0, at) + JSON.stringify(now) + text.slice(at + old.length);
     }
     const [from, to] = valueAt(text, "checkpoints");
     let out = text.slice(0, from), done = from, depth = 0, start = 0, i = 0;
@@ -1256,7 +1259,12 @@ rule "Checkpoints":
       if (data.courseId === undefined) data.courseId = data.course;
       delete data.course;
     }
-    obj(data, "The course", [DATA_MARK, "name", "author", "map", "point", "team", "mode", "courseId", "lobby", "sizes", "colors", "checkpoints", "hints"]);
+    // With both, the old one is an error under it, so neither's hints are lost without a word
+    if (data[OLD_HINTS_KEY] !== undefined && data[HINTS_KEY] === undefined) {
+      data[HINTS_KEY] = data[OLD_HINTS_KEY];
+      delete data[OLD_HINTS_KEY];
+    }
+    obj(data, "The course", [DATA_MARK, "name", "author", "map", "point", "team", "mode", "courseId", "lobby", "sizes", "colors", "checkpoints", HINTS_KEY]);
     const ex = { defaults: {}, courseId: -1, name: "", author: "", map: "", mode: "", team: 0, point: 0, lobby: null };
     ex.name = str(data.name ?? "", '"name"');
     ex.author = str(data.author ?? "", '"author"');
@@ -1300,9 +1308,9 @@ rule "Checkpoints":
         colors: colorsOf,
       };
     });
-    if (data.hints !== undefined && !Array.isArray(data.hints)) wrong('"hints" should be a list [ … ]');
+    if (data[HINTS_KEY] !== undefined && !Array.isArray(data[HINTS_KEY])) wrong('"hintEffects" should be a list [ … ]');
     const seen = new Set();
-    ex.hints = (data.hints || []).map((h, k) => {
+    ex.hints = (data[HINTS_KEY] || []).map((h, k) => {
       const w = `Hint ${k}`;
       obj(h, w, ["cp", "points", "times", "actions", "anchors"]);
       const cp = int(h.cp, `${w}'s "cp"`, 0, last - 1);
