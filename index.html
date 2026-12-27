@@ -11787,6 +11787,25 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scLobby = scEx.lobby = scPutLobby;
     renderScFound();
   }
+  /* A form's whole details, pasted in Export or Course data instead of with Paste details: their layout goes in, and
+     their text hints with it (user, 2026-12-26: they were left out without a word), in place of the form's. Without any
+     in them, the form's own stay. The rest of the form stays as it is. */
+  function scHintsWith(text) {
+    const lib = window.BallkourImport;
+    if (!scEdit || scf("hints-field").hidden || !lib || !scIsDetails(text) || !scEx || scEx.error || !(scLog || scEx.same)) return false;
+    let d;
+    try { d = scReadDetails(text, lib); } catch (e) { return false; }
+    if (!d || d[DETAILS_MARK] !== DETAILS_VERSION || !Array.isArray(d.hintTexts) || !d.hintTexts.length) return false;
+    const before = scOther || { map: scMap, hints: scHints };
+    scPutHints(d.hintTexts, scHintLayout());
+    // Another course's go again with its layout
+    if (scLog && d.course !== scEdit.n) scOther = { map: before.map, hints: before.hints, itsMap: scMap, itsHints: scRowsKey() };
+    return true;
+  }
+  // The text in Export (typed, pasted, or a file's) into the form
+  function scUseExport(text) {
+    const read = scLogRead = scUseLog(text).then(() => { if (scLogRead === read) scHintsWith(text); });
+  }
   function renderScData(found) {
     const on = scFromData || !!scf("data-text").value;
     scf("data").hidden = !on;
@@ -11835,15 +11854,32 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     try { text = await navigator.clipboard.readText(); } catch (e) { box.focus(); box.select(); return; }
     try {
       lib = await loadImport();
-      if (scIsDetails(text)) data = scDetailsData(text, scReadDetails(text, lib), lib);
-      else if (lib.isCourseData(text)) data = text.trim();
+      data = scDataIn(text, lib);
     } catch (e) { /* not course data */ }
     if (scEdit !== editing) return;
     if (!data) return scDataSay("err", "sc.dataWrong");
+    scPutData(text, data, lib);
+  });
+  // The course data in a text that's some, or a form's copied details, or "" (or an error for details that can't be read)
+  const scDataIn = (text, lib) => (scIsDetails(text) ? scDetailsData(text, scReadDetails(text, lib), lib) : lib.isCourseData(text) ? text.trim() : "");
+  // Pasted course data into its box and the form, with the text hints of the details (text) it came in
+  function scPutData(text, data, lib) {
     scPasted("data", scFormNow());
-    box.value = lib.numberCps(data);
-    box.removeAttribute("aria-invalid");
+    scf("data-text").value = lib.numberCps(data);
+    scf("data-text").removeAttribute("aria-invalid");
     scDataTyped();
+    const read = scLogRead = scLogRead.then(() => { if (scLogRead === read && scHintsWith(text)) scDataSay("ok", "sc.detailsPasted"); });
+  }
+  // Whole details pasted in the box by hand go in the same way. Ones with a mistake in them are left as they're pasted,
+  // and it says what's wrong.
+  scf("data-text").addEventListener("paste", (e) => {
+    const lib = window.BallkourImport, text = e.clipboardData ? e.clipboardData.getData("text/plain") : "";
+    if (!lib || !scIsDetails(text)) return;
+    let data = "";
+    try { data = scDataIn(text, lib); } catch (err) { /* as it's pasted */ }
+    if (!data) return;
+    e.preventDefault();
+    scPutData(text, data, lib);
   });
   function scDataSay(kind, key) {
     const p = scf("data-said");
@@ -12016,6 +12052,15 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     }
     return to;
   }
+  // Copied details' text hints ([{ cp, text }]) in place of the form's, on the layout they came with (on)
+  function scPutHints(list, on) {
+    scHints = list.filter((h) => h && typeof h.text === "string").slice(0, SC_HINTS_MOST).map((h) => {
+      const cp = Number.isInteger(h.cp) ? h.cp : NaN;
+      return { cp, cp0: cp, layout0: on, text: h.text.slice(0, SC_HINT_MOST), note: "" };
+    });
+    scHintsOpen = scHints.length <= SC_HINTS_SHUT;
+    scMoveHints();
+  }
   // Each row on the layout it'd be saved with
   function scMoveHints() {
     const layout = scHintLayout(), locs = scHintLocs(), max = scHintMax(), aligned = new Map();
@@ -12170,12 +12215,12 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   }
   scf("layout").addEventListener("click", () => { if (scEdit) openCc(scEdit.n, "edit"); });
   scf("lobby").addEventListener("click", () => { if (scEdit) openCc(scEdit.n, "lobby"); });
-  scf("log").addEventListener("input", () => { scf("file").value = ""; scf("log").removeAttribute("aria-invalid"); scLogRead = scUseLog(scf("log").value); });
+  scf("log").addEventListener("input", () => { scf("file").value = ""; scf("log").removeAttribute("aria-invalid"); scUseExport(scf("log").value); });
   scf("file").addEventListener("change", async () => {
     const f = scf("file").files[0];
     if (!f) return;
     scf("log").value = "";
-    try { scLogRead = scUseLog(scDecode(await f.arrayBuffer())); } catch (e) { scEx = { error: "sc.err.read" }; renderScFound(); }
+    try { scUseExport(scDecode(await f.arrayBuffer())); } catch (e) { scEx = { error: "sc.err.read" }; renderScFound(); }
   });
   const logBox = scf("log").closest(".field");
   logBox.addEventListener("dragover", (e) => { e.preventDefault(); logBox.classList.add("over"); });
@@ -12186,7 +12231,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const f = e.dataTransfer.files[0];
     if (!f) return;
     scf("log").value = "";
-    try { scLogRead = scUseLog(scDecode(await f.arrayBuffer())); } catch (err) { scEx = { error: "sc.err.read" }; renderScFound(); }
+    try { scUseExport(scDecode(await f.arrayBuffer())); } catch (err) { scEx = { error: "sc.err.read" }; renderScFound(); }
   });
   /* Name it after the map: under Course name, once there's a map (picked, or the course's), its name in
      English as the map list has it, which fills Course name in. Not while that's the name already, nor for a map whose
@@ -12828,13 +12873,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     }
     if (ours && editing && !scf("hints-field").hidden && Array.isArray(d.hintTexts)) {
       // On the layout they came with, or else the course's own
-      const on = layout ? scHintLayout() : "";
-      scHints = d.hintTexts.filter((h) => h && typeof h.text === "string").slice(0, SC_HINTS_MOST).map((h) => {
-        const cp = Number.isInteger(h.cp) ? h.cp : NaN;
-        return { cp, cp0: cp, layout0: on, text: h.text.slice(0, SC_HINT_MOST), note: "" };
-      });
-      scHintsOpen = scHints.length <= SC_HINTS_SHUT;
-      scMoveHints();
+      scPutHints(d.hintTexts, layout ? scHintLayout() : "");
     }
     if (editing && layout && scLog && d.course !== editing.n) {
       scOther = { map: before.map, hints: before.hints, itsMap: scMap, itsHints: scRowsKey() };
