@@ -523,6 +523,11 @@ main:focus { outline: none; }
 }
 /* Submit your course (see "Submit your course"): its own section under Make your own, with the run form's fields */
 .submit-course { border-bottom: 1px solid var(--line); }
+/* A link to a course's Edit form, until it opens (see renderScWant) */
+.sc-want { display: grid; gap: 10px; padding: 0 18px 16px; }
+.sc-want[hidden] { display: none; }
+/* Sign in's note there is about sending a new course */
+.sc-want:not([hidden]) ~ .sub-signin .field-hint { display: none; }
 /* Its row: Make your own's, with a button that opens the rest (.sc-body) */
 .sc-row .chev { width: 15px; height: 15px; margin-left: -2px; transition: transform .2s ease; }
 #sc-open[aria-expanded="true"] .chev { transform: rotate(180deg); }
@@ -722,7 +727,7 @@ main:focus { outline: none; }
 
 #leaderboards, #runs, #submit { scroll-margin-top: 72px; }
 /* Below the nav bar when Get code's Edit course scrolls to the course form, or to its warning */
-#sc-form, #sc-body .sc-warn { scroll-margin-top: 72px; }
+#sc-form, #sc-want, #sc-body .sc-warn { scroll-margin-top: 72px; }
 .course, .qa { scroll-margin-top: 80px; }
 .by { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; padding: 16px 18px 6px; }
 .by-title { margin: 0; font: italic 700 22px/1 var(--display); letter-spacing: .02em; text-transform: uppercase; color: var(--ink-3); }
@@ -2440,6 +2445,15 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
           <button class="get-code make-own-go" id="sc-open" type="button" aria-expanded="false" aria-controls="sc-body"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg><span data-i18n="sc.label">Submit a course</span><svg class="icon chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
         </div>
         <div class="sc-body sc-locked" id="sc-body" hidden>
+        <!-- A link to a course's Edit form (ballkour.com/courses/9/edit), until the form opens: signed out, or for
+             someone who can't change that course, it says who can (see renderScWant) -->
+        <div class="sc-want" id="sc-want" hidden>
+          <div class="sc-editing">
+            <span id="sc-want-text"></span>
+            <button class="btn btn-sm" type="button" id="sc-want-cancel"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg><span data-i18n="rev.cancel">Cancel</span></button>
+          </div>
+          <p class="sub-status" id="sc-want-why" role="status" hidden></p>
+        </div>
         <!-- Turn the game's log on before editing, first thing in the form (signed in or not), so it's seen before the
              course is made: the editor logs the course as the match starts and then each edit, so edits made while
              it's off are lost, and the match has to be restarted with it on. The clip (a muted loop,
@@ -4082,13 +4096,15 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   const RATINGS = { n: "ratings" };
   const rowOf = (key) => (String(key) === RATINGS.n ? RATINGS : course(Number(key)));
   // A course's links: ballkour.com/courses/9 scrolls to Temple of Anubis's row, /courses/9/leaderboard opens its top 10
-  // (/assisted or /legacy after it for those tabs), and /courses/9/get-code opens its Get code. Only the number counts,
+  // (/assisted or /legacy after it for those tabs), /courses/9/get-code opens its Get code, and /courses/9/edit its
+  // Edit form, for whoever can change it (see "A link to a course's Edit form"). Only the number counts,
   // so a link with the course's name after it (/courses/9-temple-of-anubis/leaderboard) works too. The leaderboard bot
   // links each post the same way. /courses/9/leaderboard/3 opens its third board in the history, counted from the
   // oldest, so the number stays the same as new boards come in (see boardAddress() and startAt). The older
   // /leaderboards/9 links redirect here (oldBoardLink() in cloudflare/worker.js).
   const boardUrl = (n, rest = "") => `/courses/${n}/leaderboard${rest}`;
   const getCodeUrl = (n) => `/courses/${n}/get-code`;
+  const editUrl = (n) => `/courses/${n}/edit`;
   const courseOfHash = (hash) => { const m = /^#?(\d+)(?:-|$)/.exec(hash); return m ? course(Number(m[1])) || null : null; };
   // Only the remakes have Assist Mode: it's part of their Workshop script (the game repo's src/engine)
   const hasAssistMode = (c) => !!c.remaker;
@@ -8997,6 +9013,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (me && !PLAYERS.has(me.id)) PLAYERS.set(me.id, { name: me.name, avatar: me.avatar });
     renderSubmit();
     renderSubmitCourse();
+    openScWant();
     fillName();
     loadReview();
     // A run's page that's open gets Approve and Turn down once a reviewer is known to be signed in
@@ -9718,8 +9735,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     // that's open already, as it was, when it's this course's, say after its Move the lobby)
     if (e.target.closest("[data-cc-edit]")) {
       const c = ccCourse;
+      ccBack = null; // the form's link goes in the address, not the one from before
       cc.close();
       if (scEdit && scEdit.id === c.id) {
+        showLink(editUrl(c.n));
         scf("log").scrollIntoView({ block: "center", behavior: reduced ? "auto" : "smooth" });
         scf("log").focus({ preventScroll: true });
       } else scStartEdit(c.id, "log");
@@ -9878,7 +9897,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       const here = (statsBack !== null ? statsBack : playerBack !== null ? beforePlayer() : location.pathname).split(/[?#]/)[0];
       path = /^\/[\w/-]*$/.test(here) ? here : "/";
     } else if (kind === "run" && /^[\w-]+$/.test(runId)) path = `/runs/${runId}`;
-    else if (kind === "course") path = "/submit-course";
+    else if (kind === "course") path = scWant ? editUrl(scWant) : "/submit-course"; // or back to the Edit form's link
     else if (kind === "claim" && claimName) {
       back.set("claim", toB64(claimName));
       path = /^\/[\w/-]*$/.test(location.pathname) ? location.pathname : "/";
@@ -11498,7 +11517,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scBody.classList.remove("sc-locked");
   }
   function scLock() {
-    if (scEdit) return;
+    if (scEdit || scWant) return;
     scBody.classList.add("sc-locked");
     scOkWait.reset();
   }
@@ -11514,6 +11533,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   let scDiff = "";
   let scBusy = false;
   let scEdit = null; // the course being changed (its line in courses.json), or null for a new one
+  let scWant = 0; // the course whose Edit form a link asks for (/courses/9/edit), until the form opens
   let scImport = null;
   const loadImport = () => scImport || (scImport = new Promise((ok, no) => {
     const s = document.createElement("script");
@@ -12505,9 +12525,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scf("editing").hidden = !editing;
     if (editing) scf("editing-text").textContent = t("sc.editing", { n: scEdit.n, name: scEdit.name });
     // The log warning is only for a new course (see scLock); its clip stops while it's hidden
-    if (scWarn.hidden !== editing) {
-      scWarn.hidden = editing;
-      if (editing) clipAway(scWarn.querySelector("video")); else scClipPlay();
+    const noWarn = editing || !!scWant;
+    if (scWarn.hidden !== noWarn) {
+      scWarn.hidden = noWarn;
+      if (noWarn) clipAway(scWarn.querySelector("video")); else scClipPlay();
     }
     scf("log-keep").hidden = !editing;
     scf("lobby-field").hidden = !editing || !compilable(course(scEdit.n) || {});
@@ -12660,6 +12681,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   });
   // The form back to empty, for a new course
   function scClear() {
+    const was = scEdit;
     scf("log").value = "";
     scf("file").value = "";
     ["name", "author", "desc", "video", "reason", "broken-reason"].forEach((k) => { scf(k).value = ""; scf(k).removeAttribute("aria-invalid"); });
@@ -12695,11 +12717,14 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     renderScPicks();
     scCount();
     renderScEditing();
+    // Its link (/courses/9/edit) leaves the address, unless a panel over the page has its own there
+    if (was && !panelHasAddress()) showLink("");
   }
   // focus: the field it starts in (the export box, from the Get code dialog's Edit course)
   function scStartEdit(id, focus = "name") {
     const c = [...scSent, ...scList].find((x) => x && x.id === id && x.status === "approved");
-    if (!c || !me || (!sentByMe(c) && !me.admin)) return;
+    if (!c || !scMayEdit(c)) return;
+    scWant = 0;
     scClear();
     scEdit = c;
     scf("name").value = c.name || "";
@@ -12716,11 +12741,51 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     renderScPicks();
     scCount();
     renderScEditing();
+    renderScWant();
     scUnlock();
     openSubmitCourse();
     scForm.scrollIntoView({ block: "start", behavior: reduced ? "auto" : "smooth" });
     scf(focus).focus({ preventScroll: true });
+    // Its link, to bookmark or send to someone who can change it too
+    if (!panelHasAddress()) showLink(editUrl(c.n));
   }
+  /* ---------- A link to a course's Edit form (ballkour.com/courses/9/edit) ----------
+     It opens the form once the page knows who's signed in and has the course list. Until then a bar says which course
+     it's for. Signed out, the bar stays with Sign in with Discord, which comes back to the same link, and for someone
+     who can't change that course it says who can. Cancel goes to the course's row.
+     The address shows the link while the form is open and on screen, like an open board's (see followAddress). */
+  const scMayEdit = (c) => !!me && (me.admin || sentByMe(c));
+  function renderScWant() {
+    const c = scWant ? course(scWant) : null;
+    scf("want").hidden = !c;
+    scForm.hidden = !loginOn || !me || !!c;
+    if (!c) return;
+    scf("want-text").textContent = t("sc.editing", { n: c.n, name: c.name });
+    const why = scf("want-why");
+    why.hidden = !meKnown || (!!me && !scListRead);
+    why.innerHTML = why.hidden ? "" : `${icon("help")}<span>${esc(t("sc.err.mine"))}</span>`;
+    $("#sc-signin").hidden = !meKnown || !!me;
+  }
+  function openScWant() {
+    if (!scWant || !meKnown || !scListRead) return;
+    const c = scList.find((x) => x && x.n === scWant && x.status === "approved");
+    if (c && scMayEdit(c)) scStartEdit(c.id);
+    else renderScWant();
+  }
+  // Back to a new course's form, closed
+  function dropScWant() {
+    scWant = 0;
+    openSubmitCourse(false);
+    renderSubmitCourse();
+    scLock();
+  }
+  scf("want-cancel").addEventListener("click", () => {
+    const n = scWant;
+    dropScWant();
+    showLink(`/courses/${n}`);
+    const row = document.getElementById(`course-${n}`);
+    if (row) row.scrollIntoView({ block: "start", behavior: reduced ? "auto" : "smooth" });
+  });
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-sc-edit]");
     if (!b) return;
@@ -13494,11 +13559,13 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
 
   // Every course's line (courses.json on the data branch), and the ones sent from this page since it loaded
   let scList = [];
+  let scListRead = false; // whether scList is in (or couldn't be read)
   let scSent = [];
   // Whether the one signed in sent course c: /api/me says which they sent (the course list doesn't, see "Private data"
   // in cloudflare/worker.js), and these are the ones sent from this page. A line from before has its sender in it.
   const sentByMe = (c) => !!me && !!c && ((Array.isArray(me.courses) && me.courses.includes(c.id)) || scSent.some((x) => x.id === c.id) || c.discord === me.id);
-  LOADS.push(gameFile(COURSES_FILE).then(JSON.parse).then((d) => { scList = d && Array.isArray(d.courses) ? d.courses : []; renderScMine(); }).catch(() => {}));
+  LOADS.push(gameFile(COURSES_FILE).then(JSON.parse).then((d) => { scList = d && Array.isArray(d.courses) ? d.courses : []; renderScMine(); }).catch(() => {})
+    .then(() => { scListRead = true; openScWant(); }));
   function renderScMine() {
     const box = scf("mine");
     const mine = me ? [...scList.filter((c) => c && sentByMe(c) && !scSent.some((x) => x.id === c.id)), ...scSent]
@@ -13552,9 +13619,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     renderScPicks();
     renderScFound();
     renderScMine();
+    renderScWant();
+    $("#sc-login").href = loginFor("course");
   }
 
-  $("#sc-login").href = loginFor("course");
   if (loginOn) {
     $("#sub-signin").hidden = false;
     fetch("/api/me", { cache: "no-store" }).then((r) => r.json()).then((d) => signedIn(d && d.user)).catch(() => signedIn(null));
@@ -14954,7 +15022,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   /* ---------- Clean section links: ballkour.com/features, /faq, … ----------
      Cloudflare serves this page at each path. Clicking one scrolls in place and updates the address, so the
      link can be shared, reloaded and stepped through with Back. Scrolling updates the address too (see spy()).
-     A course's links (/courses/9, /courses/9/leaderboard, /courses/9/get-code) and the Player ratings' (/ratings)
+     A course's links (/courses/9, /courses/9/leaderboard, /courses/9/get-code, /courses/9/edit) and the Player ratings' (/ratings)
      scroll to its row and open what they name: see boardUrl(). */
   // route → section id. Discord stays /#discord, since /discord already goes straight to the server.
   // runs is Submitted runs (with Runs to check over it, for reviewers), over the form (or the form, while there are none).
@@ -14962,10 +15030,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // (the workshop.codes README) and Stats' Leaderboards row go there, opening Gibraltar's top 10.
   const ROUTES = { courses: "courses", leaderboards: "leaderboards", submit: "submit", "submit-course": "submit-course", runs: "runs", features: "features", faq: "faq", discord: "discord", "source-code": "source", translations: "translations", stats: "stats" };
   const pathFor = (route) => (route === "discord" ? "/#discord" : "/" + route);
-  // /courses/9, /courses/9/get-code, and /courses/9/leaderboard (/legacy, /legacy/2 for its second archive, /assisted,
+  // /courses/9, /courses/9/get-code, /courses/9/edit, and /courses/9/leaderboard (/legacy, /legacy/2 for its second archive, /assisted,
   // /views for its Views tab, or /3 for its third board after it).
-  // Groups: 1 the course's number, 2 get-code, 3 leaderboard, 4 the board's tab or number.
-  const COURSE_LINK = /^\/courses\/(\d+)(?:-[\w-]*)?(?:\/(get-code)|\/(leaderboard)(?:\/(legacy(?:\/\d+(?:\/assisted)?)?|assisted|views|\d+))?)?\/?$/i;
+  // Groups: 1 the course's number, 2 get-code or edit, 3 leaderboard, 4 the board's tab or number.
+  const COURSE_LINK = /^\/courses\/(\d+)(?:-[\w-]*)?(?:\/(get-code|edit)|\/(leaderboard)(?:\/(legacy(?:\/\d+(?:\/assisted)?)?|assisted|views|\d+))?)?\/?$/i;
   // /ratings (Global), /ratings/unassisted, /ratings/assisted, /ratings/legacy, and the older /ratings/global
   const RATINGS_LINK = /^\/ratings(?:\/(unassisted|assisted|global|legacy|legacy-assisted))?\/?$/i;
   const routeOf = (path) => {
@@ -14994,7 +15062,17 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     : !courseAt && startRoute === "courses" ? courseOfHash(location.hash)
     : null;
   // /courses/9/get-code opens its Get code once the page knows whether they're signed in (see wantCc)
-  const startGet = startCourse && courseAt[2] && compilable(startCourse) ? startCourse : null;
+  const startOpens = startCourse ? (courseAt[2] || "").toLowerCase() : "";
+  const startGet = startOpens === "get-code" && compilable(startCourse) ? startCourse : null;
+  // /courses/9/edit opens its Edit form the same way (see scWant). A retired course has none, so it's the row's link.
+  const startEdit = startOpens === "edit" && loginOn && !startCourse.retired ? startCourse : null;
+  if (startEdit) {
+    scWant = startEdit.n;
+    scUnlock();
+    openSubmitCourse();
+  } else if (startOpens === "edit") {
+    try { history.replaceState(history.state, "", `/courses/${startCourse.n}${location.search}`); } catch (e) { /* address stays as it is */ }
+  }
   const startTab = ((ratingsAt && ratingsAt[1]) || (courseAt && courseAt[4]) || "").toLowerCase();
   if (startBoard && /^legacy(\/|$)/.test(startTab)) {
     viewOf(startBoard).tab = "legacy";
@@ -15011,7 +15089,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   if (startBoard) openCourse = startBoard.n;
   else if (startRoute === "leaderboards") openCourse = 1;
   // A link to a course (its row or one of its boards) is a view of it (see "A course's views")
-  if (startCourse) countCourseView(startCourse.n);
+  // but not one to its Edit form, which its maker may keep and open often
+  if (startCourse && startOpens !== "edit") countCourseView(startCourse.n);
   // A link to one of a course's boards (/courses/9/leaderboard/3) opens on that board, counted from its oldest, once
   // the history is in. Until every board's files have loaded, the newest board can still change, so only then does a
   // link to the newest board (or past it, or to a course without a history) show the newest board, and its link
@@ -15030,6 +15109,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   if (startFaq) pendingFaq = openFaq = startFaq;
   function goTo(route, smooth) {
     if (route === "submit-course") {
+      if (scWant) dropScWant(); // a new course's form was asked for instead
       if ($("#sc-body").hidden) scLock();
       openSubmitCourse();
     }
@@ -15058,7 +15138,14 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   });
   window.addEventListener("popstate", () => {
     const r = routeOf(location.pathname) || hashRoute(location.hash);
-    if (r) goTo(r, true);
+    // Back to the Edit form's link, with the form still open
+    const n = editOpen(), at = COURSE_LINK.exec(location.pathname);
+    if (n && at && /^edit$/i.test(at[2] || "") && Number(at[1]) === n) {
+      clicked = -1;
+      addressHeld = true;
+      openSubmitCourse();
+      (scWant ? scf("want") : scForm).scrollIntoView({ block: "start", behavior: reduced ? "auto" : "smooth" });
+    } else if (r) goTo(r, true);
     else {
       clicked = -1;
       queueSpy();
@@ -15095,7 +15182,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const link = COURSE_LINK.exec(path);
     const c = link && course(Number(link[1]));
     if (c) {
-      if (link[2]) return `${numbered(c)} · ${t("cc.get")}`;
+      if (link[2]) return `${numbered(c)} · ${t(/^edit$/i.test(link[2]) ? "sc.edit" : "cc.get")}`;
       if (!link[3]) return numbered(c);
       const tab = (link[4] || "").toLowerCase();
       const boards = /^\d+$/.test(tab) ? boardsOf(c) : null;
@@ -15205,11 +15292,22 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (route === "faq" && openFaq && $(`.qa[data-id="${CSS.escape(openFaq)}"][open]`)) return `/faq/${faqLink(openFaq)}`;
     return pathFor(route);
   }
+  // A run's page, My profile, a player's panel, and Get code keep their own links
+  function panelHasAddress() {
+    return !!runId || statsBack !== null || playerBack !== null || ccBack !== null;
+  }
+  // The course whose Edit form is open (or asked for by its link), or 0, and whether it's on screen
+  function editOpen() {
+    return scEdit ? scEdit.n : scWant;
+  }
+  function editOnScreen() {
+    const r = editOpen() && scBody.getBoundingClientRect();
+    return !!r && r.bottom > sectionBar.getBoundingClientRect().bottom && r.top < innerHeight;
+  }
   function followAddress(i) {
-    // A run's page, My profile, a player's panel, and Get code keep their own links
-    if (addressHeld || runId || statsBack !== null || playerBack !== null || ccBack !== null) return;
+    if (addressHeld || panelHasAddress()) return;
     const route = i >= 0 && (scrollY >= 2 || clicked >= 0) ? sectionLinks[i].dataset.route : null;
-    const [pathname, hash = ""] = (route ? addressOf(route) : "/").split("#");
+    const [pathname, hash = ""] = (clicked < 0 && editOnScreen() ? editUrl(editOpen()) : route ? addressOf(route) : "/").split("#");
     if (location.pathname === pathname && location.hash === (hash && "#" + hash)) return;
     try { history.replaceState(history.state, "", pathname + location.search + (hash && "#" + hash)); } catch (err) { /* address stays as it is */ }
   }
@@ -15299,7 +15397,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const jump = () => {
       goTo(startRoute, false);
       const row = startBoard || startCourse;
-      const el = row ? document.getElementById(`course-${row.n}`) : startFaq ? $(`.qa[data-id="${startFaq}"]`) : null;
+      const el = startEdit && editOpen() === startEdit.n ? (scWant ? scf("want") : scForm)
+        : row ? document.getElementById(`course-${row.n}`) : startFaq ? $(`.qa[data-id="${startFaq}"]`) : null;
       if (el) el.scrollIntoView({ block: "start", behavior: "instant" });
     };
     jump();

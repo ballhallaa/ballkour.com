@@ -50,7 +50,7 @@
    and the PROFILES KV namespace (wrangler.toml), for the stats on players' Discord profiles and each run's numbers from
    when it was sent.
 
-   Course, board, answer and run links (/courses/9, /courses/9/get-code, /courses/9/leaderboard,
+   Course, board, answer and run links (/courses/9, /courses/9/get-code, /courses/9/edit, /courses/9/leaderboard,
    /courses/3/leaderboard/legacy, /courses/3/leaderboard/12, /ratings/unassisted, /faq/pausing, /runs/<id>) get the
    home page, like /courses and /faq do; the page opens the board, Get code, answer or run itself. The boards' links
    until November 2026 (/leaderboards/9, /leaderboards/ratings, …) redirect to them (see oldBoardLink).
@@ -5696,9 +5696,9 @@ function noAssistedBoard(path, gameText) {
 }
 const isPage = (path) => DEEP_LINK.test(path) || PROFILE_LINK.test(path);
 // The one address a page with a preview of its own goes by, for search engines (its canonical link), as it has others:
-// a course's Get code and its name in the address (/courses/9-paraiso), and the players' links from before
+// a course's Get code, its Edit form, and its name in the address (/courses/9-paraiso), and the players' links from before
 const canonicalOf = (pathname) => pathname.replace(/\/$/, "").replace(/^\/players\//i, "/profile/")
-  .replace(/^(\/courses\/\d+)-[\w-]*/i, "$1").replace(/^(\/courses\/\d+)\/get-code$/i, "$1")
+  .replace(/^(\/courses\/\d+)-[\w-]*/i, "$1").replace(/^(\/courses\/\d+)\/(?:get-code|edit)$/i, "$1")
   .replace(/^(\/ratings)\/global$/i, "$1").replace(/^\/(?:courses|ratings|runs|profile)\b/i, (s) => s.toLowerCase());
 /* /sitemap.xml, for search engines: the home page, the course maker, the ratings, and every course and its boards, from
    the game data, so a course is on it as soon as it's published. Runs and players are left out: they're linked from
@@ -5753,8 +5753,8 @@ function previewOf(pathname, data, players) {
       description: [where, missText(run), run.date || ""].filter(Boolean).join(" · "),
     };
   }
-  // A course (its row on the courses list, and its Get code): who made it, its map, and its checkpoints
-  if ((m = /^\/courses\/(\d+)(?:-[\w-]*)?(?:\/get-code)?\/?$/i.exec(pathname))) {
+  // A course (its row on the courses list, its Get code, and its Edit form): who made it, its map, and its checkpoints
+  if ((m = /^\/courses\/(\d+)(?:-[\w-]*)?(?:\/(?:get-code|edit))?\/?$/i.exec(pathname))) {
     const n = Number(m[1]);
     const c = listOf(data.files).courses.find((x) => x && x.n === n && (isApproved(x) || isRetired(x)));
     if (!c) return null;
@@ -5865,14 +5865,14 @@ function previewOf(pathname, data, players) {
 
 /* ---------- Pages ---------- */
 // The sections (/submit, /faq, …) and the links into them (/courses/9 for a course's row, /courses/9/get-code,
-// /courses/9/leaderboard, /courses/3/leaderboard/legacy (/legacy/2 for its second archive, see "Archiving a course's
+// /courses/9/edit, /courses/9/leaderboard, /courses/3/leaderboard/legacy (/legacy/2 for its second archive, see "Archiving a course's
 // runs"), /courses/3/leaderboard/12 for one of its older boards,
 // /ratings and /ratings/unassisted, /faq/pausing), and every run sent from the website (/runs, the list under the form)
 // and each one's page (/runs/<id>), /my-stats (My profile), Stats for a day picked in its history (/stats/2026-11-05,
 // /stats/2026-11-05/week, /stats/day, /stats/3-months), and each player's panel (/players/<number or name>, see "Players' own links",
 // and /players/<…>/runs for their Runs), are the home page. On ballkour.com a Cloudflare rule already serves the
 // sections that way, but the test copy on workers.dev has no such rule, so the Worker does it too.
-const DEEP_LINK = /^\/(?:(?:courses|submit|submit-course|features|faq|source-code|translations|runs|stats|my-stats)\/?|courses\/\d+(?:-[\w-]*)?(?:\/get-code|\/leaderboard(?:\/legacy(?:\/\d+(?:\/assisted)?)?|\/assisted|\/views|\/\d+)?)?\/?|ratings(?:\/unassisted|\/assisted|\/global|\/legacy-assisted|\/legacy)?\/?|faq\/[\w-]+\/?|runs\/[\w-]+\/?|stats(?:\/\d{4}-\d{2}-\d{2})?(?:\/(?:day|week|3-months|6-months|12-months))?\/?|players\/[^/]{1,300}(?:\/runs)?\/?)$/i;
+const DEEP_LINK = /^\/(?:(?:courses|submit|submit-course|features|faq|source-code|translations|runs|stats|my-stats)\/?|courses\/\d+(?:-[\w-]*)?(?:\/get-code|\/edit|\/leaderboard(?:\/legacy(?:\/\d+(?:\/assisted)?)?|\/assisted|\/views|\/\d+)?)?\/?|ratings(?:\/unassisted|\/assisted|\/global|\/legacy-assisted|\/legacy)?\/?|faq\/[\w-]+\/?|runs\/[\w-]+\/?|stats(?:\/\d{4}-\d{2}-\d{2})?(?:\/(?:day|week|3-months|6-months|12-months))?\/?|players\/[^/]{1,300}(?:\/runs)?\/?)$/i;
 async function page(request, env, ctx) {
   // Ask for the full page every time (no 304 Not Modified), so a browser never reuses old data from its cache
   const headers = new Headers(request.headers);
