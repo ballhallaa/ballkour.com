@@ -13172,7 +13172,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (!s || !Array.isArray(s.changed)) return null;
     const edit = (Array.isArray(scEdit.edits) ? scEdit.edits : []).filter((e) => e && e.at === s.at).pop();
     const was = s.was && typeof s.was === "object" ? s.was : {};
-    return { changed: s.changed, ...(s.swap && Number.isInteger(s.swap.i) ? { swap: s.swap.i } : {}),
+    // Changes saved before #485 have lobby in them even when it stayed where it was
+    const moved = JSON.stringify(was.lobby || null) !== JSON.stringify(scEdit.lobby || null);
+    return { changed: s.changed.filter((k) => k !== "lobby" || moved), ...(s.swap && Number.isInteger(s.swap.i) ? { swap: s.swap.i } : {}),
       ...(typeof s.at === "string" ? { at: s.at } : {}),
       was: { ...Object.fromEntries(SC_STEP_SHOWN.filter((k) => typeof was[k] === "string").map((k) => [k, was[k]])),
         ...(Array.isArray(was.makers) ? { makers: was.makers.map((m) => m && m.name).filter((x) => typeof x === "string") } : {}),
