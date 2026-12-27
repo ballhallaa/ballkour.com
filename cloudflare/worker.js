@@ -5633,14 +5633,14 @@ function notFound(res, block) {
 }
 
 /* ---------- YouTube comments ----------
-   The window a run's time opens on the page (see "Watching a run's video" in index.html), and a run's own page, list
+   The window a run's time or a course's Watch a run opens on the page (see "Watching a run's video" in index.html), and a run's own page, list
    the comments on a YouTube video under it:
      GET /api/comments?v=<video id>   { comments: [{ name, channel, text, likes, replies, date }], count, off }
    The first 20, the ones YouTube shows first. count is how many the video has on YouTube (replies too), and off is
    true when its comments are turned off. They come from YouTube's Data API through here, so a visitor's browser never
    talks to YouTube for them (only to play the video, once its time is clicked). Each video's are kept for
    COMMENTS_TTL, and the last good copy is served while YouTube can't be reached. Only the videos of runs the site has
-   (on a course's board, in runs.json, or on an old board) get theirs, so nobody can spend the API's daily allowance
+   (on a course's board, in runs.json, or on an old board), and the courses' own (Watch a run on the list), get theirs, so nobody can spend the API's daily allowance
    on other videos: it's 10,000 units, and each video takes 2.
    Secret: YOUTUBE_KEY, an API key from Google Cloud with the YouTube Data API v3 turned on (see the README). Without
    it, there are no comments. */
@@ -5656,7 +5656,7 @@ function youtubeId(link) {
     : "";
   return /^[\w-]{11}$/.test(id) ? id : "";
 }
-// Every YouTube video of a run the site has, from the game data
+// Every YouTube video of a run the site has, and every course's own, from the game data
 function runVideos(data) {
   const ids = new Set();
   const add = (r) => {
@@ -5668,6 +5668,7 @@ function runVideos(data) {
     fileRuns(c.file, files[c.file]).forEach(add);
     historyRuns(files, c.n).forEach(add);
   });
+  listOf(files).courses.filter((c) => isApproved(c) || isRetired(c)).forEach(add);
   try {
     const sent = JSON.parse(files[RUNS_FILE]) || {};
     RUN_GROUPS.forEach((g) => Object.values(sent[g] && typeof sent[g] === "object" ? sent[g] : {}).forEach((list) => {
@@ -5715,7 +5716,7 @@ async function comments(request, env, ctx) {
   if (!/^[\w-]{11}$/.test(id)) return answer(400, { error: "bad" });
   if (!env.YOUTUBE_KEY) return answer(503, { error: "off" });
   const name = `comments/${id}`;
-  // A video with comments kept here is a run's: any other is looked for in the game data first
+  // A video with comments kept here is a run's or a course's: any other is looked for in the game data first
   if (!(await caches.default.match(cacheKey(name, true))) && !runVideos(await gameData(env, ctx)).has(id)) return answer(404, { error: "bad" });
   return json(await cached(name, COMMENTS_TTL, ctx, () => youtubeComments(env, id)), 600);
 }

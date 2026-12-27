@@ -1412,6 +1412,9 @@ button.dc-open { padding: 0; border: 0; background: none; text-align: left; curs
 .vid-head { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px 12px; }
 .vid-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
 .vid-line .pl-name { font-size: 26px; }
+/* A course's own video (Watch a run on the course list): its name, a link to its board */
+.vid-line .pl-name a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.vid-line .pl-name .mini-flag { font-size: 21px; }
 .vid-stats { display: inline-flex; gap: 16px; white-space: nowrap; } /* the time and mistakes move under the name together */
 .vid-line .stat { font: 600 16px/1 var(--mono); }
 .vid .run-frame { margin: 0 16px; border-radius: 10px; }
@@ -4060,7 +4063,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       Number.isInteger(c.cps) && `<span class="cm">${esc(t(c.cps === 1 ? "sc.cps.one" : "sc.cps.other", { count: c.cps.toLocaleString(htmlLang()) }))}</span>`,
       hints].filter(Boolean);
     const bits = [c.difficulty && diffTag(c.difficulty),
-      c.video && `<a href="${esc(c.video)}" target="_blank" rel="noopener">${esc(t("course.watch"))}</a>`,
+      // Plays here in a window, like a run's time (see "Watching a run's video")
+      c.video && `<a href="${esc(c.video)}" target="_blank" rel="noopener" data-watch="${c.n}" data-watch-course>${esc(t("course.watch"))}</a>`,
       // Not on a retired one, which can't be changed any more (see "Deleting a course" in cloudflare/worker.js)
       !c.retired && /^\d{1,9}$/.test(c.id) && `<button class="course-edit" type="button" data-sc-edit="${c.id}" data-course-id="${c.id}" data-owner="${esc(c.owner)}" aria-label="${esc(t("sc.editLabel", { name: c.name }))}">${icon("pencil")}<span>${esc(t("sc.edit"))}</span></button>`
     ].filter(Boolean);
@@ -14467,9 +14471,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
      Twitch, Streamable, or Medal video right here, in a window over the page, with its course (which opens its board),
      player, time, and mistakes over it and a link to it on its own site under it. Clicking the time is pressing Play, so the player loads
      then, and not before. Closing the window stops the video. Other links, and Ctrl/Cmd/Shift/middle clicks, open the
-     video in a new tab, as before. A YouTube video's comments are under it (see showComments). */
+     video in a new tab, as before. A YouTube video's comments are under it (see showComments).
+     A course's own video, Watch a run on the course list (data-watch-course, see courseMeta), plays in it too. The site
+     doesn't know whose run that is or its time, so the course's name is the window's title. */
   const vid = $("#vid");
-  // The window for a time's link (a), or false for a link that can't play here
+  // The window for a time's link, or a course's Watch a run (a), or false for a link that can't play here
   function openVideo(a) {
     const e = embedOf(a.href);
     if (!e) return false;
@@ -14478,13 +14484,16 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const at = box && /-[al]?(\d+)$/.exec(box.id);
     const c = course(Number(a.dataset.watch || (at ? at[1] : 0)));
     const { playerName: name, runTime: time, runMiss: miss, runGround: ground } = a.dataset;
-    const label = t("lb.watch", { time, player: name });
+    const ofCourse = c && "watchCourse" in a.dataset;
+    const label = ofCourse ? `${t("course.watch")}: ${courseNo(c.n)} ${c.name}` : t("lb.watch", { time, player: name });
+    const toBoard = c ? `<a${ofCourse ? "" : ` class="nowrap"`} href="${boardUrl(c.n)}" data-board="${c.n}">${esc(`${courseNo(c.n)} `)}${flagName(c)}</a>` : "";
     vid.setAttribute("aria-label", label);
     vid.innerHTML = `<div class="vid-head"><div class="pl-who">` +
-        (c ? `<p class="pl-eyebrow">${icon("play")}<a class="nowrap" href="${boardUrl(c.n)}" data-board="${c.n}">${esc(`${courseNo(c.n)} `)}${flagName(c)}</a></p>` : "") +
-        `<div class="vid-line"><h2 class="pl-name is-name">${esc(caps(name))}</h2>` +
-          `<span class="vid-stats"><span class="stat time">${icon("bolt")}<span>${esc(time)}</span></span>` +
-          missHtml(ground ? { ground: Number(ground) } : { miss: Number(miss) }, true) + `</span></div></div>` +
+        (ofCourse ? `<p class="pl-eyebrow">${icon("play")}${esc(t("course.watch"))}</p><div class="vid-line"><h2 class="pl-name">${toBoard}</h2></div></div>`
+        : (c ? `<p class="pl-eyebrow">${icon("play")}${toBoard}</p>` : "") +
+          `<div class="vid-line"><h2 class="pl-name is-name">${esc(caps(name))}</h2>` +
+            `<span class="vid-stats"><span class="stat time">${icon("bolt")}<span>${esc(time)}</span></span>` +
+            missHtml(ground ? { ground: Number(ground) } : { miss: Number(miss) }, true) + `</span></div></div>`) +
         `<button class="pl-close" type="button" data-vid-close aria-label="${esc(t("pl.close"))}">${icon("x")}</button></div>` +
       `<div class="run-frame"></div>` +
       `<p class="run-out"><a href="${esc(a.href)}" target="_blank" rel="noopener">${esc(t("run.open", { site: e.site }))}${icon("out")}</a></p>` +
@@ -14501,7 +14510,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   /* The comments on a YouTube video (id) in their box (from commentsHtml), from the Worker (see "YouTube comments" in
      cloudflare/worker.js), so the browser never asks YouTube for them: the first 20, the ones YouTube shows first, then
      a link to all of them there (link: the video). They're left out when the Worker has none to give (it isn't set up,
-     or the video is no run's), and the box says so when they're turned off on the video, or when they can't be loaded.
+     or the video is no run's or course's), and the box says so when they're turned off on the video, or when they can't be loaded.
      An answer that comes after its box has gone (the window closed, or the page was drawn again) is left alone. */
   async function showComments(box, id, link) {
     if (!box) return;
