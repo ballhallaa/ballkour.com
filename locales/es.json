@@ -1018,7 +1018,7 @@
   "ed.lobbySub": "Los jugadores empiezan en el lobby, en el cielo sobre el primer punto de control. Si lo quieres en otro sitio, aloja este código: vuela hasta donde debería ir y sigue los controles de arriba a la izquierda.",
   "ed.language": "Idioma",
   "ed.lobbyDrop": "Log-….txt en Documents/Overwatch/Workshop, de la partida en la que alojaste el código del lobby",
-  "ed.lobbyDetails": "Los detalles del recorrido ya tienen este lobby. Cópialos para guardarlos o para enviar el recorrido en ballkour.com.",
+  "ed.lobbyDetails": "Los detalles del recorrido ya tienen este lobby.",
   "ed.makeLobby": "Crear código con este lobby",
   "ed.paste": "Pégalo en el juego con <b>Ajustes → Pegar ajustes</b>.",
   "ed.pasteLog": "Elige o suelta el <b>archivo de registro</b> del juego, o pega aquí el registro",
@@ -1072,5 +1072,7 @@
   "ed.err.engine": "No se pudo obtener el código de Ballkour ahora mismo. Inténtalo de nuevo en un minuto.",
   "ed.err.overpy": "OverPy no pudo compilar el recorrido:",
   "ed.logLag": "Si los jugadores empiezan a tener lag porque el Workshop Inspector ha registrado muchos datos del recorrido, exporta los datos de tu recorrido aquí y reinicia la partida con el código nuevo.",
-  "ed.credit": "Compilado en tu navegador por {overpy} ({license}), con el código más nuevo de Ballkour."
+  "ed.credit": "Compilado en tu navegador por {overpy} ({license}), con el código más nuevo de Ballkour.",
+  "ed.submit": "Revisar y enviar el recorrido",
+  "sc.signinKept": "Tu recorrido estará en el formulario cuando hayas iniciado sesión."
 }

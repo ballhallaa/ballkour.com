@@ -498,7 +498,7 @@ main:focus { outline: none; }
 .step-aside { margin-inline-start: .3em; }
 /* Make your own course: its own section between the steps and the courses, a row like a course's with the
    page's address under its words and a button like Get code. The button (.make-own-go) stretches over the whole row,
-   so a click anywhere on it opens the page, except on the address: that's a copy button (.link-copy, like
+   so a click anywhere on it opens the rest, except on the address: that's a copy button (.link-copy, like
    ballkour.com/discord's) on top of it. Submit your course's row is the same. */
 .steps-how { border-bottom: 1px solid var(--line); }
 .make-own { border-bottom: 1px solid var(--line); }
@@ -512,6 +512,9 @@ main:focus { outline: none; }
 /* No press shrink: a transform would shrink the stretched part to the button mid-click, and a click let go of on the
    words would land on the row instead */
 .make-own-row .make-own-go:active { transform: none; }
+/* Both open the rest under them, so both have an arrow that turns */
+.make-own-go .chev { width: 15px; height: 15px; margin-left: -2px; transition: transform .2s ease; }
+.make-own-go[aria-expanded="true"] .chev { transform: rotate(180deg); }
 .make-own-go:focus-visible { outline: 2px solid var(--volt); outline-offset: 2px; }
 @media (hover: hover) {
   .make-own-row:hover:not(:has(.link-copy:hover)) { background: var(--glass-hi); }
@@ -521,6 +524,40 @@ main:focus { outline: none; }
 @media (max-width: 520px) {
   .make-own-row { flex-direction: column; align-items: flex-start; }
 }
+/* Make a course, opened (see "Make a course"): its parts one under the other, with the Submit form's fields */
+.mc-body { padding-top: 6px; }
+.sub-form.mc-part { padding-top: 16px; border-top: 1px solid var(--line); }
+.mc-part[hidden], .mc-build[hidden] { display: none; }
+.mc-title { margin: 0; font: italic 700 20px/1 var(--display); letter-spacing: .02em; text-transform: uppercase; color: var(--ink); }
+.mc-sub { margin: 0; font: 600 15.5px/1.25 var(--body); color: var(--ink); }
+.mc-text { margin: 0; font: 400 14px/1.45 var(--body); color: var(--ink-2); }
+.mc-ask { display: grid; gap: 3px; font: 500 14.5px/1.4 var(--body); color: var(--ink-2); }
+.mc-ask b { font-weight: 600; color: var(--ink); }
+.mc-body textarea { width: 100%; min-height: 76px; padding: 10px 12px; border: 1px solid var(--line-hi); border-radius: 10px; background: rgba(0, 0, 0, .3); color: var(--ink); font: 400 13px/1.4 var(--mono); resize: vertical; transition: border-color .15s; }
+.mc-body textarea::placeholder { color: var(--ink-3); opacity: 1; }
+@media (hover: hover) { .mc-body textarea:hover { border-color: rgba(196, 255, 232, .42); } }
+.mc-body textarea:focus-visible { outline: 2px solid var(--volt); outline-offset: 1px; border-color: var(--volt); }
+.mc-body .field.over textarea { border-color: var(--volt); background: rgba(0, 223, 176, .06); }
+#mc-data-body { contain: inline-size; width: 100%; }
+.mc-body #mc-data-text { min-height: 260px; max-height: 75dvh; field-sizing: content; white-space: pre; overflow-wrap: normal; overflow-x: auto; }
+.mc-picked { min-width: 0; font: 500 13.5px/1.4 var(--body); color: var(--ink-2); overflow-wrap: anywhere; }
+.sub-form .sc-makers.mc-tags input { flex: 1 1 90px; min-width: 90px; width: auto; height: 30px; padding: 0 4px; border: 0; border-radius: 0; background: none; outline: none; }
+.mc-go { display: flex; justify-content: flex-end; }
+/* A clip's seek bar isn't one of the form's fields */
+.sub-form.mc-part .sc-howto-seek { height: 16px; padding: 0; border: 0; border-radius: 8px; background: none; }
+@media (pointer: coarse) { .sub-form.mc-part .sc-howto-seek { height: 24px; } }
+.mc-body .btn:disabled { opacity: .45; cursor: not-allowed; }
+.mc-build { min-width: 0; display: grid; gap: 10px; }
+.mc-build + .mc-build { padding-top: 14px; border-top: 1px solid var(--line); }
+.mc-build .cc-meta { flex: none; }
+.mc-body .sub-status { display: block; }
+.mc-body .sub-status:empty { display: none; }
+.mc-body .sub-status pre { margin: 8px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font: 400 12.5px/1.4 var(--mono); color: var(--ink-2); }
+.mc-credit { padding: 0 18px 16px; }
+/* Its warning, as wide as the clip gets, so on a short screen it scrolls */
+.mc-beta { width: min(680px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 20px; border: 1px solid rgba(249, 158, 26, .45); border-radius: 14px; background: #08100d; color: var(--ink); box-shadow: 0 30px 80px rgba(0, 0, 0, .6); }
+.mc-beta[open] { animation: pop .16s ease-out; }
+.mc-beta::backdrop { background: rgba(2, 5, 4, .7); }
 /* Submit your course (see "Submit your course"): its own section under Make your own, with the run form's fields */
 .submit-course { border-bottom: 1px solid var(--line); }
 /* A link to a course's Edit form, until it opens (see renderScWant) */
@@ -529,8 +566,6 @@ main:focus { outline: none; }
 /* Sign in's note there is about sending a new course */
 .sc-want:not([hidden]) ~ .sub-signin .field-hint { display: none; }
 /* Its row: Make your own's, with a button that opens the rest (.sc-body) */
-.sc-row .chev { width: 15px; height: 15px; margin-left: -2px; transition: transform .2s ease; }
-#sc-open[aria-expanded="true"] .chev { transform: rotate(180deg); }
 .sc-body { padding-top: 6px; }
 .submit-course .sub-signin { padding-top: 2px; }
 .sc-how { margin: 0; padding: 0 18px 16px; font: 400 14px/1.45 var(--body); color: var(--ink-2); }
@@ -721,7 +756,7 @@ main:focus { outline: none; }
 .group { padding: 4px 0 10px; }
 .group + .group { border-top: 1px solid var(--line); }
 
-#leaderboards, #runs, #submit { scroll-margin-top: 72px; }
+#leaderboards, #runs, #submit, #make-course, #submit-course, #mc-import { scroll-margin-top: 72px; }
 /* Below the nav bar when Get code's Edit course scrolls to the course form */
 #sc-form, #sc-want { scroll-margin-top: 72px; }
 .course, .qa { scroll-margin-top: 80px; }
@@ -1526,7 +1561,7 @@ button.dc-open { padding: 0; border: 0; background: none; text-align: left; curs
 .cc-result:empty { display: none; }
 .cc-status { margin: 0; text-align: center; color: var(--ink-2); font-size: 14px; }
 .cc-status.error { color: var(--coral); }
-/* OverPy's credit, as on the editor page: its last line, under the code */
+/* OverPy's credit, as under Make a course: its last line, under the code */
 .cc-credit { margin: 0; font-size: 12.5px; color: var(--ink-3); text-align: center; }
 .cc-credit a { color: var(--volt-hi); text-underline-offset: 3px; }
 .cc-detail { margin: 0; max-height: 140px; overflow: auto; white-space: pre-wrap; font: 400 12px/1.4 var(--mono); color: var(--ink-2); }
@@ -2417,16 +2452,190 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
           </div>
         </figure>
       </div>
-      <!-- Make your own course: the editor's page (start a course on any map, import one, or update one, and turn it into
-           Workshop code), its own section so it isn't read as a fourth step -->
-      <div class="group make-own">
+      <!-- Make your own course (ballkour.com/make-course): start a course on any map, import one, or update one, and turn it
+           into Workshop code. Its own section so it isn't read as a fourth step. It was a page of its own until 2026-12-27
+           (see "Make a course" below). -->
+      <div class="group make-own" id="make-course">
         <div class="by"><h3 class="by-title" data-i18n="make.title">Make your own</h3></div>
         <div class="make-own-row">
           <span class="make-own-info">
             <span class="make-own-text" data-i18n="make.text">Start a course on any map, import one, or update one.</span>
             <button class="link-copy" type="button" data-copy="https://ballkour.com/make-course"><span class="sr-only" data-i18n="dc.copyLink">Copy link</span><span class="copy-val">ballkour.com/make-course</span><svg class="icon i-copy" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon i-check" aria-hidden="true"><use href="#i-check"/></svg></button>
           </span>
-          <a class="get-code make-own-go" href="/make-course"><svg class="icon" aria-hidden="true"><use href="#i-pencil"/></svg><span data-i18n="make.open">Make a course</span></a>
+          <button class="get-code make-own-go" id="mc-open" type="button" aria-expanded="false" aria-controls="mc-body"><svg class="icon" aria-hidden="true"><use href="#i-pencil"/></svg><span data-i18n="make.open">Make a course</span><svg class="icon chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+        </div>
+        <div class="mc-body" id="mc-body" hidden>
+          <p class="sc-how" data-i18n="ed.text">Make your own Ballkour course in Overwatch: build one on any map, alone or with friends in multiplayer, then get its Workshop code here to share.</p>
+
+          <!-- A blank course on a map, to make it in the game's editor (tools/editor.py new) -->
+          <section class="sub-form mc-part" id="mc-new" aria-labelledby="mc-new-title">
+            <h4 class="mc-title field-wide" id="mc-new-title" data-i18n="ed.new">Start a course</h4>
+            <div class="field">
+              <label class="field-label" id="mc-map-label" for="mc-map" data-i18n="ed.map">Map</label>
+              <div class="sub-pick-wrap" id="mc-map-wrap">
+                <button class="sub-pick" id="mc-map" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="mc-map-menu" aria-labelledby="mc-map-label mc-map-current" disabled>
+                  <span class="sub-pick-current" id="mc-map-current"><span class="opt-label">Loading the maps…</span></span>
+                  <svg class="icon chev" aria-hidden="true"><use href="#i-chev"/></svg>
+                </button>
+                <ul class="menu sub-course-menu" id="mc-map-menu" role="listbox" tabindex="-1" aria-labelledby="mc-map-label" hidden></ul>
+              </div>
+            </div>
+            <div class="field">
+              <label class="field-label" id="mc-team-label" for="mc-team" data-i18n="ed.spawn">Spawn</label>
+              <div class="sub-pick-wrap" id="mc-team-wrap">
+                <button class="sub-pick" id="mc-team" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="mc-team-menu" aria-labelledby="mc-team-label mc-team-current">
+                  <span class="sub-pick-current" id="mc-team-current"></span>
+                  <svg class="icon chev" aria-hidden="true"><use href="#i-chev"/></svg>
+                </button>
+                <ul class="menu sub-course-menu sc-team-menu" id="mc-team-menu" role="listbox" tabindex="-1" aria-labelledby="mc-team-label" hidden></ul>
+              </div>
+            </div>
+            <!-- On a Control map (Ilios, Nepal, …): which of its points the course is on (Limit Valid Control Points) -->
+            <div class="field field-wide" id="mc-point-field" hidden>
+              <label class="field-label" id="mc-point-label" for="mc-point" data-i18n="ed.point">Control point</label>
+              <div class="sub-pick-wrap" id="mc-point-wrap">
+                <button class="sub-pick" id="mc-point" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="mc-point-menu" aria-labelledby="mc-point-label mc-point-current">
+                  <span class="sub-pick-current" id="mc-point-current"></span>
+                  <svg class="icon chev" aria-hidden="true"><use href="#i-chev"/></svg>
+                </button>
+                <ul class="menu sub-course-menu sc-team-menu" id="mc-point-menu" role="listbox" tabindex="-1" aria-labelledby="mc-point-label" hidden></ul>
+              </div>
+            </div>
+            <div class="field field-wide">
+              <label class="field-label" id="mc-new-author-label" for="mc-new-author" data-i18n="ed.author">Made by</label>
+              <div class="sc-makers mc-tags" id="mc-new-author-tags"><input type="text" id="mc-new-author" maxlength="80" autocomplete="off" spellcheck="false" aria-describedby="mc-new-author-hint"></div>
+              <span class="field-hint" id="mc-new-author-hint" data-i18n="ed.authorHint">Press Enter, a space, or a comma after each name.</span>
+            </div>
+            <div class="mc-go field-wide"><button class="btn btn-sm btn-primary" id="mc-make-new" type="button" disabled data-i18n="ed.makeNew">Make editor code</button></div>
+            <p class="sub-status field-wide" id="mc-new-status" role="status"></p>
+            <div class="mc-build field-wide" id="mc-new-build" data-mc-build="editor" hidden>
+              <p class="cc-paste" data-path-icon="paste-settings" data-i18n-html="ed.paste">Paste it in-game with <b>Settings → Paste settings</b>.</p>
+              <span class="cc-meta"></span>
+              <div class="sc-file-row">
+                <button class="btn btn-sm" type="button" data-mc-copy><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span data-i18n="ed.copy">Copy</span></button>
+                <button class="btn btn-sm" type="button" data-mc-download><span data-i18n="ed.download">Download</span></button>
+              </div>
+              <div data-mc-clip="/assets/paste-settings.mp4?v=3"></div>
+            </div>
+          </section>
+
+          <section class="sub-form mc-part" id="mc-import" aria-labelledby="mc-import-title">
+            <h4 class="mc-title field-wide" id="mc-import-title" data-i18n="ed.import">Import/Update a course</h4>
+            <!-- A log, or a course's Workshop code, read back into its course and compiled again with the newest engine
+                 (BallkourImport.parseCode) -->
+            <div class="field field-wide" id="mc-drop">
+              <label class="mc-ask" for="mc-pasted"><span data-i18n-html="ed.pasteLog">Pick or drop the game’s <b>log file</b>, or paste the log here</span><span data-i18n="ed.pasteCode">Or to update, paste its Workshop code instead</span></label>
+              <textarea id="mc-pasted" rows="3" spellcheck="false" autocomplete="off" aria-describedby="mc-drop-hint mc-drop-linux" placeholder="[00:00:35] editor export start …"></textarea>
+              <span class="field-hint" id="mc-drop-hint" data-i18n="ed.dropCode">Log-….txt in Documents/Overwatch/Workshop, from the game you edited in (or a code file)</span>
+              <span class="field-hint path-hint" id="mc-drop-linux" data-i18n="ed.dropLinux">On Linux (Steam): ~/.local/share/Steam/steamapps/compatdata/2357570/pfx/drive_c/users/steamuser/Documents/Overwatch/Workshop</span>
+              <div class="sc-file-row">
+                <label class="btn btn-sm sc-file"><input type="file" id="mc-file" accept=".txt,.json,text/plain,application/json"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg><span data-i18n="ed.pickFile">Pick a file</span></label>
+                <span class="mc-picked" id="mc-picked" role="status" hidden></span>
+              </div>
+            </div>
+            <p class="sc-found ok field-wide" id="mc-found" role="status" hidden></p>
+            <div class="field field-wide">
+              <label class="field-label" id="mc-author-label" for="mc-author" data-i18n="ed.author">Made by</label>
+              <div class="sc-makers mc-tags" id="mc-author-tags"><input type="text" id="mc-author" maxlength="80" autocomplete="off" spellcheck="false" aria-describedby="mc-author-hint"></div>
+              <span class="field-hint" id="mc-author-hint" data-i18n="ed.authorHint">Press Enter, a space, or a comma after each name.</span>
+            </div>
+            <!-- The course as text, like the Submit form's View or edit details: course data (BallkourImport.courseData), or
+                 a form's whole details as they were pasted, to copy, keep, or change by hand. Always here, so one can be
+                 pasted before there's a course. Under Made by, as in that form (see "The details as text") -->
+            <div class="field field-wide">
+              <button class="sc-hints-toggle" type="button" id="mc-data-toggle" aria-expanded="false" aria-controls="mc-data-body">
+                <span class="field-label" id="mc-data-label" data-i18n="sc.detailsView">View or edit details</span>
+                <svg class="icon chev" aria-hidden="true"><use href="#i-chev"/></svg>
+              </button>
+              <div class="sc-hints-body" id="mc-data-body" hidden>
+                <span class="field-hint" id="mc-data-hint" data-i18n="ed.dataSub">Your course as text: its checkpoints, objects, and hints. Copy it to keep or share it, or change it here, then make its Workshop code. Pasted in the box above, or in a course’s Edit form on ballkour.com, it works like a log.</span>
+                <textarea id="mc-data-text" rows="14" spellcheck="false" autocomplete="off" aria-labelledby="mc-data-label" aria-describedby="mc-data-hint"></textarea>
+              </div>
+              <div class="sc-file-row">
+                <button class="btn btn-sm" type="button" id="mc-data-copy"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span data-i18n="sc.detailsCopy">Copy details</span></button>
+                <button class="btn btn-sm" type="button" id="mc-data-paste"><svg class="icon" aria-hidden="true"><use href="#i-clipboard"/></svg><span data-i18n="sc.detailsPaste">Paste details</span></button>
+                <button class="btn btn-sm" type="button" id="mc-data-download"><span data-i18n="ed.download">Download</span></button>
+                <button class="btn btn-sm" type="button" data-mc-submit><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg><span data-i18n="ed.submit">Review and submit course</span></button>
+              </div>
+              <!-- Where the browser doesn't let the page read the clipboard -->
+              <textarea id="mc-data-box" rows="3" spellcheck="false" autocomplete="off" hidden data-i18n-aria="sc.detailsBox" aria-label="Paste the details here" data-i18n-placeholder="sc.detailsBox" placeholder="Paste the details here"></textarea>
+              <p class="sc-found" id="mc-data-said" role="status" hidden></p>
+            </div>
+            <div class="mc-go field-wide"><button class="btn btn-sm btn-primary" id="mc-make" type="button" disabled data-i18n="ed.make">Make Workshop code</button></div>
+            <p class="sub-status field-wide" id="mc-status" role="status"></p>
+          </section>
+
+          <section class="sub-form mc-part" id="mc-results" aria-labelledby="mc-done-title" hidden>
+            <h4 class="mc-title field-wide" id="mc-done-title" data-i18n="ed.done">Workshop code</h4>
+            <div class="mc-build field-wide">
+              <p class="cc-paste" data-path-icon="paste-settings" data-i18n-html="ed.paste">Paste it in-game with <b>Settings → Paste settings</b>.</p>
+              <div data-mc-clip="/assets/paste-settings.mp4?v=3"></div>
+            </div>
+            <div class="mc-build field-wide" data-mc-build="play">
+              <h5 class="mc-sub" data-i18n="ed.play">To play</h5>
+              <p class="mc-text" data-i18n="ed.playSub">The finished course, for anyone to play once you’ve uploaded it.</p>
+              <span class="cc-meta"></span>
+              <div class="sc-file-row">
+                <button class="btn btn-sm" type="button" data-mc-copy><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span data-i18n="ed.copy">Copy</span></button>
+                <button class="btn btn-sm" type="button" data-mc-download><span data-i18n="ed.download">Download</span></button>
+              </div>
+            </div>
+            <div class="mc-build field-wide" data-mc-build="editor">
+              <h5 class="mc-sub" data-i18n="ed.editor">To keep editing</h5>
+              <p class="mc-text" data-i18n="ed.editorSub">The same course with the editor in it, to change it and import it again.</p>
+              <span class="cc-meta"></span>
+              <div class="sc-file-row">
+                <button class="btn btn-sm" type="button" data-mc-copy><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span data-i18n="ed.copy">Copy</span></button>
+                <button class="btn btn-sm" type="button" data-mc-download><span data-i18n="ed.download">Download</span></button>
+                <button class="btn btn-sm" type="button" id="mc-reimport"><span data-i18n="ed.reimport">Reimport</span></button>
+              </div>
+            </div>
+            <!-- The lobby finder (the game's src/engine/lobby-finder.opy), then its log back for codes with the lobby where
+                 it set it (tools/editor.py lobby) -->
+            <div class="mc-build field-wide" data-mc-build="lobby">
+              <h5 class="mc-sub" data-i18n="ed.lobby">To move the lobby</h5>
+              <p class="mc-text" data-i18n="ed.lobbySub">Players start in the lobby, in the sky above the first checkpoint. If you’d like it somewhere else, host this code: fly to where it should go and follow the controls at the top left.</p>
+              <!-- The language its host sees the finder in (HOST_LANGUAGE): a pick makes its code again, on its own -->
+              <div class="field">
+              <label class="field-label" id="mc-lang-label" for="mc-lang" data-i18n="ed.language">Language</label>
+              <div class="sub-pick-wrap" id="mc-lang-wrap">
+                <button class="sub-pick" id="mc-lang" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="mc-lang-menu" aria-labelledby="mc-lang-label mc-lang-current">
+                  <span class="sub-pick-current" id="mc-lang-current"></span>
+                  <svg class="icon chev" aria-hidden="true"><use href="#i-chev"/></svg>
+                </button>
+                <ul class="menu sub-course-menu" id="mc-lang-menu" role="listbox" tabindex="-1" aria-labelledby="mc-lang-label" hidden></ul>
+              </div>
+              </div>
+              <p class="sub-status" id="mc-lang-status" role="status"></p>
+              <span class="cc-meta"></span>
+              <div class="sc-file-row">
+                <button class="btn btn-sm" type="button" data-mc-copy><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span data-i18n="ed.copy">Copy</span></button>
+                <button class="btn btn-sm" type="button" data-mc-download><span data-i18n="ed.download">Download</span></button>
+              </div>
+              <div class="field" id="mc-lobby-drop">
+                <label class="mc-ask" for="mc-lobby-pasted"><span data-i18n-html="ed.lobbyLog">Then pick or drop that game’s <b>log file</b>, or paste the log here</span></label>
+                <textarea id="mc-lobby-pasted" rows="3" spellcheck="false" autocomplete="off" aria-describedby="mc-lobby-hint mc-lobby-linux" placeholder="[00:00:35] editor lobby …"></textarea>
+                <span class="field-hint" id="mc-lobby-hint" data-i18n="ed.lobbyDrop">Log-….txt in Documents/Overwatch/Workshop, from the game you hosted the lobby code in</span>
+                <span class="field-hint path-hint" id="mc-lobby-linux" data-i18n="ed.dropLinux">On Linux (Steam): ~/.local/share/Steam/steamapps/compatdata/2357570/pfx/drive_c/users/steamuser/Documents/Overwatch/Workshop</span>
+                <div class="sc-file-row">
+                  <label class="btn btn-sm sc-file"><input type="file" id="mc-lobby-file" accept=".txt,text/plain"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg><span data-i18n="sc.file">Pick the log file</span></label>
+                  <span class="mc-picked" id="mc-lobby-picked" role="status" hidden></span>
+                </div>
+              </div>
+              <p class="sc-found ok" id="mc-lobby-found" role="status" hidden></p>
+              <!-- With a lobby in the log, the course's details have it (see useLobbyLog): the same buttons as up there -->
+              <div class="field" id="mc-lobby-details" hidden>
+                <p class="mc-text" data-i18n="ed.lobbyDetails">The course’s details have this lobby now.</p>
+                <div class="sc-file-row">
+                  <button class="btn btn-sm" type="button" id="mc-lobby-copy"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span data-i18n="sc.detailsCopy">Copy details</span></button>
+                  <button class="btn btn-sm" type="button" data-mc-submit><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg><span data-i18n="ed.submit">Review and submit course</span></button>
+                </div>
+              </div>
+              <div class="mc-go"><button class="btn btn-sm btn-primary" id="mc-make-lobby" type="button" disabled data-i18n="ed.makeLobby">Make code with this lobby</button></div>
+              <p class="sub-status" id="mc-lobby-status" role="status"></p>
+            </div>
+          </section>
+          <p class="cc-credit mc-credit" id="mc-credit"></p>
         </div>
       </div>
       <!-- Submit your course (ballkour.com/submit-course): a course made with the editor, published as one of Ballkour's
@@ -2456,6 +2665,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         <div class="sub-signin" id="sc-signin" hidden>
           <a class="btn btn-sm btn-discord" id="sc-login" href="/api/login?to=/submit-course"><svg class="icon" aria-hidden="true"><use href="#i-discord"/></svg><span data-i18n="sub.signin">Sign in with Discord</span></a>
           <span class="field-hint" data-i18n="sc.signinWhy">No new account needed. It puts the course under your Discord, so moderators can reach you about it.</span>
+          <span class="field-hint" id="sc-signin-kept" hidden data-i18n="sc.signinKept">Your course will be in the form once you’re signed in.</span>
         </div>
         <form class="sub-form sc-form" id="sc-form" novalidate hidden data-i18n-aria="sc.label" aria-label="Submit a course">
           <div class="sc-editing field-wide" id="sc-editing" hidden>
@@ -2959,6 +3169,17 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     </div>
   </div>
 </div>
+
+<!-- Make a course's warning, before the first code with the editor in it: Get code's, but "here" for where the course data
+     goes, as the editor only logs edits while these settings are on (see "The beta warning") -->
+<dialog class="mc-beta" id="mc-beta" aria-labelledby="mc-beta-title" aria-describedby="mc-beta-text mc-beta-log mc-beta-lag">
+  <p class="sc-warn-title" id="mc-beta-title"><svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg><span data-i18n="sc.logWarn">Turn these on before you start editing</span></p>
+  <p class="sc-warn-text" id="mc-beta-text" data-i18n="cc.logBeta">The editor is in beta.</p>
+  <p class="sc-warn-text" id="mc-beta-log" data-i18n-html="sc.logSetting">The editor saves your changes to the game’s log only while <b>Enable Workshop Inspector</b> and <b>Enable Workshop Inspector Log File</b> are on, in <b>Options → Gameplay → General</b>. Changes made while they’re off are lost: turn them on, restart the match, and make those changes again.</p>
+  <p class="sc-warn-text" id="mc-beta-lag" data-i18n="ed.logLag">If players start lagging because the Workshop Inspector has recorded a lot of course data, export your course data here and restart the match with the new code.</p>
+  <div data-mc-clip="/assets/inspector-settings-zoom.mp4?v=2"></div>
+  <div class="sc-warn-ok"><button class="btn btn-sm btn-primary" type="button" id="mc-beta-ok" autofocus><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="beta.ok">Understood</span></button></div>
+</dialog>
 
 <!-- Get code's paste clip, kept here until a code is made: renderCc moves it in under the code (see ccPaste) -->
 <div id="cc-paste-home" hidden>
@@ -3841,7 +4062,40 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "faq.loading.q": "Why does it take so long to load a Ballkour game?",
   "faq.loading.a": "Its Workshop script holds a lot of text: the HUD, the FAQ, and translations into 13 languages. Overwatch takes a while to read it all in before the match starts.",
   "faq.language.q": "Is something wrong in my language?",
-  "faq.language.a": "The translations are drafts, so please report mistakes at ballkour.com/issues."
+  "faq.language.a": "The translations are drafts, so please report mistakes at ballkour.com/issues.",
+  "ed.found": "{name}: {cps} checkpoints, {hints} hints, and {objects} objects, on {map}",
+  "ed.foundSameMap": "{name}: {cps} checkpoints, {hints} hints, and {objects} objects",
+  "ed.language.game": "My game’s language",
+  "ed.mapPick": "Pick a map",
+  "ed.mapLoading": "Loading the maps…",
+  "ed.point1": "First",
+  "ed.point2": "Second",
+  "ed.point3": "Third",
+  "ed.authorRemove": "Remove {name}",
+  "ed.picked": "Picked {file}",
+  "ed.step.engine": "Getting Ballkour’s newest code…",
+  "ed.step.overpy": "Starting OverPy…",
+  "ed.step.course": "Reading your course…",
+  "ed.step.play": "Compiling the course…",
+  "ed.step.editor": "Compiling it with the editor…",
+  "ed.step.lobby": "Compiling it with the lobby finder…",
+  "ed.ready": "Done! Copy it below.",
+  "ed.readyLobby": "Done! The codes above have the new lobby.",
+  "ed.elements": "{count} elements",
+  "ed.tooBig": "{count} elements: over Workshop’s 32,768, so it won’t paste. Take out some checkpoints or hints.",
+  "ed.copied": "Copied",
+  "ed.err.read": "Couldn’t read that file.",
+  "ed.err.no-export": "That log has no course in it. Host the editor with the game’s log file on (Options → Gameplay → General: Enable Workshop Inspector and Enable Workshop Inspector Log File), then pick that match’s log.",
+  "ed.err.export-incomplete": "Couldn’t read the course in that log. Host the editor again and pick that match’s log.",
+  "ed.err.export-blank": "That course has no start and finish yet. Place them in the editor first (Checkpoints → Place Start, then Place End).",
+  "ed.err.code": "Couldn’t find a Ballkour course in that code. Copy the whole Workshop code again.",
+  "ed.err.data": "That course data has a mistake in it:",
+  "ed.err.noData": "Those details have no course data in them, so there’s no course to make.",
+  "ed.err.dataMap": "\"map\" should be one of the game’s maps, like \"Hanamura\".",
+  "ed.err.lobby-log": "That’s a log from the lobby code. Paste it under To move the lobby, once you’ve imported the course.",
+  "ed.err.no-lobby": "That log has no lobby set. In the lobby code’s game, use Set Lobby Here (or Reset Lobby), then leave the match and pick that match’s log.",
+  "ed.err.engine": "Couldn’t get Ballkour’s code just now. Try again in a minute.",
+  "ed.err.overpy": "OverPy couldn’t compile the course:"
 }
 </script>
 
@@ -4213,8 +4467,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   }
   // Translations may only use <b> and <code>; everything else is shown as text. The footer's {overwatch} and
   // {blizzard} become links to their sites (Overwatch by its name in the language), and ballkour.com/make-course links
-  // to the course importer, in a new tab so the form or dialog it's in stays open.
-  // The course importer's address, in the language of this one if it has one (?lang=)
+  // to Make a course: on this page it just opens it there (see "In-page links"), and from a dialog it's a new tab, so the
+  // dialog stays open.
+  // Its address, in the language of this one if it has one (?lang=)
   const makeCourseUrl = () => { const l = langParam(); return l ? `/make-course?lang=${l}` : "/make-course"; };
   const outLink = (href, text) => `<a href="${href}" target="_blank" rel="noopener">${esc(text)}</a>`;
   const safeHtml = (s) => esc(s).replace(/&lt;(\/?)(b|code|kbd)&gt;/g, "<$1$2>")
@@ -4395,7 +4650,6 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     $("#lang-btn").title = `${t("lang.label")}: ${cur[1]}`;
     langMenu.setAttribute("aria-label", t("lang.label"));
     langPicker.select(lang);
-    $("a.make-own-go").href = makeCourseUrl();
     $$("#lang-chips button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
   }
 
@@ -8514,6 +8768,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     renderLangControls();
     renderCourses();
     renderSubmit();
+    makeCourse.draw();
     renderSubmitCourse();
     renderSentRuns();
     renderStats();
@@ -8975,6 +9230,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     renderSubmit();
     renderSubmitCourse();
     openScWant();
+    scTakeKept();
     fillName();
     loadReview();
     // A run's page that's open gets Approve and Turn down once a reviewer is known to be signed in
@@ -8993,7 +9249,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   }
   /* ---------- Get code: a course's Workshop code with the host's settings ----------
      A course on Ballkour's engine (its files are on the game repo's data branch) is compiled right here in the browser, the
-     way /editor does it (editor/compile-worker.js, with the engine from the game repo), with the settings the host
+     way Make a course does it (editor/compile-worker.js, with the engine from the game repo), with the settings the host
      picks: the rings' colors, how Reset CP and Reset Run go, the HUD's lines, where they start, Assist Mode, hints and their language. They're only
      the host's, as the match starts: the game sets them for hostPlayer as they join (the game's src/host-settings.opy),
      and everyone else starts as usual. The settings last picked stay in this browser. Signed in, they can be saved as
@@ -9446,7 +9702,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       `<div class="cc-result" role="status" aria-live="polite">${ccResultHtml()}</div>` +
       // How to paste it in-game, once there's a code: the paste clip (see placeCcPaste)
       (ccJob.build ? `<div data-cc-paste-clip></div>` : "") +
-      // The editor page's credit (the same words), with OverPy's name and licence as links
+      // Make a course's credit (the same words), with OverPy's name and licence as links
       `<p class="cc-credit">${esc(t("ed.credit")).replace("{overpy}", () => outLink("https://github.com/Zezombye/overpy", "OverPy"))
         .replace("{license}", () => outLink("/editor/OVERPY-LICENSE.txt", "GPL-3.0"))}</p></div>`;
     renderPaths(cc);
@@ -9534,7 +9790,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     } catch (e) { return 0; }
   })();
   /* The warning's Understood: To edit and To move the lobby have no Make Workshop code until it's pressed, as the
-     editor page's beta warning asks (user, 2026-11-29; in one box with the log settings since 2026-12-21, and the
+     Make a course's beta warning asks (user, 2026-11-29; in one box with the log settings since 2026-12-21, and the
      button only after it, so it can't be pressed first). It asks again each time the dialog opens (user, 2026-12-21:
      see openCc), but once pressed, not again from that course's Edit form (user, 2026-12-24). */
   const ccOkWait = okAfterWait(ccWarn.querySelector("[data-cc-ok]"));
@@ -11605,7 +11861,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
      over in turn, and which comes back once Export is emptied. */
   let scUnder = "";
   // Whether the lobby finder's log (found) is for the new course in the course data (data): one of Ballkour's by its
-  // number, else by its name, there or in the form, as the course maker does (useLobbyLog in editor/index.html)
+  // number, else by its name, there or in the form, as the course maker does (useLobbyLog in Make a course)
   function scLobbyOurs(found, data, lib) {
     const ex = lib.readCourseData(data);
     return found.courseId >= 0 ? found.courseId === ex.courseId : [ex.name, scf("name").value].some((name) => name && lib.slug(name) === lib.slug(found.name));
@@ -12862,8 +13118,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     }
     return ours || !(d.map || d.lobby || (Array.isArray(d.hintTexts) && d.hintTexts.length)) ? "sc.detailsPasted" : "sc.detailsPart";
   }
-  async function scPasteDetails(text) {
-    const was = scFormNow(), editing = scEdit;
+  // was: the form as Undo paste puts it back, when it isn't as it is now
+  async function scPasteDetails(text, was = scFormNow()) {
+    const editing = scEdit;
     let said = "", detail = "";
     try { said = await scUseDetails(text); } catch (e) { detail = e.message; }
     if (scEdit !== editing) return;
@@ -13505,7 +13762,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   const taggedMe = (c) => !!me && !!c && Array.isArray(c.makers) && c.makers.some((m) => m && m.id === me.id);
   const scMayEdit = (c) => !!me && !!c && (me.admin || sentByMe(c) || taggedMe(c));
   LOADS.push(gameFile(COURSES_FILE).then(JSON.parse).then((d) => { scList = d && Array.isArray(d.courses) ? d.courses : []; renderScMine(); }).catch(() => {})
-    .then(() => { scListRead = true; openScWant(); }));
+    .then(() => { scListRead = true; openScWant(); scTakeKept(); }));
   function renderScMine() {
     renderScEditStyle(); // the makers a course tags may have changed with the list
     const box = scf("mine");
@@ -13534,6 +13791,652 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     };
     box.innerHTML = `<p class="rev-title">${icon("notes")}<span>${esc(t("sc.mine"))}</span><span class="rev-count">${mine.length}</span></p><ul class="rev-list">${mine.map(row).join("")}</ul>`;
   }
+  /* ---------- A course from Make a course ----------
+     Its Review and submit course puts it in this form (see "Make a course"): { text (its details), n (its number, for one of
+     Ballkour's, or -1), name }, or null for none yet, which only opens the form. One of Ballkour's that they can change
+     goes in its Edit form, and any other is a new course. It's pasted in like Paste details, with Undo paste. Over
+     another course in the form (by its name), that one's own fields are emptied first, or it'd keep them. Signed out, it's
+     kept in this tab (KEPT) until they're back from Discord. */
+  const KEPT = "ballkour-make-course";
+  let scKept = null;
+  function scKeep(x) {
+    scKept = x;
+    try { if (x && !me) sessionStorage.setItem(KEPT, JSON.stringify({ ...x, at: Date.now() })); else sessionStorage.removeItem(KEPT); } catch (e) { /* only while the page is open */ }
+    scf("signin-kept").hidden = !x;
+  }
+  function scTake(x) {
+    try { history.pushState(null, "", pathFor("submit-course") + location.search); } catch (e) { /* address stays as it is */ }
+    goTo("submit-course", true);
+    if (!x || !loginOn || scBusy) return;
+    scKeep(x);
+    scTakeKept();
+  }
+  // Once it's known who's signed in, and which courses there are
+  async function scTakeKept() {
+    if (!scKept || !me || !scListRead) return;
+    const x = scKept;
+    scKeep(null);
+    const c = x.n >= 0 ? scList.find((y) => y && y.n === x.n && y.status === "approved") : null;
+    if (c && scMayEdit(c)) {
+      if (!scEdit || scEdit.id !== c.id) scStartEdit(c.id);
+      return scPasteDetails(x.text);
+    }
+    if (scEdit) scClear();
+    openSubmitCourse();
+    const was = scFormNow(), name = scLine(scf("name").value);
+    if (name && fold(name) !== fold(x.name)) {
+      ["name", "desc", "video"].forEach((k) => { scf(k).value = ""; });
+      scSetAuthor("");
+      scMap = "";
+      scDiff = "";
+    }
+    await scPasteDetails(x.text, was);
+  }
+  // Back from signing in: what was kept before it, for an hour
+  try {
+    const x = /^\/submit-course\/?$/i.test(location.pathname) && JSON.parse(sessionStorage.getItem(KEPT));
+    if (x && typeof x.text === "string" && Date.now() - x.at < 60 * 60 * 1000) scKeep(x);
+  } catch (e) { /* none */ }
+
+  /* ---------- Make a course (ballkour.com/make-course) ----------
+     Under Make your own: start a course on any map, or import or update one, and turn it into Workshop code, compiled in
+     this browser with OverPy and the game's newest engine (editor/compile-worker.js), the same as the game's
+     tools/editor.py. It was a page of its own (editor/index.html) until 2026-12-27 (user: a dropdown on the home page, like
+     Submit a course). Nothing of it but its words is there until it's opened (start): then editor/import.js and OverPy
+     (~3 MB) load, as the map list comes from OverPy. In a function of its own, as its parts have short names.
+     → { open(on), draw() (all of it again, in the page's language) } */
+  const makeCourse = (() => {
+    const mc = (k) => $(`#mc-${k}`);
+    const body = mc("body"), results = mc("results"), dataText = mc("data-text"), pasted = mc("pasted"), fileInput = mc("file");
+    let worker = null;
+    let maps = null; // OverPy's, once they're in: { key, names, points, deathmatch }
+    let pickedMap = "";
+    // Each part's own: what it's compiled (builds), how far along it is (step), and what went wrong (error). The import's
+    // also has the log and the course in it: code is a course's Workshop code in place of a log, reading the number of the
+    // read the compiler is doing for it (codeRead), 0 once it's done, ex the course read (as BallkourImport.parseExport
+    // gives it), and text its details as text when that's what it came as (null for a log or a code), kept as it's
+    // written. run is what its last compile was for, which says where its status shows: "import", "lobby" (the one the
+    // lobby finder set), or "language" (the finder's, below). compiling is the message the compiler is working on, null
+    // once another log is in, and sent the one the codes up now are from.
+    const state = { log: null, code: null, reading: 0, file: "", course: null, ex: null, text: null, step: "", error: null, builds: null, run: "import", sent: null, compiling: null };
+    const fresh = { step: "", error: null, builds: null };
+    // The lobby finder's log, under To move the lobby: the lobby it set (BallkourImport.latestLobby), or what's wrong with
+    // it. had is the lobby the course's details had before that one went in them (undefined: none has).
+    const lobbyState = { file: "", lobby: null, error: null, had: undefined };
+    // Which part the compiler is working for ("import" or "new"), or null
+    let busy = null;
+    const forPart = () => (busy === "new" ? fresh : state);
+    // The finder's code still has the language it had, as it couldn't be made in the one picked
+    const keepLang = (st) => { if (st.run === "language" && st.sent) pickedLang = st.sent.language; };
+    function start() {
+      if (worker) return;
+      loadImport().catch(() => {}); // asked for again when it's needed (withLib)
+      worker = new Worker("/editor/compile-worker.js");
+      worker.onmessage = (e) => {
+        const m = e.data || {};
+        if (m.type === "maps") { maps = m.maps; return refresh(); }
+        if (m.type === "read") return codeRead(m);
+        const st = forPart();
+        // Another log since: its course isn't this one's
+        if (busy === "import" && !state.compiling) { if (m.type !== "step") busy = null; return refresh(); }
+        if (m.type === "step") st.step = m.step;
+        else if (m.type === "error") { st.step = ""; st.error = { key: m.error, detail: m.detail || "" }; keepLang(st); busy = null; }
+        else if (m.type === "done") {
+          st.step = "done";
+          st.builds = st.run === "language" ? { ...st.builds, ...m.builds } : m.builds;
+          if (busy === "import") {
+            state.course = { ...state.course, slug: m.course.slug };
+            state.sent = state.compiling;
+          }
+          busy = null;
+        }
+        refresh();
+      };
+      worker.onerror = () => { const st = forPart(); keepLang(st); st.step = ""; st.error = { key: "engine", detail: "" }; busy = null; refresh(); };
+      worker.postMessage({ type: "maps" });
+    }
+    // go() with editor/import.js in, right away when it is
+    function withLib(go) {
+      if (window.BallkourImport) return go();
+      loadImport().then(go, () => { state.error = { key: "engine", detail: "" }; refresh(); });
+    }
+
+    /* ---------- The clips ----------
+       How a code is pasted, by each code, and where the log settings are, in the warning: copies of the steps' clip
+       (#steps-clip), each with its own video (data-mc-clip), played by the same code (see wireClip) while it's shown. */
+    const clips = new Map(); // figure → { play, on (whether it's shown) }
+    $$("[data-mc-clip]").forEach((slot) => {
+      const fig = stepsClip.cloneNode(true), v = $("video", fig);
+      fig.removeAttribute("id");
+      fig.hidden = false;
+      v.removeAttribute("src");
+      v.dataset.src = slot.dataset.mcClip;
+      slot.replaceWith(fig);
+      clips.set(fig, { play: wireClip(fig), on: false });
+    });
+    function showClips() {
+      clips.forEach((clip, fig) => {
+        const on = !fig.closest("[hidden], dialog:not([open])");
+        if (on === clip.on) return;
+        clip.on = on;
+        if (on) clip.play(); else clipAway($("video", fig));
+      });
+    }
+
+    /* ---------- The pickers ---------- */
+    // A map's name in the page's language, from OverPy's (which wraps a few Turkish ones in <en>)
+    const OVERPY_LANGS = { en: "en-US", de: "de-DE", es: "es-ES", fr: "fr-FR", it: "it-IT", ja: "ja-JP", ko: "ko-KR", pl: "pl-PL", pt: "pt-BR", ru: "ru-RU", th: "th-TH", tr: "tr-TR", zh_cn: "zh-CN", zh_tw: "zh-TW" };
+    const nameOf = (m) => String(m.names[OVERPY_LANGS[lang]] || m.names["en-US"] || m.key).replace(/<\/?en>/g, "");
+    // Its flag (MAP_FLAGS), or a target for the Workshop's own maps. One not there yet gets none.
+    const flagOf = (key) => (MAP_FLAGS[key] || MAP_FLAGS[key.replace(/Winter$/, "")] || [])[0] || (/^(workshop|practiceRange)/.test(key) ? "🎯" : "");
+    const opt = (k, n, label, flag = "", tag = "") => `<li class="opt" role="option" id="mc-${k}-opt-${esc(n)}" data-value="${esc(n)}" aria-selected="false">` +
+      `${flag ? `<span class="opt-flag" aria-hidden="true">${flag}</span>` : ""}<span class="opt-label"${tag ? ` lang="${tag}"` : ""}>${esc(label)}</span>${CHECK}</li>`;
+    const showPick = (k, label, flag = "", empty = false) => {
+      const cur = mc(`${k}-current`);
+      cur.classList.toggle("empty", empty);
+      cur.innerHTML = `${flag ? `<span class="opt-flag" aria-hidden="true">${flag}</span>` : ""}<span class="opt-label">${esc(label)}</span>`;
+    };
+    const twoCols = () => (matchMedia("(max-width: 600px)").matches ? 1 : 2);
+    const mapPicker = makeMenu(mc("map-wrap"), mc("map"), mc("map-menu"), twoCols, (key) => { pickedMap = key; refresh(); });
+    // The menu's maps, in the page's language's alphabetical order, drawn again only when the language changes
+    let filledFor = "";
+    function fillMaps() {
+      if (!maps) return showPick("map", t("ed.mapLoading"), "", true);
+      if (filledFor !== lang) {
+        filledFor = lang;
+        mapPicker.fill(maps.slice().sort((a, b) => nameOf(a).localeCompare(nameOf(b), htmlLang())).map((m) => opt("map", m.key, nameOf(m), flagOf(m.key))).join(""));
+      }
+      mapPicker.select(pickedMap);
+      const m = pickedMapInfo();
+      mc("map").disabled = false;
+      showPick("map", m ? nameOf(m) : t("ed.mapPick"), m ? flagOf(m.key) : "", !m);
+    }
+    /* Spawn. A deathmatch map's course is in Team Deathmatch, where players spawn all over the map, not in a team's spawn
+       room, so it's Team 1's there, grayed out. The pick comes back on another map. */
+    let pickedTeam = 1;
+    const pickedMapInfo = () => (maps && maps.find((m) => m.key === pickedMap)) || null;
+    const teamFor = () => (pickedMapInfo() && pickedMapInfo().deathmatch ? 1 : pickedTeam);
+    const teamPicker = makeMenu(mc("team-wrap"), mc("team"), mc("team-menu"), 1, (team) => { pickedTeam = Number(team); refresh(); });
+    function fillTeams() {
+      teamPicker.fill([1, 2].map((n) => opt("team", n, t(`ed.spawn${n}`))).join(""));
+      teamPicker.select(String(teamFor()));
+      showPick("team", t(`ed.spawn${teamFor()}`));
+      mc("team").disabled = !!(pickedMapInfo() && pickedMapInfo().deathmatch);
+    }
+    // Control point: on a Control map, which of its points the course is on, in the game's words
+    let pickedPoint = 1;
+    const pointPicker = makeMenu(mc("point-wrap"), mc("point"), mc("point-menu"), 1, (point) => { pickedPoint = Number(point); refresh(); });
+    function fillPoints() {
+      const points = (pickedMapInfo() && pickedMapInfo().points) || 0;
+      mc("point-field").hidden = !points;
+      if (!points) return;
+      pickedPoint = Math.min(pickedPoint, points);
+      pointPicker.fill(Array.from({ length: points }, (_, i) => opt("point", i + 1, t(`ed.point${i + 1}`))).join(""));
+      pointPicker.select(String(pickedPoint));
+      showPick("point", t(`ed.point${pickedPoint}`));
+    }
+    /* The lobby finder's language: the game's language numbers (GAME_LANGS), or -1 for the host's game's own, which the
+       finder finds by itself. A pick once the codes are made compiles the finder's again, from what they were made from. */
+    let pickedLang = -1;
+    const finderLangPicker = makeMenu(mc("lang-wrap"), mc("lang"), mc("lang-menu"), twoCols, (value) => {
+      const n = Number(value);
+      if (busy || n === pickedLang || !state.sent) return;
+      pickedLang = n;
+      busy = "import";
+      Object.assign(state, { error: null, step: "engine", run: "language", compiling: { ...state.sent, language: n } });
+      refresh();
+      worker.postMessage({ ...state.compiling, only: "lobby" });
+    });
+    const gameLang = (n) => LANGS.find((l) => l[0] === GAME_LANGS[n]);
+    function fillLangs() {
+      finderLangPicker.fill(opt("lang", -1, t("ed.language.game")) + GAME_LANGS.map((_, n) => { const [, name, tag, flag] = gameLang(n); return opt("lang", n, name, flag, tag); }).join(""));
+      finderLangPicker.select(String(pickedLang));
+      showPick("lang", pickedLang < 0 ? t("ed.language.game") : gameLang(pickedLang)[1], pickedLang < 0 ? "" : gameLang(pickedLang)[3]);
+      mc("lang").disabled = !!busy;
+    }
+
+    /* ---------- Made by: a box for each name ----------
+       Enter, a comma, or a space after a name puts it in a box (Overwatch names have no spaces), a pasted list becomes a
+       box each, and Backspace in the empty field takes the last one off. The course credits them as "A", "A & B", or
+       "A, B, & C" (COURSE_AUTHOR), and an export's author splits back into its names the same way. */
+    const MAX_NAMES = 6;
+    const MAX_NAME = 32;
+    const splitNames = (text) => String(text || "").split(/\s*(?:,|&|\s)\s*/).map((n) => n.trim().slice(0, MAX_NAME)).filter(Boolean);
+    // onChange: run after the visitor changes them, not after set()
+    function makeTags(box, onChange = () => {}) {
+      const input = $("input", box);
+      let names = [];
+      function draw() {
+        $$(".sc-chip", box).forEach((el) => el.remove());
+        input.insertAdjacentHTML("beforebegin", names.map((name, i) => `<span class="sc-chip"><span class="sc-chip-name" dir="auto">${esc(name)}</span>` +
+          `<button class="sc-chip-x" type="button" data-chip="${i}" aria-label="${esc(t("ed.authorRemove", { name }))}">${icon("x")}</button></span>`).join(""));
+        input.disabled = names.length >= MAX_NAMES;
+      }
+      function add(text) {
+        for (const name of splitNames(text)) if (names.length < MAX_NAMES && !names.some((n) => n.toLowerCase() === name.toLowerCase())) names.push(name);
+        draw();
+      }
+      // Whatever's typed before the separator becomes a box; the rest stays in the field
+      input.addEventListener("input", () => {
+        const m = /^(.*)[,\s&]([^,\s&]*)$/s.exec(input.value);
+        if (m) { add(m[1]); input.value = m[2]; onChange(); }
+      });
+      input.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") { e.preventDefault(); add(input.value); input.value = ""; onChange(); }
+        else if (e.key === "Backspace" && !input.value && names.length) { e.preventDefault(); names.pop(); draw(); onChange(); }
+      });
+      input.addEventListener("blur", () => { if (input.value.trim()) { add(input.value); input.value = ""; onChange(); } });
+      box.addEventListener("click", (e) => {
+        const x = e.target.closest("[data-chip]");
+        if (x) { names.splice(Number(x.dataset.chip), 1); draw(); onChange(); }
+        if (x || e.target === box) input.focus();
+      });
+      return {
+        // The credit, with what's still being typed
+        value: () => joinMakers([...names, ...splitNames(input.value)].slice(0, MAX_NAMES)),
+        isEmpty: () => !names.length && !input.value.trim(),
+        set(text) { names = []; input.value = ""; add(text); },
+        draw,
+      };
+    }
+    const newAuthor = makeTags(mc("new-author-tags"));
+    const importAuthor = makeTags(mc("author-tags"), () => putAuthor());
+
+    /* ---------- Drawing it ---------- */
+    // A part's status line and builds
+    function showStatus(el, st) {
+      const text = st.error ? t(`ed.err.${st.error.key}`, st.error.vars) : st.step === "done" ? t(st === state && state.run === "lobby" ? "ed.readyLobby" : "ed.ready") : st.step ? t(`ed.step.${st.step}`) : "";
+      el.className = `sub-status field-wide${st.error ? " err" : st.step === "done" ? " ok" : ""}`;
+      el.textContent = text;
+      if (st.error && st.error.detail) el.append(Object.assign(document.createElement("pre"), { textContent: st.error.detail }));
+    }
+    function showBuild(el, b) {
+      const meta = $(".cc-meta", el), tooBig = b.elements > 32768;
+      meta.classList.toggle("too-big", tooBig);
+      meta.textContent = t(tooBig ? "ed.tooBig" : "ed.elements", { count: b.elements.toLocaleString(htmlLang()) });
+    }
+    const showFound = (el, text) => {
+      el.hidden = !text;
+      el.innerHTML = text ? `${icon("check")}<span>${esc(text).replace(/\n/g, "<br>")}</span>` : "";
+    };
+    const showPicked = (el, file) => { el.hidden = !file; el.textContent = file ? t("ed.picked", { file }) : ""; };
+    function refresh() {
+      fillMaps();
+      fillTeams();
+      fillPoints();
+      fillLangs();
+      mc("make-new").disabled = !!busy || !pickedMap;
+      mc("make").disabled = !!busy || !state.course || !!state.reading;
+      mc("make-lobby").disabled = !!busy || !state.course || !lobbyState.lobby;
+      $$("[data-mc-submit]").forEach((b) => { b.disabled = !!state.reading; });
+      // Not the import's old codes while new ones compile (only the finder's, for its language)
+      $$("[data-mc-copy], [data-mc-download]", results).forEach((b) => { b.disabled = busy === "import" && (state.run !== "language" || !!b.closest('[data-mc-build="lobby"]')); });
+      showStatus(mc("new-status"), fresh);
+      mc("new-build").hidden = !fresh.builds;
+      if (fresh.builds) showBuild(mc("new-build"), fresh.builds.editor);
+      showPicked(mc("picked"), state.file);
+      ["data-copy", "data-download"].forEach((k) => { mc(k).disabled = !dataText.value.trim(); });
+      let found = "";
+      if (state.course) {
+        const c = state.course, kinds = c.objects.filter(([, count]) => count);
+        // A code's map by its settings key, in the page's language
+        const m = c.mapKey && maps && maps.find((x) => x.key === c.mapKey);
+        const map = m ? nameOf(m) : c.map;
+        // Without the map when the course is named after it (Watchpoint: Gibraltar on Watchpoint: Gibraltar)
+        const sameMap = [map, c.map].some((name) => c.name.toLowerCase() === name.toLowerCase());
+        found = t(sameMap ? "ed.foundSameMap" : "ed.found", { ...c, map, objects: kinds.reduce((n, [, count]) => n + count, 0) }) +
+          // Then each kind it has, on its own line: 45 × Goal Orb · 3 × Anti-Orb
+          (kinds.length ? "\n" + kinds.map(([key, count]) => t("ed.objCount", { count, name: t(key) })).join(" · ") : "");
+      }
+      showFound(mc("found"), found);
+      showStatus(mc("status"), state.reading ? { step: "course" } : state.run === "import" ? state : {});
+      showStatus(mc("lobby-status"), lobbyState.error ? lobbyState : state.run === "lobby" ? state : {});
+      showStatus(mc("lang-status"), state.run === "language" ? state : {});
+      showPicked(mc("lobby-picked"), lobbyState.file);
+      const l = lobbyState.lobby;
+      showFound(mc("lobby-found"), l ? (l.spot ? t("ed.lobbyFound", { spot: `(${l.spot.join(", ")})`, angle: l.angle }) : t("ed.lobbyUsual", { angle: l.angle })) : "");
+      mc("lobby-details").hidden = !l;
+      results.hidden = !state.builds;
+      if (state.builds) $$("[data-mc-build]", results).forEach((el) => showBuild(el, state.builds[el.dataset.mcBuild]));
+      showClips();
+    }
+
+    /* ---------- The beta warning ----------
+       Before the first code with the editor in it on each visit (Make editor code, or an import's, which has To keep
+       editing): it only goes with Understood, which then makes the code (user, 2026-11-29). Escape can't close it; a
+       browser that closes it anyway makes nothing. It says which settings to turn on first, as Get code's does, and its
+       Understood waits 3 seconds the same way. */
+    const beta = mc("beta");
+    const betaWait = okAfterWait(mc("beta-ok"));
+    let betaOk = false;
+    let betaThen = null;
+    function afterBeta(go) {
+      if (betaOk) return go();
+      betaThen = go;
+      if (beta.open) return;
+      beta.showModal();
+      beta.scrollTop = 0; // from its top, as Understood, which has the focus, is at its bottom
+      showClips();
+    }
+    beta.addEventListener("cancel", (e) => e.preventDefault());
+    beta.addEventListener("close", () => { showClips(); if (!betaOk) betaThen = null; });
+    mc("beta-ok").addEventListener("click", () => {
+      if (betaWait.waiting()) return;
+      betaOk = true;
+      const go = betaThen;
+      betaThen = null;
+      beta.close();
+      if (go) go();
+    });
+
+    /* ---------- Start a course ---------- */
+    mc("make-new").addEventListener("click", () => afterBeta(() => {
+      if (busy || !pickedMap) return;
+      busy = "new";
+      Object.assign(fresh, { step: "engine", error: null, builds: null });
+      refresh();
+      worker.postMessage({ type: "compile", kind: "new", map: pickedMap, team: teamFor(), point: pickedMapInfo().points ? pickedPoint : 0, author: newAuthor.value() });
+    }));
+
+    /* ---------- Import a course: the log, the course in it, and its Workshop code ---------- */
+    // The course in an export (BallkourImport.parseExport) or a code (parseCode), as it's shown
+    const courseOf = (ex) => ({ name: ex.name || "New Course", courseId: ex.courseId, cps: ex.cps.length - 1, objects: BallkourImport.objectCounts(ex), hints: ex.hints.length, map: ex.map || "?", mapKey: ex.mapKey || null });
+    // A Workshop code rather than a log: its settings' opening line ("settings {", in the game's language), and long
+    const isCode = (text) => text.length > 2000 && /^\s*[^\s{}]+\s*\{/.test(text);
+    let reads = 0;
+    // Made by, from the course's export or code when it's empty. Names it put there (filledAuthor) go with that course,
+    // so the next course pasted or picked gets its own; names typed in stay.
+    let filledAuthor = null;
+    let textAuthor = ""; // the maker in the details, as last read or put there
+    function fillAuthor(author) {
+      if (!importAuthor.isEmpty() || !author || author === "Unknown") return;
+      importAuthor.set(author);
+      filledAuthor = importAuthor.value();
+    }
+    // A map's name in any language OverPy knows, or true before the maps are in
+    const knownMap = (name) => !maps || maps.some((m) => Object.values(m.names).some((n) => String(n).replace(/<\/?en>/g, "").toLowerCase() === String(name).toLowerCase()));
+    // The details' box: the text as it came, or written from the course read. What's typed in it that isn't a course stays.
+    function showData(typed) {
+      const text = state.text !== null ? state.text : state.ex ? BallkourImport.courseData(state.ex) : typed ? dataText.value : "";
+      if (dataText.value !== text) dataText.value = text;
+    }
+    // Another maker or lobby in the course's details, however they came
+    function putInDetails(key, value) {
+      state.ex = { ...state.ex, [key]: value };
+      if (state.text !== null) state.text = BallkourImport.textWith(state.text, key, value);
+      showData();
+    }
+    // Made by, as it was changed, in the details too. Empty, the course's own stays, as Make Workshop code uses it.
+    function putAuthor() {
+      const author = importAuthor.value();
+      if (!state.ex || !author || author === state.ex.author) return;
+      textAuthor = author;
+      putInDetails("author", author);
+      refresh();
+    }
+    // A map's name from its settings key, as a course form's details have it
+    const mapNamed = (key) => { const m = (maps || []).find((x) => x.key === key); return m ? String(m.names["en-US"] || "").replace(/<\/?en>/g, "") : ""; };
+    // A log, from a file picked or dropped (fileName) or pasted from the Workshop Inspector, which copies its log as text
+    // on Windows (under Proton the clipboard copy fails, hence the file)
+    // from: "typed" in the details' box, or "pasted" with Paste details, whose maker then goes in Made by over any there
+    const useLog = (...a) => withLib(() => readLog(...a));
+    function readLog(text, fileName, error, from = "") {
+      if (from === "pasted" || (filledAuthor !== null && importAuthor.value() === filledAuthor)) importAuthor.set("");
+      filledAuthor = null;
+      sayData("");
+      const isText = !!text && (BallkourImport.isCourseData(text) || BallkourImport.isDetails(text));
+      if (isText && from !== "typed") text = BallkourImport.withData(text, BallkourImport.numberCps);
+      Object.assign(state, { error: error ? { key: error, detail: "" } : null, builds: null, step: "", course: null, ex: null, text: isText ? text : null, file: fileName, log: isText ? BallkourImport.plainData(text, mapNamed) : text, code: null, reading: 0, run: "import", sent: null, compiling: null });
+      // Another course's, or the same one again: its lobby log goes too
+      Object.assign(lobbyState, { file: "", lobby: null, error: null, had: undefined });
+      lobbyPasted.value = "";
+      lobbyInput.value = "";
+      if (state.log) {
+        // A course's Workshop code, which the compiler reads, as only it has OverPy (codeRead). First, as an editor
+        // code has the export's lines in it, as text.
+        const code = isCode(state.log);
+        // The course as the log leaves it (the editor logs it as it's edited): export-blank for one with no start or
+        // finish yet, export-incomplete for edits that don't add up
+        let lines = null, unread = "", detail = "";
+        // Course data, which says what's wrong with it (detail)
+        try { lines = code ? null : BallkourImport.latestExport(state.log); } catch (e) { unread = e.message; detail = e.detail || ""; }
+        if (unread) state.error = { key: unread, detail };
+        else if (code) {
+          Object.assign(state, { code: state.log, log: null, reading: ++reads });
+          worker.postMessage({ type: "read", code: state.code, id: state.reading });
+        } else if (!lines) state.error = { key: BallkourImport.latestLobby(state.log) ? "lobby-log" : "no-export", detail: "" };
+        else {
+          try {
+            const ex = BallkourImport.parseExport(lines);
+            if (BallkourImport.isCourseData(state.log) && !knownMap(ex.map)) state.error = { key: "data", detail: t("ed.err.dataMap") };
+            else {
+              state.ex = ex;
+              state.course = courseOf(ex);
+              // The maker changed in the details' text is the one in Made by
+              if (from === "typed" && ex.author && ex.author !== textAuthor) importAuthor.set("");
+              fillAuthor(ex.author);
+              textAuthor = ex.author;
+            }
+          } catch (e) { state.error = { key: "export-incomplete", detail: "" }; }
+        }
+      }
+      showData(from === "typed");
+      // Names typed in Made by before the course was read are its makers
+      if (from !== "typed" && filledAuthor === null) putAuthor();
+      refresh();
+    }
+    // The compiler's read of the code (compile-worker.js readCode), if it's still the one in the box
+    function codeRead(m) {
+      if (m.id !== state.reading) return;
+      state.reading = 0;
+      if (m.error) state.error = { key: m.error, detail: "" };
+      else {
+        state.ex = m.course;
+        state.course = courseOf(m.course);
+        fillAuthor(m.course.author);
+        textAuthor = m.course.author;
+      }
+      showData(true);
+      if (filledAuthor === null) putAuthor();
+      refresh();
+    }
+    async function read(file) {
+      if (!file) return;
+      pasted.value = "";
+      let text = null;
+      try { text = scDecode(await file.arrayBuffer()); } catch (e) { /* says so */ }
+      if (text === null) useLog(null, file.name, "read"); else useLog(text, file.name);
+    }
+    fileInput.addEventListener("change", () => read(fileInput.files[0]));
+    pasted.addEventListener("input", () => { fileInput.value = ""; useLog(pasted.value.trim() ? pasted.value : null, null); });
+    function dropOn(box, go) {
+      box.addEventListener("dragover", (e) => { e.preventDefault(); box.classList.add("over"); });
+      box.addEventListener("dragleave", () => box.classList.remove("over"));
+      box.addEventListener("drop", (e) => {
+        box.classList.remove("over");
+        const file = e.dataTransfer.files[0];
+        if (!file) return; // text, which goes in the box itself
+        e.preventDefault();
+        go(file);
+      });
+    }
+    dropOn(mc("drop"), read);
+
+    /* ---------- The details as text ----------
+       View or edit details, as in the Submit form: the course as text, with Copy details and Paste details. Typed in, the
+       box is the course Make Workshop code makes, so the box above isn't read again until something's pasted or picked
+       there. A form's whole details stay whole (the description, text hints, and so on), so what's copied can go back in
+       that form. Paste details puts in what it can read, and leaves what's here alone when it can't. */
+    const dataBox = mc("data-box");
+    function sayData(key, vars, wrong) {
+      const p = mc("data-said");
+      p.hidden = !key;
+      p.className = `sc-found ${wrong ? "err" : "ok"}`;
+      p.innerHTML = key ? `${icon(wrong ? "help" : "check")}<span>${esc(t(key, vars))}</span>` : "";
+      dataBox.hidden = true;
+      dataBox.value = "";
+    }
+    const showDetails = (on) => { mc("data-body").hidden = !on; mc("data-toggle").setAttribute("aria-expanded", String(on)); };
+    mc("data-toggle").addEventListener("click", () => showDetails(mc("data-body").hidden));
+    dataText.addEventListener("input", () => { fileInput.value = ""; useLog(dataText.value.trim() ? dataText.value : null, null, null, "typed"); });
+    // Left, its checkpoints' numbers are put right, for any lines added, moved, or taken out
+    dataText.addEventListener("change", () => withLib(() => {
+      const text = BallkourImport.withData(dataText.value, BallkourImport.numberCps), top = dataText.scrollTop;
+      if (text === dataText.value) return;
+      if (state.text !== null) state.text = text;
+      dataText.value = text;
+      dataText.scrollTop = top;
+    }));
+    const copyDetails = (said) => navigator.clipboard.writeText(dataText.value).then(said).catch(() => {
+      // No clipboard: the text, selected, to copy by hand
+      showDetails(true);
+      dataText.focus();
+      dataText.select();
+    });
+    // A button's word is Copied for a moment
+    function sayCopied(btn, key) {
+      const word = $("span", btn);
+      word.textContent = t("ed.copied");
+      setTimeout(() => { word.textContent = t(key); }, 1500);
+    }
+    mc("data-copy").addEventListener("click", () => copyDetails(() => sayData("sc.detailsCopied")));
+    mc("lobby-copy").addEventListener("click", () => copyDetails(() => sayCopied(mc("lobby-copy"), "sc.detailsCopy")));
+    const pasteDetails = (text) => withLib(() => {
+      const lib = BallkourImport;
+      if (lib.isCourseData(text) || lib.isDetails(text)) {
+        let detail = "";
+        try {
+          const all = JSON.parse(lib.withoutNotes(text));
+          if (lib.isDetails(text) && !all.courseData) return sayData("ed.err.noData", {}, true);
+          if (!knownMap(lib.readCourseData(lib.plainData(text, mapNamed)).map)) detail = t("ed.err.dataMap");
+        } catch (e) { detail = e.detail || e.message; }
+        if (detail) return sayData("sc.detailsBad", { detail }, true);
+      } else {
+        // A log or a Workshop code works too, as in the box above
+        let found = isCode(text);
+        try { found = found || !!lib.latestExport(text); } catch (e) { found = true; }
+        if (!found) return sayData("sc.detailsWrong", {}, true);
+      }
+      fileInput.value = "";
+      pasted.value = "";
+      useLog(text, null, null, "pasted");
+    });
+    mc("data-paste").addEventListener("click", async () => {
+      let text = null;
+      try { text = await navigator.clipboard.readText(); } catch (e) { /* not allowed: the box */ }
+      if (text !== null) return pasteDetails(text);
+      sayData("");
+      dataBox.hidden = false;
+      dataBox.focus();
+    });
+    dataBox.addEventListener("input", () => { if (dataBox.value.trim()) pasteDetails(dataBox.value); });
+    function download(text, name, type) {
+      const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([text], { type })), download: name });
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    }
+    const slugOf = () => (state.course && state.course.slug) || BallkourImport.slug((state.course && state.course.name) || "course");
+    mc("data-download").addEventListener("click", () => withLib(() => download(dataText.value, `${BallkourImport.slug((state.course && state.course.name) || "course")} (course data).json`, "application/json")));
+
+    /* Review and submit course: its details into the Submit form right under this, with no copying (see scTake). Without a
+       course yet, that form just opens; with something wrong in what's here, that's shown instead. */
+    body.addEventListener("click", (e) => {
+      if (!e.target.closest("[data-mc-submit]") || state.reading) return;
+      if (state.error && !state.course) {
+        mc("status").scrollIntoView({ block: "center", behavior: reduced ? "auto" : "smooth" });
+        return;
+      }
+      scTake(state.course ? { text: dataText.value, n: state.course.courseId, name: state.course.name } : null);
+    });
+
+    // The course compiled, with the lobby from the lobby finder's log if there is one. For that lobby (fromLobby), the
+    // codes stay up as the new ones compile, as the lobby's box is with them.
+    function compileImport(fromLobby) {
+      if (busy || !(state.log || state.code) || state.reading) return;
+      busy = "import";
+      Object.assign(state, { error: null, step: "engine", run: fromLobby ? "lobby" : "import" }, fromLobby ? {} : { builds: null });
+      lobbyState.error = null;
+      const l = lobbyState.lobby;
+      state.compiling = { type: "compile", kind: "import", ...(state.code ? { code: state.code } : { log: state.log }), author: importAuthor.value(), lobby: l && { spot: l.spot, angle: l.angle, tilt: l.tilt }, language: pickedLang };
+      refresh();
+      worker.postMessage(state.compiling);
+    }
+    mc("make").addEventListener("click", () => afterBeta(() => compileImport(false)));
+
+    /* ---------- To move the lobby: the lobby finder's log ---------- */
+    const lobbyPasted = mc("lobby-pasted"), lobbyInput = mc("lobby-file");
+    // The lobby it set last, if it's this course's: one of Ballkour's by its number, else by its name. It goes in the
+    // course's details right away, to copy with no code made, and out again with its log.
+    function useLobbyLog(text, fileName, error) {
+      Object.assign(lobbyState, { file: fileName, lobby: null, error: error ? { key: error, detail: "" } : null });
+      if (text && state.course) {
+        const l = BallkourImport.latestLobby(text);
+        const ours = l && (l.courseId >= 0 ? l.courseId === state.course.courseId : BallkourImport.slug(l.name) === BallkourImport.slug(state.course.name));
+        if (!l) lobbyState.error = { key: "no-lobby", detail: "" };
+        else if (!ours) lobbyState.error = { key: "lobby-other", detail: "", vars: { name: l.name } };
+        else lobbyState.lobby = l;
+      }
+      const l = lobbyState.lobby;
+      if (l && state.ex) {
+        if (lobbyState.had === undefined) lobbyState.had = state.ex.lobby || null;
+        putInDetails("lobby", { spot: l.spot, angle: l.angle, tilt: l.tilt });
+      } else if (lobbyState.had !== undefined && state.ex) {
+        putInDetails("lobby", lobbyState.had);
+        lobbyState.had = undefined;
+      }
+      refresh();
+    }
+    async function readLobby(file) {
+      if (!file) return;
+      lobbyPasted.value = "";
+      let text = null;
+      try { text = scDecode(await file.arrayBuffer()); } catch (e) { /* says so */ }
+      if (text === null) useLobbyLog(null, file.name, "read"); else useLobbyLog(text, file.name);
+    }
+    lobbyInput.addEventListener("change", () => readLobby(lobbyInput.files[0]));
+    lobbyPasted.addEventListener("input", () => { lobbyInput.value = ""; useLobbyLog(lobbyPasted.value.trim() ? lobbyPasted.value : null, null); });
+    dropOn(mc("lobby-drop"), readLobby);
+    mc("make-lobby").addEventListener("click", () => { if (lobbyState.lobby) compileImport(true); });
+
+    // Reimport: back up to the log's box, with the last log selected so pasting the new one replaces it
+    mc("reimport").addEventListener("click", () => {
+      pasted.focus({ preventScroll: true });
+      pasted.select();
+      mc("import").scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+    });
+
+    // Copy and Download, for either part's builds
+    body.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-mc-copy], [data-mc-download]");
+      if (!btn) return;
+      const kind = btn.closest("[data-mc-build]").dataset.mcBuild, isNew = !!btn.closest("#mc-new");
+      const builds = isNew ? fresh.builds : state.builds;
+      if (!builds) return;
+      if (btn.hasAttribute("data-mc-copy")) navigator.clipboard.writeText(builds[kind].text).then(() => sayCopied(btn, "ed.copy")).catch(() => {});
+      else download(builds[kind].text, `${isNew ? "new-course" : slugOf()}${{ editor: " (editor)", lobby: " (lobby finder)" }[kind] || ""}.txt`, "text/plain");
+    });
+
+    // The row opens the rest, and so does a link to /make-course (see goTo)
+    function open(on = true) {
+      body.hidden = !on;
+      mc("open").setAttribute("aria-expanded", String(on));
+      if (on) start();
+      showClips();
+    }
+    mc("open").addEventListener("click", () => open(body.hidden));
+    return {
+      open,
+      draw() {
+        newAuthor.draw();
+        importAuthor.draw();
+        // The credit, with OverPy's name and license as links
+        mc("credit").innerHTML = esc(t("ed.credit")).replace("{overpy}", () => outLink("https://github.com/Zezombye/overpy", "OverPy"))
+          .replace("{license}", () => outLink("/editor/OVERPY-LICENSE.txt", "GPL-3.0"));
+        refresh();
+      },
+    };
+  })();
+
   // The row opens the rest, and so does a link to /submit-course (see openSubmitCourse's callers)
   function openSubmitCourse(open = true) {
     $("#sc-body").hidden = !open;
@@ -14972,7 +15875,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // runs is Submitted runs (with Runs to check over it, for reviewers), over the form (or the form, while there are none).
   // leaderboards is the spot over the course list where the boards are: it's not in the section bar, but #leaderboard
   // (the workshop.codes README) and Stats' Leaderboards row go there, opening Gibraltar's top 10.
-  const ROUTES = { courses: "courses", leaderboards: "leaderboards", submit: "submit", "submit-course": "submit-course", runs: "runs", features: "features", faq: "faq", discord: "discord", "source-code": "source", translations: "translations", stats: "stats" };
+  const ROUTES = { courses: "courses", leaderboards: "leaderboards", submit: "submit", "submit-course": "submit-course", "make-course": "make-course", runs: "runs", features: "features", faq: "faq", discord: "discord", "source-code": "source", translations: "translations", stats: "stats" };
   const pathFor = (route) => (route === "discord" ? "/#discord" : "/" + route);
   // /courses/9, /courses/9/get-code, /courses/9/edit, and /courses/9/leaderboard (/legacy, /legacy/2 for its second archive, /assisted,
   // /views for its Views tab, or /3 for its third board after it).
@@ -15055,6 +15958,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       if (scWant) dropScWant(); // a new course's form was asked for instead
       openSubmitCourse();
     }
+    if (route === "make-course") makeCourse.open();
     if (route === "leaderboards" && !openCourse) { openCourse = 1; refreshCourse(course(1)); }
     clicked = sectionLinks.findIndex((a) => a.dataset.route === route);
     // A place that isn't in the section bar keeps its address until the visitor scrolls, like a board's link
@@ -15078,6 +15982,15 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     try { if (location.pathname + location.search + location.hash !== target) history.pushState(null, "", target); } catch (err) { /* address stays as it is */ }
     goTo(route, true);
   });
+  // In-page links to Make a course that are in a text (see safeHtml): it opens here, and a form the link is in stays as it
+  // is. From a dialog, a new tab, as the link says.
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest('a[href^="/make-course"]');
+    if (!a || a.closest("dialog") || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    try { history.pushState(null, "", pathFor("make-course") + location.search); } catch (err) { /* address stays as it is */ }
+    goTo("make-course", true);
+  });
   window.addEventListener("popstate", () => {
     const r = routeOf(location.pathname) || hashRoute(location.hash);
     // Back to the Edit form's link, with the form still open
@@ -15099,7 +16012,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
      It follows the address: "FAQ · Ballkour" at the FAQ, a course's, a board's, a run's, or a player's name at theirs,
      and the site's own at the top. The Worker's title for a link (see "Link previews" in cloudflare/worker.js) shows
      until the page knows the name itself. */
-  const TITLES = { courses: "courses.title", leaderboards: "nav.leaderboards", submit: "nav.submit", "submit-course": "sc.title", runs: "runs.title", features: "run.title", faq: "faq.title", discord: "dc.title", "source-code": "src.title", translations: "tr.title", stats: "stats.title" };
+  const TITLES = { courses: "courses.title", leaderboards: "nav.leaderboards", submit: "nav.submit", "submit-course": "sc.title", "make-course": "make.open", runs: "runs.title", features: "run.title", faq: "faq.title", discord: "dc.title", "source-code": "src.title", translations: "tr.title", stats: "stats.title" };
   // What comes before "· Ballkour": "" for the site's own title, or null while it isn't known (a run or a player that's
   // still loading), which leaves the title as it is
   function titleOfPage() {

@@ -1018,7 +1018,7 @@
   "ed.lobbySub": "Oyuncular lobide, ilk checkpoint'in üstünde gökyüzünde başlar. Başka bir yerde olmasını istersen bu kodu host et: olması gereken yere uç ve sol üstteki kontrolleri takip et.",
   "ed.language": "Dil",
   "ed.lobbyDrop": "Documents/Overwatch/Workshop içindeki Log-….txt, lobi kodunu host ettiğin oyundan",
-  "ed.lobbyDetails": "Parkurun ayrıntılarında artık bu lobi var. Saklamak ya da parkuru ballkour.com’da göndermek için kopyala.",
+  "ed.lobbyDetails": "Parkurun ayrıntılarında artık bu lobi var.",
   "ed.makeLobby": "Bu lobiyle kod oluştur",
   "ed.paste": "Oyunda <b>Ayarlar → Ayarları yapıştır</b> ile yapıştır.",
   "ed.pasteLog": "Oyunun <b>log dosyasını</b> seç veya sürükleyip bırak ya da günlüğü buraya yapıştır",
@@ -1072,5 +1072,7 @@
   "ed.err.engine": "Ballkour’un kodu şu an alınamadı. Bir dakika sonra yeniden dene.",
   "ed.err.overpy": "OverPy parkuru derleyemedi:",
   "ed.logLag": "Workshop Inspector çok fazla parkur verisi kaydettiği için oyuncular lag yaşamaya başlarsa parkur verini buraya aktar ve maçı yeni kodla yeniden başlat.",
-  "ed.credit": "Tarayıcında {overpy} ({license}) tarafından, Ballkour’un en yeni koduyla derlendi."
+  "ed.credit": "Tarayıcında {overpy} ({license}) tarafından, Ballkour’un en yeni koduyla derlendi.",
+  "ed.submit": "Parkuru gözden geçir ve gönder",
+  "sc.signinKept": "Giriş yaptığında parkurun formda olacak."
 }

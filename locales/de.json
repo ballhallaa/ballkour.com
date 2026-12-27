@@ -1018,7 +1018,7 @@
   "ed.lobbySub": "Spieler starten in der Lobby, am Himmel über dem ersten Checkpoint. Wenn du sie woanders haben willst, hoste diesen Code: Flieg dorthin, wo sie hin soll, und folge der Steuerung oben links.",
   "ed.language": "Sprache",
   "ed.lobbyDrop": "Log-….txt in Documents/Overwatch/Workshop, aus dem Spiel, in dem du den Lobby-Code gehostet hast",
-  "ed.lobbyDetails": "Die Details der Strecke haben jetzt diese Lobby. Kopiere sie, um sie aufzuheben oder die Strecke auf ballkour.com einzureichen.",
+  "ed.lobbyDetails": "Die Details der Strecke haben jetzt diese Lobby.",
   "ed.makeLobby": "Code mit dieser Lobby erstellen",
   "ed.paste": "Füge ihn im Spiel über <b>Einstellungen → Einstellungen einfügen</b> ein.",
   "ed.pasteLog": "Wähle die <b>Log-Datei</b> des Spiels, zieh sie hierher oder füge das Log hier ein",
@@ -1072,5 +1072,7 @@
   "ed.err.engine": "Ballkours Code ließ sich gerade nicht laden. Versuch es in einer Minute noch einmal.",
   "ed.err.overpy": "OverPy konnte den Kurs nicht kompilieren:",
   "ed.logLag": "Wenn es bei Spielern anfängt zu laggen, weil der Workshop Inspector viele Streckendaten aufgezeichnet hat, exportiere deine Streckendaten hierher und starte das Match mit dem neuen Code neu.",
-  "ed.credit": "In deinem Browser kompiliert von {overpy} ({license}), mit Ballkours neuestem Code."
+  "ed.credit": "In deinem Browser kompiliert von {overpy} ({license}), mit Ballkours neuestem Code.",
+  "ed.submit": "Strecke prüfen und einreichen",
+  "sc.signinKept": "Deine Strecke steht im Formular, sobald du angemeldet bist."
 }
