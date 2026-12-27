@@ -1226,7 +1226,7 @@ button.dc-open { padding: 0; border: 0; background: none; text-align: left; curs
 .lb-archives { display: flex; flex-wrap: wrap; gap: 4px; padding: 14px 18px 0; }
 .lb-archives .lb-tab { white-space: nowrap; }
 .lb-archives .lb-tab[aria-pressed="true"] { background: rgba(167, 182, 176, .12); box-shadow: inset 0 0 0 1px rgba(167, 182, 176, .4); }
-.lb-archive-why { margin: 0; padding: 0 18px 6px; font: 500 13px/1.4 var(--body); color: var(--ink-2); overflow-wrap: anywhere; }
+.lb-archive-why { max-height: 14em; overflow-y: auto; margin: 0; padding: 0 18px 6px; font: 500 13px/1.4 var(--body); color: var(--ink-2); overflow-wrap: anywhere; }
 .board-assisted > span, .board-unassisted > span, .board-legacy > span { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 /* Their link and their stats on Discord, under their name and above the tabs (see playerHtml) */
 .pl-account { padding-top: 14px; }
@@ -2626,8 +2626,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
             <span class="field-hint" id="sc-broken-reason-hint" data-i18n="sc.brokenReasonHint">Needed. It’s shown on the site and posted on our Discord.</span>
           </div>
           <div class="field field-wide" id="sc-reason-field" hidden>
-            <span class="sc-desc-head"><label class="field-label" for="sc-reason" data-i18n="sc.reason">Why it changed</label><span class="sc-count" id="sc-reason-count" aria-hidden="true">0/300</span></span>
-            <textarea id="sc-reason" rows="2" maxlength="300" aria-describedby="sc-reason-hint"></textarea>
+            <span class="sc-desc-head"><label class="field-label" for="sc-reason" data-i18n="sc.reason">Why it changed</label><span class="sc-count" id="sc-reason-count" aria-hidden="true"></span></span>
+            <textarea id="sc-reason" rows="2" maxlength="5000" aria-describedby="sc-reason-hint"></textarea>
             <span class="field-hint" id="sc-reason-hint" data-i18n="sc.reasonHint">Needed for a new layout or map. It’s posted on our Discord with the change.</span>
           </div>
           <div class="field field-wide" id="sc-archive-field" hidden>
@@ -3578,7 +3578,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "sc.err.stepReason": "Say why, in up to 300 characters.",
   "sc.err.moved": "The course changed since this page loaded. Reload the page and try again.",
   "sc.err.lost": "Its old layout isn’t kept anymore, so it can’t come back.",
-  "sc.err.reason": "Say why the layout or map changed, in up to 300 characters.",
+  "sc.err.reason": "Say why the layout or map changed.",
   "sc.err.brokenAfter": "The other changes are saved, but it couldn’t be marked broken or fixed just now. Try again.",
   "sc.del": "Archive",
   "sc.delLabel": "Archive {name}",
@@ -12175,7 +12175,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scf("name-count").textContent = `${scf("name").value.length}/25`;
     scf("author-count").textContent = `${scAuthor(false).length}/100`;
     scf("desc-count").textContent = `${scf("desc").value.length}/200`;
-    scf("reason-count").textContent = `${scf("reason").value.length}/300`;
+    // As long as it needs to be: its limit only keeps the course list's file small, so it's only shown close to it
+    const why = scf("reason").value.length;
+    scf("reason-count").textContent = why > 4500 ? `${why}/5000` : "";
     scf("broken-reason-count").textContent = `${scf("broken-reason").value.length}/300`;
     renderScDetails();
   };

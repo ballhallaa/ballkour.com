@@ -708,7 +708,7 @@
   "sc.err.stepReason": "Spiega perché, in massimo 300 caratteri.",
   "sc.err.moved": "Il percorso è cambiato da quando questa pagina è stata caricata. Ricarica la pagina e riprova.",
   "sc.err.lost": "Il suo vecchio tracciato non è più conservato, quindi non può tornare.",
-  "sc.err.reason": "Spiega perché è cambiato il tracciato o la mappa, in massimo 300 caratteri.",
+  "sc.err.reason": "Spiega perché è cambiato il tracciato o la mappa.",
   "sc.err.brokenAfter": "Le altre modifiche sono salvate, ma al momento non è stato possibile segnarlo come rotto o riparato. Riprova.",
   "sc.del": "Archivia",
   "sc.delLabel": "Archivia {name}",

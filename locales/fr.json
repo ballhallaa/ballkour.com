@@ -708,7 +708,7 @@
   "sc.err.stepReason": "Dites pourquoi, en 300 caractères au plus.",
   "sc.err.moved": "Le parcours a changé depuis le chargement de cette page. Rechargez la page et réessayez.",
   "sc.err.lost": "Son ancien tracé n’est plus conservé, il ne peut donc pas revenir.",
-  "sc.err.reason": "Dites pourquoi le tracé ou la carte a changé, en 300 caractères au plus.",
+  "sc.err.reason": "Dites pourquoi le tracé ou la carte a changé.",
   "sc.err.brokenAfter": "Les autres modifications sont enregistrées, mais il n’a pas pu être marqué cassé ou réparé pour l’instant. Réessayez.",
   "sc.del": "Archiver",
   "sc.delLabel": "Archiver {name}",

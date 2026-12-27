@@ -716,7 +716,7 @@
   "sc.err.stepReason": "Say why, in up to 300 characters.",
   "sc.err.moved": "The course changed since this page loaded. Reload the page and try again.",
   "sc.err.lost": "Its old layout isn’t kept anymore, so it can’t come back.",
-  "sc.err.reason": "Say why the layout or map changed, in up to 300 characters.",
+  "sc.err.reason": "Say why the layout or map changed.",
   "sc.err.brokenAfter": "The other changes are saved, but it couldn’t be marked broken or fixed just now. Try again.",
   "sc.del": "Archive",
   "sc.delLabel": "Archive {name}",

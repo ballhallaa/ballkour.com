@@ -708,7 +708,7 @@
   "sc.err.stepReason": "Nedenini en fazla 300 karakterle yaz.",
   "sc.err.moved": "Bu sayfa yüklendiğinden beri parkur değişti. Sayfayı yenile ve tekrar dene.",
   "sc.err.lost": "Eski düzeni artık saklanmıyor, bu yüzden geri gelemez.",
-  "sc.err.reason": "Düzenin veya haritanın neden değiştiğini en fazla 300 karakterle yaz.",
+  "sc.err.reason": "Düzenin veya haritanın neden değiştiğini yaz.",
   "sc.err.brokenAfter": "Diğer değişiklikler kaydedildi, ama şu an bozuk ya da düzeltildi olarak işaretlenemedi. Yeniden dene.",
   "sc.del": "Arşivle",
   "sc.delLabel": "{name} parkurunu arşivle",

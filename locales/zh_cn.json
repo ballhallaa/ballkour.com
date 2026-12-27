@@ -708,7 +708,7 @@
   "sc.err.stepReason": "请说明原因，最多 300 个字符。",
   "sc.err.moved": "此页面加载后关卡已被更改。请刷新页面后再试。",
   "sc.err.lost": "它的旧布局已不再保存，所以无法恢复。",
-  "sc.err.reason": "请说明布局或地图为什么改了，最多 300 个字符。",
+  "sc.err.reason": "请说明布局或地图为什么改了。",
   "sc.err.brokenAfter": "其他修改已保存，但暂时无法标记为失效或已修复。请再试一次。",
   "sc.del": "归档",
   "sc.delLabel": "归档 {name}",
