@@ -2611,7 +2611,7 @@ async function reviewClaim(request, env, ctx) {
                                 to mark it broken, with brokenReason, or false to mark it fixed, see "Marking a course
                                 broken"). A different map moves the course there, with a reason, like a new layout.
                                 → { ok, course } or { error }: login, gone (no such course), mine (not theirs, and
-                                they're not an admin), nothing (nothing changed), reason (a new layout or map needs one,
+                                they're not tagged in it or an admin), nothing (nothing changed), reason (a new layout or map needs one,
                                 up to 300 characters), brokenReason (marking it broken needs one, up to 300
                                 characters), hintTexts (one isn't for a CP of its layout, two are for one CP, or
                                 a text breaks the rules), hand (broken in courses.json), the same as /api/courses/submit's, rate,
@@ -2630,7 +2630,8 @@ async function reviewClaim(request, env, ctx) {
                                 makerName has it; or { error }: login, bad, rate or off. Each answer is kept 5 minutes,
                                 and MEMBERS_LIMIT (wrangler.toml) allows 30 new searches a minute from one account.
    Whoever sent a course can change anything about it (1–15: whoever the private data says sent it, see "Private
-   data"), and so can admins (ADMIN_ROLES in wrangler.toml), anyone's:
+   data"), and so can the makers it tags (see readMakers and editorOf; only its sender and admins can archive it), and
+   admins (ADMIN_ROLES in wrangler.toml), anyone's:
    its name, maker, map (say once Overwatch drops the one it was on), difficulty, description, video and text hints,
    and its layout, with a new export (made on its map). A new layout or map needs a reason, which its post says. It keeps its number and folder (the name it was sent with), so its links and
    files stay where they are. A change to the name, maker, map, layout, lobby or text hints starts course.yml again, with update, which
@@ -2657,7 +2658,7 @@ async function reviewClaim(request, env, ctx) {
        to say so), "hintTexts" (its text hints, see cleanHintTexts), "n" and
        "slug" (its number and folder, <n>-<name>), "flag" (its map's, for the leaderboard bot), and on the ones a
        moderator checked, "checkedBy", "checkedAt", and on a turned-down one, "reason", and once it's changed,
-       "edits": [{ "at", "by" ("sender" or "admin"), "changed" (EDIT_FIELDS), "reason", "archived", and "undo" or
+       "edits": [{ "at", "by" ("sender", "maker" (one it tags) or "admin"), "changed" (EDIT_FIELDS), "reason", "archived", and "undo" or
        "redo": true }], and "undo" and "redo" (see "Undoing a change") }] }, and on a deleted one,
        "downBy" ("sender" or "admin") and "downAt". 1–15's lines also keep what the game repo had for them: "by" and
        "remaker" (where they aren't its author: who made the course it remakes, Spiz on 1–5, and who remade it),
@@ -2692,7 +2693,7 @@ const COURSE_TEXT_OK = /^(?=.*[\p{L}\p{N}])[\p{L}\p{M}\p{N} .,:;!?'’&()+/-]{1,
 // A course's name is the same, but 25 at most, so "16 🇯🇵 " and it fit on the list, on Discord and in the game
 const COURSE_NAME_OK = /^(?=.*[\p{L}\p{N}])[\p{L}\p{M}\p{N} .,:;!?'’&()+/-]{1,25}$/u;
 /* Tagging makers: in Made by, "@" and someone's name from our Discord (the page lists them, from /api/members) tags
-   them, so they get Map Maker (see giveMapMaker) and a ping in its posts (see toPing), which show them as @names.
+   them, so they can change the course (see editorOf), and get Map Maker (see giveMapMaker) and a ping in its posts (see toPing), which show them as @names.
    The page sends makers: [{ id, name }] with "@name" in author for each. The author that's kept has no "@"s (the game,
    the list and the course's files show it as plain text), and the course's line keeps "makers": [{ id, name }], each
    name as it is in author, for its posts and for the page to put the "@"s back on a change. At most MAX_MAKERS. */
@@ -2808,7 +2809,14 @@ const pings = (c, ids) => {
 // Whoever sent it, as its posts name them: their @name if they tagged themselves as a maker, or else Anonymous, so a
 // maker who left themselves out of Made by isn't named on Discord either. The posts get c with its sender as
 // "discord", from the private data (see "Private data"), which the saved line never has.
-const senderTagged = (c) => Array.isArray(c.makers) && c.makers.some((m) => m.id === c.discord);
+const isTagged = (c, id) => !!id && Array.isArray(c.makers) && c.makers.some((m) => m && m.id === id);
+const senderTagged = (c) => isTagged(c, c.discord);
+// What lets user change course c (its line, sender from senderIn) → "sender", "maker" (tagged in its Made by), "admin",
+// or "" when they can't. Discord is asked about admins right then, so taking the role away takes this away too, and
+// so does taking the tag off. Archiving and deleting are only for its sender and admins (see deleteCourse).
+const editorOf = async (env, user, c, sender) => (sender === user.id ? "sender" : isTagged(c, user.id) ? "maker" : (await isAdmin(env, user)) ? "admin" : "");
+// Them as the data branch, which anyone can read, names them: only an admin by name (see "Private data")
+const namedAs = (user, as) => (as === "admin" ? user : { ...user, name: as === "maker" ? "one of its makers" : "its sender" });
 const senderOf = (c) => (senderTagged(c) ? `<@${c.discord}>` : "Anonymous");
 // Who did something to it (changed, archived or deleted it): its sender as senderOf names them, or someone else
 const byWho = (c, user, admin) => (user.id === c.discord ? senderOf(c) : `<@${user.id}>${admin ? " (admin)" : ""}`);
@@ -3008,7 +3016,7 @@ async function courseDataOf(request, env) {
     const c = loadList(list.raw).courses.find((x) => x && x.id === id);
     if (!isApproved(c)) return answer(404, { error: "gone" });
     const sender = senderIn(priv, c);
-    if (sender !== user.id && !(await isAdmin(env, user))) return answer(403, { error: "mine" });
+    if (!(await editorOf(env, user, c, sender))) return answer(403, { error: "mine" });
     const hash = layoutHash(c);
     if (!HASH_OK.test(hash)) return answer(200, { ok: true });
     const [ex, notes] = await Promise.all([readData(env, headers, `${EXPORTS_DIR}/${hash}.txt`), readData(env, headers, notesFile(sender, hash), privateWhere(env))]);
@@ -3222,10 +3230,10 @@ async function editCourse(request, env, ctx) {
   } catch (e) { console.error(`course edit: ${e.message}`); return answer(502, { error: "off" }); }
   const before = list.find((c) => c && c.id === id);
   if (!isApproved(before)) return answer(404, { error: "gone" });
-  // Theirs, or they're an admin (Discord is asked right then, so taking the role away takes this away too)
-  const sender = senderIn(priv, before), mine = sender === user.id;
-  const admin = !mine && (await isAdmin(env, user));
-  if (!mine && !admin) return answer(403, { error: "mine" });
+  // Theirs, or they're tagged as one of its makers, or an admin
+  const sender = senderIn(priv, before), as = await editorOf(env, user, before, sender);
+  if (!as) return answer(403, { error: "mine" });
+  const admin = as === "admin", who = namedAs(user, as);
   // Its text hints, as the form has them (on the new layout's checkpoints, with one), or as they are when it sends none
   let hintTexts = null;
   if (body.hintTexts !== undefined) {
@@ -3286,7 +3294,7 @@ async function editCourse(request, env, ctx) {
   // Its runs onto a legacy board first, when that's asked for with a new layout or map (see "Archiving a course's runs")
   let archived = null;
   if (archive && (changed.includes("layout") || changed.includes("map"))) {
-    try { archived = await archiveRuns(env, headers, before, reason, mine ? { ...user, name: "its sender" } : user); } catch (e) { console.error(`course ${id}: couldn't archive its runs: ${(e && e.message) || e}`); return answer(502, { error: "off" }); }
+    try { archived = await archiveRuns(env, headers, before, reason, who); } catch (e) { console.error(`course ${id}: couldn't archive its runs: ${(e && e.message) || e}`); return answer(502, { error: "off" }); }
   }
   // Only marked broken or fixed: courses.json stays as it is, and the answer has its line as it is (without a sender
   // from before, like a change's)
@@ -3300,7 +3308,7 @@ async function editCourse(request, env, ctx) {
     if (!done.length) return { error: "nothing", status: 400 };
     // Only tagging someone, or not, leaves the course's files as they are
     files = done.some((k) => FILE_FIELDS.includes(k) && (k !== "author" || c.author !== author));
-    const edit = { at: stamp(), by: mine ? "sender" : "admin", changed: done, ...((done.includes("layout") || done.includes("map")) ? { reason } : {}), ...(archived ? { archived: archived.i } : {}) };
+    const edit = { at: stamp(), by: as, changed: done, ...((done.includes("layout") || done.includes("map")) ? { reason } : {}), ...(archived ? { archived: archived.i } : {}) };
     course = data.courses[at] = {
       ...c, name, author, makers, map, difficulty, flag: MAP_FLAGS[map][0],
       ...(ex && done.includes("layout") ? { cps: ex.cps, hints: ex.hints, hinted: ex.hinted, export: ex.hash, shape: ex.shape, team: ex.team, ...(Number.isInteger(elements) && elements > 0 ? { elements } : {}) } : {}),
@@ -3323,13 +3331,13 @@ async function editCourse(request, env, ctx) {
     // What Undo puts back (see "Undoing a change"), and nothing left to redo
     course.undo = [...(Array.isArray(c.undo) ? c.undo : []), stepOf(c, done, edit.at, archived ? { i: archived.i } : null)].slice(-UNDO_STEPS);
     delete course.redo;
-    return { message: `chore(courses): change the ${done.join(", ")} of course ${course.n} ${course.name}, from ballkour.com by ${mine ? "its sender" : user.name}` };
+    return { message: `chore(courses): change the ${done.join(", ")} of course ${course.n} ${course.name}, from ballkour.com by ${who.name}` };
   });
   // Nothing else to change (someone else saved the same just now) is fine when it's marked broken or fixed with it
   const edited = !saved.error;
   // Its runs back on its boards, as the course isn't changed
   if (!edited && archived) {
-    await unarchiveRuns(env, headers, before, archived, mine ? { ...user, name: "its sender" } : user);
+    await unarchiveRuns(env, headers, before, archived, who);
     archived = null;
   }
   if (!edited && !(saved.error === "nothing" && (breaking || noted))) return answer(saved.status, { error: saved.error });
@@ -3341,7 +3349,7 @@ async function editCourse(request, env, ctx) {
   // Then broken or fixed. When that can't be saved after the rest was, the answer says so (brokenError).
   let broke = null, brokenError = "";
   if (breaking) {
-    const b = await saveBroken(env, course, broken, brokenReason, user, mine);
+    const b = await saveBroken(env, course, broken, brokenReason, who, as);
     if (b.error && !edited) return answer(b.status, { error: b.error });
     if (b.error) brokenError = b.error;
     else {
@@ -3501,16 +3509,16 @@ async function afterDelete(env, c, user, archived, removed, site) {
 
 /* ---------- Marking a course broken ----------
    Any course can be marked broken, say when a map update breaks its route, and marked fixed again once it works:
-   by whoever sent it (see "Private data"), or an admin, in the Edit form, on its own or with other changes
+   by whoever sent it (see "Private data"), a maker it tags, or an admin, in the Edit form, on its own or with other changes
    (/api/courses/edit's broken and brokenReason). Marking it broken needs a reason. While it's broken, it shows Broken (with the reason) on the site and its board's picture on Discord, and
    it counts for no rating, the same as a course whose own code is broken (its line's "broken": Paraíso, 8), and
    remakes too: the leaderboard bot reads the same file (BROKEN in its boards.mjs). Its runs and boards stay, and runs
    can still be sent for it, as one played before it broke can still come in.
    The marks are in leaderboards/broken.json on the data branch, one course a line, by number:
-     { "courses": { "16": { "reason", "at", "by": "sender" or "admin" (or "maker", before December 2026) }, … } }
+     { "courses": { "16": { "reason", "at", "by": "sender", "maker" (one it tags; its sender, before December 2026) or "admin" }, … } }
    Who did it is kept privately (see "Private data"); Ballkyrie posts each mark and fix in
    COURSE_EDITS_CHANNEL with who did it (in the change's own post, when it came with other changes, see editPost),
-   which pings the makers it tags; a sender who isn't one of them gets an admin's mark or fix in a DM. It's no step for Undo.
+   which pings the makers it tags; a sender who isn't one of them gets someone else's mark or fix in a DM. It's no step for Undo.
    withBroken gives each marked course in the game data its brokenMark ({ reason, at }). Saving it starts the
    leaderboard bot (it's under leaderboards/), which gives out the rating roles again. A course that's broken in
    courses.json is only fixed there, so it can't be marked here (error "hand"). */
@@ -3543,15 +3551,15 @@ function withBroken(d) {
 }
 // Marks course c (its line) broken, with reason, or fixed, in broken.json, for editCourse → { mark } (mark: its mark,
 // or null once it's fixed; same: it was that way already, as someone else just did it) or { error, status }
-async function saveBroken(env, c, broken, reason, user, mine) {
+// who, as: who did it (see namedAs and editorOf)
+async function saveBroken(env, c, broken, reason, who, as) {
   let mark = null;
   const saved = await editData(env, BROKEN_FILE, loadBroken, dumpBroken, (data) => {
     const had = data.courses[c.n];
     if (broken === !!had) { mark = had || null; return { skip: true }; }
-    if (broken) mark = data.courses[c.n] = { reason, at: stamp(), by: mine ? "sender" : "admin" };
+    if (broken) mark = data.courses[c.n] = { reason, at: stamp(), by: as };
     else delete data.courses[c.n];
-    const who = mine ? "its sender" : user.name;
-    return { message: `chore(courses): mark course ${c.n} ${broken ? "broken" : "fixed"}, from ballkour.com by ${who}` };
+    return { message: `chore(courses): mark course ${c.n} ${broken ? "broken" : "fixed"}, from ballkour.com by ${who.name}` };
   });
   if (saved.error) return saved;
   if (saved.skip) return { mark, same: true };
@@ -3568,7 +3576,7 @@ async function showBroken(env, text) {
 }
 // Its post in COURSE_EDITS_CHANNEL: in red with the reason quoted at the top when it's marked broken (mark), or in green
 // once it's fixed, with who did it, and the Map Maker line over it (see pings), like a change's. mine: the DM
-// to its sender, when an admin did it and the post doesn't ping them.
+// to its sender, when someone else did it and the post doesn't ping them.
 function brokenPost(c, mark, reason, user, admin, site, mine) {
   const link = `${site}/courses/${c.n}`;
   const name = `${c.flag ? `${c.flag} ` : ""}${titleSafe(c.name)}`;
@@ -3709,7 +3717,7 @@ async function archiveRuns(env, headers, c, reason, user, retired = false) {
 
 /* ---------- Undoing a change ----------
    Each change to a course (editCourse) can be undone, and an undone one redone, a step at a time, say when the wrong
-   layout went up: by whoever can change it (its sender and admins). Each change keeps what it changed from in its
+   layout went up: by whoever can change it (its sender, the makers it tags, and admins). Each change keeps what it changed from in its
    course's line in courses.json, in "undo" (the last UNDO_STEPS):
      { "at", "changed" (its fields, as in "edits"), "was" (the keys of the line those fields are kept in, as they
        were: FIELD_KEYS, where one that wasn't there isn't either), "swap": { "i", "meta" } (when its runs were
@@ -3881,10 +3889,10 @@ async function undoStep(env, ctx, url, user, id, how, reason) {
   } catch (e) { console.error(`course undo: ${e.message}`); return answer(502, { error: "off" }); }
   const before = list.find((c) => c && c.id === id);
   if (!isApproved(before)) return answer(404, { error: "gone" });
-  // Theirs, or they're an admin, as for a change
-  const sender = senderIn(priv, before), mine = sender === user.id;
-  const admin = !mine && (await isAdmin(env, user));
-  if (!mine && !admin) return answer(403, { error: "mine" });
+  // Theirs, or they're tagged as one of its makers, or an admin, as for a change
+  const sender = senderIn(priv, before), as = await editorOf(env, user, before, sender);
+  if (!as) return answer(403, { error: "mine" });
+  const admin = as === "admin", who = namedAs(user, as);
   const steps = Array.isArray(before[how]) ? before[how] : [];
   const step = steps[steps.length - 1];
   if (!step || !Array.isArray(step.changed)) return answer(400, { error: "step" });
@@ -3895,7 +3903,6 @@ async function undoStep(env, ctx, url, user, id, how, reason) {
     if (same) return answer(409, { error: "same", status: same.status, n: same.n });
     try { if (!(await exportThere(env, headers, target.export))) return answer(409, { error: "lost" }); } catch (e) { console.error(`course ${id}: ${e.message}`); return answer(502, { error: "off" }); }
   }
-  const who = mine ? { ...user, name: "its sender" } : user;
   let swapped = null;
   if (step.swap && Number.isInteger(step.swap.i)) {
     try { swapped = await swapArchive(env, headers, before, step.swap, who); } catch (e) { console.error(`course ${id}: couldn't swap its runs: ${(e && e.message) || e}`); return answer(502, { error: "off" }); }
@@ -3921,7 +3928,7 @@ async function undoStep(env, ctx, url, user, id, how, reason) {
     next[how] = from.slice(0, -1);
     if (!next[how].length) delete next[how];
     next[otherWay(how)] = [...(Array.isArray(c[otherWay(how)]) ? c[otherWay(how)] : []), stepOf(c, step.changed, editAt, back)].slice(-UNDO_STEPS);
-    next.edits = [...(Array.isArray(c.edits) ? c.edits : []), { at: editAt, by: mine ? "sender" : "admin", changed: done, reason, [how]: true, ...(swapped ? { archived: swapped.i } : {}) }].slice(-50);
+    next.edits = [...(Array.isArray(c.edits) ? c.edits : []), { at: editAt, by: as, changed: done, reason, [how]: true, ...(swapped ? { archived: swapped.i } : {}) }].slice(-50);
     delete next.discord;
     course = data.courses[at] = next;
     return { message: `chore(courses): ${how} the change to the ${step.changed.join(", ")} of course ${next.n} ${next.name}, from ballkour.com by ${who.name}` };
