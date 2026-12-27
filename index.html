@@ -2612,7 +2612,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
               <input id="sc-author" maxlength="100" autocomplete="off" spellcheck="false" placeholder="Type @ to tag yourself and others" data-i18n-placeholder="sc.authorPlaceholder" aria-describedby="sc-author-hint" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sc-author-menu"></div>
               <ul class="menu sc-author-menu" id="sc-author-menu" role="listbox" aria-labelledby="sc-author-label" hidden></ul>
             </div>
-            <span class="field-hint" id="sc-author-hint" data-i18n="sc.authorHint">Left blank, it says Anonymous. Everyone you tag with @ gets the Map Maker role on our Discord and a ping when it’s posted. Tag yourself to get the role too.</span>
+            <span class="field-hint" id="sc-author-hint" data-i18n="sc.authorHint">Left blank, it says Anonymous. Everyone you tag with @ can edit the course too, and gets the Map Maker role on our Discord and a ping when it’s posted. Tag yourself to get the role too.</span>
           </div>
           <div class="field">
             <label class="field-label" id="sc-diff-label" for="sc-diff" data-i18n="sc.diff">Difficulty</label>
@@ -3593,7 +3593,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "sc.err.rate": "That’s a lot of courses for one day. Try again tomorrow.",
   "sc.err.notes": "Not saved, as the comments in the course data couldn’t be kept. Try again in a minute, or take them out.",
   "sc.err.nothing": "Nothing’s changed yet.",
-  "sc.err.mine": "Only whoever sent this course, or an admin, can change it.",
+  "sc.err.mine": "Only whoever sent this course, a maker tagged in it, or an admin can change it.",
   "sc.err.gone": "That course isn’t on the list anymore.",
   "sc.err.step": "There’s nothing to undo or redo anymore.",
   "sc.err.stepReason": "Say why, in up to 300 characters.",
@@ -9167,11 +9167,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       `<button class="btn btn-primary" type="button" data-cc-copy>${icon("copy")}<span>${esc(t("cc.copy"))}</span></button>` +
       `<button class="btn" type="button" data-cc-download>${esc(t("cc.download"))}</button></div>`;
   }
-  /* Whoever can change the course, as its Edit button on the list shows for (see renderScEditStyle): an admin, or the
-     one who sent it. To edit then has an Edit course button that opens that form, so its export can go straight in
+  /* Whoever can change the course, as its Edit button on the list shows for (see renderScEditStyle): an admin, the
+     one who sent it, or a maker it tags. To edit then has an Edit course button that opens that form, so its export can go straight in
      (see scStartEdit). */
   const ccMayEdit = (c) => !!c && loginOn && !!me && !c.retired && [...scSent, ...scList].some((x) => x && x.id === c.id && x.status === "approved") &&
-    (me.admin || sentByMe({ id: c.id, discord: c.owner }));
+    scMayEdit({ id: c.id, discord: c.owner, makers: c.makers });
   // To edit's note: for who can change it, press Edit course and paste the log, with a picture of the button that copies
   // it; for everyone else, its log goes in ballkour.com/make-course (a link, see safeHtml)
   const ccEditIntro = () => ccMayEdit(ccCourse)
@@ -12480,14 +12480,14 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
      anyone's. Edit, on their own list under the form or under the course's name, fills the form in with it. The
      export can be left empty to keep its layout; a new one, or another map, needs a reason, which its post on our
      Discord shows. It keeps its number. */
-  // Edit shows for whoever sent the course, and on every one of them for admins (as
+  // Edit shows for whoever sent the course and the makers its Made by tags, and on every one of them for admins (as
   // button.course-edit, so it outweighs the .course-edit rule that hides it). Theirs are the ones /api/me lists (the
   // course lines have no Discord IDs since December 2026, see "Private data" in cloudflare/worker.js), the ones they
   // sent since the page opened, and any line from before that still has its sender (data-owner).
   const scEditStyle = document.createElement("style");
   document.head.append(scEditStyle);
   const renderScEditStyle = () => {
-    const ids = !me ? [] : [...(Array.isArray(me.courses) ? me.courses : []), ...scSent.map((x) => x.id)].filter((id) => /^\d{1,9}$/.test(String(id)));
+    const ids = !me ? [] : [...(Array.isArray(me.courses) ? me.courses : []), ...[...scList, ...scSent].filter(taggedMe).map((x) => x.id), ...scSent.map((x) => x.id)].filter((id) => /^\d{1,9}$/.test(String(id)));
     scEditStyle.textContent = !me ? "" : me.admin ? "button.course-edit { display: inline-flex; }"
       : [`.course-edit[data-owner="${me.id}"]`, ...ids.map((id) => `.course-edit[data-course-id="${id}"]`)].join(", ") + " { display: inline-flex; }";
   };
@@ -12754,7 +12754,6 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
      it's for. Signed out, the bar stays with Sign in with Discord, which comes back to the same link, and for someone
      who can't change that course it says who can. Cancel goes to the course's row.
      The address shows the link while the form is open and on screen, like an open board's (see followAddress). */
-  const scMayEdit = (c) => !!me && (me.admin || sentByMe(c));
   function renderScWant() {
     const c = scWant ? course(scWant) : null;
     scf("want").hidden = !c;
@@ -13441,6 +13440,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       }
       renderCourses();
       renderSubmit();
+      // Their own tag went with it, and with that, changing the course
+      if (!scMayEdit(out.course)) scClear();
       // The form with the course as it is now, for the next step
       scStartEdit(editing.id);
       const files = (out.changed || []).some((k) => ["name", "author", "map", "layout", "lobby", "hintTexts"].includes(k));
@@ -13564,9 +13565,14 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // Whether the one signed in sent course c: /api/me says which they sent (the course list doesn't, see "Private data"
   // in cloudflare/worker.js), and these are the ones sent from this page. A line from before has its sender in it.
   const sentByMe = (c) => !!me && !!c && ((Array.isArray(me.courses) && me.courses.includes(c.id)) || scSent.some((x) => x.id === c.id) || c.discord === me.id);
+  // Whether its Made by tags them, and whether they can change it (as editorOf in cloudflare/worker.js says). Archive
+  // and Delete are only for its sender and admins.
+  const taggedMe = (c) => !!me && !!c && Array.isArray(c.makers) && c.makers.some((m) => m && m.id === me.id);
+  const scMayEdit = (c) => !!me && !!c && (me.admin || sentByMe(c) || taggedMe(c));
   LOADS.push(gameFile(COURSES_FILE).then(JSON.parse).then((d) => { scList = d && Array.isArray(d.courses) ? d.courses : []; renderScMine(); }).catch(() => {})
     .then(() => { scListRead = true; openScWant(); }));
   function renderScMine() {
+    renderScEditStyle(); // the makers a course tags may have changed with the list
     const box = scf("mine");
     const mine = me ? [...scList.filter((c) => c && sentByMe(c) && !scSent.some((x) => x.id === c.id)), ...scSent]
       .sort((a, b) => String(b.sentAt).localeCompare(String(a.sentAt))) : [];
