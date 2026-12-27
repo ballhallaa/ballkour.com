@@ -11615,7 +11615,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const mine = ++scReading;
     // The new course a lobby finder's log would go over, and whether it stays under a log with something wrong in it
     // (one only Export had is replaced by what's typed there)
-    const under = scEdit || fromData ? "" : scUnder || (scEx && !scEx.error ? scData : ""), stays = under && (scUnder || scFromData) ? under : "";
+    const under = scEdit || fromData ? "" : scWithAuthor(scUnder || (scEx && !scEx.error ? scData : "")), stays = under && (scUnder || scFromData) ? under : "";
     scUnder = stays;
     scLog = null;
     scEx = null;
@@ -12212,12 +12212,15 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   };
   // Names joined the way a course's Made by says them, with the Oxford comma: "A", "A & B", "A, B, & C"
   const joinMakers = (names) => (names.length < 3 ? names.join(" & ") : `${names.slice(0, -1).join(", ")}, & ${names[names.length - 1]}`);
-  // Made by as it's sent, from the boxes and what's typed after them: with "@" before each tagged maker (at), or as the
-  // course will say it
-  const scAuthor = (at = true) => {
+  // The makers in the boxes, and what's typed after them
+  const scNamed = () => {
     const typed = scLine(scf("author").value.replace(/^@/, ""));
-    return joinMakers(scChips.map((c) => (at && c.id ? "@" : "") + c.name).concat(typed && !scChips.some((c) => fold(c.name) === fold(typed)) ? [typed] : []));
+    return typed && !scChips.some((c) => fold(c.name) === fold(typed)) ? [...scChips, { name: typed }] : scChips;
   };
+  // Made by as it's sent: with "@" before each tagged maker (at), or as the course will say it
+  const scAuthor = (at = true) => joinMakers(scNamed().map((c) => (at && c.id ? "@" : "") + c.name));
+  // And as the details' text has it: a name each, or { id, name } for someone tagged
+  const scMakerList = () => scNamed().map((c) => (c.id ? { id: c.id, name: c.name } : c.name));
   // The tagged makers
   const scTagged = () => scChips.filter((c) => c.id).map((c) => ({ id: c.id, name: c.name }));
   function renderScChips() {
@@ -12249,14 +12252,17 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scAddChip(whole || { name: v });
   }
   // A course's Made by in boxes, for changing it: split at its commas and &s, with the makers it tags as theirs
+  const splitMakers = (text) => String(text || "").split(/\s*,\s*(?:&\s*)?|\s+&\s+/).map((name) => scLine(name.replace(/^\s*@/, ""))).filter(Boolean);
   function scSetAuthor(author, makers = []) {
     const tagged = Array.isArray(makers) ? makers : [];
+    scSetMakers(splitMakers(author).map((name) => tagged.find((x) => x && fold(x.name) === fold(name)) || name));
+  }
+  // The same from a list like scMakerList's
+  function scSetMakers(list) {
     scChips = [];
     scf("author").value = "";
-    String(author || "").split(/\s*,\s*(?:&\s*)?|\s+&\s+/).map(scLine).filter(Boolean).forEach((name) => {
-      const m = tagged.find((x) => x && fold(x.name) === fold(name));
-      if (!scChips.some((c) => fold(c.name) === fold(name))) scChips.push(m ? { name: m.name, id: m.id, avatar: (PLAYERS.get(m.id) || {}).avatar || "" } : { name });
-    });
+    list.flatMap((m) => (typeof m === "string" ? splitMakers(m).map((name) => ({ name })) : [{ name: m.name, id: m.id, avatar: (PLAYERS.get(m.id) || {}).avatar || "" }]))
+      .forEach((m) => { if (!scChips.some((c) => fold(c.name) === fold(m.name))) scChips.push(m); });
     renderScChips();
   }
   // What's typed, for the list
@@ -12697,7 +12703,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
 
   /* ---------- Copy and paste the details ----------
      What's in the form as text (JSON, marked "detailsVersion"), to keep and paste back later, in another browser too,
-     or into another course's form: the name, Made by (with the makers it tags), map, difficulty, description, and video;
+     or into another course's form: the name, Made by ("makers", see scMakerList), map, difficulty, description, and video;
      a new lobby; its layout, new or not, as course data (with its own lines and comments, to read and change by hand);
      and the text hints, last, right under the course data's hintEffects. The course's own layout pasted back into its form isn't a new one
      (see scOwn), and another course's says it's come along. Only course data, as the course maker copies it, is pasted
@@ -12705,6 +12711,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
      page do that, a box opens to paste into. Only what the text has changes, each as its field allows.
      Without a layout in it (text from before 2026-12-27 left out one that hadn't changed), the map, lobby, and text hints are for the layout of the course it was copied from
      ("course", its number, or null for a new one), so another course's form leaves them out. */
+  // Until 2026-12-27 Made by was "author", as the course says it, with only the tagged ones in "makers". Still read.
+  const scOldMakers = (d) => typeof d.author === "string" && !(Array.isArray(d.makers) && d.makers.some((m) => typeof m === "string"));
+  const scMakerOk = (m) => typeof m === "string" || (!!m && typeof m.id === "string" && typeof m.name === "string");
   const DETAILS_MARK = "detailsVersion";
   const OLD_DETAILS_MARK = "ballkourDetails"; // its name until 2026-12-26, still read
   const DETAILS_VERSION = 1; // the text's format, not the course's version
@@ -12731,13 +12740,19 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       scf("details-box").value = "";
     }
   }
+  // Course data with its author as Made by says it, so someone left out of Made by isn't still named in there, or put
+  // back from there
+  function scWithAuthor(data) {
+    const lib = window.BallkourImport, at = lib && lib.isCourseData(data) && !lib.isDetails(data) && lib.valueAt(data, "author");
+    return at ? data.slice(0, at[0]) + JSON.stringify(scAuthor(false)) + data.slice(at[1]) : data;
+  }
   // What's in the form: { d (the details), data (the layout's course data, or "" for none) }
   function scDetailsNow() {
     // With only its lobby moved, the layout is still the course's own, and the lobby is apart, so it's pasted as that
-    const data = (scLobby && !scLog && !scFromData ? (scOwn ? scOwn.text : "") : scData).trim();
+    const data = scWithAuthor((scLobby && !scLog && !scFromData ? (scOwn ? scOwn.text : "") : scData).trim());
     const d = {
       [DETAILS_MARK]: DETAILS_VERSION, course: scEdit ? scEdit.n : null,
-      name: scLine(scf("name").value), author: scAuthor(false), makers: scTagged(), map: scMap, difficulty: scDiff,
+      name: scLine(scf("name").value), makers: scMakerList(), map: scMap, difficulty: scDiff,
       description: scf("desc").value.trim(), video: scLine(scf("video").value),
       // Each hint on the layout it'd be saved with; one whose checkpoint is gone has no number, to give it one
       ...(scEdit && !scf("hints-field").hidden ? { hintTexts: scHints.map((h) => ({ cp: Number.isInteger(h.cp) && h.note !== "gone" ? h.cp : null, text: h.text })) } : {}),
@@ -12786,10 +12801,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   async function scPutDetails(d, layout) {
     const before = scOther || { map: scMap, hints: scHints };
     if (typeof d.name === "string") scf("name").value = scLine(d.name).slice(0, 25);
-    if (typeof d.author === "string") {
-      const makers = Array.isArray(d.makers) ? d.makers.filter((m) => m && typeof m.id === "string" && typeof m.name === "string") : [];
-      scSetAuthor(scLine(d.author).slice(0, 100), makers);
-    }
+    const makers = Array.isArray(d.makers) ? d.makers.filter(scMakerOk) : null;
+    if (scOldMakers(d)) scSetAuthor(scLine(d.author).slice(0, 100), makers || []);
+    else if (makers) scSetMakers(makers);
+    // With nobody in it, it stays blank (Anonymous), whoever the layout's own author is
+    const nobody = (makers || scOldMakers(d)) && !scChips.length;
     if (typeof d.difficulty === "string" && (d.difficulty === "" || DIFFICULTIES.includes(d.difficulty) || PROGRESSIVE.includes(d.difficulty))) scDiff = d.difficulty;
     if (typeof d.description === "string") scf("desc").value = d.description.trim().slice(0, 200);
     if (typeof d.video === "string") scf("video").value = scLine(d.video).slice(0, 300);
@@ -12813,12 +12829,14 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       await read;
       // The form went on to something else meanwhile
       if (scEdit !== editing || scLogRead !== read) return "sc.detailsPasted";
+      if (nobody) scSetMakers([]);
       if (lobby && scLog) {
         // A new layout has it in its own text
         const text = scData = window.BallkourImport.dataWithLobby(layout, lobby);
         read = scLogRead = scUseLog(text, true);
         await read;
         if (scEdit !== editing || scLogRead !== read) return "sc.detailsPasted";
+        if (nobody) scSetMakers([]);
       } else if (lobby && scEx && scEx.same) {
         scPutLobby = lobby;
         scKeepLobby();
@@ -12921,7 +12939,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const l = d.lobby, ok = {
       map: () => d.map === undefined || d.map === "" || (typeof d.map === "string" && !!(MAP_FLAGS[d.map] || mapKeyOf(d.map))),
       difficulty: () => d.difficulty === undefined || d.difficulty === "" || DIFFICULTIES.includes(d.difficulty) || PROGRESSIVE.includes(d.difficulty),
-      makers: () => d.makers === undefined || (Array.isArray(d.makers) && d.makers.every((m) => m && typeof m.id === "string" && typeof m.name === "string")),
+      makers: () => d.makers === undefined || (Array.isArray(d.makers) && d.makers.every(scMakerOk)),
+      author: () => d.author === undefined || scOldMakers(d), // not beside a list with every maker in it
       hintTexts: () => d.hintTexts === undefined || (!!scEdit && !scf("hints-field").hidden && Array.isArray(d.hintTexts) && d.hintTexts.length <= SC_HINTS_MOST
         && d.hintTexts.every((h) => h && typeof h.text === "string" && h.text.length <= SC_HINT_MOST && (h.cp === undefined || h.cp === null || Number.isInteger(h.cp)))),
       lobby: () => l === undefined || (!!scEdit && !!l && Number.isFinite(l.angle) && Number.isFinite(l.tilt)
@@ -12931,6 +12950,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     // These say what they can be
     for (const [k, most, key] of [["name", 25, "name"], ["author", 100, "author"], ["description", 200, "desc"], ["video", 300, "video"]])
       if (changed(k) && !line(k, most)) return t(`sc.err.${key}`);
+    if (changed("makers") && ok.makers() && joinMakers((d.makers || []).map((m) => m.name || String(m))).length > 100) return t("sc.err.author");
     const k = Object.keys(d).find((x) => !SC_DETAILS_KEYS.includes(x) || (ok[x] && changed(x) && !ok[x]()));
     if (!k) return "";
     const v = JSON.stringify(d[k]);
@@ -12969,13 +12989,14 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scDetailsSeen = { ...d, course: was.course, courseData: layout };
     const put = { course: was.course };
     for (const k of ["name", "difficulty", "description", "video"]) if (changed(k)) put[k] = d[k] ?? "";
-    if (changed("author") || changed("makers")) Object.assign(put, { author: d.author ?? "", makers: d.makers ?? [] });
+    if (changed("author") || changed("makers")) Object.assign(put, { makers: d.makers ?? [] }, d.author === undefined ? {} : { author: d.author });
     if (changed("map")) {
       put.map = MAP_FLAGS[d.map] ? d.map : mapKeyOf(d.map);
       if (!put.map) setScMap("");
     }
     // The layout and its lobby go in together
     const moved = changed("courseData") || changed("lobby");
+    if (moved && d.author === undefined && Array.isArray(d.makers) && !d.makers.length) put.makers = [];
     if (moved && d.lobby) put.lobby = d.lobby;
     // Both taken out: the course's own again
     if (moved && !layout && !d.lobby) {

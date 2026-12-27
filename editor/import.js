@@ -1199,8 +1199,9 @@ rule "Checkpoints":
   }
   const dataWithLobby = (text, lobby) => dataWith(text, "lobby", lobby);
   const dataWithTeam = (text, team) => dataWith(text, "team", team);
-  /* A course form's Copy details (index.html), whole: { detailsVersion, name, author, map (its settings key), lobby, …,
-     courseData, hintTexts }, the course data being one part of it. */
+  /* A course form's Copy details (index.html), whole: { detailsVersion, name, makers (a name each, or { id, name } for
+     one tagged), map (its settings key), lobby, …, courseData, hintTexts }, the course data being one part of it. Until
+     2026-12-27 it had "author" too, as the course says it, with only the tagged ones in makers. Both are read. */
   const isDetails = (text) => /^\s*\{/.test(String(text)) && ["detailsVersion", "ballkourDetails"].some((k) => String(text).includes(`"${k}"`));
   // Where the course data is in the text, all of it or a part of a form's details, or null when there's none (or it's in quotes)
   function dataAt(text) {
@@ -1213,10 +1214,29 @@ rule "Checkpoints":
     const at = dataAt(text);
     return at ? text.slice(0, at[0]) + change(text.slice(...at)) + text.slice(at[1]) : text;
   }
-  // The text with another "author" or "lobby", in a form's details too when they have their own
+  // Names as a course's Made by says them ("A", "A & B", "A, B, & C"), and back
+  const joinNames = (names) => (names.length < 3 ? names.join(" & ") : `${names.slice(0, -1).join(", ")}, & ${names[names.length - 1]}`);
+  const splitNames = (text) => String(text).split(/\s*,\s*(?:&\s*)?|\s+&\s+/).map((n) => n.trim()).filter(Boolean);
+  const makerName = (m) => String((m && typeof m === "object" ? m.name : m) || "").trim();
+  // Who made it in a form's details (d, read), as the course says it: "" for nobody (left out, to stay
+  // anonymous), or null when they don't say
+  function detailsAuthor(d) {
+    const makers = Array.isArray(d.makers) ? d.makers : [];
+    if (d.author === undefined && !Array.isArray(d.makers)) return null;
+    if (typeof d.author === "string" && !makers.some((m) => typeof m === "string")) return d.author.trim();
+    return joinNames(makers.map(makerName).filter(Boolean));
+  }
+  // The text with another "author" or "lobby", in a form's details too when they have their own. The author's names go
+  // in their makers, where whoever was tagged still is.
   function textWith(text, key, value) {
     const out = withData(text, (data) => dataWith(data, key, value));
-    return isDetails(out) && valueAt(out, key) ? dataWith(out, key, value) : out;
+    if (!isDetails(out)) return out;
+    if (valueAt(out, key)) return dataWith(out, key, value);
+    if (key !== "author" || !valueAt(out, "makers")) return out;
+    let was;
+    try { was = JSON.parse(withoutNotes(out)).makers; } catch (e) { return out; }
+    const tagged = (Array.isArray(was) ? was : []).filter((m) => m && typeof m === "object");
+    return dataWith(out, "makers", splitNames(value).map((name) => tagged.find((m) => makerName(m).toLowerCase() === name.toLowerCase()) || name));
   }
   // Only the course data in the text, with the name, maker, map (mapNameOf: its settings key → its name), and lobby a
   // form's details have, as those are newer than its own
@@ -1225,7 +1245,9 @@ rule "Checkpoints":
     if (!at) return text;
     let d, data = text.slice(...at);
     try { d = JSON.parse(withoutNotes(text)); } catch (e) { return text; }
-    for (const key of ["name", "author"]) if (typeof d[key] === "string" && d[key].trim()) data = dataWith(data, key, d[key]);
+    if (typeof d.name === "string" && d.name.trim()) data = dataWith(data, "name", d.name);
+    const author = detailsAuthor(d);
+    if (author !== null) data = dataWith(data, "author", author);
     const map = typeof d.map === "string" && d.map && mapNameOf(d.map);
     if (map) data = dataWith(data, "map", map);
     return d.lobby ? dataWith(data, "lobby", d.lobby) : data;
