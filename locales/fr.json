@@ -1018,6 +1018,7 @@
   "ed.lobbySub": "Les joueurs commencent dans le lobby, dans le ciel au-dessus du premier checkpoint. Si tu le veux ailleurs, héberge ce code : vole là où il doit aller et suis les commandes en haut à gauche.",
   "ed.language": "Langue",
   "ed.lobbyDrop": "Log-….txt dans Documents/Overwatch/Workshop, de la partie où tu as hébergé le code du lobby",
+  "ed.lobbyDetails": "Les détails du parcours ont maintenant ce lobby. Copiez-les pour les garder ou pour envoyer le parcours sur ballkour.com.",
   "ed.makeLobby": "Créer le code avec ce lobby",
   "ed.paste": "Colle-le en jeu avec <b>Paramètres → Coller les paramètres</b>.",
   "ed.pasteLog": "Choisis ou dépose le <b>fichier journal</b> du jeu, ou colle le journal ici",

@@ -1018,6 +1018,7 @@
   "ed.lobbySub": "Los jugadores empiezan en el lobby, en el cielo sobre el primer punto de control. Si lo quieres en otro sitio, aloja este código: vuela hasta donde debería ir y sigue los controles de arriba a la izquierda.",
   "ed.language": "Idioma",
   "ed.lobbyDrop": "Log-….txt en Documents/Overwatch/Workshop, de la partida en la que alojaste el código del lobby",
+  "ed.lobbyDetails": "Los detalles del recorrido ya tienen este lobby. Cópialos para guardarlos o para enviar el recorrido en ballkour.com.",
   "ed.makeLobby": "Crear código con este lobby",
   "ed.paste": "Pégalo en el juego con <b>Ajustes → Pegar ajustes</b>.",
   "ed.pasteLog": "Elige o suelta el <b>archivo de registro</b> del juego, o pega aquí el registro",
