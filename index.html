@@ -2537,28 +2537,6 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
               <span class="field-hint" data-i18n="sc.hintTextsHint">Each one shows at the top of the screen on its checkpoint, while hints are on, in lines of up to 70 characters. A new layout of the same course moves each hint to the checkpoint in the same spot (e.g. deleting CP 4 moves CP 5’s hint to CP 4).</span>
             </div>
           </div>
-          <!-- What's in the form (the details, the map, and a new layout and text hints, if any) as text, copied to keep
-               and paste back later, or pasted here (see "Copy and paste the details") -->
-          <div class="field field-wide" id="sc-details-field">
-            <!-- All of it, to read and change in one place, under a button like Text hints' (see "The details as text") -->
-            <button class="sc-hints-toggle" type="button" id="sc-details-toggle" aria-expanded="false" aria-controls="sc-details-body">
-              <span class="field-label" id="sc-details-label" data-i18n="sc.detailsView">View or edit details</span>
-              <svg class="icon chev" aria-hidden="true"><use href="#i-chev"/></svg>
-            </button>
-            <div class="sc-hints-body" id="sc-details-body" hidden>
-              <span class="field-hint" id="sc-details-text-hint" data-i18n="sc.detailsViewHint">The form’s details and layout, as text. Change them here, and the form changes too. Comments (after //) go inside courseData: they’re saved with the course, and only people who can change this course see them. If there’s a mistake you can’t find, empty this box and click outside it, and it fills in from the form again.</span>
-              <textarea id="sc-details-text" rows="14" spellcheck="false" autocomplete="off" aria-labelledby="sc-details-label" aria-describedby="sc-details-text-hint sc-details-text-found"></textarea>
-              <p class="sc-found err" id="sc-details-text-found" role="status" hidden></p>
-            </div>
-            <div class="sc-file-row">
-              <button class="btn btn-sm" type="button" id="sc-details-copy" aria-describedby="sc-details-hint"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span data-i18n="sc.detailsCopy">Copy details</span></button>
-              <button class="btn btn-sm" type="button" id="sc-details-paste" aria-describedby="sc-details-hint"><svg class="icon" aria-hidden="true"><use href="#i-clipboard"/></svg><span data-i18n="sc.detailsPaste">Paste details</span></button>
-              <button class="btn btn-sm" type="button" id="sc-details-unpaste" hidden><svg class="icon" aria-hidden="true"><use href="#i-undo"/></svg><span data-i18n="sc.pasteUndo">Undo paste</span></button>
-              <p class="sc-found" id="sc-details-found" role="status" hidden></p>
-            </div>
-            <textarea id="sc-details-box" rows="3" spellcheck="false" autocomplete="off" hidden data-i18n-aria="sc.detailsBox" aria-label="Paste the details here" data-i18n-placeholder="sc.detailsBox" placeholder="Paste the details here"></textarea>
-            <span class="field-hint" id="sc-details-hint" data-i18n="sc.detailsHint">The details, map, text hints, and layout (as course data) in this form, as text. Keep it to paste back later, in any browser, or into another course’s form.</span>
-          </div>
           <div class="field">
             <span class="sc-desc-head"><label class="field-label" for="sc-name" data-i18n="sc.name">Course name</label><span class="sc-count" id="sc-name-count" aria-hidden="true">0/25</span></span>
             <input id="sc-name" maxlength="25" autocomplete="off" spellcheck="false" required>
@@ -2613,6 +2591,28 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
             <label class="field-label" for="sc-video" data-i18n="sc.video">Video of a run</label>
             <input id="sc-video" type="url" inputmode="url" placeholder="https://youtu.be/…" maxlength="300" autocomplete="off" spellcheck="false" aria-describedby="sc-video-hint">
             <span class="field-hint" id="sc-video-hint" data-i18n="sc.videoHint">Optional: shows it can be beaten, and lets players see it first</span>
+          </div>
+          <!-- What's in the form (the details, the map, and a new layout and text hints, if any) as text, copied to keep
+               and paste back later, or pasted here (see "Copy and paste the details") -->
+          <div class="field field-wide" id="sc-details-field">
+            <!-- All of it, to read and change in one place, under a button like Text hints' (see "The details as text") -->
+            <button class="sc-hints-toggle" type="button" id="sc-details-toggle" aria-expanded="false" aria-controls="sc-details-body">
+              <span class="field-label" id="sc-details-label" data-i18n="sc.detailsView">View or edit details</span>
+              <svg class="icon chev" aria-hidden="true"><use href="#i-chev"/></svg>
+            </button>
+            <div class="sc-hints-body" id="sc-details-body" hidden>
+              <span class="field-hint" id="sc-details-text-hint" data-i18n="sc.detailsViewHint">The form’s details and layout, as text. Change them here, and the form changes too. Comments (after //) go inside courseData: they’re saved with the course, and only people who can change this course see them. If there’s a mistake you can’t find, empty this box and click outside it, and it fills in from the form again.</span>
+              <textarea id="sc-details-text" rows="14" spellcheck="false" autocomplete="off" aria-labelledby="sc-details-label" aria-describedby="sc-details-text-hint sc-details-text-found"></textarea>
+              <p class="sc-found err" id="sc-details-text-found" role="status" hidden></p>
+            </div>
+            <div class="sc-file-row">
+              <button class="btn btn-sm" type="button" id="sc-details-copy" aria-describedby="sc-details-hint"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span data-i18n="sc.detailsCopy">Copy details</span></button>
+              <button class="btn btn-sm" type="button" id="sc-details-paste" aria-describedby="sc-details-hint"><svg class="icon" aria-hidden="true"><use href="#i-clipboard"/></svg><span data-i18n="sc.detailsPaste">Paste details</span></button>
+              <button class="btn btn-sm" type="button" id="sc-details-unpaste" hidden><svg class="icon" aria-hidden="true"><use href="#i-undo"/></svg><span data-i18n="sc.pasteUndo">Undo paste</span></button>
+              <p class="sc-found" id="sc-details-found" role="status" hidden></p>
+            </div>
+            <textarea id="sc-details-box" rows="3" spellcheck="false" autocomplete="off" hidden data-i18n-aria="sc.detailsBox" aria-label="Paste the details here" data-i18n-placeholder="sc.detailsBox" placeholder="Paste the details here"></textarea>
+            <span class="field-hint" id="sc-details-hint" data-i18n="sc.detailsHint">The details, map, text hints, and layout (as course data) in this form, as text. Keep it to paste back later, in any browser, or into another course’s form.</span>
           </div>
           <!-- Broken, while a course is changed: marked broken or fixed with the rest (see renderScBroken) -->
           <div class="field field-wide" id="sc-broken-field" hidden>
