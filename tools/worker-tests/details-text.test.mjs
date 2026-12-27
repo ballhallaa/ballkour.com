@@ -34,16 +34,16 @@ test("the details' own name, maker, map, and lobby are the course's", () => {
   assert.equal(I.plainData(data, () => "Hanamura"), data);
 });
 
-test("another maker goes in both places, and the rest stays as it's written", () => {
+test("another maker goes in the details, not their course data too, and the rest stays as it's written", () => {
   const out = I.textWith(old, "author", 'C "x"'), all = JSON.parse(I.withoutNotes(out));
-  assert.deepEqual([all.author, all.courseData.author], ['C "x"', 'C "x"']);
-  assert.equal(out.replaceAll('"C \\"x\\""', "?"), old.replace('"author": "B"', '"author": ?').replace('"author": "A"', '"author": ?'));
+  assert.deepEqual([all.author, all.courseData.author], ['C "x"', undefined]);
+  assert.equal(out, old.replace('"author": "B"', '"author": "C \\"x\\""').replace('    "author": "A",\n', ""));
   assert.equal(JSON.parse(I.withoutNotes(I.textWith(data, "author", "C"))).author, "C");
 });
 
 test("another maker goes in the list of makers, where the tagged ones stay tagged", () => {
   const out = I.textWith(details, "author", "C, b, & E"), all = JSON.parse(I.withoutNotes(out));
-  assert.deepEqual([all.makers, all.courseData.author, all.author], [["C", TAGGED, "E"], "C, b, & E", undefined]);
+  assert.deepEqual([all.makers, all.courseData.author, all.author], [["C", TAGGED, "E"], undefined, undefined]);
   assert.match(out, /its name in the game/);
   assert.deepEqual(JSON.parse(I.withoutNotes(I.textWith(details, "lobby", null))).makers, [TAGGED, "C", "D"]);
 });
@@ -53,4 +53,36 @@ test("the checkpoints are numbered inside the details too", () => {
   assert.deepEqual(JSON.parse(I.withoutNotes(out)).courseData.checkpoints.map((c) => c.cp), [0, 1]);
   assert.match(out, /its name in the game/);
   assert.equal(I.withData("not details", () => "changed"), "not details");
+});
+
+test("the course data in the details has no author, and is read with their makers", () => {
+  const now = I.tidyText(details), without = JSON.parse(I.withoutNotes(now)).courseData;
+  assert.equal(now, I.withData(details, I.numberCps).replace('    "author": "A",\n', ""));
+  assert.equal(without.author, undefined);
+  assert.equal(I.tidyText(now), now);
+  for (const read of [I.readCourseData(now), I.readCourseData(I.plainData(now, () => ""))]) assert.equal(read.author, "B, C, & D");
+  assert.ok(I.latestExport(now).some(([kind, rest]) => kind === "author" && rest === "B, C, & D"));
+  assert.equal(I.readCourseData(now.replace(/"makers": .*,/, '"makers": [],')).author, "");
+  // With nobody else saying it, it stays: course data on its own, and details with no makers
+  assert.equal(I.tidyText(data), I.numberCps(data));
+  const unsaid = details.replace(/"makers": .*,\n {2}/, "");
+  assert.equal(I.tidyText(unsaid), I.withData(unsaid, I.numberCps));
+  assert.equal(JSON.parse(I.withoutNotes(I.textWith(unsaid, "author", "C"))).courseData.author, "C");
+});
+
+test("the author comes out of course data and goes back in with every comment where it was", () => {
+  const out = I.withoutAuthor(data);
+  assert.equal(out, data.replace('    "author": "A",\n', ""));
+  assert.equal(I.dataWithAuthor(out, "A"), data);
+  assert.equal(I.withoutAuthor(out), out);
+  assert.equal(I.dataWithAuthor(data, "C"), data.replace('"author": "A"', '"author": "C"'));
+  const read = (text) => JSON.parse(I.withoutNotes(text));
+  for (const odd of ['{ "courseDataVersion": 1, "name": "X", "author": "A" }', '{ "author": "A", "courseDataVersion": 1, "name": "X" }', '{ "courseDataVersion": 1, "name": "X", "author": "A" /* me, "author": */, "map": "Y" }',
+    '{\n  "courseDataVersion": 1,\n  "name": "X", // "author": "Z",\n  "author": "A" // me\n}']) {
+    const { author, ...rest } = read(odd), gone = I.withoutAuthor(odd);
+    assert.equal(author, "A");
+    assert.deepEqual(read(gone), rest);
+    assert.equal((gone.match(/me/g) || []).length, (odd.match(/me/g) || []).length);
+    assert.deepEqual(read(I.dataWithAuthor(gone, "A & B")), { ...rest, author: "A & B" });
+  }
 });

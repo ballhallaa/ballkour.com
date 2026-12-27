@@ -1199,9 +1199,33 @@ rule "Checkpoints":
   }
   const dataWithLobby = (text, lobby) => dataWith(text, "lobby", lobby);
   const dataWithTeam = (text, team) => dataWith(text, "team", team);
+  /* The course data's own "author", which a form's details leave out, as their makers say it (user, 2026-12-27: the names
+     were in there twice). It's put back as the text is read, where courseData writes it: before whatever comes after
+     the name, so taking it out again leaves the text, comments and all, as it was. */
+  function dataWithAuthor(text, author) {
+    const clean = withoutNotes(text), at = !valueAt(text, "author") && ["name", DATA_MARK, OLD_DATA_MARK].map((k) => valueAt(text, k)).find(Boolean);
+    const gap = at && /^\s*,\s*(?=")/.exec(clean.slice(at[1]));
+    if (!gap) return dataWith(text, "author", author);
+    const next = at[1] + gap[0].length, line = /(?:^|\n)([ \t]*)$/.exec(text.slice(0, next));
+    return `${text.slice(0, next)}"author": ${JSON.stringify(author)},${line ? `\n${line[1]}` : " "}${text.slice(next)}`;
+  }
+  function withoutAuthor(text) {
+    const at = valueAt(text, "author");
+    if (!at) return text;
+    const clean = withoutNotes(text), from = clean.lastIndexOf('"author"', at[0]), comma = /^\s*,/.exec(clean.slice(at[1]));
+    if (comma) {
+      // A comment before its comma stays
+      const to = at[1] + comma[0].length;
+      return text.slice(0, from) + text.slice(at[1], to - 1).trimStart() + text.slice(to).trimStart();
+    }
+    // The last one there: the comma before it goes
+    const before = clean.slice(0, from).trimEnd().length - 1;
+    return clean[before] === "," ? text.slice(0, before) + text.slice(before + 1, from).trimEnd() + text.slice(at[1]) : text.slice(0, from) + text.slice(at[1]);
+  }
   /* A course form's Copy details (index.html), whole: { detailsVersion, name, makers (a name each, or { id, name } for
      one tagged), map (its settings key), lobby, …, courseData, hintTexts }, the course data being one part of it. Until
-     2026-12-27 it had "author" too, as the course says it, with only the tagged ones in makers. Both are read. */
+     2026-12-27 it had "author" too, as the course says it, with only the tagged ones in makers, and its course data had
+     its own. All of them are read. */
   const isDetails = (text) => /^\s*\{/.test(String(text)) && ["detailsVersion", "ballkourDetails"].some((k) => String(text).includes(`"${k}"`));
   // Where the course data is in the text, all of it or a part of a form's details, or null when there's none (or it's in quotes)
   function dataAt(text) {
@@ -1226,13 +1250,19 @@ rule "Checkpoints":
     if (typeof d.author === "string" && !makers.some((m) => typeof m === "string")) return d.author.trim();
     return joinNames(makers.map(makerName).filter(Boolean));
   }
+  // Whether a form's details say who made it, so their course data needn't
+  const saysMakers = (text) => isDetails(text) && ["makers", "author"].some((k) => valueAt(text, k));
+  // Course data, or a form's details with it in them, as it's shown: its checkpoints' numbers put right (numberCps), and
+  // the names only once
+  const tidyText = (text) => { const once = saysMakers(text); return withData(text, (data) => numberCps(once ? withoutAuthor(data) : data)); };
   // The text with another "author" or "lobby", in a form's details too when they have their own. The author's names go
-  // in their makers, where whoever was tagged still is.
+  // in their makers, where whoever was tagged still is, and only there.
   function textWith(text, key, value) {
-    const out = withData(text, (data) => dataWith(data, key, value));
+    const isAuthor = key === "author";
+    const out = withData(text, (data) => (!isAuthor ? dataWith(data, key, value) : saysMakers(text) ? withoutAuthor(data) : dataWithAuthor(data, value)));
     if (!isDetails(out)) return out;
     if (valueAt(out, key)) return dataWith(out, key, value);
-    if (key !== "author" || !valueAt(out, "makers")) return out;
+    if (!isAuthor || !valueAt(out, "makers")) return out;
     let was;
     try { was = JSON.parse(withoutNotes(out)).makers; } catch (e) { return out; }
     const tagged = (Array.isArray(was) ? was : []).filter((m) => m && typeof m === "object");
@@ -1247,7 +1277,7 @@ rule "Checkpoints":
     try { d = JSON.parse(withoutNotes(text)); } catch (e) { return text; }
     if (typeof d.name === "string" && d.name.trim()) data = dataWith(data, "name", d.name);
     const author = detailsAuthor(d);
-    if (author !== null) data = dataWith(data, "author", author);
+    if (author !== null) data = dataWithAuthor(data, author);
     const map = typeof d.map === "string" && d.map && mapNameOf(d.map);
     if (map) data = dataWith(data, "map", map);
     return d.lobby ? dataWith(data, "lobby", d.lobby) : data;
@@ -1286,7 +1316,12 @@ rule "Checkpoints":
     try { data = JSON.parse(withoutNotes(text)); } catch (e) { wrong(e.message); }
     // A course form's Copy details (index.html), whole: the course data in it. They were marked "ballkourDetails" until
     // 2026-12-26.
-    if (data && (data.detailsVersion === 1 || data.ballkourDetails === 1) && data.courseData) data = data.courseData;
+    if (data && (data.detailsVersion === 1 || data.ballkourDetails === 1) && data.courseData) {
+      // Who made it is in the details' makers
+      const author = detailsAuthor(data);
+      data = data.courseData;
+      if (author !== null && data && typeof data === "object" && !Array.isArray(data) && data.author === undefined) data.author = author;
+    }
     if (data && typeof data === "object" && data[OLD_DATA_MARK] !== undefined) {
       if (data[DATA_MARK] === undefined) data[DATA_MARK] = data[OLD_DATA_MARK];
       delete data[OLD_DATA_MARK];
@@ -1417,7 +1452,7 @@ rule "Checkpoints":
     return out;
   }
 
-  const api = { latestExport, clearedCps, latestLobby, parseExport, parseCode, courseFiles, codeFiles, newCourseFiles, simplify, slug, gamemodeSetting, defaultMode, opyString, hintLines, withHintTexts, cpLocs, objectCounts, isCourseData, withoutNotes, courseData, readCourseData, exportLines, valueAt, dataWithLobby, dataWithTeam, withTeam, numberCps, layoutKey, isDetails, withData, textWith, plainData };
+  const api = { latestExport, clearedCps, latestLobby, parseExport, parseCode, courseFiles, codeFiles, newCourseFiles, simplify, slug, gamemodeSetting, defaultMode, opyString, hintLines, withHintTexts, cpLocs, objectCounts, isCourseData, withoutNotes, courseData, readCourseData, exportLines, valueAt, dataWithLobby, dataWithTeam, withTeam, numberCps, layoutKey, isDetails, withData, dataWithAuthor, withoutAuthor, tidyText, textWith, plainData };
   // Node (the tests) by its own process object, as the worker has a module stand-in of its own for OverPy
   if (typeof process === "object" && process.versions && process.versions.node) module.exports = api;
   else root.BallkourImport = api;

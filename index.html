@@ -11852,7 +11852,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // Course data pasted in Export, or a form's details with it in them, as it's written, comments and all, or "" for a log
   function scWritten(text, lib) {
     try {
-      const data = scIsDetails(text) ? scDetailsData(text, scReadDetails(text, lib), lib) : text;
+      let data = text;
+      if (scIsDetails(text)) {
+        data = scDetailsData(text, scReadDetails(text, lib), lib);
+        if (lib.isCourseData(data) && !lib.valueAt(data, "author")) data = lib.dataWithAuthor(data, lib.readCourseData(text).author);
+      }
       return lib.isCourseData(data) ? lib.numberCps(data).trim() : "";
     } catch (e) { return ""; }
   }
@@ -12083,7 +12087,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   function setScTeam(team) {
     const lib = window.BallkourImport;
     if (!lib || !scTeamNow() || team === scTeamNow()) return;
-    let text = scDetailsNow().data;
+    let text = scWithAuthor(scDetailsNow().data);
     // An export's own lines, or a whole form's details, in the details' courseData: as course data first
     try { if (!lib.isCourseData(text) || text.includes(`"${DETAILS_MARK}"`)) text = lib.courseData(lib.parseExport(lib.latestExport(text))); } catch (e) { return; }
     // A lobby its lobby finder moved isn't in that text, and stays moved
@@ -12960,7 +12964,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   /* ---------- Copy and paste the details ----------
      What's in the form as text (JSON, marked "detailsVersion"), to keep and paste back later, in another browser too,
      or into another course's form: the name, Made by ("makers", see scMakerList), map, difficulty, description, and video;
-     a new lobby; its layout, new or not, as course data (with its own lines and comments, to read and change by hand);
+     a new lobby; its layout, new or not, as course data (with its own lines and comments, to read and change by hand,
+     but no author, as the makers say it);
      and the text hints, last, right under the course data's hintEffects. The course's own layout pasted back into its form isn't a new one
      (see scOwn), and another course's says it's come along. Only course data, as the course maker copies it, is pasted
      as the layout, and the rest of the form stays. Paste reads the clipboard; where the browser won't let the
@@ -12996,16 +13001,17 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       scf("details-box").value = "";
     }
   }
+  // Whether the text is course data on its own, not a form's whole details, an export's lines, or nothing yet
+  const scIsData = (text) => !!window.BallkourImport && window.BallkourImport.isCourseData(text) && !window.BallkourImport.isDetails(text);
   // Course data with its author as Made by says it, so someone left out of Made by isn't still named in there, or put
   // back from there
-  function scWithAuthor(data) {
-    const lib = window.BallkourImport, at = lib && lib.isCourseData(data) && !lib.isDetails(data) && lib.valueAt(data, "author");
-    return at ? data.slice(0, at[0]) + JSON.stringify(scAuthor(false)) + data.slice(at[1]) : data;
-  }
+  const scWithAuthor = (data) => (scIsData(data) ? window.BallkourImport.textWith(data, "author", scAuthor(false)) : data);
+  // And with no author, as the details have it: their makers say it (user, 2026-12-27: the names were in there twice)
+  const scNoAuthor = (data) => (scIsData(data) ? window.BallkourImport.withoutAuthor(data) : data);
   // What's in the form: { d (the details), data (the layout's course data, or "" for none) }
   function scDetailsNow() {
     // With only its lobby moved, the layout is still the course's own, and the lobby is apart, so it's pasted as that
-    const data = scWithAuthor((scLobby && !scLog && !scFromData ? (scOwn ? scOwn.text : "") : scData).trim());
+    const data = scNoAuthor((scLobby && !scLog && !scFromData ? (scOwn ? scOwn.text : "") : scData).trim());
     const d = {
       [DETAILS_MARK]: DETAILS_VERSION, course: scEdit ? scEdit.n : null,
       name: scLine(scf("name").value), makers: scMakerList(), map: scMap, difficulty: scDiff,
@@ -13075,6 +13081,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       && (l.spot === null || (Array.isArray(l.spot) && l.spot.length === 3 && l.spot.every(Number.isFinite))) ? { spot: l.spot, angle: l.angle, tilt: l.tilt } : null;
     if (layout) {
       layout = window.BallkourImport.numberCps(layout);
+      // The details' course data has no author of its own (see scNoAuthor)
+      if (scIsData(layout) && !window.BallkourImport.valueAt(layout, "author")) layout = scWithAuthor(layout);
       scData = layout;
       scf("log").value = "";
       scf("file").value = "";
@@ -14185,7 +14193,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       filledAuthor = null;
       sayData("");
       const isText = !!text && (BallkourImport.isCourseData(text) || BallkourImport.isDetails(text));
-      if (isText && from !== "typed") text = BallkourImport.withData(text, BallkourImport.numberCps);
+      if (isText && from !== "typed") text = BallkourImport.tidyText(text);
       Object.assign(state, { error: error ? { key: error, detail: "" } : null, builds: null, step: "", course: null, ex: null, text: isText ? text : null, file: fileName, log: isText ? BallkourImport.plainData(text, mapNamed) : text, code: null, reading: 0, run: "import", sent: null, compiling: null });
       // Another course's, or the same one again: its lobby log goes too
       Object.assign(lobbyState, { file: "", lobby: null, error: null, had: undefined });
@@ -14279,9 +14287,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const showDetails = (on) => { mc("data-body").hidden = !on; mc("data-toggle").setAttribute("aria-expanded", String(on)); };
     mc("data-toggle").addEventListener("click", () => showDetails(mc("data-body").hidden));
     dataText.addEventListener("input", () => { fileInput.value = ""; useLog(dataText.value.trim() ? dataText.value : null, null, null, "typed"); });
-    // Left, its checkpoints' numbers are put right, for any lines added, moved, or taken out
+    // Left, its checkpoints' numbers are put right, for any lines added, moved, or taken out, and names its makers
+    // already say come out of its course data
     dataText.addEventListener("change", () => withLib(() => {
-      const text = BallkourImport.withData(dataText.value, BallkourImport.numberCps), top = dataText.scrollTop;
+      const text = BallkourImport.tidyText(dataText.value), top = dataText.scrollTop;
       if (text === dataText.value) return;
       if (state.text !== null) state.text = text;
       dataText.value = text;
