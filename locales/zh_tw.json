@@ -1018,6 +1018,7 @@
   "ed.lobbySub": "玩家從第一個檢查點上方天空中的大廳開始。如果想放到別處，請主持這段代碼：飛到想放的位置，照左上角的操作來做。",
   "ed.language": "語言",
   "ed.lobbyDrop": "Documents/Overwatch/Workshop 中的 Log-….txt，來自你主持大廳代碼的那局遊戲",
+  "ed.lobbyDetails": "關卡的詳細資料裡現在有這個大廳了。複製下來保存，或用來在 ballkour.com 提交關卡。",
   "ed.makeLobby": "用這個大廳產生代碼",
   "ed.paste": "在遊戲中用<b>設定 → 貼上設定</b>貼上。",
   "ed.pasteLog": "選擇或拖入遊戲的<b>記錄檔</b>，或把日誌貼到這裡",

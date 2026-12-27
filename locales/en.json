@@ -1033,6 +1033,7 @@
   "ed.lobbySub": "Players start in the lobby, in the sky above the first checkpoint. If you’d like it somewhere else, host this code: fly to where it should go and follow the controls at the top left.",
   "ed.language": "Language",
   "ed.lobbyDrop": "Log-….txt in Documents/Overwatch/Workshop, from the game you hosted the lobby code in",
+  "ed.lobbyDetails": "The course’s details have this lobby now. Copy them to keep, or to submit the course on ballkour.com.",
   "ed.makeLobby": "Make code with this lobby",
   "ed.logLag": "If players start lagging because the Workshop Inspector has recorded a lot of course data, export your course data here and restart the match with the new code.",
   "ed.paste": "Paste it in-game with <b>Settings → Paste settings</b>.",

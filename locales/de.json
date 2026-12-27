@@ -1018,6 +1018,7 @@
   "ed.lobbySub": "Spieler starten in der Lobby, am Himmel über dem ersten Checkpoint. Wenn du sie woanders haben willst, hoste diesen Code: Flieg dorthin, wo sie hin soll, und folge der Steuerung oben links.",
   "ed.language": "Sprache",
   "ed.lobbyDrop": "Log-….txt in Documents/Overwatch/Workshop, aus dem Spiel, in dem du den Lobby-Code gehostet hast",
+  "ed.lobbyDetails": "Die Details der Strecke haben jetzt diese Lobby. Kopiere sie, um sie aufzuheben oder die Strecke auf ballkour.com einzureichen.",
   "ed.makeLobby": "Code mit dieser Lobby erstellen",
   "ed.paste": "Füge ihn im Spiel über <b>Einstellungen → Einstellungen einfügen</b> ein.",
   "ed.pasteLog": "Wähle die <b>Log-Datei</b> des Spiels, zieh sie hierher oder füge das Log hier ein",

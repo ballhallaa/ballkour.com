@@ -1018,6 +1018,7 @@
   "ed.lobbySub": "玩家从第一个检查点上方天空中的大厅开始。如果想放到别处，请主持这段代码：飞到想放的位置，按左上角的操作来做。",
   "ed.language": "语言",
   "ed.lobbyDrop": "Documents/Overwatch/Workshop 中的 Log-….txt，来自你主持大厅代码的那局游戏",
+  "ed.lobbyDetails": "关卡的详情里现在有这个大厅了。复制下来保存，或用来在 ballkour.com 提交关卡。",
   "ed.makeLobby": "用这个大厅生成代码",
   "ed.paste": "在游戏中用<b>设置 → 粘贴设置</b>粘贴。",
   "ed.pasteLog": "选择或拖入游戏的<b>日志文件</b>，或把日志粘贴到这里",

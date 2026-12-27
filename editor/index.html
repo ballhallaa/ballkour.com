@@ -245,8 +245,9 @@ a:focus-visible { outline: 2px solid var(--volt); outline-offset: 3px; }
 .data summary:focus-visible { outline: 2px solid var(--volt); outline-offset: 3px; border-radius: 4px; }
 .data-body { display: grid; gap: 10px; margin-top: 10px; }
 #data-text { min-height: 260px; white-space: pre; overflow-wrap: normal; overflow-x: auto; }
-.data .build-actions button { display: inline-flex; align-items: center; gap: 8px; }
-.data .build-actions svg { width: 16px; height: 16px; flex: none; }
+.lobby-details { display: grid; gap: 10px; }
+:is(.data, .lobby-details) .build-actions button { display: inline-flex; align-items: center; gap: 8px; }
+:is(.data, .lobby-details) .build-actions svg { width: 16px; height: 16px; flex: none; }
 .data-said { font-size: 14px; overflow-wrap: anywhere; }
 .data-said.error { color: var(--bad); }
 /* The beta warning, with the log settings to turn on and their clip: Understood before the first editor code (see "The
@@ -499,6 +500,13 @@ html[data-motion="reduce"] .logo-link::before { animation-play-state: paused; }
         </div>
       </div>
       <p class="found" id="lobby-found" hidden></p>
+      <!-- With a lobby in the log, the course's details have it (see useLobbyLog): the same Copy details as up there -->
+      <div class="lobby-details" id="lobby-details" hidden>
+        <p data-i18n="ed.lobbyDetails">The course’s details have this lobby now. Copy them to keep, or to submit the course on ballkour.com.</p>
+        <div class="build-actions">
+          <button type="button" id="lobby-copy"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></g></svg><span data-i18n="sc.detailsCopy">Copy details</span></button>
+        </div>
+      </div>
       <button class="primary" id="make-lobby" type="button" disabled data-i18n="ed.makeLobby">Make code with this lobby</button>
       <div class="status" id="lobby-status" role="status" aria-live="polite"></div>
     </div>
@@ -732,7 +740,8 @@ html[data-motion="reduce"] .logo-link::before { animation-play-state: paused; }
   // with it. state.run is what the import's last compile was for, which says where its status shows: "import", "lobby"
   // (that lobby) or "language" (the finder's, below); state.compiling is the message the
   // compiler is working on, null once another log is in, and state.sent the one the codes up now are from.
-  const lobbyState = { file: "", lobby: null, error: null };
+  // had is the lobby the course's details had before that one went in them (undefined: none has).
+  const lobbyState = { file: "", lobby: null, error: null, had: undefined };
   // state.code is a course's Workshop code in place of a log, and state.reading the number of the read the compiler is
   // doing for it (readCode), 0 once it's done. state.ex is the course read (as BallkourImport.parseExport gives it),
   // and state.text its details as text when that's what it came as (null for a log or a code), kept as it's written.
@@ -760,9 +769,6 @@ html[data-motion="reduce"] .logo-link::before { animation-play-state: paused; }
       if (busy === "import") {
         state.course = { ...state.course, slug: m.course.slug };
         state.sent = state.compiling;
-        // Made with the lobby finder's lobby: the details have it too
-        const l = state.sent && state.sent.lobby;
-        if (l && state.ex) putInDetails("lobby", { spot: l.spot, angle: l.angle, tilt: l.tilt });
       }
       busy = null;
     }
@@ -1082,7 +1088,7 @@ html[data-motion="reduce"] .logo-link::before { animation-play-state: paused; }
     $("lobby-drop-title").hidden = !lobbyState.file;
     $("lobby-drop-title").textContent = lobbyState.file ? t("ed.picked", { file: lobbyState.file }) : "";
     const lobbyFound = $("lobby-found"), l = lobbyState.lobby;
-    lobbyFound.hidden = !l;
+    lobbyFound.hidden = $("lobby-details").hidden = !l;
     if (l) lobbyFound.textContent = l.spot ? t("ed.lobbyFound", { spot: `(${l.spot.join(", ")})`, angle: l.angle }) : t("ed.lobbyUsual", { angle: l.angle });
     results.hidden = !state.builds;
     if (state.builds) for (const el of results.querySelectorAll("[data-build]")) showBuild(el, state.builds[el.dataset.build]);
@@ -1217,7 +1223,7 @@ html[data-motion="reduce"] .logo-link::before { animation-play-state: paused; }
     if (isText && from !== "typed") text = BallkourImport.withData(text, BallkourImport.numberCps);
     Object.assign(state, { error: error ? { key: error, detail: "" } : null, builds: null, step: "", course: null, ex: null, text: isText ? text : null, file: fileName, log: isText ? BallkourImport.plainData(text, mapNamed) : text, code: null, reading: 0, run: "import", sent: null, compiling: null });
     // Another course's, or the same one again: its lobby log goes too
-    Object.assign(lobbyState, { file: "", lobby: null, error: null });
+    Object.assign(lobbyState, { file: "", lobby: null, error: null, had: undefined });
     lobbyPasted.value = "";
     lobbyInput.value = "";
     if (state.log) {
@@ -1303,14 +1309,18 @@ html[data-motion="reduce"] .logo-link::before { animation-play-state: paused; }
     dataText.scrollTop = top;
   });
   const dataName = () => BallkourImport.slug((state.course && state.course.name) || "course");
-  $("data-copy").addEventListener("click", () => {
-    navigator.clipboard.writeText(dataText.value).then(() => sayData("sc.detailsCopied")).catch(() => {
-      // No clipboard: the text, selected, to copy by hand
-      $("data-view").open = true;
-      dataText.focus();
-      dataText.select();
-    });
+  const copyDetails = (said) => navigator.clipboard.writeText(dataText.value).then(said).catch(() => {
+    // No clipboard: the text, selected, to copy by hand
+    $("data-view").open = true;
+    dataText.focus();
+    dataText.select();
   });
+  $("data-copy").addEventListener("click", () => copyDetails(() => sayData("sc.detailsCopied")));
+  $("lobby-copy").addEventListener("click", () => copyDetails(() => {
+    const word = $("lobby-copy").querySelector("span");
+    word.textContent = t("ed.copied");
+    setTimeout(() => { word.textContent = t("sc.detailsCopy"); }, 1500);
+  }));
   function pasteDetails(text) {
     const lib = BallkourImport;
     const isText = lib.isCourseData(text) || lib.isDetails(text);
@@ -1366,7 +1376,8 @@ html[data-motion="reduce"] .logo-link::before { animation-play-state: paused; }
 
   /* ---------- To move the lobby: the lobby finder's log ---------- */
   const lobbyPasted = $("lobby-pasted"), lobbyInput = $("lobby-file"), lobbyDrop = $("lobby-drop");
-  // The lobby it set last, if it's this course's: one of Ballkour's by its number, else by its name
+  // The lobby it set last, if it's this course's: one of Ballkour's by its number, else by its name. It goes in the
+  // course's details right away, to copy with no code made, and out again with its log.
   function useLobbyLog(text, fileName, error) {
     Object.assign(lobbyState, { file: fileName, lobby: null, error: error ? { key: error, detail: "" } : null });
     if (text && state.course) {
@@ -1375,6 +1386,14 @@ html[data-motion="reduce"] .logo-link::before { animation-play-state: paused; }
       if (!l) lobbyState.error = { key: "no-lobby", detail: "" };
       else if (!ours) lobbyState.error = { key: "lobby-other", detail: "", vars: { name: l.name } };
       else lobbyState.lobby = l;
+    }
+    const l = lobbyState.lobby;
+    if (l && state.ex) {
+      if (lobbyState.had === undefined) lobbyState.had = state.ex.lobby || null;
+      putInDetails("lobby", { spot: l.spot, angle: l.angle, tilt: l.tilt });
+    } else if (lobbyState.had !== undefined && state.ex) {
+      putInDetails("lobby", lobbyState.had);
+      lobbyState.had = undefined;
     }
     refresh();
   }
