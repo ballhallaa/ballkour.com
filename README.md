@@ -420,4 +420,4 @@ In the FAQ, `<b>` marks the game's own labels (controls like Reset CP, HUD and l
 
 ## Contributing
 
-Pull requests are welcome, including ones written with AI tools. Whoever opens one is responsible for it, so read the changes yourself, try them with `python3 tools/serve.py` (see [Previewing](#previewing)), and say in the pull request what you tested. `tools/check.py` runs on every pull request.
+Pull requests are welcome, including ones written with AI tools. Whoever opens one is responsible for it, so try your changes with `python3 tools/serve.py` (see [Previewing](#previewing)) first. `tools/check.py` runs on every pull request.
