@@ -1086,7 +1086,7 @@ rule "Checkpoints":
   }
 
   /* ---------- Course data ----------
-     A course as text to read, change by hand, copy, and paste back (ballkour.com/make-course's Course data box): JSON,
+     A course as text to read, change by hand, copy, and paste back (ballkour.com/make-course's View or edit details): JSON,
      marked with "courseDataVersion", one checkpoint a line. courseData writes it from what parseExport or parseCode gives,
      readCourseData reads it back into the same, and exportLines writes that as one export's lines, so the text goes
      anywhere a log does (latestExport reads it): the course maker, Submit your course, and a course's Edit form, whose
@@ -1199,6 +1199,37 @@ rule "Checkpoints":
   }
   const dataWithLobby = (text, lobby) => dataWith(text, "lobby", lobby);
   const dataWithTeam = (text, team) => dataWith(text, "team", team);
+  /* A course form's Copy details (index.html), whole: { detailsVersion, name, author, map (its settings key), lobby, …,
+     courseData, hintTexts }, the course data being one part of it. */
+  const isDetails = (text) => /^\s*\{/.test(String(text)) && ["detailsVersion", "ballkourDetails"].some((k) => String(text).includes(`"${k}"`));
+  // Where the course data is in the text, all of it or a part of a form's details, or null when there's none (or it's in quotes)
+  function dataAt(text) {
+    if (!isDetails(text)) return isCourseData(text) ? [0, text.length] : null;
+    const at = valueAt(text, "courseData");
+    return at && text[at[0]] === "{" ? at : null;
+  }
+  // The text with its course data changed (change: course data → course data), the rest as it's written
+  function withData(text, change) {
+    const at = dataAt(text);
+    return at ? text.slice(0, at[0]) + change(text.slice(...at)) + text.slice(at[1]) : text;
+  }
+  // The text with another "author" or "lobby", in a form's details too when they have their own
+  function textWith(text, key, value) {
+    const out = withData(text, (data) => dataWith(data, key, value));
+    return isDetails(out) && valueAt(out, key) ? dataWith(out, key, value) : out;
+  }
+  // Only the course data in the text, with the name, maker, map (mapNameOf: its settings key → its name), and lobby a
+  // form's details have, as those are newer than its own
+  function plainData(text, mapNameOf) {
+    const at = isDetails(text) && dataAt(text);
+    if (!at) return text;
+    let d, data = text.slice(...at);
+    try { d = JSON.parse(withoutNotes(text)); } catch (e) { return text; }
+    for (const key of ["name", "author"]) if (typeof d[key] === "string" && d[key].trim()) data = dataWith(data, key, d[key]);
+    const map = typeof d.map === "string" && d.map && mapNameOf(d.map);
+    if (map) data = dataWith(data, "map", map);
+    return d.lobby ? dataWith(data, "lobby", d.lobby) : data;
+  }
   // Course data with each checkpoint's "cp" as its place in the list, put in where it's missing (text from before
   // 2026-12-26 has none), and its mark and hints by their names now, the rest as it's written. Text that can't be read stays as it is.
   function numberCps(text) {
@@ -1364,7 +1395,7 @@ rule "Checkpoints":
     return out;
   }
 
-  const api = { latestExport, clearedCps, latestLobby, parseExport, parseCode, courseFiles, codeFiles, newCourseFiles, simplify, slug, gamemodeSetting, defaultMode, opyString, hintLines, withHintTexts, cpLocs, objectCounts, isCourseData, withoutNotes, courseData, readCourseData, exportLines, valueAt, dataWithLobby, dataWithTeam, withTeam, numberCps, layoutKey };
+  const api = { latestExport, clearedCps, latestLobby, parseExport, parseCode, courseFiles, codeFiles, newCourseFiles, simplify, slug, gamemodeSetting, defaultMode, opyString, hintLines, withHintTexts, cpLocs, objectCounts, isCourseData, withoutNotes, courseData, readCourseData, exportLines, valueAt, dataWithLobby, dataWithTeam, withTeam, numberCps, layoutKey, isDetails, withData, textWith, plainData };
   // Node (the tests) by its own process object, as the worker has a module stand-in of its own for OverPy
   if (typeof process === "object" && process.versions && process.versions.node) module.exports = api;
   else root.BallkourImport = api;
