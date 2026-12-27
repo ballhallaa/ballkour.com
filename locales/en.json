@@ -1029,8 +1029,6 @@
   "ed.language": "Language",
   "ed.lobbyDrop": "Log-….txt in Documents/Overwatch/Workshop, from the game you hosted the lobby code in",
   "ed.makeLobby": "Make code with this lobby",
-  "beta.title": "Heads up",
-  "beta.text": "The editor is in beta. With the game’s log file on, it saves your course as you edit, so a crash won’t lose it.",
   "ed.paste": "Paste it in-game with <b>Settings → Paste settings</b>.",
   "ed.pasteLog": "Pick or drop the game’s <b>log file</b>, or paste the log here",
   "ed.lobbyLog": "Then pick or drop that game’s <b>log file</b>, or paste the log here",

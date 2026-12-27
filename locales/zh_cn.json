@@ -158,8 +158,6 @@
   "foot.openDiscord": "在 Discord 上打开",
   "foot.copyEmail": "复制电子邮件地址",
   "foot.writeEmail": "写邮件",
-  "beta.title": "注意",
-  "beta.text": "编辑器仍处于测试阶段。开启游戏的日志文件后，它会在你编辑时保存关卡，游戏崩溃也不会丢失。",
   "beta.ok": "知道了",
   "steps.goto": "在守望先锋中前往<b>开始游戏 → 更多 → 自定义比赛 → 创建</b>。",
   "steps.get": "在下方赛道上点<b>获取代码</b>并复制，然后在游戏中用<b>设置 → 粘贴设置</b>粘贴。",

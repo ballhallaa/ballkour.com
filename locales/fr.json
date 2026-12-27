@@ -158,8 +158,6 @@
   "foot.openDiscord": "Ouvrir sur Discord",
   "foot.copyEmail": "Copier l’adresse e-mail",
   "foot.writeEmail": "Écrire un e-mail",
-  "beta.title": "Attention",
-  "beta.text": "L’éditeur est en bêta. Avec le fichier journal du jeu activé, il enregistre ton parcours pendant que tu le modifies, donc un plantage ne te le fera pas perdre.",
   "beta.ok": "Compris",
   "steps.goto": "Dans Overwatch, allez dans <b>Jouer → Plus → Parties personnalisées → Créer</b>.",
   "steps.get": "Appuie sur <b>Obtenir le code</b> sur un parcours ci-dessous, copie son code, puis colle-le en jeu avec <b>Paramètres → Coller les paramètres</b>.",
