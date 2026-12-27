@@ -238,11 +238,17 @@ a:focus-visible { outline: 2px solid var(--volt); outline-offset: 3px; }
 .tag button { width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--ink-2); font: 500 15px/1 var(--body); }
 .tag button:hover { background: rgba(255, 255, 255, .1); color: var(--ink); }
 .hint { font-size: 12.5px; color: var(--ink-3); }
-/* Course data: the course as text, folded away until it's opened, one checkpoint a line (lines don't wrap) */
-.data > summary { width: fit-content; cursor: pointer; font: 600 15px/1.3 var(--body); color: var(--ink); }
-.data > summary:focus-visible { outline: 2px solid var(--volt); outline-offset: 3px; border-radius: 4px; }
+/* View or edit details: the course as text, folded away until it's opened, one checkpoint a line (lines don't wrap), over
+   its Copy and Paste */
+.data { display: grid; gap: 10px; }
+.data summary { width: fit-content; cursor: pointer; font: 600 15px/1.3 var(--body); color: var(--ink); }
+.data summary:focus-visible { outline: 2px solid var(--volt); outline-offset: 3px; border-radius: 4px; }
 .data-body { display: grid; gap: 10px; margin-top: 10px; }
-.data textarea { min-height: 260px; white-space: pre; overflow-wrap: normal; overflow-x: auto; }
+#data-text { min-height: 260px; white-space: pre; overflow-wrap: normal; overflow-x: auto; }
+.data .build-actions button { display: inline-flex; align-items: center; gap: 8px; }
+.data .build-actions svg { width: 16px; height: 16px; flex: none; }
+.data-said { font-size: 14px; overflow-wrap: anywhere; }
+.data-said.error { color: var(--bad); }
 /* The beta warning: Understood before the first editor code (see "The beta warning") */
 .beta { width: min(440px, calc(100vw - 32px)); padding: 22px; border: 1px solid rgba(249, 158, 26, .45); border-radius: 14px; background: #08100d; color: var(--ink); box-shadow: 0 30px 80px rgba(0, 0, 0, .6); }
 .beta[open] { display: grid; gap: 14px; animation: pop .16s ease-out; }
@@ -394,20 +400,26 @@ html[data-motion="reduce"] .logo-link::before { animation-play-state: paused; }
       </div>
     </div>
     <p class="found" id="found" hidden></p>
-    <!-- The course as text (BallkourImport.courseData), to copy, keep, or change by hand: typed in, it's what Make
-         Workshop code makes, and pasted in the box above, Submit your course, or a course's Edit form, it's read like a
-         log (see "Course data" in import.js) -->
-    <details class="data" id="data" hidden>
-      <summary id="data-sum" data-i18n="ed.data">Course data</summary>
-      <div class="data-body">
-        <p id="data-sub" data-i18n="ed.dataSub">Your course as text: its checkpoints, objects, and hints. Copy it to keep or share it, or change it here, then make its Workshop code. Pasted in the box above, or in a course’s Edit form on ballkour.com, it works like a log.</p>
-        <textarea id="data-text" rows="14" spellcheck="false" autocomplete="off" aria-labelledby="data-sum" aria-describedby="data-sub"></textarea>
-        <div class="build-actions">
-          <button type="button" id="data-copy" data-i18n="ed.copy">Copy</button>
-          <button type="button" id="data-download" data-i18n="ed.download">Download</button>
+    <!-- The course as text, like the course forms' View or edit details on the home page: course data
+         (BallkourImport.courseData), or a form's whole details as they were pasted, to copy, keep, or change by hand.
+         Always here, so one can be pasted before there's a course (see "The details as text") -->
+    <div class="data" id="data">
+      <details id="data-view">
+        <summary id="data-sum" data-i18n="sc.detailsView">View or edit details</summary>
+        <div class="data-body">
+          <p id="data-sub" data-i18n="ed.dataSub">Your course as text: its checkpoints, objects, and hints. Copy it to keep or share it, or change it here, then make its Workshop code. Pasted in the box above, or in a course’s Edit form on ballkour.com, it works like a log.</p>
+          <textarea id="data-text" rows="14" spellcheck="false" autocomplete="off" aria-labelledby="data-sum" aria-describedby="data-sub"></textarea>
         </div>
+      </details>
+      <div class="build-actions">
+        <button type="button" id="data-copy"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></g></svg><span data-i18n="sc.detailsCopy">Copy details</span></button>
+        <button type="button" id="data-paste"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 14h10"/><path d="M16 4h2a2 2 0 0 1 2 2v1.344"/><path d="m17 18 4-4-4-4"/><path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 1.793-1.113"/><rect x="8" y="2" width="8" height="4" rx="1"/></g></svg><span data-i18n="sc.detailsPaste">Paste details</span></button>
+        <button type="button" id="data-download" data-i18n="ed.download">Download</button>
       </div>
-    </details>
+      <!-- Where the browser doesn't let the page read the clipboard -->
+      <textarea id="data-box" rows="3" spellcheck="false" autocomplete="off" hidden data-i18n-aria="sc.detailsBox" aria-label="Paste the details here"></textarea>
+      <p class="data-said" id="data-said" role="status" hidden></p>
+    </div>
     <div class="field"><span id="author-label" data-i18n="ed.author">Made by</span>
       <div class="tags" id="author-tags"><input type="text" id="author" maxlength="80" autocomplete="off" spellcheck="false" aria-labelledby="author-label" aria-describedby="author-hint"></div>
       <small class="hint" id="author-hint" data-i18n="ed.authorHint">Press Enter, a space, or a comma after each name.</small>
@@ -569,6 +581,10 @@ html[data-motion="reduce"] .logo-link::before { animation-play-state: paused; }
   "ed.err.export-blank": "That course has no start and finish yet. Place them in the editor first (Checkpoints → Place Start, then Place End).",
   "ed.err.code": "Couldn’t find a Ballkour course in that code. Copy the whole Workshop code again.",
   "ed.err.data": "That course data has a mistake in it:",
+  "ed.err.noData": "Those details have no course data in them, so there’s no course to make.",
+  "sc.detailsCopied": "Copied. Save the text somewhere, and bring it back later with Paste details.",
+  "sc.detailsWrong": "That’s not a course’s details. Copy them with Copy details first.",
+  "sc.detailsBad": "Not in the form yet, as there’s a mistake in the text: {detail}",
   "ed.err.dataMap": "\"map\" should be one of the game’s maps, like \"Hanamura\".",
   "ed.err.lobby-log": "That’s a log from the lobby code. Paste it under To move the lobby, once you’ve imported the course.",
   "ed.err.no-lobby": "That log has no lobby set. In the lobby code’s game, use Set Lobby Here (or Reset Lobby), then leave the match and pick that match’s log.",
@@ -685,12 +701,12 @@ html[data-motion="reduce"] .logo-link::before { animation-play-state: paused; }
   const $ = (id) => document.getElementById(id);
   const fileInput = $("file"), pasted = $("pasted"), drop = $("drop"), make = $("make"), status = $("status"), results = $("results");
   const makeNew = $("make-new");
-  // The course data box (see "Course data")
+  // View or edit details' box (see "The details as text")
   const dataText = $("data-text");
   let pickedMap = "";
   // Each panel's own: what it's compiled (builds), how far along it is (step) and what went wrong (error). The
   // import's also has the log and the course in it.
-  const state = { log: null, code: null, reading: 0, file: "", course: null, ex: null, fromData: false, step: "", error: null, builds: null, run: "import", sent: null, compiling: null };
+  const state = { log: null, code: null, reading: 0, file: "", course: null, ex: null, text: null, step: "", error: null, builds: null, run: "import", sent: null, compiling: null };
   // The lobby finder's log, under To move the lobby: the lobby it set (BallkourImport.latestLobby), or what's wrong
   // with it. state.run is what the import's last compile was for, which says where its status shows: "import", "lobby"
   // (that lobby) or "language" (the finder's, below); state.compiling is the message the
@@ -698,7 +714,7 @@ html[data-motion="reduce"] .logo-link::before { animation-play-state: paused; }
   const lobbyState = { file: "", lobby: null, error: null };
   // state.code is a course's Workshop code in place of a log, and state.reading the number of the read the compiler is
   // doing for it (readCode), 0 once it's done. state.ex is the course read (as BallkourImport.parseExport gives it),
-  // and state.fromData says it's from the Course data box, typed in, which then stays as it's typed.
+  // and state.text its details as text when that's what it came as (null for a log or a code), kept as it's written.
   const fresh = { step: "", error: null, builds: null };
   // Which panel the compiler is working for ("import" or "new"), or null
   let busy = null;
@@ -723,9 +739,9 @@ html[data-motion="reduce"] .logo-link::before { animation-play-state: paused; }
       if (busy === "import") {
         state.course = { ...state.course, slug: m.course.slug };
         state.sent = state.compiling;
-        // Made with the lobby finder's lobby: the course data has it too
+        // Made with the lobby finder's lobby: the details have it too
         const l = state.sent && state.sent.lobby;
-        if (l && state.ex) { state.ex = { ...state.ex, lobby: l }; showData(); }
+        if (l && state.ex) putInDetails("lobby", { spot: l.spot, angle: l.angle, tilt: l.tilt });
       }
       busy = null;
     }
@@ -901,7 +917,8 @@ html[data-motion="reduce"] .logo-link::before { animation-play-state: paused; }
   const MAX_NAME = 32;
   const splitNames = (text) => String(text || "").split(/\s*(?:,|&|\s)\s*/).map((n) => n.trim().slice(0, MAX_NAME)).filter(Boolean);
   const joinNames = (names) => (names.length < 3 ? names.join(" & ") : `${names.slice(0, -1).join(", ")}, & ${names[names.length - 1]}`);
-  function makeTags(box) {
+  // onChange: run after the visitor changes them, not after set()
+  function makeTags(box, onChange = () => {}) {
     const input = box.querySelector("input");
     let names = [];
     function draw() {
@@ -912,7 +929,7 @@ html[data-motion="reduce"] .logo-link::before { animation-play-state: paused; }
         tag.append(name);
         const x = Object.assign(document.createElement("button"), { type: "button", textContent: "×" });
         x.setAttribute("aria-label", t("ed.authorRemove", { name }));
-        x.addEventListener("click", () => { names = names.filter((n) => n !== name); draw(); input.focus(); });
+        x.addEventListener("click", () => { names = names.filter((n) => n !== name); draw(); input.focus(); onChange(); });
         tag.append(x);
         box.insertBefore(tag, input);
       }
@@ -925,13 +942,13 @@ html[data-motion="reduce"] .logo-link::before { animation-play-state: paused; }
     // Whatever's typed before the separator becomes a tag; the rest stays in the box
     input.addEventListener("input", () => {
       const m = /^(.*)[,\s&]([^,\s&]*)$/s.exec(input.value);
-      if (m) { add(m[1]); input.value = m[2]; }
+      if (m) { add(m[1]); input.value = m[2]; onChange(); }
     });
     input.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") { e.preventDefault(); add(input.value); input.value = ""; }
-      else if (e.key === "Backspace" && !input.value && names.length) { e.preventDefault(); names.pop(); draw(); }
+      if (e.key === "Enter") { e.preventDefault(); add(input.value); input.value = ""; onChange(); }
+      else if (e.key === "Backspace" && !input.value && names.length) { e.preventDefault(); names.pop(); draw(); onChange(); }
     });
-    input.addEventListener("blur", () => { if (input.value.trim()) { add(input.value); input.value = ""; } });
+    input.addEventListener("blur", () => { if (input.value.trim()) { add(input.value); input.value = ""; onChange(); } });
     box.addEventListener("click", (e) => { if (e.target === box) input.focus(); });
     return {
       // The credit, with what's still being typed
@@ -942,7 +959,7 @@ html[data-motion="reduce"] .logo-link::before { animation-play-state: paused; }
     };
   }
   const newAuthor = makeTags($("new-author-tags"));
-  const importAuthor = makeTags($("author-tags"));
+  const importAuthor = makeTags($("author-tags"), () => putAuthor());
 
   // A panel's status line and builds
   function showStatus(el, st) {
@@ -1023,7 +1040,7 @@ html[data-motion="reduce"] .logo-link::before { animation-play-state: paused; }
     $("drop-title").textContent = state.file ? t("ed.picked", { file: state.file }) : "";
     const found = $("found");
     found.hidden = !state.course;
-    $("data").hidden = !state.course && !state.fromData;
+    $("data-box").placeholder = t("sc.detailsBox");
     for (const btn of [$("data-copy"), $("data-download")]) btn.disabled = !dataText.value.trim();
     // Without the map when the course is named after it (Watchpoint: Gibraltar on Watchpoint: Gibraltar)
     if (state.course) {
@@ -1099,6 +1116,7 @@ html[data-motion="reduce"] .logo-link::before { animation-play-state: paused; }
   // Made by, from the course's export or code when it's empty. Names it put there (filledAuthor) go with that course,
   // so the next course pasted or picked gets its own; names typed in stay.
   let filledAuthor = null;
+  let textAuthor = ""; // the maker in the details, as last read or put there
   function fillAuthor(author) {
     if (!importAuthor.isEmpty() || !author || author === "Unknown") return;
     importAuthor.set(author);
@@ -1106,17 +1124,37 @@ html[data-motion="reduce"] .logo-link::before { animation-play-state: paused; }
   }
   // A map's name in any language OverPy knows, or true before the maps are in
   const knownMap = (name) => !maps || maps.some((m) => Object.values(m.names).some((n) => String(n).replace(/<\/?en>/g, "").toLowerCase() === String(name).toLowerCase()));
-  // The course data box, written from the course read (not while it's being typed in)
-  function showData() {
-    if (state.fromData) return;
-    dataText.value = state.ex ? BallkourImport.courseData(state.ex) : "";
+  // The details' box: the text as it came, or written from the course read. What's typed in it that isn't a course stays.
+  function showData(typed) {
+    const text = state.text !== null ? state.text : state.ex ? BallkourImport.courseData(state.ex) : typed ? dataText.value : "";
+    if (dataText.value !== text) dataText.value = text;
   }
+  // Another maker or lobby in the course's details, however they came
+  function putInDetails(key, value) {
+    state.ex = { ...state.ex, [key]: value };
+    if (state.text !== null) state.text = BallkourImport.textWith(state.text, key, value);
+    showData();
+  }
+  // Made by, as it was changed, in the details too. Empty, the course's own stays, as Make Workshop code uses it.
+  function putAuthor() {
+    const author = importAuthor.value();
+    if (!state.ex || !author || author === state.ex.author) return;
+    textAuthor = author;
+    putInDetails("author", author);
+    refresh();
+  }
+  // A map's name from its settings key, as a course form's details have it
+  const mapNamed = (key) => { const m = (maps || []).find((x) => x.key === key); return m ? String(m.names["en-US"] || "").replace(/<\/?en>/g, "") : ""; };
   // A log, from a file picked or dropped (fileName) or pasted from the Workshop Inspector, which copies its log as text
   // on Windows (under Proton the clipboard copy fails, hence the file)
-  function useLog(text, fileName, error, fromData = false) {
-    if (filledAuthor !== null && importAuthor.value() === filledAuthor) importAuthor.set("");
+  // from: "typed" in the details' box, or "pasted" with Paste details, whose maker then goes in Made by over any there
+  function useLog(text, fileName, error, from = "") {
+    if (from === "pasted" || (filledAuthor !== null && importAuthor.value() === filledAuthor)) importAuthor.set("");
     filledAuthor = null;
-    Object.assign(state, { error: error ? { key: error, detail: "" } : null, builds: null, step: "", course: null, ex: null, fromData, file: fileName, log: text, code: null, reading: 0, run: "import", sent: null, compiling: null });
+    sayData("");
+    const isText = !!text && (BallkourImport.isCourseData(text) || BallkourImport.isDetails(text));
+    if (isText && from !== "typed") text = BallkourImport.withData(text, BallkourImport.numberCps);
+    Object.assign(state, { error: error ? { key: error, detail: "" } : null, builds: null, step: "", course: null, ex: null, text: isText ? text : null, file: fileName, log: isText ? BallkourImport.plainData(text, mapNamed) : text, code: null, reading: 0, run: "import", sent: null, compiling: null });
     // Another course's, or the same one again: its lobby log goes too
     Object.assign(lobbyState, { file: "", lobby: null, error: null });
     lobbyPasted.value = "";
@@ -1142,12 +1180,17 @@ html[data-motion="reduce"] .logo-link::before { animation-play-state: paused; }
           else {
             state.ex = ex;
             state.course = courseOf(ex);
+            // The maker changed in the details' text is the one in Made by
+            if (from === "typed" && ex.author && ex.author !== textAuthor) importAuthor.set("");
             fillAuthor(ex.author);
+            textAuthor = ex.author;
           }
         } catch (e) { state.error = { key: "export-incomplete", detail: "" }; }
       }
     }
-    showData();
+    showData(from === "typed");
+    // Names typed in Made by before the course was read are its makers
+    if (from !== "typed" && filledAuthor === null) putAuthor();
     refresh();
   }
   // The compiler's read of the code (compile-worker.js readCode), if it's still the one in the box
@@ -1159,8 +1202,10 @@ html[data-motion="reduce"] .logo-link::before { animation-play-state: paused; }
       state.ex = m.course;
       state.course = courseOf(m.course);
       fillAuthor(m.course.author);
+      textAuthor = m.course.author;
     }
-    showData();
+    showData(true);
+    if (filledAuthor === null) putAuthor();
     refresh();
   }
   async function read(file) {
@@ -1174,23 +1219,67 @@ html[data-motion="reduce"] .logo-link::before { animation-play-state: paused; }
   drop.addEventListener("dragleave", () => drop.classList.remove("over"));
   drop.addEventListener("drop", (e) => { e.preventDefault(); drop.classList.remove("over"); read(e.dataTransfer.files[0]); });
 
-  /* ---------- Course data: the course as text ----------
-     Typed in, the box is the course Make Workshop code makes (useLog with fromData), so the box above isn't read again
-     until something's pasted or picked there. Copy and Download take the text as it is. */
-  dataText.addEventListener("input", () => { fileInput.value = ""; useLog(dataText.value.trim() ? dataText.value : null, null, null, true); });
+  /* ---------- The details as text ----------
+     View or edit details, as in the course forms on the home page: the course as text, with Copy details and Paste
+     details. Typed in, the box is the course Make Workshop code makes, so the box above isn't read again until something's
+     pasted or picked there. A form's whole details stay whole (the description, text hints, and so on), so what's copied
+     can go back in that form. Paste details puts in what it can read, and leaves what's here alone when it can't. */
+  function sayData(key, vars, wrong) {
+    const p = $("data-said");
+    p.hidden = !key;
+    p.classList.toggle("error", !!wrong);
+    p.textContent = key ? t(key, vars) : "";
+    $("data-box").hidden = true;
+    $("data-box").value = "";
+  }
+  dataText.addEventListener("input", () => { fileInput.value = ""; useLog(dataText.value.trim() ? dataText.value : null, null, null, "typed"); });
   // Left, its checkpoints' numbers are put right, for any lines added, moved, or taken out
   dataText.addEventListener("change", () => {
-    const text = BallkourImport.numberCps(dataText.value), top = dataText.scrollTop;
-    if (text !== dataText.value) { dataText.value = text; dataText.scrollTop = top; }
+    const text = BallkourImport.withData(dataText.value, BallkourImport.numberCps), top = dataText.scrollTop;
+    if (text === dataText.value) return;
+    if (state.text !== null) state.text = text;
+    dataText.value = text;
+    dataText.scrollTop = top;
   });
   const dataName = () => BallkourImport.slug((state.course && state.course.name) || "course");
-  $("data-copy").addEventListener("click", (e) => {
-    const btn = e.currentTarget;
-    navigator.clipboard.writeText(dataText.value).then(() => {
-      btn.textContent = t("ed.copied");
-      setTimeout(() => { btn.textContent = t(btn.dataset.i18n); }, 1500);
-    }).catch(() => { dataText.focus(); dataText.select(); });
+  $("data-copy").addEventListener("click", () => {
+    navigator.clipboard.writeText(dataText.value).then(() => sayData("sc.detailsCopied")).catch(() => {
+      // No clipboard: the text, selected, to copy by hand
+      $("data-view").open = true;
+      dataText.focus();
+      dataText.select();
+    });
   });
+  function pasteDetails(text) {
+    const lib = BallkourImport;
+    const isText = lib.isCourseData(text) || lib.isDetails(text);
+    if (isText) {
+      let detail = "";
+      try {
+        const all = JSON.parse(lib.withoutNotes(text));
+        if (lib.isDetails(text) && !all.courseData) return sayData("ed.err.noData", {}, true);
+        if (!knownMap(lib.readCourseData(lib.plainData(text, mapNamed)).map)) detail = t("ed.err.dataMap");
+      } catch (e) { detail = e.detail || e.message; }
+      if (detail) return sayData("sc.detailsBad", { detail }, true);
+    } else {
+      // A log or a Workshop code works too, as in the box above
+      let found = isCode(text);
+      try { found = found || !!lib.latestExport(text); } catch (e) { found = true; }
+      if (!found) return sayData("sc.detailsWrong", {}, true);
+    }
+    fileInput.value = "";
+    pasted.value = "";
+    useLog(text, null, null, "pasted");
+  }
+  $("data-paste").addEventListener("click", async () => {
+    let text = null;
+    try { text = await navigator.clipboard.readText(); } catch (e) { /* not allowed: the box */ }
+    if (text !== null) return pasteDetails(text);
+    sayData("");
+    $("data-box").hidden = false;
+    $("data-box").focus();
+  });
+  $("data-box").addEventListener("input", (e) => { if (e.target.value.trim()) pasteDetails(e.target.value); });
   $("data-download").addEventListener("click", () => {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([dataText.value], { type: "application/json" }));
