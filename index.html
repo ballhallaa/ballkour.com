@@ -12697,10 +12697,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   /* ---------- Copy and paste the details ----------
      What's in the form as text (JSON, marked "detailsVersion"), to keep and paste back later, in another browser too,
      or into another course's form: the name, Made by (with the makers it tags), map, difficulty, description, and video;
-     its layout, new or not, as its Course data (last, with its own lines and comments, to read and change by hand); a new
-     lobby; and the text hints. The course's own layout pasted back into its form isn't a new one (see scOwn), and
-     another course's says it's come along. Paste reads the clipboard; where the browser won't let the page do that, a box opens to paste
-     into. Only what the text has changes, each as its field allows.
+     a new lobby; its layout, new or not, as its Course data (with its own lines and comments, to read and change by hand);
+     and the text hints, last, right under the course data's hintEffects. The course's own layout pasted back into its form isn't a new one
+     (see scOwn), and another course's says it's come along. Paste reads the clipboard; where the browser won't let the
+     page do that, a box opens to paste into. Only what the text has changes, each as its field allows.
      Without a layout in it (text from before 2026-12-27 left out one that hadn't changed), the map, lobby, and text hints are for the layout of the course it was copied from
      ("course", its number, or null for a new one), so another course's form leaves them out. */
   const DETAILS_MARK = "detailsVersion";
@@ -12745,12 +12745,14 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     return { d, data };
   }
   function scDetailsText(now = scDetailsNow()) {
-    const d = JSON.stringify(now.d, null, 2), data = now.data;
-    if (!data) return d + "\n";
+    const { hintTexts, ...rest } = now.d, data = now.data;
+    if (!data) return JSON.stringify(now.d, null, 2) + "\n";
+    const part = (o) => JSON.stringify(o, null, 2).slice(2, -2); // its lines, without the { } around them
     // As it is in its box, comments and all, a step further in, or in quotes when it isn't JSON, which would break the rest
     let inside = JSON.stringify(data);
     try { if (/^\{/.test(data) && JSON.parse(window.BallkourImport.withoutNotes(data))) inside = data.replace(/\n(?=.)/g, "\n  "); } catch (e) { /* in quotes */ }
-    return `${d.slice(0, -2)},\n  "courseData": ${inside}\n}\n`;
+    // The text hints go after it, as the course data ends with its hintEffects
+    return `{\n${part(rest)},\n  "courseData": ${inside}${hintTexts ? `,\n${part({ hintTexts })}` : ""}\n}\n`;
   }
   // The course data in the details' text (d, read), as its box has it: what was in quotes, or just as it's written in
   // the text, with any comments, a step back out (as far in as its last line is)
@@ -12880,7 +12882,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
      something changed in the form meanwhile. Something taken out of the text is emptied in the form (a new layout or
      lobby goes back to the course's own). With a mistake in it, none of it goes in, and the form can't be saved. */
   const scDetailsArea = scf("details-text");
-  const SC_DETAILS_KEYS = [DETAILS_MARK, "course", "name", "author", "makers", "map", "difficulty", "description", "video", "hintTexts", "lobby", "courseData"];
+  const SC_DETAILS_KEYS = [DETAILS_MARK, "course", "name", "author", "makers", "map", "difficulty", "description", "video", "lobby", "courseData", "hintTexts"];
   function scDetailsWrong(html, holds = !!html) {
     scDetailsBad = holds ? html : "";
     const p = scf("details-text-found");
