@@ -1068,5 +1068,6 @@
   "ed.err.lobby-other": "Ce lobby a été placé pour {name}, pas pour ce parcours. Choisis le journal du code du lobby de ce parcours.",
   "ed.err.engine": "Impossible de récupérer le code de Ballkour pour l’instant. Réessaie dans une minute.",
   "ed.err.overpy": "OverPy n’a pas pu compiler le parcours :",
+  "ed.logLag": "Si les joueurs commencent à avoir du lag parce que le Workshop Inspector a enregistré beaucoup de données du parcours, exportez les données de votre parcours ici et relancez la partie avec le nouveau code.",
   "ed.credit": "Compilé dans ton navigateur par {overpy} ({license}), avec le code le plus récent de Ballkour."
 }

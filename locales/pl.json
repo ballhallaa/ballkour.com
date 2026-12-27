@@ -1068,5 +1068,6 @@
   "ed.err.lobby-other": "To lobby ustawiono dla {name}, nie dla tej trasy. Wybierz log z kodu lobby tej trasy.",
   "ed.err.engine": "Nie udało się teraz pobrać kodu Ballkour. Spróbuj ponownie za minutę.",
   "ed.err.overpy": "OverPy nie skompilował trasy:",
+  "ed.logLag": "Jeśli graczom zacznie lagować, bo Workshop Inspector zapisał dużo danych trasy, wyeksportuj dane swojej trasy tutaj i zrestartuj mecz z nowym kodem.",
   "ed.credit": "Skompilowane w twojej przeglądarce przez {overpy} ({license}), z najnowszym kodem Ballkour."
 }

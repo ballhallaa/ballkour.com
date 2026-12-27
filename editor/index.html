@@ -506,13 +506,13 @@ html[data-motion="reduce"] .logo-link::before { animation-play-state: paused; }
 
   <p class="credit" id="credit"></p>
 
-  <!-- The beta warning, before the first code with the editor in it: the same words and clip as the home page's Get code
-       (#cc-warn-home there), as the editor only logs edits while these settings are on. Its clip shows where they are. -->
+  <!-- The beta warning, before the first code with the editor in it: the same clip and words as the home page's Get code
+       (#cc-warn-home there), but "here" for this page's address, as the editor only logs edits while these settings are on. Its clip shows where they are. -->
   <dialog class="beta" id="beta" aria-labelledby="beta-title" aria-describedby="beta-text beta-log beta-lag">
     <h2 id="beta-title"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></g></svg><span data-i18n="sc.logWarn">Turn these on before you start editing</span></h2>
     <p id="beta-text" data-i18n="cc.logBeta">The editor is in beta.</p>
     <p id="beta-log" data-i18n-html="sc.logSetting">The editor saves your changes to the game’s log only while <b>Enable Workshop Inspector</b> and <b>Enable Workshop Inspector Log File</b> are on, in <b>Options → Gameplay → General</b>. Changes made while they’re off are lost: turn them on, restart the match, and make those changes again.</p>
-    <p id="beta-lag" data-i18n-html="sc.logLag">If players start lagging because the Workshop Inspector has recorded a lot of course data, export your course data into ballkour.com/make-course and restart the match with the new code.</p>
+    <p id="beta-lag" data-i18n="ed.logLag">If players start lagging because the Workshop Inspector has recorded a lot of course data, export your course data here and restart the match with the new code.</p>
     <figure class="clip">
       <div class="clip-box">
         <video data-src="/assets/inspector-settings-zoom.mp4?v=2" width="1440" height="810" muted loop playsinline disablepictureinpicture aria-hidden="true"></video>

@@ -1068,5 +1068,6 @@
   "ed.err.lobby-other": "Ese lobby se fijó para {name}, no para este recorrido. Elige el registro del código del lobby de este recorrido.",
   "ed.err.engine": "No se pudo obtener el código de Ballkour ahora mismo. Inténtalo de nuevo en un minuto.",
   "ed.err.overpy": "OverPy no pudo compilar el recorrido:",
+  "ed.logLag": "Si los jugadores empiezan a tener lag porque el Workshop Inspector ha registrado muchos datos del recorrido, exporta los datos de tu recorrido aquí y reinicia la partida con el código nuevo.",
   "ed.credit": "Compilado en tu navegador por {overpy} ({license}), con el código más nuevo de Ballkour."
 }

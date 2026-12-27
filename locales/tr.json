@@ -1068,5 +1068,6 @@
   "ed.err.lobby-other": "O lobi bu parkur için değil, {name} için koyulmuş. Bu parkurun lobi kodundan gelen günlüğü seç.",
   "ed.err.engine": "Ballkour’un kodu şu an alınamadı. Bir dakika sonra yeniden dene.",
   "ed.err.overpy": "OverPy parkuru derleyemedi:",
+  "ed.logLag": "Workshop Inspector çok fazla parkur verisi kaydettiği için oyuncular lag yaşamaya başlarsa parkur verini buraya aktar ve maçı yeni kodla yeniden başlat.",
   "ed.credit": "Tarayıcında {overpy} ({license}) tarafından, Ballkour’un en yeni koduyla derlendi."
 }

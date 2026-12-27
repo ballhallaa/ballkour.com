@@ -1068,5 +1068,6 @@
   "ed.err.lobby-other": "那个大厅是为 {name} 设置的，不是这个关卡。请选择这个关卡大厅代码的日志。",
   "ed.err.engine": "暂时无法获取Ballkour的代码。请一分钟后再试。",
   "ed.err.overpy": "OverPy无法编译该关卡：",
+  "ed.logLag": "如果 Workshop Inspector 记录了大量关卡数据，导致玩家开始卡顿，请把你的关卡数据导出到这里，然后用新代码重新开始比赛。",
   "ed.credit": "由{overpy}（{license}）在你的浏览器中用Ballkour的最新代码编译。"
 }

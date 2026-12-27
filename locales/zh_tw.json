@@ -1068,5 +1068,6 @@
   "ed.err.lobby-other": "那個大廳是為 {name} 設定的，不是這個關卡。請選擇這個關卡大廳代碼的日誌。",
   "ed.err.engine": "暫時無法取得Ballkour的代碼。請一分鐘後再試。",
   "ed.err.overpy": "OverPy無法編譯該關卡：",
+  "ed.logLag": "如果 Workshop Inspector 記錄了大量關卡資料，導致玩家開始卡頓，請把你的關卡資料匯出到這裡，然後用新代碼重新開始比賽。",
   "ed.credit": "由{overpy}（{license}）在你的瀏覽器中以Ballkour的最新代碼編譯。"
 }
