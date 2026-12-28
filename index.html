@@ -9212,6 +9212,12 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     need.classList.toggle("needed", !!rank);
     subField("video").required = !!rank;
   }
+  // Their picture next to "Signed in as", or Discord's default one when it doesn't load (they changed it since)
+  function showMyPic(img) {
+    const none = "https://cdn.discordapp.com/embed/avatars/0.png";
+    img.onerror = () => { img.onerror = null; img.src = none; };
+    img.src = isPic(me.avatar) ? me.avatar : none;
+  }
   // Signed out: the sign-in button. Signed in: who they are, and the form.
   function renderSubmit() {
     // Every course but the retired ones, the broken ones with a Broken chip (with why on hover): they can still be
@@ -9225,7 +9231,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     $("#sub-signin").hidden = !loginOn || !!me;
     subForm.hidden = !loginOn || !me;
     if (me) {
-      $("#sub-pfp").src = isPic(me.avatar) ? me.avatar : "data:,";
+      showMyPic($("#sub-pfp"));
       $("#sub-me-name").innerHTML = esc(t("sub.as", { name: "\u0000" })).replace("\u0000", `<b>${esc(me.name)}</b>`);
     }
     renderMe();
@@ -14566,7 +14572,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     $("#sc-how").hidden = loginOn;
     scForm.hidden = !loginOn || !me;
     if (me) {
-      scf("pfp").src = isPic(me.avatar) ? me.avatar : "data:,";
+      showMyPic(scf("pfp"));
       scf("me-name").innerHTML = esc(t("sub.as", { name: "\u0000" })).replace("\u0000", `<b>${esc(me.name)}</b>`);
     }
     // Signed out mid-change: back to a new course

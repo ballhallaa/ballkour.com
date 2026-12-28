@@ -433,16 +433,18 @@ async function discord(token, route, calls = null) {
     throw new Error(`${r.status} ${text.replace(/\s+/g, " ").slice(0, 100)}`);
   }
 }
+// Someone's picture: their own one for our server, then their Discord one, then a default one. user is them as Discord
+// has them, and member is them on our server, if they're on it.
+const picOf = (user, member = null) => (member && member.avatar ? `https://cdn.discordapp.com/guilds/${GUILD_ID}/users/${user.id}/avatars/${member.avatar}.png?size=64`
+  : user.avatar ? `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.png?size=64`
+  : `https://cdn.discordapp.com/embed/avatars/${Number((BigInt(user.id) >> 22n) % 6n)}.png`);
 // The name people see in the server (server nickname, then Discord display name, then username) and their picture.
 // Someone who left the server keeps their Discord name and picture.
 async function lookUp(token, id, calls) {
   const member = await discord(token, `/guilds/${GUILD_ID}/members/${id}`, calls);
   const user = member ? member.user : await discord(token, `/users/${id}`, calls);
   if (!user) return null;
-  const avatar = member && member.avatar ? `https://cdn.discordapp.com/guilds/${GUILD_ID}/users/${id}/avatars/${member.avatar}.png?size=64`
-    : user.avatar ? `https://cdn.discordapp.com/avatars/${id}/${user.avatar}.png?size=64`
-    : `https://cdn.discordapp.com/embed/avatars/${Number((BigInt(id) >> 22n) % 6n)}.png`;
-  return { name: (member && member.nick) || user.global_name || user.username, avatar };
+  return { name: (member && member.nick) || user.global_name || user.username, avatar: picOf(user, member) };
 }
 // How many calls to Discord one refresh of the names can make. The cron refreshes them (see "Refreshing the data"), and
 // Cloudflare's free plan lets a run make 50 calls in all, a few of them its own (see "Cloudflare's limits" below), so
@@ -697,14 +699,12 @@ async function loginCallback(request, env, ctx) {
     console.error("login: Discord didn't hand over the account");
     return back(null);
   }
-  const avatar = me.avatar ? `https://cdn.discordapp.com/avatars/${me.id}/${me.avatar}.png?size=64`
-    : `https://cdn.discordapp.com/embed/avatars/${Number((BigInt(me.id) >> 22n) % 6n)}.png`;
   // From /api/profile: their stats go on their Discord profile now (Discord only hands over this scope when it was
   // asked for, and they said yes)
   if (String(token.scope || "").split(/\s+/).includes(PROFILE_SCOPE) && profileOn(env)) {
     await connectProfile(env, ctx, me.id, tokensFrom(token)).catch((e) => console.error(`profile of ${me.id}: couldn't put it on: ${(e && e.message) || e}`));
   }
-  return back(await signSession(env, { id: me.id, name: me.global_name || me.username, avatar }));
+  return back(await signSession(env, { id: me.id, name: me.global_name || me.username, avatar: picOf(me) }));
 }
 // profile: whether their stats are on their Discord profile, or null when that isn't set up. role: whether they have
 // the Discord Profile App role on our server, which Discord needs before it shows them (asked only when they're on).
@@ -732,11 +732,13 @@ async function whoAmI(request, env, ctx) {
     return { courses: {} };
   }) : null;
   const courses = priv ? Object.entries(priv.courses).filter(([, c]) => c && c.sender === user.id).map(([id]) => id) : [];
-  return answer(200, { on: loginOn(env), user: user && { id: user.id, name: user.name, avatar: user.avatar, reviewer, admin, profile, role, beaten, courses } });
+  // Their picture as it is now: the session's is from when they signed in, and stops working once they change it
+  const avatar = (member && member.avatar) || (user && user.avatar);
+  return answer(200, { on: loginOn(env), user: user && { id: user.id, name: user.name, avatar, reviewer, admin, profile, role, beaten, courses } });
 }
-// A member of our server as Discord has them ({ roles }), or null when they aren't on it, for the reviewer check and
-// the Discord Profile App role. Every page load asks (/api/me), so an answer is kept here for a minute, and reused
-// while it's at most maxAge seconds old (0: ask Discord again, as before a run or claim is checked).
+// A member of our server as Discord has them ({ roles, avatar }), or null when they aren't on it, for the reviewer
+// check, the Discord Profile App role, and their picture. Every page load asks (/api/me), so an answer is kept here for
+// a minute, and reused while it's at most maxAge seconds old (0: ask Discord again, as before a run or claim is checked).
 async function memberOf(env, id, maxAge) {
   const key = cacheKey(`member/${id}`);
   if (maxAge > 0) {
@@ -745,7 +747,7 @@ async function memberOf(env, id, maxAge) {
     if (kept && Date.now() - kept.at < maxAge * 1000) return kept.member;
   }
   const member = await discord(env.DISCORD_BOT_TOKEN, `/guilds/${GUILD_ID}/members/${id}`);
-  const kept = { at: Date.now(), member: member ? { roles: Array.isArray(member.roles) ? member.roles : [] } : null };
+  const kept = { at: Date.now(), member: member ? { roles: Array.isArray(member.roles) ? member.roles : [], avatar: member.user ? picOf(member.user, member) : "" } : null };
   await caches.default.put(key, new Response(JSON.stringify(kept), { headers: { "Cache-Control": "public, max-age=60" } })).catch(() => {});
   return kept.member;
 }
@@ -2774,10 +2776,7 @@ async function memberSearch(request, env) {
   if (found === null) console.error("members: Discord turned the search down: turn on Ballkyrie's Server Members Intent");
   const members = (Array.isArray(found) ? found : []).filter((m) => m && m.user && !m.user.bot && /^\d{17,20}$/.test(m.user.id)).map((m) => {
     const u = m.user;
-    const avatar = m.avatar ? `https://cdn.discordapp.com/guilds/${GUILD_ID}/users/${u.id}/avatars/${m.avatar}.png?size=64`
-      : u.avatar ? `https://cdn.discordapp.com/avatars/${u.id}/${u.avatar}.png?size=64`
-      : `https://cdn.discordapp.com/embed/avatars/${Number((BigInt(u.id) >> 22n) % 6n)}.png`;
-    return { id: u.id, name: makerName(m.nick || u.global_name || u.username) || makerName(u.username), user: String(u.username || ""), avatar };
+    return { id: u.id, name: makerName(m.nick || u.global_name || u.username) || makerName(u.username), user: String(u.username || ""), avatar: picOf(u, m) };
   }).filter((m) => m.name);
   const body = { members };
   if (found !== null) await caches.default.put(key, new Response(JSON.stringify(body), { headers: { "Cache-Control": "public, max-age=300" } })).catch(() => {});
