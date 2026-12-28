@@ -1001,7 +1001,7 @@
   "ed.spawn": "Startpunkt",
   "ed.point": "Kontrollpunkt",
   "ed.author": "Gebaut von",
-  "ed.authorHint": "Drück nach jedem Namen Enter, Leertaste oder ein Komma. Alle, die du mit @ markierst, können die Strecke auch bearbeiten, sobald sie eingereicht ist. Drücke auf einen markierten Namen, um zu ändern, wie er im Spiel angezeigt wird. Im Spiel wird jeder Text automatisch in Großbuchstaben angezeigt.",
+  "ed.authorHint": "Leer gelassen steht dort Anonym. Drück nach jedem Namen Enter, Leertaste oder ein Komma. Alle, die du mit @ markierst, können die Strecke auch bearbeiten, sobald sie eingereicht ist. Drücke auf einen markierten Namen, um zu ändern, wie er im Spiel angezeigt wird. Im Spiel wird jeder Text automatisch in Großbuchstaben angezeigt.",
   "ed.makeNew": "Editor-Code erstellen",
   "ed.copy": "Kopieren",
   "ed.download": "Herunterladen",

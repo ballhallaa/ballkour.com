@@ -1001,7 +1001,7 @@
   "ed.spawn": "Odrodzenie",
   "ed.point": "Punkt kontrolny",
   "ed.author": "Autor",
-  "ed.authorHint": "Po każdej nazwie naciśnij Enter, spację lub przecinek. Każdy, kogo oznaczysz przez @, też będzie mógł edytować trasę po jej wysłaniu. Naciśnij oznaczoną nazwę, aby zmienić, jak wyświetla się w grze. W grze cały tekst automatycznie wyświetla się wielkimi literami.",
+  "ed.authorHint": "Jeśli zostawisz puste, będzie Anonim. Po każdej nazwie naciśnij Enter, spację lub przecinek. Każdy, kogo oznaczysz przez @, też będzie mógł edytować trasę po jej wysłaniu. Naciśnij oznaczoną nazwę, aby zmienić, jak wyświetla się w grze. W grze cały tekst automatycznie wyświetla się wielkimi literami.",
   "ed.makeNew": "Utwórz kod edytora",
   "ed.copy": "Kopiuj",
   "ed.download": "Pobierz",

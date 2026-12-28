@@ -27,7 +27,7 @@
   "ed.spawn": "Spawn",
   "ed.point": "Control point",
   "ed.author": "Made by",
-  "ed.authorHint": "Press Enter, a space, or a comma after each name. Everyone you tag with @ can edit the course too, once it’s submitted. Press a tagged name to change how it’s shown in-game. All text in-game is automatically capitalized.",
+  "ed.authorHint": "Left blank, it says Anonymous. Press Enter, a space, or a comma after each name. Everyone you tag with @ can edit the course too, once it’s submitted. Press a tagged name to change how it’s shown in-game. All text in-game is automatically capitalized.",
   "ed.makeNew": "Make editor code",
   "ed.copy": "Copy",
   "ed.download": "Download",

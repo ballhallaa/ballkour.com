@@ -1001,7 +1001,7 @@
   "ed.spawn": "Punto di partenza",
   "ed.point": "Punto di controllo",
   "ed.author": "Creato da",
-  "ed.authorHint": "Premi Invio, spazio o una virgola dopo ogni nome. Chi tagghi con @ può anche modificare il percorso, una volta inviato. Premi un nome taggato per cambiare come appare in gioco. In gioco, tutto il testo appare automaticamente in maiuscolo.",
+  "ed.authorHint": "Se lasciato vuoto, dice Anonimo. Premi Invio, spazio o una virgola dopo ogni nome. Chi tagghi con @ può anche modificare il percorso, una volta inviato. Premi un nome taggato per cambiare come appare in gioco. In gioco, tutto il testo appare automaticamente in maiuscolo.",
   "ed.makeNew": "Crea il codice dell’editor",
   "ed.copy": "Copia",
   "ed.download": "Scarica",
