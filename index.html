@@ -14515,7 +14515,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       if (on) start();
       showClips();
     }
-    mc("open").addEventListener("click", () => open(body.hidden));
+    mc("open").addEventListener("click", () => {
+      open(body.hidden);
+      showLink(formAddress("make-course")); // the address links to it while it's open, like an open board's
+    });
     return {
       open,
       draw() {
@@ -14535,8 +14538,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     $("#sc-open").setAttribute("aria-expanded", String(open));
   }
   $("#sc-open").addEventListener("click", () => {
-    const open = $("#sc-body").hidden;
-    openSubmitCourse(open);
+    openSubmitCourse($("#sc-body").hidden);
+    showLink(formAddress("submit-course"));
   });
   function renderSubmitCourse() {
     $("#sc-signin").hidden = !loginOn || !!me;
@@ -16243,18 +16246,30 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   function panelHasAddress() {
     return !!runId || statsBack !== null || playerBack !== null || ccBack !== null;
   }
-  // The course whose Edit form is open (or asked for by its link), or 0, and whether it's on screen
+  // The course whose Edit form is open (or asked for by its link), or 0
   function editOpen() {
     return scEdit ? scEdit.n : scWant;
   }
-  function editOnScreen() {
-    const r = editOpen() && scBody.getBoundingClientRect();
-    return !!r && r.bottom > sectionBar.getBoundingClientRect().bottom && r.top < innerHeight;
+  // The address of Make a course (/make-course) or Submit a course (/submit-course, or /courses/9/edit while it changes
+  // a course) while it's open, or ""
+  function formAddress(route) {
+    if ((route === "make-course" ? $("#mc-body") : scBody).hidden) return "";
+    return route === "submit-course" && editOpen() ? editUrl(editOpen()) : pathFor(route);
+  }
+  // The one that's open and on screen. With both, it's the lower one once its row reaches the middle of the screen.
+  function formOnScreen() {
+    const top = sectionBar.getBoundingClientRect().bottom;
+    const shown = ["make-course", "submit-course"].filter((route) => {
+      const r = formAddress(route) && $(`#${route}`).getBoundingClientRect();
+      return !!r && r.bottom > top && r.top < innerHeight;
+    });
+    const lower = shown.length > 1 && $(`#${shown[1]}`).getBoundingClientRect().top < innerHeight / 2;
+    return shown.length ? formAddress(shown[lower ? 1 : 0]) : "";
   }
   function followAddress(i) {
     if (addressHeld || panelHasAddress()) return;
     const route = i >= 0 && (scrollY >= 2 || clicked >= 0) ? sectionLinks[i].dataset.route : null;
-    const [pathname, hash = ""] = (clicked < 0 && editOnScreen() ? editUrl(editOpen()) : route ? addressOf(route) : "/").split("#");
+    const [pathname, hash = ""] = ((clicked < 0 && formOnScreen()) || (route ? addressOf(route) : "/")).split("#");
     if (location.pathname === pathname && location.hash === (hash && "#" + hash)) return;
     try { history.replaceState(history.state, "", pathname + location.search + (hash && "#" + hash)); } catch (err) { /* address stays as it is */ }
   }
