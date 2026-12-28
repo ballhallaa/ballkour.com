@@ -531,10 +531,11 @@
     const checkpoints = ruleNamed(rules, /^(?:\w+: )?Checkpoints$/), expand = ruleNamed(rules, /^(?:\w+: )?Expand Data$/);
     if (!checkpoints || !expand) throw new Error("code");
 
-    // Its name, who made it and its number, from the description (the game's courseSettings and editorCourseSettings)
+    // Its name, who made it and its number, from the description (the game's courseSettings and editorCourseSettings). One
+    // that isn't published has [WIP] for its number, or in codes from before 2026-12-28, only its name.
     const ex = { defaults: {}, courseId: -1, name: "", author: "", map: "", mode: "", team: 0, point: 0, lobby: null };
     const description = String((settings.main && settings.main.description) || "");
-    const d = /^(?:Course (\d+) ● )?([\s\S]*?) \nBy ([\s\S]*?) \n\nv/.exec(description);
+    const d = /^(?:Course (?:(\d+)|\[WIP\]) ● )?([\s\S]*?) \nBy ([\s\S]*?) \n\nv/.exec(description);
     if (!d) throw new Error("code");
     ex.courseId = d[1] ? Number(d[1]) : -1;
     ex.name = d[2].trim();
