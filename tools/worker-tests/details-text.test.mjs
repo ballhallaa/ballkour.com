@@ -86,3 +86,26 @@ test("the author comes out of course data and goes back in with every comment wh
     assert.deepEqual(read(I.dataWithAuthor(gone, "A & B")), { ...rest, author: "A & B" });
   }
 });
+
+test("someone tagged in Make a course is in the details, and the course reads the same", () => {
+  // Course data has no room for a tag, so it goes in a form's details, comments and all
+  const out = I.textWithMakers(data, [TAGGED, "C"], 16), all = JSON.parse(I.withoutNotes(out));
+  assert.deepEqual([all.detailsVersion, all.course, all.makers, all.courseData.author], [1, 16, [TAGGED, "C"], undefined]);
+  assert.match(out, /its name in the game/);
+  assert.equal(JSON.parse(I.withoutNotes(I.textWithMakers(data, [TAGGED]))).course, null);
+  const read = I.readCourseData(I.plainData(out, () => ""));
+  assert.deepEqual([read.author, read.name, read.cps], ["B & C", "Old", I.readCourseData(data).cps]);
+  assert.deepEqual(I.detailsMakers(out), [TAGGED, "C"]);
+  // With nobody tagged, course data stays course data
+  const plain = I.textWithMakers(data, ["C", "D"]);
+  assert.deepEqual([I.isDetails(plain), I.readCourseData(plain).author, I.detailsMakers(plain)], [false, "C & D", null]);
+});
+
+test("the makers in a form's details are replaced, and the rest stays", () => {
+  for (const text of [details, old]) {
+    const all = JSON.parse(I.withoutNotes(I.textWithMakers(text, ["C", TAGGED])));
+    assert.deepEqual([all.makers, all.author, all.courseData.author, all.description, all.hintTexts.length], [["C", TAGGED], undefined, undefined, "Kept", 1]);
+  }
+  assert.deepEqual(I.detailsMakers(old), []);
+  assert.equal(I.detailsMakers("not details"), null);
+});
