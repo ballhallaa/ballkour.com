@@ -16260,10 +16260,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   function formOnScreen() {
     const top = sectionBar.getBoundingClientRect().bottom;
     const shown = ["make-course", "submit-course"].filter((route) => {
-      const r = formAddress(route) && document.getElementById(route).getBoundingClientRect();
+      const r = formAddress(route) && $(`#${route}`).getBoundingClientRect();
       return !!r && r.bottom > top && r.top < innerHeight;
     });
-    const lower = shown.length > 1 && document.getElementById(shown[1]).getBoundingClientRect().top < innerHeight / 2;
+    const lower = shown.length > 1 && $(`#${shown[1]}`).getBoundingClientRect().top < innerHeight / 2;
     return shown.length ? formAddress(shown[lower ? 1 : 0]) : "";
   }
   function followAddress(i) {
