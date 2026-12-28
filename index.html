@@ -9038,8 +9038,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     reduced = wantsStill();
     $("#motion-btn").setAttribute("aria-pressed", String(reduced));
     if (reduced) { stop(); draw(0); balls.length = 0; } else { start(); }
-    // The log clips still with the rest, and play again unless they were paused with their button (see wireClip)
-    clipSets.forEach((set) => set(reduced || clipKept(), false));
+    // The clips still with the rest, and play again (see wireClip)
+    clipSets.forEach((set) => set(reduced));
   }
   if (motionQuery.addEventListener) motionQuery.addEventListener("change", onMotionChange);
   $("#motion-btn").addEventListener("click", () => {
@@ -9422,9 +9422,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     : `<p class="cc-intro">${safeHtml(t("cc.editIntro"))}</p>`;
   /* The game's clips: where the log file is turned on (Get code's), and how a code is pasted
      (Show me how's and Get code's, after the code). Each loops until it's paused with its button, Back and Forward
-     step 5 seconds or 1, and Restart plays it from the start. A pause is kept on this device for all of them ("ballkour-howto" in localStorage), and with Reduce
-     motion they start paused. Pausing keeps the frame it's on. Closed with its form or dialog (clipAway), it's back
-     on its first frame the next time, playing or paused.
+     step 5 seconds or 1, and Restart plays it from the start. Pausing keeps the frame it's on, and only lasts while the clip is shown: closed
+     with its form or dialog (clipAway), it plays from its first frame the next time. With Reduce motion they start
+     paused.
      A click on a clip opens it big in #clip-big (the game's menu text is small) on the same frame, and
      a click on the big one pauses it; closing it plays the small one on from there unless it was paused there (then it
      stays on that frame). The paste clip's "Loading the code" note, while the game freezes, is part of the video, so
@@ -9434,8 +9434,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
      A clip loads the first time it's shown, as a whole file (data-src, fetched into a blob), not from its address:
      Cloudflare serves assets/ without range requests, and without those Chromium can't seek in a video, so its
      seek bar, Back, and Forward would go back to the start. Each file loads once, for its small and big clip. */
-  const clipSets = [];
-  function clipKept() { try { return localStorage.getItem("ballkour-howto") === "paused"; } catch (e) { return false; } }
+  const clipSets = new Map(); // video → what plays or pauses its clip (wireClip's set)
   const clipFiles = new Map(); // data-src → the blob's address, once fetched (its own address if that fails)
   const clipWoken = new WeakMap(); // video → when its file is in
   function wakeClip(v) {
@@ -9522,10 +9521,12 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     });
     draw();
   }
-  // Closed or put away: it stops, and starts from its first frame the next time it's shown, playing or paused
+  // Closed or put away: it stops, and plays from its first frame the next time it's shown, even if it was paused (with
+  // Reduce motion it's paused there)
   function clipAway(v) {
     v.pause();
     v.currentTime = 0;
+    clipSets.get(v)?.(reduced);
   }
   function wireClip(fig, big) {
     const v = fig.querySelector("video");
@@ -9541,16 +9542,15 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         if (seen() && !isPaused()) v.play().catch((e) => { if (e.name === "NotAllowedError") press(true); });
       });
     };
-    // keep: pressed by the visitor, so it's kept on this device. Paused, it stays on the frame it's on.
-    function set(paused, keep) {
+    // Paused, it stays on the frame it's on
+    function set(paused) {
       press(paused);
-      if (keep) try { if (paused) localStorage.setItem("ballkour-howto", "paused"); else localStorage.removeItem("ballkour-howto"); } catch (e) { /* private mode */ }
       if (paused) v.pause(); else play();
     }
     // Starting out paused, it shows its first frame: an iPhone draws none until it's played or moved
     v.addEventListener("loadedmetadata", () => { if (isPaused() && !v.currentTime) v.currentTime = 0.001; });
     wireSeek(fig, v, play);
-    const toggle = () => set(!isPaused(), true);
+    const toggle = () => set(!isPaused());
     b.addEventListener("click", toggle);
     // Back and Forward, 5 seconds and 1 (data-step), as far as the first and last frames: playing, it plays on from there;
     // paused, it shows that frame
@@ -9558,13 +9558,13 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       if (v.duration) v.currentTime = Math.max(0, Math.min(v.duration - 0.05, v.currentTime + Number(el.dataset.step)));
     })));
     // Restart: from the start, playing, even if it was paused
-    fig.querySelector(".sc-howto-restart").addEventListener("click", () => wakeClip(v).then(() => { v.currentTime = 0; set(false, true); }));
+    fig.querySelector(".sc-howto-restart").addEventListener("click", () => wakeClip(v).then(() => { v.currentTime = 0; set(false); }));
     if (big) v.addEventListener("click", toggle);
     else {
       v.addEventListener("click", () => openClipBig(v, isPaused()));
     }
-    set(reduced || clipKept(), false);
-    clipSets.push(set);
+    set(reduced);
+    clipSets.set(v, set);
     // Shown: its file loads (so a paused one shows its first frame), and it plays unless it's paused
     const playOn = () => { if (seen()) wakeClip(v); if (!isPaused()) play(); };
     playOn.set = set;
@@ -9634,7 +9634,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     clipBig.showModal();
     wakeClip(clipBigVideo).then(() => {
       clipBigVideo.currentTime = at;
-      clipBigPlay.set(paused, false);
+      clipBigPlay.set(paused);
     });
   }
   clipBig.addEventListener("click", (e) => {
@@ -9646,10 +9646,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   clipBig.addEventListener("close", () => {
     const paused = clipBigPlay.isPaused();
     clipBigVideo.pause();
-    // The others take on whether it was paused here, the small one going on from where the big one was (or staying on
-    // its frame)
+    // The small one goes on from where the big one was, or stays on its frame if it was paused here
     if (clipFrom && clipBigVideo.readyState) clipFrom.currentTime = clipBigVideo.currentTime;
-    clipSets.forEach((set) => set !== clipBigPlay.set && set(paused, false));
+    if (clipFrom) clipSets.get(clipFrom)(paused);
     clipFrom = null;
   });
   // Get code's warning box (#cc-warn-home): moved into To edit and To move the lobby each time the dialog is drawn
