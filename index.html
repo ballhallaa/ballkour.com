@@ -2592,7 +2592,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
                  (BallkourImport.parseCode) -->
             <div class="field field-wide" id="mc-drop">
               <label class="mc-ask" for="mc-pasted"><span data-i18n-html="ed.pasteLog">Pick or drop the game’s <b>log file</b>, or paste the log here</span><span data-i18n="ed.pasteCode">Or to update, paste its Workshop code instead</span></label>
-              <textarea id="mc-pasted" rows="3" spellcheck="false" autocomplete="off" aria-describedby="mc-drop-hint mc-drop-linux" placeholder="[00:00:35] editor export start …"></textarea>
+              <textarea id="mc-pasted" rows="3" spellcheck="false" autocomplete="off" aria-describedby="mc-drop-hint mc-drop-linux" placeholder="[00:00:00] Welcome to …&#10;[00:00:02] editor cleared …&#10;[00:00:02] editor export start …"></textarea>
               <span class="field-hint" id="mc-drop-hint" data-i18n="ed.dropCode">Log-….txt in Documents/Overwatch/Workshop, from the game you edited in (or a code file)</span>
               <span class="field-hint path-hint" id="mc-drop-linux" data-i18n="ed.dropLinux">On Linux (Steam): ~/.local/share/Steam/steamapps/compatdata/2357570/pfx/drive_c/users/steamuser/Documents/Overwatch/Workshop</span>
               <div class="sc-file-row">
@@ -2685,7 +2685,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
               </div>
               <div class="field" id="mc-lobby-drop">
                 <label class="mc-ask" for="mc-lobby-pasted"><span data-i18n-html="ed.lobbyLog">Then pick or drop that game’s <b>log file</b>, or paste the log here</span></label>
-                <textarea id="mc-lobby-pasted" rows="3" spellcheck="false" autocomplete="off" aria-describedby="mc-lobby-hint mc-lobby-linux" placeholder="[00:00:35] editor lobby …"></textarea>
+                <textarea id="mc-lobby-pasted" rows="3" spellcheck="false" autocomplete="off" aria-describedby="mc-lobby-hint mc-lobby-linux" placeholder="[00:00:00] Welcome to …&#10;[00:00:35] editor lobby …"></textarea>
                 <span class="field-hint" id="mc-lobby-hint" data-i18n="ed.lobbyDrop">Log-….txt in Documents/Overwatch/Workshop, from the game you hosted the lobby code in</span>
                 <span class="field-hint path-hint" id="mc-lobby-linux" data-i18n="ed.dropLinux">On Linux (Steam): ~/.local/share/Steam/steamapps/compatdata/2357570/pfx/drive_c/users/steamuser/Documents/Overwatch/Workshop</span>
                 <div class="sc-file-row">
@@ -2757,7 +2757,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
           </div>
           <div class="field field-wide" id="sc-log-field">
             <label class="field-label" for="sc-log" data-i18n="sc.export">Export</label>
-            <textarea id="sc-log" rows="3" spellcheck="false" autocomplete="off" aria-describedby="sc-log-hint sc-log-linux" placeholder="[00:00:35] editor export start …&#10;[00:00:38] editor export last …&#10;[00:00:38] editor export end 0"></textarea>
+            <textarea id="sc-log" rows="3" spellcheck="false" autocomplete="off" aria-describedby="sc-log-hint sc-log-linux" placeholder="[00:00:00] Welcome to …&#10;[00:00:02] editor cleared …&#10;[00:00:02] editor export start …"></textarea>
             <span class="field-hint" id="sc-log-keep" hidden data-i18n="sc.exportKeep">Leave it empty to keep the course’s layout as it is.</span>
             <span class="field-hint" id="sc-log-hint" data-i18n-html="sc.exportHint">The editor saves the course to the game’s log as you edit, so a game crash or a closed server won’t lose it. Pick or drop the log file from the game you edited in (Log-….txt in Documents/Overwatch/Workshop), or paste the log here.</span>
             <span class="field-hint path-hint" id="sc-log-linux" data-i18n="ed.dropLinux">On Linux (Steam): ~/.local/share/Steam/steamapps/compatdata/2357570/pfx/drive_c/users/steamuser/Documents/Overwatch/Workshop</span>
