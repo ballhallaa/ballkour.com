@@ -5805,7 +5805,7 @@ function previewOf(pathname, data, players) {
       description: [where, missText(run), run.date || ""].filter(Boolean).join(" · "),
     };
   }
-  // A course (its row on the courses list, its Get code, and its Edit form): who made it, its map, and its checkpoints
+  // A course (its own page, its Get code, and its Edit form): who made it, its map, and its checkpoints
   if ((m = /^\/courses\/(\d+)(?:-[\w-]*)?(?:\/(?:get-code|edit))?\/?$/i.exec(pathname))) {
     const n = Number(m[1]);
     const c = listOf(data.files).courses.find((x) => x && x.n === n && (isApproved(x) || isRetired(x)));
@@ -5916,7 +5916,7 @@ function previewOf(pathname, data, players) {
 }
 
 /* ---------- Pages ---------- */
-// The sections (/submit, /faq, …) and the links into them (/courses/9 for a course's row, /courses/9/get-code,
+// The sections (/submit, /faq, …) and the links into them (/courses/9 for a course's own page, /courses/9/get-code,
 // /courses/9/edit, /courses/9/leaderboard, /courses/3/leaderboard/legacy (/legacy/2 for its second archive, see "Archiving a course's
 // runs"), /courses/3/leaderboard/12 for one of its older boards,
 // /ratings and /ratings/unassisted, /faq/pausing), and every run sent from the website (/runs, the list under the form)
