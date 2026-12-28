@@ -874,7 +874,7 @@ main:focus { outline: none; }
 .on-course .badge { flex: none; width: 76px; }
 .on-course .badge::before { filter: blur(14px); }
 .on-course .wordmark { margin: 0; font-size: clamp(34px, 9vw, 52px); }
-.on-course :is(.tagline, .hero .actions, main > .panel:not(#courses), .rt-group, .cl-bar, #courses > :not(.cp-head, #leaderboards)) { display: none; }
+.on-course :is(.tagline, .hero .actions, main > .panel:not(#courses, #course-video), .rt-group, .cl-bar, #courses > :not(.cp-head, #leaderboards)) { display: none; }
 .on-course .cp-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 18px; border-bottom: 1px solid var(--line); }
 .cp-back .icon { width: 15px; height: 15px; transform: rotate(90deg); }
 .on-course .course { gap: 14px; padding: 14px 18px 12px; }
@@ -887,6 +887,9 @@ main:focus { outline: none; }
 .on-course .rec { margin-top: 11px; font-size: 13.5px; }
 .on-course .rec-who { margin-top: calc(11px - .3em); font-size: 13.5px; }
 .on-course .codes { align-self: start; }
+/* The course's video, under it (see renderCourseVideo) */
+#course-video { padding-bottom: 18px; }
+#course-video .run-video { margin-top: 18px; }
 .on-course .codes :is(.get-code, .course-edit) { height: 42px; padding: 0 16px 0 14px; font-size: 16px; }
 .code {
   display: inline-flex;
@@ -2996,6 +2999,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         </div>
       </div>
     </section>
+
+    <!-- A course's video, on its own page (see renderCourseVideo) -->
+    <section class="panel" id="course-video" aria-labelledby="course-video-title" hidden></section>
 
     <section class="panel" id="features" aria-labelledby="run-title">
       <div class="panel-head">
@@ -5744,6 +5750,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     renderCourseRows();
     fitSorts($("#leaderboards"));
     placeBoardJump();
+    renderCourseVideo();
   }
 
   document.addEventListener("click", (e) => {
@@ -15639,14 +15646,15 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   }
   /* A run's video on its page, or a line saying it has none (only top-10 runs need one: see videoRank). Under a YouTube
      video, View comments goes down to its comments at the bottom of the page (see showComments). */
-  function videoHtml(url) {
+  // comments: whether they're that far down that it needs the link
+  function videoHtml(url, comments = true) {
     if (!url) return `<p class="run-novideo">${esc(t("run.noVideo"))}</p>`;
     const e = embedOf(url);
     if (!e) return `<div class="run-video"><a class="btn btn-sm" href="${esc(url)}" target="_blank" rel="noopener">${icon("play")}<span>${esc(t("run.watch"))}</span>${icon("out")}</a></div>`;
     return `<div class="run-video"><div class="run-frame" data-src="${esc(e.src)}">` +
         `<button class="run-play" type="button" data-run-play><span class="run-play-btn">${icon("play")}</span>` +
         `<span class="run-play-label">${esc(t("run.play"))}</span></button></div>` +
-      `<p class="run-out">${e.yt ? `<a class="run-to-comments" href="#run-comments-title" data-run-comments>${esc(t("vid.view"))}</a>` : ""}` +
+      `<p class="run-out">${e.yt && comments ? `<a class="run-to-comments" href="#run-comments-title" data-run-comments>${esc(t("vid.view"))}</a>` : ""}` +
         `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(t("run.open", { site: e.site }))}${icon("out")}</a></p></div>`;
   }
   // A video's player (src: from embedOf), with what it is for screen readers
@@ -15750,6 +15758,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   document.addEventListener("click", (e) => {
     const a = e.target.closest("a[data-watch]");
     if (!a || e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    if (coursePage && "watchCourse" in a.dataset && playCourseVideo()) {
+      e.preventDefault();
+      $("#course-video").scrollIntoView({ block: "start", behavior: reduced ? "auto" : "smooth" });
+      return;
+    }
     if (openVideo(a)) e.preventDefault();
   });
   vid.addEventListener("click", (e) => {
@@ -15763,6 +15776,36 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (e.target === vid && (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom)) vid.close();
   });
   vid.addEventListener("close", () => vid.replaceChildren());
+
+  /* A course's video on its own page (see "A course's own page"), in a panel under it, with its comments when it's on
+     YouTube, like a run's page has its run's (user, 2026-12-28). It loads once Play is pressed. A course without one has
+     no panel. It's drawn again only for another video or language, so one that's playing keeps playing while the
+     boards change, and it's taken out, so it stops, once the page is left. */
+  let courseVideoDrawn = "";
+  function renderCourseVideo() {
+    const box = $("#course-video"), c = coursePage ? course(coursePage) : null;
+    const url = (c && c.video) || "", now = url && `${c.n} ${lang} ${url}`;
+    if (now === courseVideoDrawn) return;
+    courseVideoDrawn = now;
+    box.hidden = !url;
+    if (!url) { box.replaceChildren(); return; }
+    const e = embedOf(url), yt = e && e.yt;
+    box.innerHTML = `<div class="panel-head"><h2 class="panel-title" id="course-video-title">${icon("play")}<span>${esc(t("course.watch"))}</span></h2></div>` +
+      videoHtml(url, false) + (yt ? commentsHtml("course-comments-title", "run-comments") : "");
+    if (yt) showComments($(".vid-comments", box), yt, url);
+  }
+  // Its Play, and Watch a run under the course's name, which goes down to it and plays it there
+  function playCourseVideo() {
+    const box = $("#course-video"), frame = $(".run-frame", box);
+    if (!frame) return false;
+    if (!$("iframe", frame)) {
+      const f = videoFrame(frame.dataset.src, $("#course-video-title").textContent);
+      frame.replaceChildren(f);
+      f.focus({ preventScroll: true });
+    }
+    return true;
+  }
+  $("#course-video").addEventListener("click", (e) => { if (e.target.closest("[data-run-play]")) playCourseVideo(); });
 
   const runClose =() => `<button class="pl-close" type="button" data-pl-close aria-label="${esc(t("pl.close"))}">${icon("x")}</button>`;
   // Just its title and Close, while it looks for the run (more: what to say under them)
