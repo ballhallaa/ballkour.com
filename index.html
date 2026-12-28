@@ -14244,7 +14244,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       busy = "new";
       Object.assign(fresh, { step: "engine", error: null, builds: null });
       refresh();
-      worker.postMessage({ type: "compile", kind: "new", map: pickedMap, team: teamFor(), point: pickedMapInfo().points ? pickedPoint : 0, author: newAuthor.author(false), makers: newAuthor.tagged() });
+      worker.postMessage({ type: "compile", kind: "new", map: pickedMap, team: teamFor(), point: pickedMapInfo().points ? pickedPoint : 0, author: newAuthor.author(false), makers: newAuthor.list() });
     }));
 
     /* ---------- Import a course: the log, the course in it, and its Workshop code ---------- */
@@ -14475,7 +14475,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       Object.assign(state, { error: null, step: "engine", run: fromLobby ? "lobby" : "import" }, fromLobby ? {} : { builds: null });
       lobbyState.error = null;
       const l = lobbyState.lobby;
-      state.compiling = { type: "compile", kind: "import", ...(state.code ? { code: state.code } : { log: state.log }), author: importAuthor.author(false), makers: importAuthor.tagged(), lobby: l && { spot: l.spot, angle: l.angle, tilt: l.tilt }, language: pickedLang };
+      state.compiling = { type: "compile", kind: "import", ...(state.code ? { code: state.code } : { log: state.log }), author: importAuthor.author(false), makers: importAuthor.list(), lobby: l && { spot: l.spot, angle: l.angle, tilt: l.tilt }, language: pickedLang };
       refresh();
       worker.postMessage(state.compiling);
     }

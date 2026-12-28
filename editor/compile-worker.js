@@ -8,7 +8,7 @@
    { type: "read", code, id }: a course's Workshop code, read (readCode), answered with { type: "read", id, course } (the
    course, as BallkourImport.parseCode gives it, with its map's and game mode's English names in map and mode) or { type: "read", id, error },
    and { type: "compile", kind, ... }:
-     kind "import": { log or code, author, makers? (the tagged ones, for the editor's log), lobby?, language?, only? }: an Export Course from a Workshop Inspector log (or
+     kind "import": { log or code, author, makers? (who that is, a name each, or { id, name } for one tagged, for the editor's log), lobby?, language?, only? }: an Export Course from a Workshop Inspector log (or
        course data, see "Course data" in import.js), or a course's Workshop code to compile again with the newest engine, to play, to keep editing
        and to find where its lobby goes (the lobby finder, +lobby-finder), with the lobby the finder set (lobby, from
        BallkourImport.latestLobby) or else the export's, the finder in the host's language (language, see
