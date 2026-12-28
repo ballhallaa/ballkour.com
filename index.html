@@ -14089,6 +14089,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     // What the compiler says of the part it's working for: a step, an error, or its codes
     function compiled(m) {
       const st = forPart();
+      // While the beta warning's up, how it ended waits for its Understood; closed without it, it's nobody's
+      if (unwanted) { if (m.type !== "step") { unwanted = false; busy = null; } return refresh(); }
+      if (m.type !== "step" && beta.open && !betaOk) { held = m; return; }
       // Another log since: its course isn't this one's
       if (busy === "import" && !state.compiling) { if (m.type !== "step") busy = null; return refresh(); }
       if (m.type === "step") st.step = m.step;
@@ -14115,7 +14118,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         const now = job ? jobMessage(m) : m;
         if (now) compiled(now);
       };
-      worker.onerror = () => { const st = forPart(); endJob(); keepLang(st); st.step = ""; st.error = { key: "engine", detail: "" }; busy = null; refresh(); };
+      worker.onerror = () => { const st = forPart(); endJob(); keepLang(st); st.step = ""; st.error = { key: "engine", detail: "" }; busy = null; unwanted = false; refresh(); };
       worker.postMessage({ type: "maps" });
     }
     // go() with editor/import.js in, right away when it is
@@ -14305,30 +14308,40 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
 
     /* ---------- The beta warning ----------
        Before the first code with the editor in it on each visit (Make editor code, or an import's, which has To keep
-       editing): it only goes with Understood, which then makes the code (user, 2026-11-29). Escape can't close it; a
-       browser that closes it anyway makes nothing. It says which settings to turn on first, as Get code's does, and its
-       Understood waits 3 seconds the same way. */
+       editing). The code's made behind it, so the wait isn't lost (user, 2026-12-28), but only shown with Understood
+       (user, 2026-11-29). Escape can't close it; a browser that closes it anyway shows nothing. It says which settings
+       to turn on first, as Get code's does, and its Understood waits 3 seconds the same way. */
     const beta = mc("beta");
     const betaWait = okAfterWait(mc("beta-ok"));
     let betaOk = false;
-    let betaThen = null;
+    let held = null; // the compiler's last message (its codes, or an error), when it came before Understood
+    let unwanted = false; // whether what's compiling is for a warning closed without Understood
     function afterBeta(go) {
       if (betaOk) return go();
-      betaThen = go;
       if (beta.open) return;
       beta.showModal();
       beta.scrollTop = 0; // from its top, as Understood, which has the focus, is at its bottom
       showClips();
+      go();
     }
     beta.addEventListener("cancel", (e) => e.preventDefault());
-    beta.addEventListener("close", () => { showClips(); if (!betaOk) betaThen = null; });
+    beta.addEventListener("close", () => {
+      showClips();
+      if (betaOk || !busy) return;
+      forPart().step = "";
+      if (held) busy = held = null; else unwanted = true;
+      refresh();
+    });
     mc("beta-ok").addEventListener("click", () => {
       if (betaWait.waiting()) return;
       betaOk = true;
-      const go = betaThen;
-      betaThen = null;
+      const m = held, pressed = busy === "new" ? mc("make-new") : mc("make");
+      held = null;
       beta.close();
-      if (go) go();
+      if (!m) return;
+      compiled(m);
+      // The button that was pressed was still off as the warning closed, so it didn't get the focus back
+      pressed.focus({ preventScroll: true });
     });
 
     /* ---------- Start a course ---------- */
