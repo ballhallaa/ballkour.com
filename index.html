@@ -713,15 +713,18 @@ main:focus { outline: none; }
 .sc-del .field-label { color: var(--coral); }
 .sc-del-err { margin: 0; font: 500 13px/1.4 var(--body); color: var(--coral); }
 .sc-del-form { margin-top: 6px; padding-top: 16px; border-top: 1px dashed rgba(255, 106, 79, .35); }
-/* Edit, under a course's name and on the sender's own list: only for whoever sent it and admins (see
+/* Edit, under a course's Get code: only for whoever sent it and admins (see
    scEditStyle, which shows theirs) */
-.course-edit { display: none; align-items: center; gap: 4px; padding: 0; border: 0; background: none; color: var(--ink-2); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-.course-edit .icon { width: 12px; height: 12px; }
+/* A button like Get code, in orange, so whoever can change the course sees it (user, 2026-12-28) */
+.course-edit { display: none; align-items: center; justify-content: center; gap: 8px; height: 34px; padding: 0 12px 0 10px; border: 1px solid var(--ember); border-radius: 9px; background: rgba(249, 158, 26, .12); color: var(--ember); font: 600 14px/1 var(--body); letter-spacing: normal; white-space: nowrap; cursor: pointer; transition: background-color .15s, transform .1s; }
+.course-edit .icon { width: 15px; height: 15px; }
+@media (hover: hover) { .course-edit:hover { background: rgba(249, 158, 26, .24); } }
+.course-edit:active { transform: scale(.97); }
 /* Under Course name: the map's name, to name it after (see renderScUseMap), as a link-like button */
 .sc-use-map { justify-self: start; max-width: 100%; padding: 0; border: 0; background: none; color: var(--ink-2); font: 400 13px/1.4 var(--body); text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 @media (hover: hover) { .sc-use-map:hover { color: var(--ink); } }
 .sc-use-map:focus-visible { outline: 2px solid var(--volt); outline-offset: 2px; border-radius: 3px; }
-.course-edit:focus-visible { outline: 2px solid var(--volt); outline-offset: 2px; border-radius: 3px; }
+.course-edit:focus-visible { outline: 2px solid var(--volt); outline-offset: 2px; }
 .sc-desc { margin: 0; font: 400 14px/1.45 var(--body); color: var(--ink-2); overflow-wrap: anywhere; }
 /* A course's row: who made it, how hard it is, its video, and its description, under its name */
 .course-meta { margin: 3px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font: 400 12.5px/1.35 var(--body); color: var(--ink-3); }
@@ -831,29 +834,34 @@ main:focus { outline: none; }
    than running off the screen. */
 .course-meta > .cm { white-space: normal; overflow-wrap: anywhere; }
 .course-meta > .cm:has(+ .cm)::after { content: "·"; margin-left: 8px; color: var(--ink-3); }
-/* The difficulty, video, and Edit, on their own line under them. With only Edit, which only its maker and admins
-   see, the line takes no room until Edit shows (the margin moves to it) */
+/* The difficulty and video, on their own line under them */
 .course-meta.course-tags { margin-top: 5px; }
-/* A line of nothing but Edit, which is hidden for everyone else: no gap of its own, so it takes no
-   room while they're hidden */
-.course-meta.course-tags:not(:has(> :not(.course-edit))) { margin-top: 0; }
-.course-tags:not(:has(> :not(.course-edit))) > .course-edit { margin-top: 5px; }
 /* Save changes' box, which asks first (see scSureNow), in green */
 .sc-del.sc-sure-box { border-color: rgba(0, 223, 176, .45); }
 .sc-sure-box .field-label { color: var(--ink-2); }
 .lb-broken { padding-top: 12px; }
 .lb-broken .tag-broken { margin-right: 4px; }
 .course-desc { margin-top: 6px; }
-.codes { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+/* Side by side, with Edit under the last one (Get code), so it's in the same spot on every course (user, 2026-12-28) */
+.codes { display: grid; grid-template-columns: auto; justify-content: end; gap: 6px; }
+.course.two .codes { grid-template-columns: auto auto; }
+.codes .course-edit { grid-row: 2; grid-column: -2 / -1; }
 /* Below the full column width, a row's two codes (a remake's, or a classic's and its Beta) move under the name */
 @media (max-width: 699px) {
   .course.two { grid-template-columns: minmax(0, 1fr); }
-  .course.two .codes { justify-content: flex-start; }
+  .course.two .codes { display: flex; flex-wrap: wrap; justify-content: flex-start; }
+}
+/* A broken course's stay on the right, Broken over its Get code, so Get code and Edit are where every other course's are */
+@media (min-width: 521px) and (max-width: 699px) {
+  .course.two:has([data-get-code]) { grid-template-columns: minmax(0, 1fr) auto; }
+  .course.two:has([data-get-code]) .codes { display: grid; grid-template-columns: auto; justify-content: end; }
+  .course.two:has([data-get-code]) .course-edit { grid-row: auto; }
+  .course.two:has([data-get-code]) .get-code.broken { justify-content: center; }
 }
 /* On phones the classic courses' single code moves under the name too, so names and record buttons don't wrap */
 @media (max-width: 520px) {
   .course { grid-template-columns: minmax(0, 1fr); }
-  .course .codes { justify-content: flex-start; }
+  .course .codes { display: flex; flex-wrap: wrap; justify-content: flex-start; }
 }
 /* A course's name on the list opens its own page */
 .course-link { color: inherit; text-decoration: none; }
@@ -879,7 +887,7 @@ main:focus { outline: none; }
 .on-course .rec { margin-top: 11px; font-size: 13.5px; }
 .on-course .rec-who { margin-top: calc(11px - .3em); font-size: 13.5px; }
 .on-course .codes { align-self: start; }
-.on-course .codes .get-code { height: 42px; padding: 0 16px 0 14px; font-size: 16px; }
+.on-course .codes :is(.get-code, .course-edit) { height: 42px; padding: 0 16px 0 14px; font-size: 16px; }
 .code {
   display: inline-flex;
   align-items: center;
@@ -4335,7 +4343,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   const brkCan = (c) => !c.retired && !(c.broken && !c.brokenMark);
   /* Under a course's name, a line each, so a long name or map never jumbles them: who made it ("Made by: Spiz &
      ballhallaa", as the game credits them); the map it's on, its checkpoints and how many have a hint (a dot between
-     each); its difficulty, video, and Edit; then its description. */
+     each); its difficulty and video; then its description. */
   const courseMeta = (c) => {
     const hints = Number.isInteger(c.cps) && Number.isInteger(c.hinted)
       ? `<span class="cm" title="${esc(t("course.hintsTitle", { hinted: c.hinted.toLocaleString(htmlLang()), total: c.cps.toLocaleString(htmlLang()) }))}">` +
@@ -4356,9 +4364,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       hints].filter(Boolean);
     const bits = [c.difficulty && diffTag(c.difficulty),
       // Plays here in a window, like a run's time (see "Watching a run's video")
-      c.video && `<a href="${esc(c.video)}" target="_blank" rel="noopener" data-watch="${c.n}" data-watch-course>${esc(t("course.watch"))}</a>`,
-      // Not on a retired one, which can't be changed any more (see "Deleting a course" in cloudflare/worker.js)
-      !c.retired && /^\d{1,9}$/.test(c.id) && `<button class="course-edit" type="button" data-sc-edit="${c.id}" data-course-id="${c.id}" data-owner="${esc(c.owner)}" aria-label="${esc(t("sc.editLabel", { name: c.name }))}">${icon("pencil")}<span>${esc(t("sc.edit"))}</span></button>`
+      c.video && `<a href="${esc(c.video)}" target="_blank" rel="noopener" data-watch="${c.n}" data-watch-course>${esc(t("course.watch"))}</a>`
     ].filter(Boolean);
     return madeBy + (facts.length ? `<p class="course-meta">${facts.join("")}</p>` : "") +
       (bits.length ? `<p class="course-meta course-tags">${bits.join("")}</p>` : "") +
@@ -5277,6 +5283,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const msg = esc(t(names.length === 1 ? "lb.congrats.one" : "lb.congrats.other", { names: "\u0000" })).replace("\u0000", list);
     return `<p class="lb-congrats">${icon("party")}<span>${msg}</span></p>`;
   }
+  // Edit, under Get code, for whoever can change the course (see scEditStyle). Not on a retired one, which can't be
+  // changed any more (see "Deleting a course" in cloudflare/worker.js)
+  const editButton = (c) => (!c.retired && /^\d{1,9}$/.test(c.id) ? `<button class="course-edit" type="button" data-sc-edit="${c.id}" data-course-id="${c.id}" data-owner="${esc(c.owner)}" aria-label="${esc(t("sc.editLabel", { name: c.name }))}">${icon("pencil")}<span>${esc(t("sc.edit"))}</span></button>` : "");
   // A remake with no working latest code (see latestCode) shows only its Beta code
   // A course with its files in the game repo gets Get code (see "Get code"), compiled with the host's settings, in place
   // of share codes. A broken one says Broken beside it, for those who want to try it anyway.
@@ -5297,7 +5306,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const name = `${courseNoHtml(c.n)} <span class="flag" aria-hidden="true">${c.flag}</span> ${esc(c.name)}`;
     return `<li class="course${two ? " two" : ""}" id="course-${c.n}">` +
       `<div class="course-info">${coursePage === c.n ? `<h2 class="course-name">${name}</h2>` : `<p class="course-name"><a class="course-link" href="${courseUrl(c.n)}" data-course-page="${c.n}">${name}</a></p>`}${courseMeta(c)}${recordButton(c)}</div>` +
-      `<div class="codes">${codes}</div>` +
+      `<div class="codes">${codes}${editButton(c)}</div>` +
       `<div class="course-board" id="board-${c.n}"${openCourse === c.n ? "" : " hidden"}>${openCourse === c.n ? boardHtml(c) : ""}</div></li>`;
   }
   // Where keyboard focus sat inside a course row, so a redraw can put it back
