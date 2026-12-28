@@ -11,6 +11,8 @@
   const m = /^\/leaderboards(?:\/(ratings|\d+)(?:-[\w-]*)?(\/(?:legacy|assisted|unassisted|global|\d+))?)?$/i.exec(p);
   if (m) p = !m[1] ? "/courses" : m[1].toLowerCase() === "ratings" ? "/ratings" + (m[2] || "").toLowerCase() : `/courses/${m[1]}/leaderboard${(m[2] || "").toLowerCase()}`;
   if (p !== location.pathname) history.replaceState(null, "", p + location.search + location.hash);
+  // A course's own page, from the first paint (see "A course's own page")
+  if (/^\/courses\/\d+(-[\w-]*)?(\/get-code|\/leaderboard(\/[\w/-]+)?)?$/i.test(p)) document.documentElement.classList.add("on-course");
 })();</script>
 <!-- Reduce motion picked with the button at the top, before anything draws (see "Reduce motion") -->
 <script>try { const m = localStorage.getItem("ballkour-motion"); if (m === "reduce" || m === "full") document.documentElement.dataset.motion = m; } catch (e) { /* private mode */ }</script>
@@ -711,15 +713,18 @@ main:focus { outline: none; }
 .sc-del .field-label { color: var(--coral); }
 .sc-del-err { margin: 0; font: 500 13px/1.4 var(--body); color: var(--coral); }
 .sc-del-form { margin-top: 6px; padding-top: 16px; border-top: 1px dashed rgba(255, 106, 79, .35); }
-/* Edit, under a course's name and on the sender's own list: only for whoever sent it and admins (see
+/* Edit, under a course's Get code: only for whoever sent it and admins (see
    scEditStyle, which shows theirs) */
-.course-edit { display: none; align-items: center; gap: 4px; padding: 0; border: 0; background: none; color: var(--ink-2); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-.course-edit .icon { width: 12px; height: 12px; }
+/* A button like Get code, in orange, so whoever can change the course sees it (user, 2026-12-28) */
+.course-edit { display: none; align-items: center; justify-content: center; gap: 8px; height: 34px; padding: 0 12px 0 10px; border: 1px solid var(--ember); border-radius: 9px; background: rgba(249, 158, 26, .12); color: var(--ember); font: 600 14px/1 var(--body); letter-spacing: normal; white-space: nowrap; cursor: pointer; transition: background-color .15s, transform .1s; }
+.course-edit .icon { width: 15px; height: 15px; }
+@media (hover: hover) { .course-edit:hover { background: rgba(249, 158, 26, .24); } }
+.course-edit:active { transform: scale(.97); }
 /* Under Course name: the map's name, to name it after (see renderScUseMap), as a link-like button */
 .sc-use-map { justify-self: start; max-width: 100%; padding: 0; border: 0; background: none; color: var(--ink-2); font: 400 13px/1.4 var(--body); text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 @media (hover: hover) { .sc-use-map:hover { color: var(--ink); } }
 .sc-use-map:focus-visible { outline: 2px solid var(--volt); outline-offset: 2px; border-radius: 3px; }
-.course-edit:focus-visible { outline: 2px solid var(--volt); outline-offset: 2px; border-radius: 3px; }
+.course-edit:focus-visible { outline: 2px solid var(--volt); outline-offset: 2px; }
 .sc-desc { margin: 0; font: 400 14px/1.45 var(--body); color: var(--ink-2); overflow-wrap: anywhere; }
 /* A course's row: who made it, how hard it is, its video, and its description, under its name */
 .course-meta { margin: 3px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font: 400 12.5px/1.35 var(--body); color: var(--ink-3); }
@@ -829,30 +834,63 @@ main:focus { outline: none; }
    than running off the screen. */
 .course-meta > .cm { white-space: normal; overflow-wrap: anywhere; }
 .course-meta > .cm:has(+ .cm)::after { content: "·"; margin-left: 8px; color: var(--ink-3); }
-/* The difficulty, video, and Edit, on their own line under them. With only Edit, which only its maker and admins
-   see, the line takes no room until Edit shows (the margin moves to it) */
+/* The difficulty and video, on their own line under them */
 .course-meta.course-tags { margin-top: 5px; }
-/* A line of nothing but Edit, which is hidden for everyone else: no gap of its own, so it takes no
-   room while they're hidden */
-.course-meta.course-tags:not(:has(> :not(.course-edit))) { margin-top: 0; }
-.course-tags:not(:has(> :not(.course-edit))) > .course-edit { margin-top: 5px; }
 /* Save changes' box, which asks first (see scSureNow), in green */
 .sc-del.sc-sure-box { border-color: rgba(0, 223, 176, .45); }
 .sc-sure-box .field-label { color: var(--ink-2); }
 .lb-broken { padding-top: 12px; }
 .lb-broken .tag-broken { margin-right: 4px; }
 .course-desc { margin-top: 6px; }
-.codes { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+/* Side by side, with Edit under the last one (Get code), so it's in the same spot on every course (user, 2026-12-28) */
+.codes { display: grid; grid-template-columns: auto; justify-content: end; gap: 6px; }
+.course.two .codes { grid-template-columns: auto auto; }
+.codes .course-edit { grid-row: 2; grid-column: -2 / -1; }
 /* Below the full column width, a row's two codes (a remake's, or a classic's and its Beta) move under the name */
 @media (max-width: 699px) {
   .course.two { grid-template-columns: minmax(0, 1fr); }
-  .course.two .codes { justify-content: flex-start; }
+  .course.two .codes { display: flex; flex-wrap: wrap; justify-content: flex-start; }
+}
+/* A broken course's stay on the right, Broken over its Get code, so Get code and Edit are where every other course's are */
+@media (min-width: 521px) and (max-width: 699px) {
+  .course.two:has([data-get-code]) { grid-template-columns: minmax(0, 1fr) auto; }
+  .course.two:has([data-get-code]) .codes { display: grid; grid-template-columns: auto; justify-content: end; }
+  .course.two:has([data-get-code]) .course-edit { grid-row: auto; }
+  .course.two:has([data-get-code]) .get-code.broken { justify-content: center; }
 }
 /* On phones the classic courses' single code moves under the name too, so names and record buttons don't wrap */
 @media (max-width: 520px) {
   .course { grid-template-columns: minmax(0, 1fr); }
-  .course .codes { justify-content: flex-start; }
+  .course .codes { display: flex; flex-wrap: wrap; justify-content: flex-start; }
 }
+/* A course's name on the list opens its own page */
+.course-link { color: inherit; text-decoration: none; }
+.course-link:focus-visible { outline: 2px solid var(--volt); outline-offset: 3px; border-radius: 3px; }
+@media (hover: hover) { .course-link:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; } }
+/* A course's own page (ballkour.com/courses/9, see "A course's own page"): the home page with only that course's row,
+   bigger, and its board open, under a small Ballkour */
+.cp-head { display: none; }
+.on-course .hero { flex-direction: row; justify-content: center; gap: 14px; padding-block: 4px 18px; }
+.on-course .badge { flex: none; width: 76px; }
+.on-course .badge::before { filter: blur(14px); }
+.on-course .wordmark { margin: 0; font-size: clamp(34px, 9vw, 52px); }
+.on-course :is(.tagline, .hero .actions, main > .panel:not(#courses, #course-video), .rt-group, .cl-bar, #courses > :not(.cp-head, #leaderboards)) { display: none; }
+.on-course .cp-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 18px; border-bottom: 1px solid var(--line); }
+.cp-back .icon { width: 15px; height: 15px; transform: rotate(90deg); }
+.on-course .course { gap: 14px; padding: 14px 18px 12px; }
+@media (hover: hover) { .on-course .course:hover { background: none; } }
+.on-course .course-name { margin-bottom: 8px; font-size: clamp(25px, 5.4vw, 34px); }
+.on-course .course-name .flag { font-size: .88em; }
+.on-course .course-meta { margin-top: 4px; font-size: 13.5px; }
+.on-course .course-meta.course-tags { margin-top: 8px; }
+.on-course .course-desc { margin-top: 9px; font-size: 15px; }
+.on-course .rec { margin-top: 11px; font-size: 13.5px; }
+.on-course .rec-who { margin-top: calc(11px - .3em); font-size: 13.5px; }
+.on-course .codes { align-self: start; }
+/* The course's video, under it (see renderCourseVideo) */
+#course-video { padding-bottom: 18px; }
+#course-video .run-video { margin-top: 18px; }
+.on-course .codes :is(.get-code, .course-edit) { height: 42px; padding: 0 16px 0 14px; font-size: 16px; }
 .code {
   display: inline-flex;
   align-items: center;
@@ -2444,6 +2482,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
 
   <main class="column" id="main" tabindex="-1">
     <section class="panel" id="courses" aria-labelledby="courses-title">
+      <!-- Over a course on its own page (see "A course's own page"): back to the list, and the page's link -->
+      <div class="cp-head">
+        <a class="btn btn-sm cp-back" href="/courses" data-route="courses"><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg><span data-i18n="rt.group">All courses</span></a>
+        <button class="link-copy" id="cp-link" type="button" data-copy="https://ballkour.com/courses"><span class="sr-only" data-i18n="dc.copyLink">Copy link</span><span class="copy-val">ballkour.com/courses</span><svg class="icon i-copy" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon i-check" aria-hidden="true"><use href="#i-check"/></svg></button>
+      </div>
       <div class="panel-head">
         <h2 class="panel-title" id="courses-title"><svg class="icon" aria-hidden="true"><use href="#i-flag"/></svg><span data-i18n="courses.title">Courses</span></h2>
         <button class="find-btn" type="button" data-find><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><span data-i18n="find.open">Find a player</span><kbd aria-hidden="true">/</kbd></button>
@@ -2956,6 +2999,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         </div>
       </div>
     </section>
+
+    <!-- A course's video, on its own page (see renderCourseVideo) -->
+    <section class="panel" id="course-video" aria-labelledby="course-video-title" hidden></section>
 
     <section class="panel" id="features" aria-labelledby="run-title">
       <div class="panel-head">
@@ -4303,7 +4349,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   const brkCan = (c) => !c.retired && !(c.broken && !c.brokenMark);
   /* Under a course's name, a line each, so a long name or map never jumbles them: who made it ("Made by: Spiz &
      ballhallaa", as the game credits them); the map it's on, its checkpoints and how many have a hint (a dot between
-     each); its difficulty, video, and Edit; then its description. */
+     each); its difficulty and video; then its description. */
   const courseMeta = (c) => {
     const hints = Number.isInteger(c.cps) && Number.isInteger(c.hinted)
       ? `<span class="cm" title="${esc(t("course.hintsTitle", { hinted: c.hinted.toLocaleString(htmlLang()), total: c.cps.toLocaleString(htmlLang()) }))}">` +
@@ -4324,9 +4370,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       hints].filter(Boolean);
     const bits = [c.difficulty && diffTag(c.difficulty),
       // Plays here in a window, like a run's time (see "Watching a run's video")
-      c.video && `<a href="${esc(c.video)}" target="_blank" rel="noopener" data-watch="${c.n}" data-watch-course>${esc(t("course.watch"))}</a>`,
-      // Not on a retired one, which can't be changed any more (see "Deleting a course" in cloudflare/worker.js)
-      !c.retired && /^\d{1,9}$/.test(c.id) && `<button class="course-edit" type="button" data-sc-edit="${c.id}" data-course-id="${c.id}" data-owner="${esc(c.owner)}" aria-label="${esc(t("sc.editLabel", { name: c.name }))}">${icon("pencil")}<span>${esc(t("sc.edit"))}</span></button>`
+      c.video && `<a href="${esc(c.video)}" target="_blank" rel="noopener" data-watch="${c.n}" data-watch-course>${esc(t("course.watch"))}</a>`
     ].filter(Boolean);
     return madeBy + (facts.length ? `<p class="course-meta">${facts.join("")}</p>` : "") +
       (bits.length ? `<p class="course-meta course-tags">${bits.join("")}</p>` : "") +
@@ -4338,15 +4382,17 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // The Player ratings row works like a course's, with its board at /ratings
   const RATINGS = { n: "ratings" };
   const rowOf = (key) => (String(key) === RATINGS.n ? RATINGS : course(Number(key)));
-  // A course's links: ballkour.com/courses/9 scrolls to Temple of Anubis's row, /courses/9/leaderboard opens its top 10
-  // (/assisted or /legacy after it for those tabs), /courses/9/get-code opens its Get code, and /courses/9/edit its
-  // Edit form, for whoever can change it (see "A link to a course's Edit form"). Only the number counts,
+  // A course's links: ballkour.com/courses/9 is Temple of Anubis's own page (see "A course's own page"), with its top 10
+  // open. /courses/9/leaderboard is too (/assisted or /legacy after it for those tabs), and /courses/9/get-code opens its
+  // Get code over it. /courses/9/edit opens its Edit form, on the home page, for whoever can change it (see "A link to a
+  // course's Edit form"). The page's is the one to share, short enough to type from the game's description in
+  // Overwatch, so Get code has it in the address too (user, 2026-12-28). Only the number counts,
   // so a link with the course's name after it (/courses/9-temple-of-anubis/leaderboard) works too. The leaderboard bot
   // links each post the same way. /courses/9/leaderboard/3 opens its third board in the history, counted from the
   // oldest, so the number stays the same as new boards come in (see boardAddress() and startAt). The older
   // /leaderboards/9 links redirect here (oldBoardLink() in cloudflare/worker.js).
   const boardUrl = (n, rest = "") => `/courses/${n}/leaderboard${rest}`;
-  const getCodeUrl = (n) => `/courses/${n}/get-code`;
+  const courseUrl = (n) => `/courses/${n}`;
   const editUrl = (n) => `/courses/${n}/edit`;
   const courseOfHash = (hash) => { const m = /^#?(\d+)(?:-|$)/.exec(hash); return m ? course(Number(m[1])) || null : null; };
   // Only the remakes have Assist Mode: it's part of their Workshop script (the game repo's src/engine)
@@ -4689,6 +4735,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       `<span class="code-kind">${esc(t("code." + kind))}</span><span class="code-val">${esc(code)}</span>` + COPY_ICONS + `</button>`;
   }
   let openCourse = 0;
+  // The course whose own page is shown, or 0 for the home page, and the board that was open on the list before it (see
+  // "A course's own page")
+  let coursePage = 0, listOpen = 0;
   // The run that "See it on the board" on a run's page opened its course's board for ({ n, run }). Its row stands out
   // on every board of that course's history it's on, until a board is opened some other way. On the Player ratings,
   // it's the player whose Rating, Place or Top % opened them ({ n: RATINGS.n, key }).
@@ -4714,7 +4763,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const body = r
       ? `${icon("trophy", "icon i-trophy")}<span class="rec-time">${esc(r.time)}</span>${ref ? "" : `<span class="rec-name">${esc(r.name)}</span>`}`
       : `<span class="rec-none">${esc(t("lb.noTimes"))}</span>`;
-    const button = `<button class="rec" type="button" data-course="${c.n}" aria-expanded="${open}" aria-controls="board-${c.n}" aria-label="${label}">${body}${icon("chev", "icon chev")}</button>`;
+    // On the course's own page, the board under it is always open, so there's nothing to press
+    const button = coursePage === c.n ? `<span class="rec still">${body}</span>`
+      : `<button class="rec" type="button" data-course="${c.n}" aria-expanded="${open}" aria-controls="board-${c.n}" aria-label="${label}">${body}${icon("chev", "icon chev")}</button>`;
     return ref ? `<span class="rec-line">${button}<span class="rec-who">${whoLink(ref, caps(r.name), r.name)}</span></span>` : button;
   }
   /* ---------- Players' names on the course list ----------
@@ -5238,6 +5289,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const msg = esc(t(names.length === 1 ? "lb.congrats.one" : "lb.congrats.other", { names: "\u0000" })).replace("\u0000", list);
     return `<p class="lb-congrats">${icon("party")}<span>${msg}</span></p>`;
   }
+  // Edit, under Get code, for whoever can change the course (see scEditStyle). Not on a retired one, which can't be
+  // changed any more (see "Deleting a course" in cloudflare/worker.js)
+  const editButton = (c) => (!c.retired && /^\d{1,9}$/.test(c.id) ? `<button class="course-edit" type="button" data-sc-edit="${c.id}" data-course-id="${c.id}" data-owner="${esc(c.owner)}" aria-label="${esc(t("sc.editLabel", { name: c.name }))}">${icon("pencil")}<span>${esc(t("sc.edit"))}</span></button>` : "");
   // A remake with no working latest code (see latestCode) shows only its Beta code
   // A course with its files in the game repo gets Get code (see "Get code"), compiled with the host's settings, in place
   // of share codes. A broken one says Broken beside it, for those who want to try it anyway.
@@ -5254,9 +5308,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       : c.remaker
       ? (latestCode(c) ? codeButton(c, "latest", c.latest) : "") + codeButton(c, "beta", c.beta)
       : codeButton(c, "code", c.code) + (c.beta ? codeButton(c, "beta", c.beta) : "");
+    // The name opens the course's own page, or is that page's heading
+    const name = `${courseNoHtml(c.n)} <span class="flag" aria-hidden="true">${c.flag}</span> ${esc(c.name)}`;
     return `<li class="course${two ? " two" : ""}" id="course-${c.n}">` +
-      `<div class="course-info"><p class="course-name">${courseNoHtml(c.n)} <span class="flag" aria-hidden="true">${c.flag}</span> ${esc(c.name)}</p>${courseMeta(c)}${recordButton(c)}</div>` +
-      `<div class="codes">${codes}</div>` +
+      `<div class="course-info">${coursePage === c.n ? `<h2 class="course-name">${name}</h2>` : `<p class="course-name"><a class="course-link" href="${courseUrl(c.n)}" data-course-page="${c.n}">${name}</a></p>`}${courseMeta(c)}${recordButton(c)}</div>` +
+      `<div class="codes">${codes}${editButton(c)}</div>` +
       `<div class="course-board" id="board-${c.n}"${openCourse === c.n ? "" : " hidden"}>${openCourse === c.n ? boardHtml(c) : ""}</div></li>`;
   }
   // Where keyboard focus sat inside a course row, so a redraw can put it back
@@ -5662,7 +5718,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const box = $("#course-rows");
     if (!box) return;
     whoIndex = null;
-    const list = clCourses();
+    // Only the one, whatever the filters say, on its own page
+    const list = coursePage ? [course(coursePage)].filter(Boolean) : clCourses();
     box.innerHTML = list.length ? `<ul class="course-list">${list.map(courseRow).join("")}</ul>`
       : `<p class="cl-none">${esc(t("cl.none"))} <button class="text-link" type="button" data-cl-clear>${esc(t("cl.clear"))}</button></p>`;
     fitSorts(box);
@@ -5693,6 +5750,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     renderCourseRows();
     fitSorts($("#leaderboards"));
     placeBoardJump();
+    renderCourseVideo();
   }
 
   document.addEventListener("click", (e) => {
@@ -7370,6 +7428,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     leaveStats();
     leavePlayer();
     if (pl.open) pl.close();
+    // From a course's own page: to the other course's, or back to the list for the Player ratings
+    if (coursePage && coursePage !== c.n) {
+      if (c === RATINGS) leaveCoursePage(true); else showCoursePage(c.n, true);
+    }
     const before = openCourse;
     openCourse = c.n;
     if (c !== RATINGS) countCourseView(c.n);
@@ -9391,7 +9453,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   function presetsHtml() {
     if (!loginOn) return "";
     if (!me) {
-      const back = `/?cc=${ccCourse.n}${lang !== "en" ? `&lang=${lang}` : ""}`;
+      const back = coursePage === ccCourse.n ? `/courses/${ccCourse.n}/get-code${lang !== "en" ? `?lang=${lang}` : ""}` : `/?cc=${ccCourse.n}${lang !== "en" ? `&lang=${lang}` : ""}`;
       return `<div class="cc-presets"><a class="btn cc-signin" href="/api/login?to=${encodeURIComponent(back)}">${icon("discord")}<span>${esc(t("cc.preset.signin"))}</span></a></div>`;
     }
     const list = ccPresets || [];
@@ -9798,9 +9860,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     ccReadMade(c.n);
     renderCc();
     if (!cc.open) cc.showModal();
-    // Its link while it's open (/courses/9/get-code), with the address from before put back as it closes
+    // Its course's link while it's open (/courses/9), with the address from before put back as it closes
     if (ccBack === null) ccBack = location.pathname + location.search + location.hash;
-    try { history.replaceState(history.state, "", getCodeUrl(c.n) + location.search); } catch (e) { /* address stays as it is */ }
+    try { history.replaceState(history.state, "", courseUrl(c.n) + location.search); } catch (e) { /* address stays as it is */ }
     if (me && !ccPresets) loadPresets();
   }
   /* Preview, under the Edit form: the same dialog, To play or To edit, for the course with the form's changes in it (a
@@ -9824,7 +9886,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (cc.open) renderCc();
     if (wantCc) { const n = wantCc; wantCc = 0; openCc(n); }
   }
-  // Back from signing in for presets (/?cc=1): that course's dialog opens again
+  // Back from signing in for presets on the home page (/?cc=1): that course's dialog opens again
   let wantCc = (() => {
     try {
       const u = new URL(location.href);
@@ -9967,7 +10029,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     clipAway(ccWarn.querySelector("video"));
     clipAway(ccPaste.querySelector("video"));
     if (ccBack === null) return;
-    // Opened from its own link, it goes back to the course's row (/courses/9)
+    // Opened from its own link, it goes back to the course's page (/courses/9)
     const back = ccBack.replace(/\/get-code\/?(?=[?#]|$)/i, "");
     ccBack = null;
     try { history.replaceState(history.state, "", back); } catch (e) { /* address stays as it is */ }
@@ -9999,6 +10061,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       ccBack = null; // the form's link goes in the address, not the one from before
       cc.close();
       if (scEdit && scEdit.id === c.id) {
+        leaveCoursePage(true);
+        openSubmitCourse();
         showLink(editUrl(c.n));
         scf("log").scrollIntoView({ block: "center", behavior: reduced ? "auto" : "smooth" });
         scf("log").focus({ preventScroll: true });
@@ -13051,6 +13115,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scCount();
     renderScEditing();
     renderScWant();
+    leaveCoursePage(true); // the form's on the home page
     openSubmitCourse();
     scForm.scrollIntoView({ block: "start", behavior: reduced ? "auto" : "smooth" });
     scf(focus).focus({ preventScroll: true });
@@ -13088,9 +13153,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   scf("want-cancel").addEventListener("click", () => {
     const n = scWant;
     dropScWant();
-    showLink(`/courses/${n}`);
-    const row = document.getElementById(`course-${n}`);
-    if (row) row.scrollIntoView({ block: "start", behavior: reduced ? "auto" : "smooth" });
+    if (course(n)) showCoursePage(n, true); else showLink("");
   });
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-sc-edit]");
@@ -13929,12 +13992,12 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (!mine.length) { box.innerHTML = ""; return; }
     const row = (c) => {
       const [flag, map] = MAP_FLAGS[c.map] || ["", c.map];
-      const status = c.status === "approved" && Number.isInteger(c.n) ? `<a class="tag tag-run up" href="/courses/${c.n}">${esc(t("sc.isCourse", { n: c.n }))}</a>`
+      const status = c.status === "approved" && Number.isInteger(c.n) ? `<a class="tag tag-run up" href="/courses/${c.n}" data-course-page="${c.n}">${esc(t("sc.isCourse", { n: c.n }))}</a>`
         : c.status === "declined" ? `<span class="tag tag-run declined">${esc(t("run.declined"))}</span>`
         // Deleted completely, so on no list (see "Deleting a course")
         : c.status === "deleted" && c.purged ? `<span class="tag tag-run declined">${esc(t("sc.purgedTag"))}</span>`
         // Archived: out of the game, but still on the list, retired
-        : c.status === "deleted" && Number.isInteger(c.n) ? `<a class="tag tag-run" href="/courses/${c.n}">${esc(t("sc.retiredTag", { n: c.n }))}</a>`
+        : c.status === "deleted" && Number.isInteger(c.n) ? `<a class="tag tag-run" href="/courses/${c.n}" data-course-page="${c.n}">${esc(t("sc.retiredTag", { n: c.n }))}</a>`
         : `<span class="tag tag-run pending">${esc(t("run.pending"))}</span>`;
       const live = c.status === "approved" && Number.isInteger(c.n);
       const edit = live
@@ -15583,14 +15646,15 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   }
   /* A run's video on its page, or a line saying it has none (only top-10 runs need one: see videoRank). Under a YouTube
      video, View comments goes down to its comments at the bottom of the page (see showComments). */
-  function videoHtml(url) {
+  // comments: whether they're that far down that it needs the link
+  function videoHtml(url, comments = true) {
     if (!url) return `<p class="run-novideo">${esc(t("run.noVideo"))}</p>`;
     const e = embedOf(url);
     if (!e) return `<div class="run-video"><a class="btn btn-sm" href="${esc(url)}" target="_blank" rel="noopener">${icon("play")}<span>${esc(t("run.watch"))}</span>${icon("out")}</a></div>`;
     return `<div class="run-video"><div class="run-frame" data-src="${esc(e.src)}">` +
         `<button class="run-play" type="button" data-run-play><span class="run-play-btn">${icon("play")}</span>` +
         `<span class="run-play-label">${esc(t("run.play"))}</span></button></div>` +
-      `<p class="run-out">${e.yt ? `<a class="run-to-comments" href="#run-comments-title" data-run-comments>${esc(t("vid.view"))}</a>` : ""}` +
+      `<p class="run-out">${e.yt && comments ? `<a class="run-to-comments" href="#run-comments-title" data-run-comments>${esc(t("vid.view"))}</a>` : ""}` +
         `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(t("run.open", { site: e.site }))}${icon("out")}</a></p></div>`;
   }
   // A video's player (src: from embedOf), with what it is for screen readers
@@ -15694,6 +15758,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   document.addEventListener("click", (e) => {
     const a = e.target.closest("a[data-watch]");
     if (!a || e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    if (coursePage && "watchCourse" in a.dataset && playCourseVideo()) {
+      e.preventDefault();
+      $("#course-video").scrollIntoView({ block: "start", behavior: reduced ? "auto" : "smooth" });
+      return;
+    }
     if (openVideo(a)) e.preventDefault();
   });
   vid.addEventListener("click", (e) => {
@@ -15707,6 +15776,36 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (e.target === vid && (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom)) vid.close();
   });
   vid.addEventListener("close", () => vid.replaceChildren());
+
+  /* A course's video on its own page (see "A course's own page"), in a panel under it, with its comments when it's on
+     YouTube, like a run's page has its run's (user, 2026-12-28). It loads once Play is pressed. A course without one has
+     no panel. It's drawn again only for another video or language, so one that's playing keeps playing while the
+     boards change, and it's taken out, so it stops, once the page is left. */
+  let courseVideoDrawn = "";
+  function renderCourseVideo() {
+    const box = $("#course-video"), c = coursePage ? course(coursePage) : null;
+    const url = (c && c.video) || "", now = url && `${c.n} ${lang} ${url}`;
+    if (now === courseVideoDrawn) return;
+    courseVideoDrawn = now;
+    box.hidden = !url;
+    if (!url) { box.replaceChildren(); return; }
+    const e = embedOf(url), yt = e && e.yt;
+    box.innerHTML = `<div class="panel-head"><h2 class="panel-title" id="course-video-title">${icon("play")}<span>${esc(t("course.watch"))}</span></h2></div>` +
+      videoHtml(url, false) + (yt ? commentsHtml("course-comments-title", "run-comments") : "");
+    if (yt) showComments($(".vid-comments", box), yt, url);
+  }
+  // Its Play, and Watch a run under the course's name, which goes down to it and plays it there
+  function playCourseVideo() {
+    const box = $("#course-video"), frame = $(".run-frame", box);
+    if (!frame) return false;
+    if (!$("iframe", frame)) {
+      const f = videoFrame(frame.dataset.src, $("#course-video-title").textContent);
+      frame.replaceChildren(f);
+      f.focus({ preventScroll: true });
+    }
+    return true;
+  }
+  $("#course-video").addEventListener("click", (e) => { if (e.target.closest("[data-run-play]")) playCourseVideo(); });
 
   const runClose =() => `<button class="pl-close" type="button" data-pl-close aria-label="${esc(t("pl.close"))}">${icon("x")}</button>`;
   // Just its title and Close, while it looks for the run (more: what to say under them)
@@ -16096,8 +16195,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   /* ---------- Clean section links: ballkour.com/features, /faq, … ----------
      Cloudflare serves this page at each path. Clicking one scrolls in place and updates the address, so the
      link can be shared, reloaded and stepped through with Back. Scrolling updates the address too (see spy()).
-     A course's links (/courses/9, /courses/9/leaderboard, /courses/9/get-code, /courses/9/edit) and the Player ratings' (/ratings)
-     scroll to its row and open what they name: see boardUrl(). */
+     The Player ratings' links (/ratings) and a course's Edit form's (/courses/9/edit) scroll to them and open them, and a
+     course's others are its own page: see boardUrl(). */
   // route → section id. Discord stays /#discord, since /discord already goes straight to the server.
   // runs is Submitted runs (with Runs to check over it, for reviewers), over the form (or the form, while there are none).
   // leaderboards is the spot over the course list where the boards are: it's not in the section bar, but #leaderboard
@@ -16127,7 +16226,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   const startSub = subOf(location.pathname, location.hash);
   const courseAt = COURSE_LINK.exec(location.pathname);
   const ratingsAt = RATINGS_LINK.exec(location.pathname);
-  // The course a link names (/courses/9…), whose row it scrolls to
+  // The course a link names (/courses/9…)
   const startCourse = courseAt ? course(Number(courseAt[1])) || null : null;
   // The board it opens: /courses/9/leaderboard…, /ratings…, or the older /leaderboards#9-temple-of-anubis (which the
   // Worker redirects to /courses, keeping the #)
@@ -16143,9 +16242,15 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   if (startEdit) {
     scWant = startEdit.n;
     openSubmitCourse();
-  } else if (startOpens === "edit") {
+  } else if (startOpens === "edit" && startCourse) {
     try { history.replaceState(history.state, "", `/courses/${startCourse.n}${location.search}`); } catch (e) { /* address stays as it is */ }
   }
+  // Its own page, for every link of a course's but its Edit form's (the head's script has hidden the rest already)
+  if (startCourse && !startEdit) {
+    coursePage = openCourse = startCourse.n;
+    try { history.replaceState({ course: coursePage }, ""); } catch (e) { /* address stays as it is */ }
+  }
+  markCoursePage();
   const startTab = ((ratingsAt && ratingsAt[1]) || (courseAt && courseAt[4]) || "").toLowerCase();
   if (startBoard && /^legacy(\/|$)/.test(startTab)) {
     viewOf(startBoard).tab = "legacy";
@@ -16180,7 +16285,64 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     });
   }
   if (startFaq) pendingFaq = openFaq = startFaq;
+  /* ---------- A course's own page: ballkour.com/courses/9 ----------
+     Everything about one course, to share or to type in from the game's description in Overwatch (user, 2026-12-28): the
+     home page with only that course's row on it, bigger, with its board open (.on-course in the CSS). It's the same row
+     as on the list, drawn by the same code, so whatever is on one is on the other. A course's name on the list opens it
+     here, as a step for Back. Its entries in the history say so ({ course }), since the list's address has a course's
+     board in it too while that's open. */
+  function markCoursePage() {
+    document.documentElement.classList.toggle("on-course", !!coursePage);
+    if (!coursePage) return;
+    const link = $("#cp-link");
+    link.dataset.copy = `https://ballkour.com${courseUrl(coursePage)}`;
+    $(".copy-val", link).textContent = `ballkour.com${courseUrl(coursePage)}`;
+  }
+  // step: a new step for Back, on its newest board, rather than going back to a page from before as it was
+  function showCoursePage(n, step) {
+    const c = course(n);
+    if (!c) return;
+    if (!coursePage) listOpen = openCourse;
+    coursePage = openCourse = n;
+    boardMark = null;
+    if (step) {
+      Object.assign(viewOf(c), { tab: firstTab(c), at: -1 });
+      try { history.pushState({ course: n }, "", courseUrl(n) + location.search); } catch (e) { /* address stays as it is */ }
+      countCourseView(n);
+    } else showLink(boardAddress());
+    clicked = -1;
+    markCoursePage();
+    renderCourses();
+    window.scrollTo({ top: 0, behavior: "instant" });
+    $("#main").focus({ preventScroll: true });
+    queueSpy();
+  }
+  // Back to the home page, with the board that was open there. step: a new step for Back, whose address comes next.
+  // → the course whose page it was, or 0
+  function leaveCoursePage(step) {
+    const n = coursePage;
+    if (!n) return 0;
+    coursePage = 0;
+    openCourse = listOpen;
+    listOpen = 0;
+    if (step) try { history.pushState(null, "", "/courses" + location.search); } catch (e) { /* address stays as it is */ }
+    markCoursePage();
+    renderCourses();
+    return n;
+  }
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest("a[data-course-page]");
+    if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (!course(Number(a.dataset.coursePage))) return; // its link loads it
+    e.preventDefault();
+    showCoursePage(Number(a.dataset.coursePage), true);
+  });
   function goTo(route, smooth) {
+    if (coursePage) {
+      if (route === "submit") pickOpenCourse();
+      leaveCoursePage();
+      smooth = false; // it's another page, not a place further down this one
+    }
     if (route === "submit-course") {
       if (scWant) dropScWant(); // a new course's form was asked for instead
       openSubmitCourse();
@@ -16220,6 +16382,17 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   });
   window.addEventListener("popstate", () => {
     const r = routeOf(location.pathname) || hashRoute(location.hash);
+    // To a course's own page, or from one back to the list, where its row is
+    const page = history.state && history.state.course;
+    if (page && course(page)) { showCoursePage(page); return; }
+    const left = leaveCoursePage();
+    if (left && (!r || r === "courses" || r === "leaderboards")) {
+      clicked = -1;
+      const row = document.getElementById(`course-${left}`);
+      if (row) row.scrollIntoView({ block: "center", behavior: "instant" });
+      queueSpy();
+      return;
+    }
     // Back to the Edit form's link, with the form still open
     const n = editOpen(), at = COURSE_LINK.exec(location.pathname);
     if (n && at && /^edit$/i.test(at[2] || "") && Number(at[1]) === n) {
@@ -16316,6 +16489,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (i >= 0 && innerHeight + scrollY >= document.documentElement.scrollHeight - 4) i = sectionTargets.length - 1;
     // A clicked link stays highlighted until the visitor scrolls on their own
     if (clicked >= 0) i = clicked;
+    // A course's own page is all Courses
+    if (coursePage) i = sectionLinks.findIndex((a) => a.dataset.route === "courses");
     followAddress(i);
     if (i === currentSection) return;
     currentSection = i;
@@ -16348,7 +16523,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       queueSpy();
     }
   }
-  // The open board's link: /courses/9/leaderboard, /courses/3/leaderboard/legacy (…/legacy/2 for an archive),
+  // The open board's link: /courses/9 for the newest top 10 on the course's own page, or /courses/9/leaderboard, /courses/3/leaderboard/legacy (…/legacy/2 for an archive),
   // /courses/3/leaderboard/12 (an older
   // board, while the history is scrubbed back to it), or /ratings. "" with none open.
   function boardAddress() {
@@ -16360,7 +16535,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const tab = shownTab(c);
     // A legacy board's link names the archive it shows (see legacyOnScreen), or the one asked for until it's loaded
     const legacy = tab === "legacy" ? legacyOnScreen(c) || (v.archive ? { archive: { i: v.archive }, assisted: v.legacyMode === "assisted" } : null) : null;
-    return boardUrl(c.n, tab === "legacy" ? legacyPath(legacy) : tab === "assisted" ? "/assisted" : tab === "views" ? "/views" : v.at >= 0 ? `/${v.at + 1}` : "");
+    const rest = tab === "legacy" ? legacyPath(legacy) : tab === "assisted" ? "/assisted" : tab === "views" ? "/views" : v.at >= 0 ? `/${v.at + 1}` : "";
+    return coursePage === c.n && !rest ? courseUrl(c.n) : boardUrl(c.n, rest);
   }
   // A section's address. Over the course list it's the open board's while its row is on screen (see boardAddress()),
   // and in the FAQ the open answer's (/faq/pausing). Stats' links to the day picked: /stats/2026-11-05, …/week, …
@@ -16399,7 +16575,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     return shown.length ? formAddress(shown[lower ? 1 : 0]) : "";
   }
   function followAddress(i) {
-    if (addressHeld || panelHasAddress()) return;
+    if (addressHeld || coursePage || panelHasAddress()) return; // a course's own page keeps its address
     const route = i >= 0 && (scrollY >= 2 || clicked >= 0) ? sectionLinks[i].dataset.route : null;
     const [pathname, hash = ""] = ((clicked < 0 && formOnScreen()) || (route ? addressOf(route) : "/")).split("#");
     if (location.pathname === pathname && location.hash === (hash && "#" + hash)) return;
@@ -16484,13 +16660,13 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // /courses/9/get-code: its Get code opens, now if the page already knows whether they're signed in (or signing in is
   // off), or once it does
   if (startGet) { if (meKnown || !loginOn) openCc(startGet.n); else wantCc = startGet.n; }
-  if (startRoute) {
+  if (startRoute && !coursePage) {
     // The section, or the board or answer the link names
     // Straight there, never a smooth glide: the Player ratings are far down the page, and a long glide toward a spot
     // that moves as the page loads stops short of it
     const jump = () => {
       goTo(startRoute, false);
-      const row = startBoard || startCourse;
+      const row = startBoard;
       const el = startEdit && editOpen() === startEdit.n ? (scWant ? scf("want") : scForm)
         : row ? document.getElementById(`course-${row.n}`) : startFaq ? $(`.qa[data-id="${startFaq}"]`) : null;
       if (el) el.scrollIntoView({ block: "start", behavior: "instant" });
