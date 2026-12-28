@@ -75,17 +75,29 @@
   /* The makers tagged in Make a course, as the game logs them: the editor's code gets a rule (makersRule) that writes a line
      each, "editor maker <who> <name>", each time it logs the whole course, so the tags come back with the log, in
      another browser too. Who is the site's own token for them (a ref, "#" and 27 characters), never their Discord ID, as
-     anyone can read a Workshop code. The lines aren't the export's, so nothing else reads them, and they aren't saved
-     with a course. */
-  const MAKER_RE = /\beditor maker (#[A-Za-z0-9_-]{27}) ([\p{L}\p{M}\p{N} .'’&()+-]{1,32})/gu;
+     anyone can read a Workshop code. It's logged as digits, two for each of the 27: Overwatch's word filter puts **** in
+     the log for a swear word, and a ref can spell one (December 2026). Codes from before that log the ref itself.
+     The lines aren't the export's, so nothing else reads them, and they aren't saved with a course. */
+  const MAKER_RE = /\beditor maker (#[A-Za-z0-9_-]{27}|\d{54}) ([\p{L}\p{M}\p{N} .'’&()+-]{1,32})/gu;
+  const REF_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+  const REF_RE = /^#[A-Za-z0-9_-]{27}$/;
+  const refDigits = (ref) => ref.slice(1).replace(/./g, (c) => String(REF_CHARS.indexOf(c)).padStart(2, "0"));
+  // The ref in a line, or "" for digits that aren't one's
+  function digitsRef(who) {
+    const ref = who[0] === "#" ? who : `#${who.replace(/../g, (n) => REF_CHARS[Number(n)] || "?")}`;
+    return REF_RE.test(ref) ? ref : "";
+  }
   // Those in a log, or an editor code, which has the rule itself: [{ id, name }], or [] for none
   function loggedMakers(text) {
     const found = new Map();
-    for (const [, id, name] of String(text).matchAll(MAKER_RE)) found.set(id, { id, name: name.trim() });
+    for (const [, who, name] of String(text).matchAll(MAKER_RE)) {
+      const id = digitsRef(who);
+      if (id) found.set(id, { id, name: name.trim() });
+    }
     return [...found.values()];
   }
   function makersRule(makers) {
-    const lines = (Array.isArray(makers) ? makers : []).map((m) => `editor maker ${m && m.id} ${m && m.name}`)
+    const lines = (Array.isArray(makers) ? makers : []).filter((m) => m && REF_RE.test(m.id)).map((m) => `editor maker ${refDigits(m.id)} ${m.name}`)
       .filter((line) => { const m = [...line.matchAll(MAKER_RE)][0]; return m && m[0] === line; }).slice(0, 8);
     if (!lines.length) return "";
     // As Live Export starts, on the same conditions (the game's src/engine/editor/export.opy, and its liveLog), and
