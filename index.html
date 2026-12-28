@@ -1734,6 +1734,15 @@ a.tag-tier:focus-visible { outline-offset: 2px; }
 .sc-chip-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Someone tagged with @, who gets Map Maker, in green */
 .sc-chip.tagged { border-color: rgba(0, 223, 176, .45); background: rgba(0, 223, 176, .08); color: var(--volt); }
+/* Their name's a button that changes it (scRenameStart), with their Discord name after it once the two differ, and a
+   pencil. As it's changed, it's a box as wide as what's in it. */
+.sc-chip-edit { display: inline-flex; align-items: center; gap: 6px; min-width: 0; height: 24px; margin: 0 -4px; padding: 0 4px; border: 0; border-radius: 6px; background: none; color: inherit; font: inherit; cursor: pointer; }
+.sc-chip-edit .icon { width: 12px; height: 12px; opacity: .6; }
+.sc-chip-edit .sc-tag-user { max-width: none; }
+@media (hover: hover) { .sc-chip-edit:hover .icon { opacity: 1; } }
+.sc-chip-edit:focus-visible { outline: 2px solid var(--volt); outline-offset: 0; }
+.sub-form .sc-makers .sc-chip input { field-sizing: content; width: auto; min-width: 70px; max-width: 100%; height: 24px; padding: 0 6px; border: 0; border-radius: 5px; background: rgba(0, 0, 0, .35); color: var(--ink); font: inherit; outline: none; }
+@supports not (field-sizing: content) { .sub-form .sc-makers .sc-chip input { width: 150px; } }
 .sc-chip-x { display: grid; place-items: center; width: 22px; height: 22px; flex: none; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--ink-3); cursor: pointer; }
 .sc-chip-x .icon { width: 12px; height: 12px; }
 @media (hover: hover) { .sc-chip-x:hover { background: rgba(255, 255, 255, .08); color: var(--ink); } }
@@ -2761,7 +2770,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
               <input id="sc-author" maxlength="100" autocomplete="off" spellcheck="false" placeholder="Type @ to tag yourself and others" data-i18n-placeholder="sc.authorPlaceholder" aria-describedby="sc-author-hint" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sc-author-menu"></div>
               <ul class="menu sc-author-menu" id="sc-author-menu" role="listbox" aria-labelledby="sc-author-label" hidden></ul>
             </div>
-            <span class="field-hint" id="sc-author-hint" data-i18n="sc.authorHint">Left blank, it says Anonymous. Everyone you tag with @ can edit the course too, and gets the Map Maker role on our Discord and a ping when it’s posted. Tag yourself to get the role too.</span>
+            <span class="field-hint" id="sc-author-hint" data-i18n="sc.authorHint">Left blank, it says Anonymous. Everyone you tag with @ can edit the course too, and gets the Map Maker role on our Discord and a ping when it’s posted. Tag yourself to get the role too. Press a tagged name to change how it’s shown in-game.</span>
           </div>
           <div class="field">
             <label class="field-label" id="sc-diff-label" for="sc-diff" data-i18n="sc.diff">Difficulty</label>
@@ -3658,6 +3667,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "ed.objAntiGrapple": "Anti-Grapple Orb",
   "ed.objFreewalkCloud": "Freewalk Cloud",
   "sc.makerRemove": "Remove {name}",
+  "sc.makerRename": "Change the name shown for {name}",
   "sc.cleared": "You’ve cleared every checkpoint since you last changed it",
   "sc.clearedNone": "This log has no checkpoints you’ve cleared since you last changed them, so make sure someone has finished the course before you publish it",
   "sc.notCleared": "Not cleared since you last changed them: CP {cps}",
@@ -8502,7 +8512,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
       .then((data) => {
         addPlayers(data);
-        if (PLAYERS.size) { COURSES.forEach(refreshCourse); renderRunTags(); renderRunCheck(); renderSentRuns(); }
+        if (PLAYERS.size) { COURSES.forEach(refreshCourse); renderRunTags(); renderRunCheck(); renderSentRuns(); scNamePlayers(); }
       })
       .catch(() => {});
   }
@@ -12459,7 +12469,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
      (/api/members). Picking one of those makes their box, and tags them: they get the Map Maker role, and a ping when
      it's posted (see readMakers in cloudflare/worker.js), so they're sent as "@" and their name. Only tagged people get
      the role: whoever sends it, by tagging themselves. ↑ and ↓ go through it, Enter, Tab, a comma, or a space picks
-     (whoever's whole name is typed, or else the highlighted one), and Esc closes it. */
+     (whoever's whole name is typed, or else the highlighted one), and Esc closes it.
+     A tagged maker's name starts as their Discord one. Pressing it changes the name the course says (scRenameStart), and
+     they stay tagged: the tag goes by their ID, not their name. */
   const scTags = scf("author-menu");
   let scChips = []; // the makers so far: { name }, and id and avatar for someone tagged
   let scNames = null; // every in-game name, made as the box is first used (everyone() is slow-ish)
@@ -12469,6 +12481,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   let scAsk = 0; // the newest search, so an older answer that comes in later is left out
   let scWait = 0;
   const scFound = new Map(); // a search's answers, by what was searched
+  const scDiscordNames = new Map(); // the Discord names of the ones picked, by their ID
+  let scRename = null; // the maker in scChips whose name is being changed
   // A Discord name as a maker's: the same as makerName in cloudflare/worker.js (keep the two in step)
   const makerName = (s) => {
     const name = String(s || "").normalize("NFC").replace(/[^\p{L}\p{M}\p{N} .'’&()+-]+/gu, " ").replace(/\s+/g, " ").trim().slice(0, 32).trim();
@@ -12487,12 +12501,57 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   const scMakerList = () => scNamed().map((c) => (c.id ? { id: c.id, name: c.name } : c.name));
   // The tagged makers
   const scTagged = () => scChips.filter((c) => c.id).map((c) => ({ id: c.id, name: c.name }));
+  // The Discord name of someone tagged, when it isn't the name the course says ("" when it is, or it's not known)
+  const scDiscordName = (c) => {
+    const name = scDiscordNames.get(c.id) || makerName((PLAYERS.get(c.id) || {}).name);
+    return name && name !== c.name ? name : "";
+  };
+  // A maker's name in their box: a button for someone tagged, or a box to type in while it's being changed
+  function scChipName(c, i) {
+    if (!c.id) return `<span class="sc-chip-name" dir="auto">${esc(c.name)}</span>`;
+    const label = esc(t("sc.makerRename", { name: scDiscordName(c) || c.name }));
+    if (c === scRename) return `<input type="text" id="sc-maker-name" value="${esc(c.name)}" maxlength="${scRenameRoom(c)}" dir="auto" autocomplete="off" spellcheck="false" aria-label="${label}">`;
+    const discord = scDiscordName(c);
+    return `<button class="sc-chip-edit" type="button" data-chip-name="${i}" title="${label}"><span class="sc-chip-name" dir="auto">${esc((discord ? "" : "@") + c.name)}</span>` +
+      (discord ? `<span class="sc-tag-user" dir="auto">${esc("@" + discord)}</span>` : "") + `${icon("pencil")}</button>`;
+  }
+  // How long their name can be: 32 characters, like a Discord name, and Made by 100 in all
+  const scRenameRoom = (c) => Math.max(c.name.length, Math.min(32, 100 - joinMakers(scChips.map((x) => x.name)).length + c.name.length));
+  function scRenameStart(c) {
+    scRenameEnd();
+    scAddTyped();
+    if (!scChips.includes(c)) return;
+    scRename = c;
+    renderScChips();
+    scf("maker-name").focus();
+    scf("maker-name").select();
+  }
+  // Done with it: keep takes what's typed, less what a tagged name can't have (the Worker would drop the tag, and an &
+  // on its own would part it in two). Left empty, it's their Discord name again. Someone there by that name without a
+  // tag was them, so they make way; it can't be the name of someone else who's tagged. back: whether the button gets
+  // the focus
+  function scRenameEnd(keep = true, back = false) {
+    const c = scRename, input = scf("maker-name");
+    if (!c) return;
+    scRename = null; // first, as taking the focused box out blurs it, which would end it again
+    if (keep && input) {
+      const name = makerName(input.value.replace(/(^|\s)&(?=\s|$)/g, " ")) || scDiscordName(c) || c.name;
+      const same = scChips.filter((x) => x !== c && fold(x.name) === fold(name));
+      if (!same.some((x) => x.id)) {
+        c.name = name;
+        scChips = scChips.filter((x) => !same.includes(x));
+      }
+    }
+    renderScChips();
+    const button = back && $(`[data-chip-name="${scChips.indexOf(c)}"]`, scf("chips"));
+    if (button) button.focus();
+  }
   function renderScChips() {
     const n = scChips.length;
     scf("author").removeAttribute("aria-invalid");
     scf("chips").innerHTML = scChips.map((c, i) => `<span class="sc-chip${c.id ? " tagged" : ""}" role="listitem">` +
       (c.id && c.avatar ? `<img class="sc-tag-pic" src="${esc(c.avatar)}" alt="" width="18" height="18" referrerpolicy="no-referrer">` : "") +
-      `<span class="sc-chip-name" dir="auto">${esc((c.id ? "@" : "") + c.name)}</span>` +
+      scChipName(c, i) +
       `<button class="sc-chip-x" type="button" data-chip="${i}" aria-label="${esc(t("sc.makerRemove", { name: c.name }))}">${icon("x")}</button></span>` +
       (n > 1 && i < n - 1 ? `<span class="sc-sep" aria-hidden="true">${n === 2 ? " &" : i === n - 2 ? ", &" : ","}</span>` : "")).join("");
     scCount();
@@ -12503,7 +12562,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const input = scf("author");
     input.value = "";
     scTagShow([]);
-    if (name && !scChips.some((c) => fold(c.name) === fold(name)) && joinMakers(scChips.map((c) => c.name).concat(name)).length <= 100)
+    if (x.id) scDiscordNames.set(x.id, name);
+    if (name && !scChips.some((c) => fold(c.name) === fold(name) || (x.id && c.id === x.id)) && joinMakers(scChips.map((c) => c.name).concat(name)).length <= 100)
       scChips.push(x.id ? { name, id: x.id, avatar: x.avatar || "" } : { name });
     renderScChips();
   }
@@ -12524,9 +12584,16 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // The same from a list like scMakerList's
   function scSetMakers(list) {
     scChips = [];
+    scRename = null;
     scf("author").value = "";
     list.flatMap((m) => (typeof m === "string" ? splitMakers(m).map((name) => ({ name })) : [{ name: m.name, id: m.id, avatar: (PLAYERS.get(m.id) || {}).avatar || "" }]))
-      .forEach((m) => { if (!scChips.some((c) => fold(c.name) === fold(m.name))) scChips.push(m); });
+      .forEach((m) => { if (!scChips.some((c) => fold(c.name) === fold(m.name) || (m.id && c.id === m.id))) scChips.push(m); });
+    renderScChips();
+  }
+  // The players came in after a course's makers were put in: their pictures and Discord names
+  function scNamePlayers() {
+    if (scRename || !scChips.some((c) => c.id)) return;
+    scChips.forEach((c) => { if (c.id && !c.avatar) c.avatar = (PLAYERS.get(c.id) || {}).avatar || ""; });
     renderScChips();
   }
   // What's typed, for the list
@@ -12631,18 +12698,30 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     else if (e.key === "Enter" || e.key === "Tab") { e.preventDefault(); scTagPick(scTagAt); }
     else if (e.key === "Escape") { e.preventDefault(); scTagShow([]); }
   });
-  // Pressing in the box, past the boxes, types; a box's × takes it out
+  // Pressing in the box, past the boxes, types; a box's × takes it out, and a tagged maker's name changes it
   scf("makers").addEventListener("pointerdown", (e) => {
-    if (e.target.closest(".sc-chip-x")) { e.preventDefault(); return; }
+    if (e.target.closest(".sc-chip-x, .sc-chip-edit")) { e.preventDefault(); return; }
     if (e.target !== scf("author") && !e.target.closest(".sc-chip")) { e.preventDefault(); scf("author").focus(); }
   });
   scf("makers").addEventListener("click", (e) => {
+    const edit = e.target.closest("[data-chip-name]");
+    if (edit) return scRenameStart(scChips[Number(edit.dataset.chipName)]);
     const x = e.target.closest("[data-chip]");
     if (!x) return;
-    scChips.splice(Number(x.dataset.chip), 1);
+    const gone = scChips[Number(x.dataset.chip)];
+    scRenameEnd(gone !== scRename);
+    scChips = scChips.filter((c) => c !== gone);
     renderScChips();
     scf("author").focus();
   });
+  // Enter or leaving the box keeps the new name, and Esc the old one
+  scf("chips").addEventListener("keydown", (e) => {
+    if (e.isComposing || e.target.id !== "sc-maker-name" || (e.key !== "Enter" && e.key !== "Escape")) return;
+    e.preventDefault();
+    e.stopPropagation();
+    scRenameEnd(e.key === "Enter", true);
+  });
+  scf("chips").addEventListener("focusout", (e) => { if (e.target.id === "sc-maker-name") scRenameEnd(); });
   // Pressing on it keeps the box focused, so the list stays until the click picks
   scTags.addEventListener("pointerdown", (e) => e.preventDefault());
   scTags.addEventListener("click", (e) => { const o = e.target.closest('[role="option"]'); if (o) scTagPick(Number(o.id.slice(14))); });
