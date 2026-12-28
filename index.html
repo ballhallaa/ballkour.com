@@ -611,6 +611,14 @@ main:focus { outline: none; }
 .sc-howto-bar .icon { width: 14px; height: 14px; }
 .sc-howto-pause .i-play, .sc-howto-pause[aria-pressed="true"] .i-pause { display: none; }
 .sc-howto-pause[aria-pressed="true"] .i-play { display: block; }
+/* The big play button in the middle, only on a clip that hasn't been started (.clip-idle, see wireClip): it'd cover the
+   frame someone paused to read */
+.sc-howto-clip > .clip-play { grid-area: 1 / 1; place-self: center; width: clamp(44px, 14%, 96px); aspect-ratio: 1; display: none; place-items: center; padding: 0; border: 0; border-radius: 50%; background: var(--volt); color: var(--on-volt); box-shadow: 0 4px 24px rgba(0, 0, 0, .6); cursor: pointer; }
+.clip-idle .sc-howto-clip > .clip-play { display: grid; }
+.clip-play:hover { filter: brightness(1.12); }
+/* On a phone, up off the small buttons */
+@media (max-width: 480px) { .sc-howto-clip > .clip-play { margin-bottom: 44px; } }
+.clip-play .icon { width: 50%; height: 50%; }
 /* A click on the clip opens it big in #clip-big */
 .sc-howto video { cursor: zoom-in; }
 .sc-howto-step .icon { width: 20px; height: 20px; }
@@ -9424,7 +9432,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
      (Show me how's and Get code's, after the code). Each loops until it's paused with its button, Back and Forward
      step 5 seconds or 1, and Restart plays it from the start. Pausing keeps the frame it's on, and only lasts while the clip is shown: closed
      with its form or dialog (clipAway), it plays from its first frame the next time. With Reduce motion they start
-     paused.
+     paused, with a big play button in the middle.
      A click on a clip opens it big in #clip-big (the game's menu text is small) on the same frame, and
      a click on the big one pauses it; closing it plays the small one on from there unless it was paused there (then it
      stays on that frame). The paste clip's "Loading the code" note, while the game freezes, is part of the video, so
@@ -9451,6 +9459,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     fig.querySelectorAll(".sc-howto-restart, .sc-howto-step, .clip-big-close").forEach((el) => { el.title = el.getAttribute("aria-label"); });
     const b = fig.querySelector(".sc-howto-pause");
     b.title = b.getAttribute("aria-pressed") === "true" ? t("sc.videoPlay") : b.getAttribute("aria-label");
+    const start = fig.querySelector(".clip-play"); // none until wireClip adds it
+    if (start) { start.title = t("sc.videoPlay"); start.setAttribute("aria-label", start.title); }
   }
   /* A clip's seek bar: it follows the clip, and pressing, dragging, or its keys (arrows 1 second, Page Up and Down 5, Home
      and End) move the clip. While it's dragged the clip holds still on the frame under it, then plays on from there unless
@@ -9531,8 +9541,17 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   function wireClip(fig, big) {
     const v = fig.querySelector("video");
     const b = fig.querySelector(".sc-howto-pause");
-    const press = (paused) => { b.setAttribute("aria-pressed", String(paused)); clipTitles(fig); };
+    // The big play button in the middle, while it's paused on its first frame: with Reduce motion, or where the browser
+    // won't play it on its own (a copy of a clip that's been here already has one)
+    const start = fig.querySelector(".clip-play") || document.createElement("button");
+    start.type = "button";
+    start.className = "clip-play";
+    start.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#i-play"/></svg>';
+    v.after(start);
     const isPaused = () => b.getAttribute("aria-pressed") === "true";
+    const idle = () => fig.classList.toggle("clip-idle", isPaused() && v.currentTime < 0.05);
+    ["loadedmetadata", "seeked", "timeupdate"].forEach((n) => v.addEventListener(n, idle));
+    const press = (paused) => { b.setAttribute("aria-pressed", String(paused)); clipTitles(fig); idle(); };
     const seen = () => !v.closest("[hidden], dialog:not([open])");
     // A browser that won't play it on its own (Low Power Mode, say) leaves it paused, so the button offers play. A play
     // cut short by the clip being moved or paused isn't that.
@@ -9552,6 +9571,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     wireSeek(fig, v, play);
     const toggle = () => set(!isPaused());
     b.addEventListener("click", toggle);
+    // It goes away once pressed, so the focus moves to the small one
+    start.addEventListener("click", () => { set(false); b.focus({ preventScroll: true }); });
     // Back and Forward, 5 seconds and 1 (data-step), as far as the first and last frames: playing, it plays on from there;
     // paused, it shows that frame
     fig.querySelectorAll(".sc-howto-step").forEach((el) => el.addEventListener("click", () => wakeClip(v).then(() => {
