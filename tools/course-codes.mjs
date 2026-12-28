@@ -229,8 +229,9 @@ export async function plan(folder, dir, getFile = get) {
   if (!engine) throw new Error("the site has no engine");
   fs.writeFileSync(path.join(dir, "engine.json"), engine);
   const make = {};
-  // The ones Get code compiles (compilable in index.html)
-  const courses = JSON.parse(await getFile("/data/game.json")).courses.filter((x) => /\.opy$/.test(x.file || ""));
+  // The ones Get code compiles (compilable in index.html), Paraíso (8) too, whose runs are in a .json file but whose
+  // in-game board is OverPy
+  const courses = JSON.parse(await getFile("/data/game.json")).courses.filter((x) => /\.(?:opy|json)$/.test(x.file || ""));
   // Four at a time, as the site puts each one together when it's asked for
   const files = new Map(), left = [...courses];
   await Promise.all(Array.from({ length: 4 }, async () => { for (let c; (c = left.shift());) files.set(c.n, await getFile(`/data/course/${c.n}.json?new`)); }));
