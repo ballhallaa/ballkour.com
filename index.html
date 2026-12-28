@@ -2520,7 +2520,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
                 <input type="text" id="mc-new-author" maxlength="100" autocomplete="off" spellcheck="false" placeholder="Type @ to tag yourself and others" data-i18n-placeholder="sc.authorPlaceholder" aria-describedby="mc-new-author-hint" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="mc-new-author-menu"></div>
                 <ul class="menu sc-author-menu" id="mc-new-author-menu" role="listbox" aria-labelledby="mc-new-author-label" hidden></ul>
               </div>
-              <span class="field-hint" id="mc-new-author-hint" data-i18n="ed.authorHint">Press Enter, a space, or a comma after each name. Everyone you tag with @ can edit the course too, once it’s submitted. Press a tagged name to change how it’s shown in-game. All text in-game is automatically capitalized.</span>
+              <span class="field-hint" id="mc-new-author-hint" data-i18n="ed.authorHint">Left blank, it says Anonymous. Press Enter, a space, or a comma after each name. Everyone you tag with @ can edit the course too, once it’s submitted. Press a tagged name to change how it’s shown in-game. All text in-game is automatically capitalized.</span>
             </div>
             <div class="mc-go field-wide"><button class="btn btn-sm btn-primary" id="mc-make-new" type="button" disabled data-i18n="ed.makeNew">Make editor code</button></div>
             <p class="sub-status field-wide" id="mc-new-status" role="status"></p>
@@ -2557,7 +2557,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
                 <input type="text" id="mc-author" maxlength="100" autocomplete="off" spellcheck="false" placeholder="Type @ to tag yourself and others" data-i18n-placeholder="sc.authorPlaceholder" aria-describedby="mc-author-hint" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="mc-author-menu"></div>
                 <ul class="menu sc-author-menu" id="mc-author-menu" role="listbox" aria-labelledby="mc-author-label" hidden></ul>
               </div>
-              <span class="field-hint" id="mc-author-hint" data-i18n="ed.authorHint">Press Enter, a space, or a comma after each name. Everyone you tag with @ can edit the course too, once it’s submitted. Press a tagged name to change how it’s shown in-game. All text in-game is automatically capitalized.</span>
+              <span class="field-hint" id="mc-author-hint" data-i18n="ed.authorHint">Left blank, it says Anonymous. Press Enter, a space, or a comma after each name. Everyone you tag with @ can edit the course too, once it’s submitted. Press a tagged name to change how it’s shown in-game. All text in-game is automatically capitalized.</span>
             </div>
             <!-- The course as text, like the Submit form's View or edit details: course data (BallkourImport.courseData), or
                  a form's whole details as they were pasted, to copy, keep, or change by hand. Always here, so one can be
@@ -12493,6 +12493,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     return /[\p{L}\p{N}]/u.test(name) ? name : "";
   };
   // Names joined the way a course's Made by says them, with the Oxford comma: "A", "A & B", "A, B, & C"
+  // What Made by says with nobody in it, which the details' text and the codes say too. In every language, as it's the
+  // course's own text, and read back it's nobody again.
+  const NOBODY = "Anonymous";
+  const isNobody = (list) => list.every((m) => typeof m === "string" && fold(m.trim()) === fold(NOBODY));
   const joinMakers = (names) => (names.length < 3 ? names.join(" & ") : `${names.slice(0, -1).join(", ")}, & ${names[names.length - 1]}`);
   // And back into its names
   const splitMakers = (text) => String(text || "").split(/\s*,\s*(?:&\s*)?|\s+&\s+/).map((name) => scLine(name.replace(/^\s*@/, ""))).filter(Boolean);
@@ -12612,7 +12616,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       chips = [];
       renaming = null;
       input.value = "";
-      list.flatMap((m) => (typeof m === "string" ? splitMakers(m).map((name) => ({ name })) : [{ name: m.name, id: m.id, avatar: (PLAYERS.get(m.id) || {}).avatar || "" }]))
+      (isNobody(list) ? [] : list).flatMap((m) => (typeof m === "string" ? splitMakers(m).map((name) => ({ name })) : [{ name: m.name, id: m.id, avatar: (PLAYERS.get(m.id) || {}).avatar || "" }]))
         .forEach((m) => { if (!chips.some((c) => fold(c.name) === fold(m.name) || (m.id && c.id === m.id))) chips.push(m); });
       draw();
     }
@@ -12739,6 +12743,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       author: (at = true) => joinMakers(named().map((c) => (at && c.id ? "@" : "") + c.name)),
       // And as the details' text has it: a name each, or { id, name } for someone tagged
       list: () => named().map((c) => (c.id ? { id: c.id, name: c.name } : c.name)),
+      // Both with nobody in it said, as the course and the details' text have them
+      credit: () => made.author(false) || NOBODY,
+      credited: () => (named().length ? made.list() : [NOBODY]),
       // The tagged makers
       tagged: () => chips.filter((c) => c.id).map((c) => ({ id: c.id, name: c.name })),
       isEmpty: () => !named().length,
@@ -13010,7 +13017,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scClear();
     scEdit = c;
     scf("name").value = c.name || "";
-    scMakers.setAuthor(c.author === "Anonymous" ? "" : c.author || "", c.makers);
+    scMakers.setAuthor(c.author || "", c.makers);
     scf("desc").value = c.description || "";
     scf("video").value = c.video || "";
     scMap = MAP_FLAGS[c.map] ? c.map : "";
@@ -13136,7 +13143,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const data = scNoAuthor((scLobby && !scLog && !scFromData ? (scOwn ? scOwn.text : "") : scData).trim());
     const d = {
       [DETAILS_MARK]: DETAILS_VERSION, course: scEdit ? scEdit.n : null,
-      name: scLine(scf("name").value), makers: scMakers.list(), map: scMap, difficulty: scDiff,
+      name: scLine(scf("name").value), makers: scMakers.credited(), map: scMap, difficulty: scDiff,
       description: scf("desc").value.trim(), video: scLine(scf("video").value),
       // Each hint on the layout it'd be saved with; one whose checkpoint is gone has no number, to give it one
       ...(scEdit && !scf("hints-field").hidden ? { hintTexts: scHints.map((h) => ({ cp: Number.isInteger(h.cp) && h.note !== "gone" ? h.cp : null, text: h.text })) } : {}),
@@ -13383,7 +13390,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     }
     // The layout and its lobby go in together
     const moved = changed("courseData") || changed("lobby");
-    if (moved && d.author === undefined && Array.isArray(d.makers) && !d.makers.length) put.makers = [];
+    if (moved && d.author === undefined && Array.isArray(d.makers) && isNobody(d.makers)) put.makers = [];
     if (moved && d.lobby) put.lobby = d.lobby;
     // Both taken out: the course's own again
     if (moved && !layout && !d.lobby) {
@@ -14244,7 +14251,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       busy = "new";
       Object.assign(fresh, { step: "engine", error: null, builds: null });
       refresh();
-      worker.postMessage({ type: "compile", kind: "new", map: pickedMap, team: teamFor(), point: pickedMapInfo().points ? pickedPoint : 0, author: newAuthor.author(false), makers: newAuthor.list() });
+      worker.postMessage({ type: "compile", kind: "new", map: pickedMap, team: teamFor(), point: pickedMapInfo().points ? pickedPoint : 0, author: newAuthor.credit(), makers: newAuthor.list() });
     }));
 
     /* ---------- Import a course: the log, the course in it, and its Workshop code ---------- */
@@ -14260,7 +14267,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     let textMakers = "";
     const makersKey = (author, tagged) => JSON.stringify([author, tagged.map((m) => [m.id, m.name])]);
     function fillAuthor(author, tagged) {
-      if (!importAuthor.isEmpty() || !author || author === "Unknown") return;
+      if (!importAuthor.isEmpty() || !author || author === "Unknown" || isNobody([author])) return;
       importAuthor.setAuthor(author, tagged);
       filledAuthor = importAuthor.author(false);
     }
@@ -14278,13 +14285,13 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       showData();
     }
     // Made by, as it was changed, in the details too, which are a form's whole details once someone's tagged, as course
-    // data only has names. Empty, the course's own stays, as Make Workshop code uses it.
+    // data only has names. Empty, they say Anonymous, as its Workshop code does.
     function putAuthor() {
-      const author = importAuthor.author(false), tagged = importAuthor.tagged(), key = makersKey(author, tagged);
-      if (!state.ex || !author || key === textMakers) return;
+      const author = importAuthor.credit(), tagged = importAuthor.tagged(), key = makersKey(author, tagged);
+      if (!state.ex || key === textMakers) return;
       textMakers = key;
       state.ex = { ...state.ex, author };
-      if (state.text !== null || tagged.length) state.text = BallkourImport.textWithMakers(state.text ?? BallkourImport.courseData(state.ex), importAuthor.list(), state.ex.courseId);
+      if (state.text !== null || tagged.length) state.text = BallkourImport.textWithMakers(state.text ?? BallkourImport.courseData(state.ex), importAuthor.credited(), state.ex.courseId);
       showData();
       refresh();
     }
@@ -14330,7 +14337,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
               const makers = isText ? BallkourImport.detailsMakers(text) : null;
               const tagged = (makers || []).filter((m) => typeof m === "object" && scMakerOk(m)), key = makersKey(ex.author, tagged);
               // The makers changed in the details' text are the ones in Made by
-              if (from === "typed" && ex.author && key !== textMakers) importAuthor.set([]);
+              if (from === "typed" && (ex.author || makers) && key !== textMakers) importAuthor.set([]);
               fillAuthor(ex.author, makers || from === "typed" ? tagged : tagsOf(ex, text));
               textMakers = key;
             }
@@ -14475,7 +14482,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       Object.assign(state, { error: null, step: "engine", run: fromLobby ? "lobby" : "import" }, fromLobby ? {} : { builds: null });
       lobbyState.error = null;
       const l = lobbyState.lobby;
-      state.compiling = { type: "compile", kind: "import", ...(state.code ? { code: state.code } : { log: state.log }), author: importAuthor.author(false), makers: importAuthor.list(), lobby: l && { spot: l.spot, angle: l.angle, tilt: l.tilt }, language: pickedLang };
+      state.compiling = { type: "compile", kind: "import", ...(state.code ? { code: state.code } : { log: state.log }), author: importAuthor.credit(), makers: importAuthor.list(), lobby: l && { spot: l.spot, angle: l.angle, tilt: l.tilt }, language: pickedLang };
       refresh();
       worker.postMessage(state.compiling);
     }

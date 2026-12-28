@@ -1001,7 +1001,7 @@
   "ed.spawn": "Apparition",
   "ed.point": "Point de contrôle",
   "ed.author": "Fait par",
-  "ed.authorHint": "Appuie sur Entrée, Espace ou une virgule après chaque nom. Chaque personne que tu identifies avec @ pourra aussi modifier le parcours une fois qu’il sera envoyé. Appuie sur un nom identifié pour changer la façon dont il s’affiche en jeu. En jeu, tout le texte s’affiche automatiquement en majuscules.",
+  "ed.authorHint": "Laissé vide, il affiche Anonyme. Appuie sur Entrée, Espace ou une virgule après chaque nom. Chaque personne que tu identifies avec @ pourra aussi modifier le parcours une fois qu’il sera envoyé. Appuie sur un nom identifié pour changer la façon dont il s’affiche en jeu. En jeu, tout le texte s’affiche automatiquement en majuscules.",
   "ed.makeNew": "Créer le code de l’éditeur",
   "ed.copy": "Copier",
   "ed.download": "Télécharger",

@@ -1001,7 +1001,7 @@
   "ed.spawn": "Ponto de partida",
   "ed.point": "Ponto de controle",
   "ed.author": "Feito por",
-  "ed.authorHint": "Aperte Enter, espaço ou vírgula depois de cada nome. Todos que você marcar com @ também podem editar o percurso depois que ele for enviado. Aperte um nome marcado para mudar como ele aparece no jogo. No jogo, todo o texto aparece automaticamente em maiúsculas.",
+  "ed.authorHint": "Em branco, aparece Anônimo. Aperte Enter, espaço ou vírgula depois de cada nome. Todos que você marcar com @ também podem editar o percurso depois que ele for enviado. Aperte um nome marcado para mudar como ele aparece no jogo. No jogo, todo o texto aparece automaticamente em maiúsculas.",
   "ed.makeNew": "Criar código do editor",
   "ed.copy": "Copiar",
   "ed.download": "Baixar",

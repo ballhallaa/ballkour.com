@@ -1001,7 +1001,7 @@
   "ed.spawn": "Doğma noktası",
   "ed.point": "Kontrol noktası",
   "ed.author": "Yapan",
-  "ed.authorHint": "Her isimden sonra Enter'a, boşluğa veya virgüle bas. @ ile etiketlediğin herkes, gönderildikten sonra parkuru da düzenleyebilir. Oyunda nasıl göründüğünü değiştirmek için etiketli bir ada bas. Oyundaki tüm metinler otomatik olarak büyük harfle gösterilir.",
+  "ed.authorHint": "Boş bırakılırsa Anonim yazar. Her isimden sonra Enter'a, boşluğa veya virgüle bas. @ ile etiketlediğin herkes, gönderildikten sonra parkuru da düzenleyebilir. Oyunda nasıl göründüğünü değiştirmek için etiketli bir ada bas. Oyundaki tüm metinler otomatik olarak büyük harfle gösterilir.",
   "ed.makeNew": "Editör kodu oluştur",
   "ed.copy": "Kopyala",
   "ed.download": "İndir",
