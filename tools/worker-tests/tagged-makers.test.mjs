@@ -55,3 +55,15 @@ test("an admin who isn't tagged still changes it as an admin", async () => {
   assert.equal(line(site).edits.at(-1).by, "admin");
   assert.ok(JSON.stringify(site.posts).includes("(admin)"));
 });
+
+test("a tagged maker can go by another name than their Discord one", async () => {
+  const site = tagged();
+  const posts = () => JSON.stringify(site.posts.filter((p) => p.channel === "edits"));
+  assert.equal((await edit(site, PLAYER, { author: "@In-game", makers: [{ id: OTHER.id, name: "In-game" }] })).status, 200);
+  assert.equal(line(site).author, "In-game");
+  assert.deepEqual(line(site).makers.map((m) => m.name), ["In-game"]);
+  // Still them: they can change it, and the posts mention them
+  assert.ok(posts().includes(`<@${OTHER.id}>`));
+  assert.equal((await edit(site, OTHER, { name: "Theirs", author: "@In-game", makers: [{ id: OTHER.id, name: "In-game" }] })).status, 200);
+  assert.equal(line(site).edits.at(-1).by, "maker");
+});
