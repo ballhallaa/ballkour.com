@@ -548,7 +548,6 @@ main:focus { outline: none; }
 #mc-data-body { contain: inline-size; width: 100%; }
 .mc-body #mc-data-text { min-height: 260px; max-height: 75dvh; field-sizing: content; white-space: pre; overflow-wrap: normal; overflow-x: auto; }
 .mc-picked { min-width: 0; font: 500 13.5px/1.4 var(--body); color: var(--ink-2); overflow-wrap: anywhere; }
-.sub-form .sc-makers.mc-tags input { flex: 1 1 90px; min-width: 90px; width: auto; height: 30px; padding: 0 4px; border: 0; border-radius: 0; background: none; outline: none; }
 .mc-go { display: flex; justify-content: flex-end; }
 /* A clip's seek bar isn't one of the form's fields */
 .sub-form.mc-part .sc-howto-seek { height: 16px; padding: 0; border: 0; border-radius: 8px; background: none; }
@@ -1717,15 +1716,15 @@ a.tag-tier:focus-visible { outline-offset: 2px; }
 .sub-pick-current.empty { color: var(--ink-3); }
 .sub-pick .chev { width: 16px; height: 16px; flex: none; color: var(--ink-3); transition: transform .2s ease; }
 .sub-pick[aria-expanded="true"] .chev { transform: rotate(180deg); }
-/* Made by's names (see scTags): one column, under the box */
+/* Made by's names (see makerBox): one column, under the box */
 .sc-author-menu { left: 0; right: 0; top: calc(100% + 6px); max-height: 300px; overflow-y: auto; overscroll-behavior: contain; transform-origin: top center; }
 .sc-tag-pic { width: 20px; height: 20px; flex: none; border-radius: 50%; }
-/* Made by: a box like the other fields, with each maker in a box of their own (scChips), joined the way the course
+/* Made by: a box like the other fields, with each maker in a box of their own (makerBox), joined the way the course
    will say it ("A & B", "A, B, & C"), and what's being typed after them */
 .sc-makers { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 5px; min-height: 42px; padding: 5px 8px; border: 1px solid var(--line-hi); border-radius: 10px; background: rgba(0, 0, 0, .3); cursor: text; transition: border-color .15s; }
 .sc-chips { display: contents; }
-.sub-form .sc-makers input#sc-author { flex: 1 1 90px; min-width: 90px; width: auto; height: 30px; padding: 0 4px; border: 0; border-radius: 0; background: none; outline: none; }
-.sc-makers:has(.sc-chip) input#sc-author::placeholder { color: transparent; }
+.sub-form .sc-makers > input:not([type="checkbox"]) { flex: 1 1 90px; min-width: 90px; width: auto; height: 30px; padding: 0 4px; border: 0; border-radius: 0; background: none; outline: none; }
+.sub-form .sc-makers:has(.sc-chip) > input::placeholder { color: transparent; }
 @media (hover: hover) { .sc-makers:hover { border-color: rgba(196, 255, 232, .42); } }
 .sc-makers:has(input:focus-visible) { outline: 2px solid var(--volt); outline-offset: 1px; border-color: var(--volt); }
 .sc-makers:has([aria-invalid="true"]) { border-color: var(--coral); }
@@ -1734,15 +1733,15 @@ a.tag-tier:focus-visible { outline-offset: 2px; }
 .sc-chip-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Someone tagged with @, who gets Map Maker, in green */
 .sc-chip.tagged { border-color: rgba(0, 223, 176, .45); background: rgba(0, 223, 176, .08); color: var(--volt); }
-/* Their name's a button that changes it (scRenameStart), with their Discord name after it once the two differ, and a
+/* Their name's a button that changes it (renameStart), with their Discord name after it once the two differ, and a
    pencil. As it's changed, it's a box as wide as what's in it. */
 .sc-chip-edit { display: inline-flex; align-items: center; gap: 6px; min-width: 0; height: 24px; margin: 0 -4px; padding: 0 4px; border: 0; border-radius: 6px; background: none; color: inherit; font: inherit; cursor: pointer; }
 .sc-chip-edit .icon { width: 12px; height: 12px; opacity: .6; }
 .sc-chip-edit .sc-tag-user { max-width: none; }
 @media (hover: hover) { .sc-chip-edit:hover .icon { opacity: 1; } }
 .sc-chip-edit:focus-visible { outline: 2px solid var(--volt); outline-offset: 0; }
-.sub-form .sc-makers .sc-chip input { field-sizing: content; width: auto; min-width: 70px; max-width: 100%; height: 24px; padding: 0 6px; border: 0; border-radius: 5px; background: rgba(0, 0, 0, .35); color: var(--ink); font: inherit; outline: none; }
-@supports not (field-sizing: content) { .sub-form .sc-makers .sc-chip input { width: 150px; } }
+.sub-form .sc-makers .sc-chip input:not([type="checkbox"]) { field-sizing: content; width: auto; min-width: 70px; max-width: 100%; height: 24px; padding: 0 6px; border: 0; border-radius: 5px; background: rgba(0, 0, 0, .35); color: var(--ink); font: inherit; outline: none; }
+@supports not (field-sizing: content) { .sub-form .sc-makers .sc-chip input:not([type="checkbox"]) { width: 150px; } }
 .sc-chip-x { display: grid; place-items: center; width: 22px; height: 22px; flex: none; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--ink-3); cursor: pointer; }
 .sc-chip-x .icon { width: 12px; height: 12px; }
 @media (hover: hover) { .sc-chip-x:hover { background: rgba(255, 255, 255, .08); color: var(--ink); } }
@@ -2516,8 +2515,12 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
             </div>
             <div class="field field-wide">
               <label class="field-label" id="mc-new-author-label" for="mc-new-author" data-i18n="ed.author">Made by</label>
-              <div class="sc-makers mc-tags" id="mc-new-author-tags"><input type="text" id="mc-new-author" maxlength="80" autocomplete="off" spellcheck="false" aria-describedby="mc-new-author-hint"></div>
-              <span class="field-hint" id="mc-new-author-hint" data-i18n="ed.authorHint">Press Enter, a space, or a comma after each name.</span>
+              <div class="sub-pick-wrap">
+                <div class="sc-makers"><span class="sc-chips" role="list" aria-labelledby="mc-new-author-label"></span>
+                <input type="text" id="mc-new-author" maxlength="100" autocomplete="off" spellcheck="false" placeholder="Type @ to tag yourself and others" data-i18n-placeholder="sc.authorPlaceholder" aria-describedby="mc-new-author-hint" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="mc-new-author-menu"></div>
+                <ul class="menu sc-author-menu" id="mc-new-author-menu" role="listbox" aria-labelledby="mc-new-author-label" hidden></ul>
+              </div>
+              <span class="field-hint" id="mc-new-author-hint" data-i18n="ed.authorHint">Press Enter, a space, or a comma after each name. Everyone you tag with @ can edit the course too, once it’s submitted. Press a tagged name to change how it’s shown in-game.</span>
             </div>
             <div class="mc-go field-wide"><button class="btn btn-sm btn-primary" id="mc-make-new" type="button" disabled data-i18n="ed.makeNew">Make editor code</button></div>
             <p class="sub-status field-wide" id="mc-new-status" role="status"></p>
@@ -2549,8 +2552,12 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
             <p class="sc-found ok field-wide" id="mc-found" role="status" hidden></p>
             <div class="field field-wide">
               <label class="field-label" id="mc-author-label" for="mc-author" data-i18n="ed.author">Made by</label>
-              <div class="sc-makers mc-tags" id="mc-author-tags"><input type="text" id="mc-author" maxlength="80" autocomplete="off" spellcheck="false" aria-describedby="mc-author-hint"></div>
-              <span class="field-hint" id="mc-author-hint" data-i18n="ed.authorHint">Press Enter, a space, or a comma after each name.</span>
+              <div class="sub-pick-wrap">
+                <div class="sc-makers"><span class="sc-chips" role="list" aria-labelledby="mc-author-label"></span>
+                <input type="text" id="mc-author" maxlength="100" autocomplete="off" spellcheck="false" placeholder="Type @ to tag yourself and others" data-i18n-placeholder="sc.authorPlaceholder" aria-describedby="mc-author-hint" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="mc-author-menu"></div>
+                <ul class="menu sc-author-menu" id="mc-author-menu" role="listbox" aria-labelledby="mc-author-label" hidden></ul>
+              </div>
+              <span class="field-hint" id="mc-author-hint" data-i18n="ed.authorHint">Press Enter, a space, or a comma after each name. Everyone you tag with @ can edit the course too, once it’s submitted. Press a tagged name to change how it’s shown in-game.</span>
             </div>
             <!-- The course as text, like the Submit form's View or edit details: course data (BallkourImport.courseData), or
                  a form's whole details as they were pasted, to copy, keep, or change by hand. Always here, so one can be
@@ -4085,7 +4092,6 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "ed.point1": "First",
   "ed.point2": "Second",
   "ed.point3": "Third",
-  "ed.authorRemove": "Remove {name}",
   "ed.picked": "Picked {file}",
   "ed.step.engine": "Getting Ballkour’s newest code…",
   "ed.step.overpy": "Starting OverPy…",
@@ -8512,7 +8518,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
       .then((data) => {
         addPlayers(data);
-        if (PLAYERS.size) { COURSES.forEach(refreshCourse); renderRunTags(); renderRunCheck(); renderSentRuns(); scNamePlayers(); }
+        if (PLAYERS.size) { COURSES.forEach(refreshCourse); renderRunTags(); renderRunCheck(); renderSentRuns(); nameMakers(); }
       })
       .catch(() => {});
   }
@@ -11992,7 +11998,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     else if (!fromData) scData = !scEx.same ? lib.courseData(scLobby ? { ...read, lobby: scLobby } : read) : scLobby ? lib.dataWithLobby(scOwn.text, scLobby) : scOwn.text;
     // What the export says, where nothing's typed yet ("New Course" and "Unknown" are the editor's own blanks)
     if (!scf("name").value.trim() && scEx.name && scEx.name !== "New Course") scf("name").value = scEx.name.slice(0, 25);
-    if (!scChips.length && !scf("author").value.trim() && scEx.author && scEx.author !== "Unknown") scSetAuthor(scEx.author.slice(0, 100));
+    if (scMakers.isEmpty() && scEx.author && scEx.author !== "Unknown") scMakers.setAuthor(scEx.author.slice(0, 100), lib.loggedMakers(text)); // tagged as they were in Make a course
     scCount();
     renderScFound();
     if (!scMap && scEx.mapName) {
@@ -12131,7 +12137,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   let scPastes = []; // the form before each one (see scFormNow)
   const scFormNow = () => ({
     values: Object.fromEntries(["name", "author", "desc", "video", "log"].map((k) => [k, scf(k).value])), data: scData,
-    chips: scChips.slice(), map: scMap, diff: scDiff, done: scf("done").checked, hints: scHints.map((h) => ({ ...h })), hintsOpen: scHintsOpen,
+    chips: scMakers.chips(), map: scMap, diff: scDiff, done: scf("done").checked, hints: scHints.map((h) => ({ ...h })), hintsOpen: scHintsOpen,
     log: scLog, ex: scEx && { ...scEx }, lobby: scLobby, fromData: scFromData, noted: scNoted, under: scUnder, putLobby: scPutLobby, other: scOther,
     // What's typed in the details' box with a mistake in it
     typed: scDetailsBad ? { text: scf("details-text").value, bad: scDetailsBad, seen: scDetailsSeen } : null,
@@ -12152,7 +12158,6 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     Object.entries(was.values).forEach(([k, v]) => { scf(k).value = v; scf(k).removeAttribute("aria-invalid"); });
     scf("file").value = "";
     scData = was.data;
-    scChips = was.chips;
     scMap = was.map;
     scDiff = was.diff;
     scf("map").removeAttribute("aria-invalid");
@@ -12169,7 +12174,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scOther = was.other;
     // The course's own layout, when it came after the paste
     if (scOwn && !scEx && !scFromData && !was.values.log.trim()) scData = scOwn.text;
-    renderScChips();
+    scMakers.putBack(was.chips);
     renderScPicks();
     renderScFound();
     fillScDetails(true);
@@ -12446,7 +12451,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   const scCount = () => {
     renderScUseMap();
     scf("name-count").textContent = `${scf("name").value.length}/25`;
-    scf("author-count").textContent = `${scAuthor(false).length}/100`;
+    scf("author-count").textContent = `${scMakers.author(false).length}/100`;
     scf("desc-count").textContent = `${scf("desc").value.length}/200`;
     // As long as it needs to be: its limit only keeps the course list's file small, so it's only shown close to it
     const why = scf("reason").value.length;
@@ -12455,34 +12460,27 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     renderScDetails();
   };
   scf("name").addEventListener("input", scCount);
-  scf("author").addEventListener("input", scCount);
   scf("desc").addEventListener("input", scCount);
   scf("reason").addEventListener("input", scCount);
   scf("broken-reason").addEventListener("input", scCount);
 
-  /* Made by: each maker in a box of their own (scChips), with a × to take them out, and the course's Made by is them
-     joined the way it says them: "A", "A & B", "A, B, & C" (scAuthor). What's typed after the boxes becomes the next one
+  /* Made by: each maker in a box of their own (chips), with a × to take them out, and the course's Made by is them
+     joined the way it says them: "A", "A & B", "A, B, & C" (author). What's typed after the boxes becomes the next one
      on a comma, on Enter, or when the box is left; a space does it too once what's typed is a whole in-game name, or
      picks from the list while it's open. Backspace in an empty box takes the last one out.
-     The list (scTags): for what's typed, the in-game names of players with runs that start with it, best rated first;
+     The list (menu): for what's typed, the in-game names of players with runs that start with it, best rated first;
      and after "@", people on our Discord: the players the page knows, then the Worker's search of the whole server
      (/api/members). Picking one of those makes their box, and tags them: they get the Map Maker role, and a ping when
      it's posted (see readMakers in cloudflare/worker.js), so they're sent as "@" and their name. Only tagged people get
-     the role: whoever sends it, by tagging themselves. ↑ and ↓ go through it, Enter, Tab, a comma, or a space picks
-     (whoever's whole name is typed, or else the highlighted one), and Esc closes it.
-     A tagged maker's name starts as their Discord one. Pressing it changes the name the course says (scRenameStart), and
-     they stay tagged: the tag goes by their ID, not their name. */
-  const scTags = scf("author-menu");
-  let scChips = []; // the makers so far: { name }, and id and avatar for someone tagged
-  let scNames = null; // every in-game name, made as the box is first used (everyone() is slow-ish)
-  let scTagList = []; // what the list shows: { name, id, user, avatar } (id, user, and avatar for someone on Discord;
-  // user is their Discord username, shown beside the name they go by there, once the search has found them)
-  let scTagAt = 0;
-  let scAsk = 0; // the newest search, so an older answer that comes in later is left out
-  let scWait = 0;
-  const scFound = new Map(); // a search's answers, by what was searched
-  const scDiscordNames = new Map(); // the Discord names of the ones picked, by their ID
-  let scRename = null; // the maker in scChips whose name is being changed
+     the role: whoever sends it, by tagging themselves. Tagging someone who's there by that name without a tag tags them.
+     ↑ and ↓ go through it, Enter, Tab, a comma, or a space picks (whoever's whole name is typed, or else the
+     highlighted one), and Esc closes it.
+     A tagged maker's name starts as their Discord one. Pressing it changes the name the course says (renameStart), and
+     they stay tagged: the tag goes by their ID, not their name.
+     The Submit form has one (scMakers), and Make a course two (makerBox, by its field's id). There, a name typed without
+     "@" has no spaces (asTyped): a space always makes its box, and an in-game name in the list is only picked once it's
+     gone to with ↑ or ↓, or pressed. onDraw runs each time the boxes are drawn, and onChange(gone) once the visitor
+     changed them, gone being the maker they took out. */
   // A Discord name as a maker's: the same as makerName in cloudflare/worker.js (keep the two in step)
   const makerName = (s) => {
     const name = String(s || "").normalize("NFC").replace(/[^\p{L}\p{M}\p{N} .'’&()+-]+/gu, " ").replace(/\s+/g, " ").trim().slice(0, 32).trim();
@@ -12490,242 +12488,277 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   };
   // Names joined the way a course's Made by says them, with the Oxford comma: "A", "A & B", "A, B, & C"
   const joinMakers = (names) => (names.length < 3 ? names.join(" & ") : `${names.slice(0, -1).join(", ")}, & ${names[names.length - 1]}`);
-  // The makers in the boxes, and what's typed after them
-  const scNamed = () => {
-    const typed = scLine(scf("author").value.replace(/^@/, ""));
-    return typed && !scChips.some((c) => fold(c.name) === fold(typed)) ? [...scChips, { name: typed }] : scChips;
-  };
-  // Made by as it's sent: with "@" before each tagged maker (at), or as the course will say it
-  const scAuthor = (at = true) => joinMakers(scNamed().map((c) => (at && c.id ? "@" : "") + c.name));
-  // And as the details' text has it: a name each, or { id, name } for someone tagged
-  const scMakerList = () => scNamed().map((c) => (c.id ? { id: c.id, name: c.name } : c.name));
-  // The tagged makers
-  const scTagged = () => scChips.filter((c) => c.id).map((c) => ({ id: c.id, name: c.name }));
+  // And back into its names
+  const splitMakers = (text) => String(text || "").split(/\s*,\s*(?:&\s*)?|\s+&\s+/).map((name) => scLine(name.replace(/^\s*@/, ""))).filter(Boolean);
+  const makersFound = new Map(); // a search's answers, by what was searched
+  const makerDiscordNames = new Map(); // the Discord names of the ones picked, by their ID
+  // Every in-game name, made as a box is first used (everyone() is slow-ish), and again while the boards aren't in
+  let gameNames = [];
+  function allGameNames() {
+    if (gameNames.length) return gameNames;
+    try {
+      const { views } = everyone();
+      const seen = new Set();
+      gameNames = views.global.concat(views.legacy).map((x) => x.name).filter((n) => COURSE_TEXT_OK.test(n) && !seen.has(fold(n)) && seen.add(fold(n)));
+    } catch (e) { gameNames = []; }
+    return gameNames;
+  }
   // The Discord name of someone tagged, when it isn't the name the course says ("" when it is, or it's not known)
-  const scDiscordName = (c) => {
-    const name = scDiscordNames.get(c.id) || makerName((PLAYERS.get(c.id) || {}).name);
+  const makerDiscordName = (c) => {
+    const name = makerDiscordNames.get(c.id) || makerName((PLAYERS.get(c.id) || {}).name);
     return name && name !== c.name ? name : "";
   };
-  // A maker's name in their box: a button for someone tagged, or a box to type in while it's being changed
-  function scChipName(c, i) {
-    if (!c.id) return `<span class="sc-chip-name" dir="auto">${esc(c.name)}</span>`;
-    const label = esc(t("sc.makerRename", { name: scDiscordName(c) || c.name }));
-    if (c === scRename) return `<input type="text" id="sc-maker-name" value="${esc(c.name)}" maxlength="${scRenameRoom(c)}" dir="auto" autocomplete="off" spellcheck="false" aria-label="${label}">`;
-    const discord = scDiscordName(c);
-    return `<button class="sc-chip-edit" type="button" data-chip-name="${i}" title="${label}"><span class="sc-chip-name" dir="auto">${esc((discord ? "" : "@") + c.name)}</span>` +
-      (discord ? `<span class="sc-tag-user" dir="auto">${esc("@" + discord)}</span>` : "") + `${icon("pencil")}</button>`;
-  }
-  // How long their name can be: 32 characters, like a Discord name, and Made by 100 in all
-  const scRenameRoom = (c) => Math.max(c.name.length, Math.min(32, 100 - joinMakers(scChips.map((x) => x.name)).length + c.name.length));
-  function scRenameStart(c) {
-    scRenameEnd();
-    scAddTyped();
-    if (!scChips.includes(c)) return;
-    scRename = c;
-    renderScChips();
-    scf("maker-name").focus();
-    scf("maker-name").select();
-  }
-  // Done with it: keep takes what's typed, less what a tagged name can't have (the Worker would drop the tag, and an &
-  // on its own would part it in two). Left empty, it's their Discord name again. Someone there by that name without a
-  // tag was them, so they make way; it can't be the name of someone else who's tagged. back: whether the button gets
-  // the focus
-  function scRenameEnd(keep = true, back = false) {
-    const c = scRename, input = scf("maker-name");
-    if (!c) return;
-    scRename = null; // first, as taking the focused box out blurs it, which would end it again
-    if (keep && input) {
-      const name = makerName(input.value.replace(/(^|\s)&(?=\s|$)/g, " ")) || scDiscordName(c) || c.name;
-      const same = scChips.filter((x) => x !== c && fold(x.name) === fold(name));
-      if (!same.some((x) => x.id)) {
-        c.name = name;
-        scChips = scChips.filter((x) => !same.includes(x));
-      }
+  const makerBoxes = []; // all of them, for the players' pictures and names once they're in (nameMakers)
+  function makerBox(id, { asTyped = false, onDraw = () => {}, onChange = () => {} } = {}) {
+    const input = $(`#${id}`), box = input.closest(".sc-makers"), chipsEl = $(".sc-chips", box), menu = $(`#${id}-menu`);
+    let chips = []; // the makers so far: { name }, and id and avatar for someone tagged
+    let tagList = []; // what the list shows: { name, id, user, avatar } (id, user, and avatar for someone on Discord;
+    // user is their Discord username, shown beside the name they go by there, once the search has found them)
+    let tagAt = 0; // the highlighted one, or -1 for none yet (asTyped)
+    let asked = 0; // the newest search, so an older answer that comes in later is left out
+    let wait = 0;
+    let renaming = null; // the maker in chips whose name is being changed
+    // The makers in the boxes, and what's typed after them
+    const named = () => {
+      const typed = scLine(input.value.replace(/^@/, ""));
+      return typed && !chips.some((c) => fold(c.name) === fold(typed)) ? [...chips, { name: typed }] : chips;
+    };
+    // A maker's name in their box: a button for someone tagged, or a box to type in while it's being changed
+    const nameInput = () => $(".sc-chip input", chipsEl);
+    function chipName(c, i) {
+      if (!c.id) return `<span class="sc-chip-name" dir="auto">${esc(c.name)}</span>`;
+      const discord = makerDiscordName(c), label = esc(t("sc.makerRename", { name: discord || c.name }));
+      if (c === renaming) return `<input type="text" value="${esc(c.name)}" maxlength="${renameRoom(c)}" dir="auto" autocomplete="off" spellcheck="false" aria-label="${label}">`;
+      return `<button class="sc-chip-edit" type="button" data-chip-name="${i}" title="${label}"><span class="sc-chip-name" dir="auto">${esc((discord ? "" : "@") + c.name)}</span>` +
+        (discord ? `<span class="sc-tag-user" dir="auto">${esc("@" + discord)}</span>` : "") + `${icon("pencil")}</button>`;
     }
-    renderScChips();
-    const button = back && $(`[data-chip-name="${scChips.indexOf(c)}"]`, scf("chips"));
-    if (button) button.focus();
-  }
-  function renderScChips() {
-    const n = scChips.length;
-    scf("author").removeAttribute("aria-invalid");
-    scf("chips").innerHTML = scChips.map((c, i) => `<span class="sc-chip${c.id ? " tagged" : ""}" role="listitem">` +
-      (c.id && c.avatar ? `<img class="sc-tag-pic" src="${esc(c.avatar)}" alt="" width="18" height="18" referrerpolicy="no-referrer">` : "") +
-      scChipName(c, i) +
-      `<button class="sc-chip-x" type="button" data-chip="${i}" aria-label="${esc(t("sc.makerRemove", { name: c.name }))}">${icon("x")}</button></span>` +
-      (n > 1 && i < n - 1 ? `<span class="sc-sep" aria-hidden="true">${n === 2 ? " &" : i === n - 2 ? ", &" : ","}</span>` : "")).join("");
-    scCount();
-  }
-  // One more maker, unless they're there already or Made by would be too long
-  function scAddChip(x) {
-    const name = scLine(String(x.name || "").replace(/^@/, "").replace(/,/g, " "));
-    const input = scf("author");
-    input.value = "";
-    scTagShow([]);
-    if (x.id) scDiscordNames.set(x.id, name);
-    if (name && !scChips.some((c) => fold(c.name) === fold(name) || (x.id && c.id === x.id)) && joinMakers(scChips.map((c) => c.name).concat(name)).length <= 100)
-      scChips.push(x.id ? { name, id: x.id, avatar: x.avatar || "" } : { name });
-    renderScChips();
-  }
-  // What's typed, as its own box: whoever's whole name it is in the list (tagged after "@"), or else as typed
-  function scAddTyped() {
-    const v = scLine(scf("author").value);
-    if (!v) return;
-    const q = fold(v.replace(/^@/, ""));
-    const whole = scTagList.find((x) => fold(x.name) === q && (!!x.id === v.startsWith("@")));
-    scAddChip(whole || { name: v });
-  }
-  // A course's Made by in boxes, for changing it: split at its commas and &s, with the makers it tags as theirs
-  const splitMakers = (text) => String(text || "").split(/\s*,\s*(?:&\s*)?|\s+&\s+/).map((name) => scLine(name.replace(/^\s*@/, ""))).filter(Boolean);
-  function scSetAuthor(author, makers = []) {
-    const tagged = Array.isArray(makers) ? makers : [];
-    scSetMakers(splitMakers(author).map((name) => tagged.find((x) => x && fold(x.name) === fold(name)) || name));
-  }
-  // The same from a list like scMakerList's
-  function scSetMakers(list) {
-    scChips = [];
-    scRename = null;
-    scf("author").value = "";
-    list.flatMap((m) => (typeof m === "string" ? splitMakers(m).map((name) => ({ name })) : [{ name: m.name, id: m.id, avatar: (PLAYERS.get(m.id) || {}).avatar || "" }]))
-      .forEach((m) => { if (!scChips.some((c) => fold(c.name) === fold(m.name) || (m.id && c.id === m.id))) scChips.push(m); });
-    renderScChips();
+    // How long their name can be: 32 characters, like a Discord name, and Made by 100 in all
+    const renameRoom = (c) => Math.max(c.name.length, Math.min(32, 100 - joinMakers(chips.map((x) => x.name)).length + c.name.length));
+    function renameStart(c) {
+      renameEnd();
+      addTyped();
+      if (!chips.includes(c)) return;
+      renaming = c;
+      draw();
+      nameInput().focus();
+      nameInput().select();
+    }
+    // Done with it: keep takes what's typed, less what a tagged name can't have (the Worker would drop the tag, and an &
+    // on its own would part it in two). Left empty, it's their Discord name again. Someone there by that name without a
+    // tag was them, so they make way; it can't be the name of someone else who's tagged. back: whether the button gets
+    // the focus
+    function renameEnd(keep = true, back = false) {
+      const c = renaming, typed = nameInput();
+      if (!c) return;
+      renaming = null; // first, as taking the focused box out blurs it, which would end it again
+      let changed = false;
+      if (keep && typed) {
+        const name = makerName(typed.value.replace(/(^|\s)&(?=\s|$)/g, " ")) || makerDiscordName(c) || c.name;
+        const same = chips.filter((x) => x !== c && fold(x.name) === fold(name));
+        if (!same.some((x) => x.id)) {
+          changed = name !== c.name || same.length > 0;
+          c.name = name;
+          chips = chips.filter((x) => !same.includes(x));
+        }
+      }
+      draw();
+      const button = back && $(`[data-chip-name="${chips.indexOf(c)}"]`, chipsEl);
+      if (button) button.focus();
+      if (changed) onChange();
+    }
+    function draw() {
+      const n = chips.length;
+      input.removeAttribute("aria-invalid");
+      chipsEl.innerHTML = chips.map((c, i) => `<span class="sc-chip${c.id ? " tagged" : ""}" role="listitem">` +
+        (c.id && c.avatar ? `<img class="sc-tag-pic" src="${esc(c.avatar)}" alt="" width="18" height="18" referrerpolicy="no-referrer">` : "") +
+        chipName(c, i) +
+        `<button class="sc-chip-x" type="button" data-chip="${i}" aria-label="${esc(t("sc.makerRemove", { name: c.name }))}">${icon("x")}</button></span>` +
+        (n > 1 && i < n - 1 ? `<span class="sc-sep" aria-hidden="true">${n === 2 ? " &" : i === n - 2 ? ", &" : ","}</span>` : "")).join("");
+      onDraw();
+    }
+    // One more maker, unless they're there already or Made by would be too long. Someone tagged takes the place of the
+    // same name without a tag.
+    function addChip(x) {
+      const name = scLine(String(x.name || "").replace(/^@/, "").replace(/,/g, " "));
+      input.value = "";
+      showTags([]);
+      if (x.id) makerDiscordNames.set(x.id, name);
+      const chip = x.id ? { name, id: x.id, avatar: x.avatar || "" } : { name };
+      const at = chips.findIndex((c) => fold(c.name) === fold(name));
+      let changed = false;
+      if (name && !(x.id && chips.some((c) => c.id === x.id)) && (at < 0 || (x.id && !chips[at].id))) {
+        const now = at < 0 ? [...chips, chip] : chips.map((c, i) => (i === at ? chip : c));
+        if (joinMakers(now.map((c) => c.name)).length <= 100) { chips = now; changed = true; }
+      }
+      draw();
+      if (changed) onChange();
+    }
+    // What's typed, as its own box: whoever's whole name it is in the list (tagged after "@"), or else as typed
+    function addTyped() {
+      const v = scLine(input.value);
+      if (!v) return;
+      const q = fold(v.replace(/^@/, ""));
+      const whole = tagList.find((x) => fold(x.name) === q && (!!x.id === v.startsWith("@")));
+      addChip(whole || { name: v });
+    }
+    // The makers from a list like list()'s
+    function set(list) {
+      chips = [];
+      renaming = null;
+      input.value = "";
+      list.flatMap((m) => (typeof m === "string" ? splitMakers(m).map((name) => ({ name })) : [{ name: m.name, id: m.id, avatar: (PLAYERS.get(m.id) || {}).avatar || "" }]))
+        .forEach((m) => { if (!chips.some((c) => fold(c.name) === fold(m.name) || (m.id && c.id === m.id))) chips.push(m); });
+      draw();
+    }
+    // What's typed, for the list
+    const word = () => input.value.trimStart();
+    function showTags(list) {
+      tagList = list.slice(0, 8);
+      tagAt = asTyped && !word().startsWith("@") ? -1 : 0;
+      menu.innerHTML = tagList.map((x, i) => `<li class="opt${i === tagAt ? " active" : ""}" role="option" id="${id}-opt-${i}" data-at="${i}" aria-selected="false">` +
+        (x.id ? `<img class="sc-tag-pic" src="${esc(x.avatar || "")}" alt="" width="20" height="20" loading="lazy" referrerpolicy="no-referrer">` : "") +
+        `<span class="opt-label" dir="auto">${esc((x.id ? "@" : "") + x.name)}</span>` +
+        (x.user && fold(x.user) !== fold(x.name) ? `<span class="sc-tag-user" dir="ltr">${esc(x.user)}</span>` : "") + `</li>`).join("");
+      const open = tagList.length > 0 && document.activeElement === input;
+      menu.hidden = !open;
+      input.setAttribute("aria-expanded", String(open));
+      if (open && tagAt >= 0) input.setAttribute("aria-activedescendant", `${id}-opt-${tagAt}`); else input.removeAttribute("aria-activedescendant");
+    }
+    function activate(i) {
+      if (!tagList.length) return;
+      tagAt = (i + tagList.length) % tagList.length;
+      $$(".opt", menu).forEach((o, j) => o.classList.toggle("active", j === tagAt));
+      input.setAttribute("aria-activedescendant", `${id}-opt-${tagAt}`);
+      $(`#${id}-opt-${tagAt}`).scrollIntoView({ block: "nearest" });
+    }
+    function updateTags() {
+      clearTimeout(wait);
+      if (!word().startsWith("@")) {
+        const q = fold(word());
+        return showTags(q ? allGameNames().filter((n) => fold(n).startsWith(q) && fold(n) !== q).map((name) => ({ name })) : []);
+      }
+      const q = fold(word().slice(1));
+      if (!q) return showTags([]);
+      // The players the page knows first, then whoever else the search finds
+      const known = [...PLAYERS].map(([ref, p]) => ({ id: ref, name: makerName(p.name), avatar: p.avatar })).filter((x) => x.name && fold(x.name).startsWith(q));
+      const show = (more) => {
+        const ids = new Set(known.map((x) => x.id)), users = new Map(more.map((x) => [x.id, x.user]));
+        showTags(known.map((x) => ({ ...x, user: users.get(x.id) || "" })).concat(more.filter((x) => !ids.has(x.id))));
+      };
+      show(makersFound.get(q) || []);
+      if (makersFound.has(q) || !me) return;
+      const ask = ++asked;
+      wait = setTimeout(async () => {
+        try {
+          const r = await fetch(`/api/members?q=${encodeURIComponent(q)}`);
+          const out = r.ok ? await r.json() : null;
+          const members = out && Array.isArray(out.members) ? out.members.filter((x) => isRef(x.id) && makerName(x.name) === x.name)
+            .map((x) => ({ id: x.id, name: x.name, avatar: x.avatar, user: typeof x.user === "string" ? x.user.slice(0, 32) : "" })) : [];
+          if (r.ok) makersFound.set(q, members); // one turned down (too many at once) can be asked again
+          if (ask === asked && word().startsWith("@") && fold(word().slice(1)) === q) show(members);
+        } catch (e) { /* the page's own players are listed already */ }
+      }, 250);
+    }
+    // Whoever's whole name is typed, or else the highlighted one, or with none, what's typed
+    function pick(i) {
+      const q = fold(word().replace(/^@/, ""));
+      const x = tagList.find((y) => fold(y.name) === q) || tagList[i];
+      if (x) addChip(x); else addTyped();
+    }
+    // A comma, or a space where it makes a box (see above)
+    input.addEventListener("beforeinput", (e) => {
+      if (e.isComposing || e.inputType !== "insertText" || (e.data !== "," && e.data !== " ")) return;
+      const v = input.value;
+      if (e.data === " " && !v.trim()) { e.preventDefault(); return; }
+      if (!menu.hidden) { e.preventDefault(); pick(tagAt); return; }
+      if (e.data === ",") { e.preventDefault(); addTyped(); return; }
+      // A space after a whole in-game name, or any (asTyped). A Discord name can have spaces.
+      if (!v.startsWith("@") && (asTyped || gameNames.some((n) => fold(n) === fold(v)))) { e.preventDefault(); addTyped(); }
+    });
+    // A comma that came in some other way (pasted, or from a phone's keyboard): a box for each name before it
+    input.addEventListener("input", () => {
+      const parts = input.value.split(asTyped && !word().startsWith("@") ? /[,&\s]+/ : ",");
+      if (parts.length > 1) {
+        parts.slice(0, -1).forEach((p) => { input.value = p; addTyped(); });
+        input.value = parts[parts.length - 1].trimStart();
+      }
+      onDraw();
+      updateTags();
+    });
+    input.addEventListener("blur", () => { addTyped(); showTags([]); });
+    input.addEventListener("keydown", (e) => {
+      if (e.isComposing) return;
+      if (e.key === "Backspace" && !input.value && chips.length) { e.preventDefault(); const gone = chips.pop(); draw(); onChange(gone); return; }
+      if (menu.hidden) {
+        // Enter makes a box of what's typed, and only sends the form once there's nothing typed
+        if (e.key === "Enter" && input.value.trim()) { e.preventDefault(); addTyped(); }
+        return;
+      }
+      if (e.key === "ArrowDown") { e.preventDefault(); activate(tagAt + 1); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); activate(Math.max(tagAt, 0) - 1); }
+      else if (e.key === "Enter" || (e.key === "Tab" && tagAt >= 0)) { e.preventDefault(); pick(tagAt); }
+      else if (e.key === "Escape") { e.preventDefault(); showTags([]); }
+    });
+    // Pressing in the box, past the boxes, types; a box's × takes it out, and a tagged maker's name changes it
+    box.addEventListener("pointerdown", (e) => {
+      if (e.target.closest(".sc-chip-x, .sc-chip-edit")) { e.preventDefault(); return; }
+      if (e.target !== input && !e.target.closest(".sc-chip")) { e.preventDefault(); input.focus(); }
+    });
+    box.addEventListener("click", (e) => {
+      const edit = e.target.closest("[data-chip-name]");
+      if (edit) return renameStart(chips[Number(edit.dataset.chipName)]);
+      const x = e.target.closest("[data-chip]");
+      if (!x) return;
+      const gone = chips[Number(x.dataset.chip)];
+      renameEnd(gone !== renaming);
+      chips = chips.filter((c) => c !== gone);
+      draw();
+      input.focus();
+      onChange(gone);
+    });
+    // Enter or leaving the box keeps the new name, and Esc the old one
+    chipsEl.addEventListener("keydown", (e) => {
+      if (e.isComposing || e.target !== nameInput() || (e.key !== "Enter" && e.key !== "Escape")) return;
+      e.preventDefault();
+      e.stopPropagation();
+      renameEnd(e.key === "Enter", true);
+    });
+    chipsEl.addEventListener("focusout", (e) => { if (e.target.matches("input")) renameEnd(); });
+    // Pressing on it keeps the box focused, so the list stays until the click picks
+    menu.addEventListener("pointerdown", (e) => e.preventDefault());
+    menu.addEventListener("click", (e) => { const o = e.target.closest('[role="option"]'); if (o) addChip(tagList[Number(o.dataset.at)]); });
+    menu.addEventListener("pointermove", (e) => { const o = e.target.closest('[role="option"]'); if (o && Number(o.dataset.at) !== tagAt) activate(Number(o.dataset.at)); });
+    const made = {
+      // Made by as it's sent: with "@" before each tagged maker (at), or as the course will say it
+      author: (at = true) => joinMakers(named().map((c) => (at && c.id ? "@" : "") + c.name)),
+      // And as the details' text has it: a name each, or { id, name } for someone tagged
+      list: () => named().map((c) => (c.id ? { id: c.id, name: c.name } : c.name)),
+      // The tagged makers
+      tagged: () => chips.filter((c) => c.id).map((c) => ({ id: c.id, name: c.name })),
+      isEmpty: () => !named().length,
+      set,
+      // A course's Made by in boxes, for changing it: split at its commas and &s, with the makers it tags as theirs
+      setAuthor(author, makers = []) {
+        const tagged = Array.isArray(makers) ? makers : [];
+        set(splitMakers(author).map((name) => tagged.find((x) => x && fold(x.name) === fold(name)) || name));
+      },
+      // The boxes as they are, to put back later
+      chips: () => chips.map((c) => ({ ...c })),
+      putBack(was) { chips = was; renaming = null; draw(); },
+      addTyped, draw,
+      close: () => showTags([]),
+      namePlayers() {
+        if (renaming || !chips.some((c) => c.id)) return;
+        chips.forEach((c) => { if (c.id && !c.avatar) c.avatar = (PLAYERS.get(c.id) || {}).avatar || ""; });
+        draw();
+      },
+    };
+    makerBoxes.push(made);
+    return made;
   }
   // The players came in after a course's makers were put in: their pictures and Discord names
-  function scNamePlayers() {
-    if (scRename || !scChips.some((c) => c.id)) return;
-    scChips.forEach((c) => { if (c.id && !c.avatar) c.avatar = (PLAYERS.get(c.id) || {}).avatar || ""; });
-    renderScChips();
-  }
-  // What's typed, for the list
-  const scWord = () => ({ word: scf("author").value.trimStart() });
-  function scTagShow(list) {
-    const input = scf("author");
-    scTagList = list.slice(0, 8);
-    scTagAt = 0;
-    scTags.innerHTML = scTagList.map((x, i) => `<li class="opt${i ? "" : " active"}" role="option" id="sc-author-opt-${i}" aria-selected="false">` +
-      (x.id ? `<img class="sc-tag-pic" src="${esc(x.avatar || "")}" alt="" width="20" height="20" loading="lazy" referrerpolicy="no-referrer">` : "") +
-      `<span class="opt-label" dir="auto">${esc((x.id ? "@" : "") + x.name)}</span>` +
-      (x.user && fold(x.user) !== fold(x.name) ? `<span class="sc-tag-user" dir="ltr">${esc(x.user)}</span>` : "") + `</li>`).join("");
-    const open = scTagList.length > 0 && document.activeElement === input;
-    scTags.hidden = !open;
-    input.setAttribute("aria-expanded", String(open));
-    if (open) input.setAttribute("aria-activedescendant", "sc-author-opt-0"); else input.removeAttribute("aria-activedescendant");
-  }
-  function scTagActive(i) {
-    if (!scTagList.length) return;
-    scTagAt = (i + scTagList.length) % scTagList.length;
-    $$(".opt", scTags).forEach((o, j) => o.classList.toggle("active", j === scTagAt));
-    scf("author").setAttribute("aria-activedescendant", `sc-author-opt-${scTagAt}`);
-    $(`#sc-author-opt-${scTagAt}`).scrollIntoView({ block: "nearest" });
-  }
-  function scTagUpdate() {
-    clearTimeout(scWait);
-    const { word } = scWord();
-    if (!word.startsWith("@")) {
-      const q = fold(word);
-      if (!q) return scTagShow([]);
-      if (!scNames) {
-        try {
-          const { views } = everyone();
-          const seen = new Set();
-          scNames = views.global.concat(views.legacy).map((x) => x.name).filter((n) => COURSE_TEXT_OK.test(n) && !seen.has(fold(n)) && seen.add(fold(n)));
-        } catch (e) { scNames = []; }
-      }
-      return scTagShow(scNames.filter((n) => fold(n).startsWith(q) && fold(n) !== q).map((name) => ({ name })));
-    }
-    const q = fold(word.slice(1));
-    if (!q) return scTagShow([]);
-    // The players the page knows first, then whoever else the search finds
-    const known = [...PLAYERS].map(([id, p]) => ({ id, name: makerName(p.name), avatar: p.avatar })).filter((x) => x.name && fold(x.name).startsWith(q));
-    const show = (more) => {
-      const ids = new Set(known.map((x) => x.id)), users = new Map(more.map((x) => [x.id, x.user]));
-      scTagShow(known.map((x) => ({ ...x, user: users.get(x.id) || "" })).concat(more.filter((x) => !ids.has(x.id))));
-    };
-    show(scFound.get(q) || []);
-    if (scFound.has(q) || !me) return;
-    const ask = ++scAsk;
-    scWait = setTimeout(async () => {
-      try {
-        const r = await fetch(`/api/members?q=${encodeURIComponent(q)}`);
-        const out = r.ok ? await r.json() : null;
-        const members = out && Array.isArray(out.members) ? out.members.filter((x) => isRef(x.id) && makerName(x.name) === x.name)
-          .map((x) => ({ id: x.id, name: x.name, avatar: x.avatar, user: typeof x.user === "string" ? x.user.slice(0, 32) : "" })) : [];
-        if (r.ok) scFound.set(q, members); // one turned down (too many at once) can be asked again
-        if (ask === scAsk && fold(scWord().word.slice(1)) === q) show(members);
-      } catch (e) { /* the page's own players are listed already */ }
-    }, 250);
-  }
-  // Whoever's whole name is typed, or else the highlighted one
-  function scTagPick(i) {
-    const q = fold(scWord().word.replace(/^@/, ""));
-    const whole = scTagList.find((x) => fold(x.name) === q);
-    const x = whole || scTagList[i];
-    if (x) scAddChip(x);
-  }
-  // A comma, or a space where it makes a box (see "Made by" above)
-  function scTagType(e) {
-    if (e.isComposing || e.inputType !== "insertText" || (e.data !== "," && e.data !== " ")) return;
-    const input = scf("author"), v = input.value;
-    if (e.data === " " && !v.trim()) { e.preventDefault(); return; }
-    if (!scTags.hidden) { e.preventDefault(); scTagPick(scTagAt); return; }
-    if (e.data === ",") { e.preventDefault(); scAddTyped(); return; }
-    // A space after a whole in-game name
-    if (!v.startsWith("@") && (scNames || []).some((n) => fold(n) === fold(v))) { e.preventDefault(); scAddTyped(); }
-  }
-  scf("author").addEventListener("beforeinput", scTagType);
-  // A comma that came in some other way (pasted, or from a phone's keyboard): a box for each name before it
-  scf("author").addEventListener("input", () => {
-    const input = scf("author");
-    if (input.value.includes(",")) {
-      const parts = input.value.split(",");
-      parts.slice(0, -1).forEach((p) => { input.value = p; scAddTyped(); });
-      input.value = parts[parts.length - 1].trimStart();
-    }
-    scCount();
-    scTagUpdate();
-  });
-  scf("author").addEventListener("blur", () => { scAddTyped(); scTagShow([]); });
-  scf("author").addEventListener("keydown", (e) => {
-    if (e.isComposing) return;
-    const input = scf("author");
-    if (e.key === "Backspace" && !input.value && scChips.length) { e.preventDefault(); scChips.pop(); renderScChips(); return; }
-    if (scTags.hidden) {
-      // Enter makes a box of what's typed, and only sends the form once there's nothing typed
-      if (e.key === "Enter" && input.value.trim()) { e.preventDefault(); scAddTyped(); }
-      return;
-    }
-    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); scTagActive(scTagAt + (e.key === "ArrowDown" ? 1 : -1)); }
-    else if (e.key === "Enter" || e.key === "Tab") { e.preventDefault(); scTagPick(scTagAt); }
-    else if (e.key === "Escape") { e.preventDefault(); scTagShow([]); }
-  });
-  // Pressing in the box, past the boxes, types; a box's × takes it out, and a tagged maker's name changes it
-  scf("makers").addEventListener("pointerdown", (e) => {
-    if (e.target.closest(".sc-chip-x, .sc-chip-edit")) { e.preventDefault(); return; }
-    if (e.target !== scf("author") && !e.target.closest(".sc-chip")) { e.preventDefault(); scf("author").focus(); }
-  });
-  scf("makers").addEventListener("click", (e) => {
-    const edit = e.target.closest("[data-chip-name]");
-    if (edit) return scRenameStart(scChips[Number(edit.dataset.chipName)]);
-    const x = e.target.closest("[data-chip]");
-    if (!x) return;
-    const gone = scChips[Number(x.dataset.chip)];
-    scRenameEnd(gone !== scRename);
-    scChips = scChips.filter((c) => c !== gone);
-    renderScChips();
-    scf("author").focus();
-  });
-  // Enter or leaving the box keeps the new name, and Esc the old one
-  scf("chips").addEventListener("keydown", (e) => {
-    if (e.isComposing || e.target.id !== "sc-maker-name" || (e.key !== "Enter" && e.key !== "Escape")) return;
-    e.preventDefault();
-    e.stopPropagation();
-    scRenameEnd(e.key === "Enter", true);
-  });
-  scf("chips").addEventListener("focusout", (e) => { if (e.target.id === "sc-maker-name") scRenameEnd(); });
-  // Pressing on it keeps the box focused, so the list stays until the click picks
-  scTags.addEventListener("pointerdown", (e) => e.preventDefault());
-  scTags.addEventListener("click", (e) => { const o = e.target.closest('[role="option"]'); if (o) scTagPick(Number(o.id.slice(14))); });
-  scTags.addEventListener("pointermove", (e) => { const o = e.target.closest('[role="option"]'); if (o && Number(o.id.slice(14)) !== scTagAt) scTagActive(Number(o.id.slice(14))); });
+  const nameMakers = () => makerBoxes.forEach((b) => b.namePlayers());
+  const scMakers = makerBox("sc-author", { onDraw: () => scCount() });
 
   /* Changing a course that's published (see "Courses" in cloudflare/worker.js): whoever sent it, and admins,
      anyone's. Edit, on their own list under the form or under the course's name, fills the form in with it. The
@@ -12931,8 +12964,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scf("file").value = "";
     ["name", "author", "desc", "video", "reason", "broken-reason"].forEach((k) => { scf(k).value = ""; scf(k).removeAttribute("aria-invalid"); });
     scf("broken").checked = false;
-    scSetAuthor("");
-    scTagShow([]);
+    scMakers.setAuthor("");
+    scMakers.close();
     scf("ok").checked = false;
     scf("done").checked = false;
     scf("archive").checked = false;
@@ -12971,7 +13004,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scClear();
     scEdit = c;
     scf("name").value = c.name || "";
-    scSetAuthor(c.author === "Anonymous" ? "" : c.author || "", c.makers);
+    scMakers.setAuthor(c.author === "Anonymous" ? "" : c.author || "", c.makers);
     scf("desc").value = c.description || "";
     scf("video").value = c.video || "";
     scMap = MAP_FLAGS[c.map] ? c.map : "";
@@ -13046,7 +13079,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
 
   /* ---------- Copy and paste the details ----------
      What's in the form as text (JSON, marked "detailsVersion"), to keep and paste back later, in another browser too,
-     or into another course's form: the name, Made by ("makers", see scMakerList), map, difficulty, description, and video;
+     or into another course's form: the name, Made by ("makers", see list in makerBox), map, difficulty, description, and video;
      a new lobby; its layout, new or not, as course data (with its own lines and comments, to read and change by hand,
      but no author, as the makers say it);
      and the text hints, last, right under the course data's hintEffects. The course's own layout pasted back into its form isn't a new one
@@ -13088,7 +13121,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   const scIsData = (text) => !!window.BallkourImport && window.BallkourImport.isCourseData(text) && !window.BallkourImport.isDetails(text);
   // Course data with its author as Made by says it, so someone left out of Made by isn't still named in there, or put
   // back from there
-  const scWithAuthor = (data) => (scIsData(data) ? window.BallkourImport.textWith(data, "author", scAuthor(false)) : data);
+  const scWithAuthor = (data) => (scIsData(data) ? window.BallkourImport.textWith(data, "author", scMakers.author(false)) : data);
   // And with no author, as the details have it: their makers say it (user, 2026-12-27: the names were in there twice)
   const scNoAuthor = (data) => (scIsData(data) ? window.BallkourImport.withoutAuthor(data) : data);
   // What's in the form: { d (the details), data (the layout's course data, or "" for none) }
@@ -13097,7 +13130,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const data = scNoAuthor((scLobby && !scLog && !scFromData ? (scOwn ? scOwn.text : "") : scData).trim());
     const d = {
       [DETAILS_MARK]: DETAILS_VERSION, course: scEdit ? scEdit.n : null,
-      name: scLine(scf("name").value), makers: scMakerList(), map: scMap, difficulty: scDiff,
+      name: scLine(scf("name").value), makers: scMakers.list(), map: scMap, difficulty: scDiff,
       description: scf("desc").value.trim(), video: scLine(scf("video").value),
       // Each hint on the layout it'd be saved with; one whose checkpoint is gone has no number, to give it one
       ...(scEdit && !scf("hints-field").hidden ? { hintTexts: scHints.map((h) => ({ cp: Number.isInteger(h.cp) && h.note !== "gone" ? h.cp : null, text: h.text })) } : {}),
@@ -13147,10 +13180,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const before = scOther || { map: scMap, hints: scHints };
     if (typeof d.name === "string") scf("name").value = scLine(d.name).slice(0, 25);
     const makers = Array.isArray(d.makers) ? d.makers.filter(scMakerOk) : null;
-    if (scOldMakers(d)) scSetAuthor(scLine(d.author).slice(0, 100), makers || []);
-    else if (makers) scSetMakers(makers);
+    if (scOldMakers(d)) scMakers.setAuthor(scLine(d.author).slice(0, 100), makers || []);
+    else if (makers) scMakers.set(makers);
     // With nobody in it, it stays blank (Anonymous), whoever the layout's own author is
-    const nobody = (makers || scOldMakers(d)) && !scChips.length;
+    const nobody = (makers || scOldMakers(d)) && scMakers.isEmpty();
     if (typeof d.difficulty === "string" && (d.difficulty === "" || DIFFICULTIES.includes(d.difficulty) || PROGRESSIVE.includes(d.difficulty))) scDiff = d.difficulty;
     if (typeof d.description === "string") scf("desc").value = d.description.trim().slice(0, 200);
     if (typeof d.video === "string") scf("video").value = scLine(d.video).slice(0, 300);
@@ -13176,14 +13209,14 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       await read;
       // The form went on to something else meanwhile
       if (scEdit !== editing || scLogRead !== read) return "sc.detailsPasted";
-      if (nobody) scSetMakers([]);
+      if (nobody) scMakers.set([]);
       if (lobby && scLog) {
         // A new layout has it in its own text
         const text = scData = window.BallkourImport.dataWithLobby(layout, lobby);
         read = scLogRead = scUseLog(text, true);
         await read;
         if (scEdit !== editing || scLogRead !== read) return "sc.detailsPasted";
-        if (nobody) scSetMakers([]);
+        if (nobody) scMakers.set([]);
       } else if (lobby && scEx && scEx.same) {
         scPutLobby = lobby;
         scKeepLobby();
@@ -13412,12 +13445,12 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   scf("preview").addEventListener("click", async () => {
     const editing = scEdit;
     if (!editing || !me || scBusy) return;
-    scAddTyped();
+    scMakers.addTyped();
     await scDetailsRead;
     await scLogRead;
     if (scEdit !== editing || scDetailsStop()) return;
     const c = course(editing.n);
-    const name = scLine(scf("name").value), author = scAuthor(false), map = scMap || editing.map;
+    const name = scLine(scf("name").value), author = scMakers.author(false), map = scMap || editing.map;
     const bad = scLogBad() ? "log" : !COURSE_NAME_OK.test(name) ? "name" : author && !COURSE_TEXT_OK.test(author) ? "author" : !MAP_FLAGS[map] ? "map" : "";
     if (bad) return scShow("err", bad === "log" ? scLogBadText() : esc(t(`sc.err.${bad}`)), bad);
     // A new export made on another map than the one picked would put its checkpoints in the air
@@ -13568,7 +13601,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     }
     if (box.hidden) return;
     const now = { ...scEdit, makers: (Array.isArray(scEdit.makers) ? scEdit.makers : []).map((m) => m && m.name) };
-    // Made by as the form shows it: its names, with an "@" on each it tags (see scSetAuthor)
+    // Made by as the form shows it: its names, with an "@" on each it tags (see setAuthor in makerBox)
     const madeBy = (author, makers) => {
       const names = String(author || "").split(/\s*,\s*(?:&\s*)?|\s+&\s+/).map(scLine).filter(Boolean);
       const tagged = (Array.isArray(makers) ? makers : []).map(fold);
@@ -13743,11 +13776,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (scBusy || !me) return;
     // Made by as typed, with its "@name" tags, and without the "@"s, as the course will have it (see readMakers in
     // cloudflare/worker.js)
-    scAddTyped();
+    scMakers.addTyped();
     await scDetailsRead;
     await scLogRead;
     if (scBusy || !me || scDetailsStop()) return;
-    const name = scLine(scf("name").value), typed = scAuthor(), author = scAuthor(false), desc = scLine(scf("desc").value);
+    const name = scLine(scf("name").value), typed = scMakers.author(), author = scMakers.author(false), desc = scLine(scf("desc").value);
     const rawVideo = scf("video").value.trim(), video = rawVideo ? cleanVideo(rawVideo) : "";
     const editing = scEdit, reason = scLine(scf("reason").value);
     // Marked broken (true) or fixed (false) with the rest, or neither (null)
@@ -13762,7 +13795,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     // A new export made on another map than the one picked would put its checkpoints in the air
     const made = editing && scLog && scEx && scEx.mapName && !scEx.onlyTeam ? await mapKeyAnyLang(scEx.mapName).catch(() => "") : "";
     if (made && made !== scMap) return scShow("err", esc(t("sc.err.ownMap", { map: mapName(made), course: mapName(scMap) })), "log");
-    if (editing && !scSureNow(editing, { name, author, makers: scTagged(), map: scMap, difficulty: scDiff, description: desc, video, log: scLog, lobby: scLobby, notes: scNotesOut(), hints: scHintsChanged(), broken })) return;
+    if (editing && !scSureNow(editing, { name, author, makers: scMakers.tagged(), map: scMap, difficulty: scDiff, description: desc, video, log: scLog, lobby: scLobby, notes: scNotesOut(), hints: scHintsChanged(), broken })) return;
     scBusy = true;
     scf("send").disabled = true;
     const done = () => { scBusy = false; scf("send").disabled = false; };
@@ -13784,7 +13817,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scShow("wait", esc(t("sc.sending")));
     let res = null, out = {};
     const notes = scNotesOut();
-    const fields = { log: scLog || "", ...(notes !== undefined ? { notes } : {}), name, author: typed, makers: scTagged(), map: scMap, difficulty: scDiff, description: desc, video, ...(build && scLog ? { elements: build.elements } : {}) };
+    const fields = { log: scLog || "", ...(notes !== undefined ? { notes } : {}), name, author: typed, makers: scMakers.tagged(), map: scMap, difficulty: scDiff, description: desc, video, ...(build && scLog ? { elements: build.elements } : {}) };
     try {
       res = await fetch(editing ? "/api/courses/edit" : "/api/courses/submit", {
         method: "POST",
@@ -13917,7 +13950,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const was = scFormNow(), name = scLine(scf("name").value);
     if (name && fold(name) !== fold(x.name)) {
       ["name", "desc", "video"].forEach((k) => { scf(k).value = ""; });
-      scSetAuthor("");
+      scMakers.setAuthor("");
       scMap = "";
       scDiff = "";
     }
@@ -13945,8 +13978,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     // Each part's own: what it's compiled (builds), how far along it is (step), and what went wrong (error). The import's
     // also has the log and the course in it: code is a course's Workshop code in place of a log, reading the number of the
     // read the compiler is doing for it (codeRead), 0 once it's done, ex the course read (as BallkourImport.parseExport
-    // gives it), and text its details as text when that's what it came as (null for a log or a code), kept as it's
-    // written. run is what its last compile was for, which says where its status shows: "import", "lobby" (the one the
+    // gives it), and text its details as text when that's what it came as, kept as it's written, or once someone's
+    // tagged (null for a log or a code until then). run is what its last compile was for, which says where its status shows: "import", "lobby" (the one the
     // lobby finder set), or "language" (the finder's, below). compiling is the message the compiler is working on, null
     // once another log is in, and sent the one the codes up now are from.
     const state = { log: null, code: null, reading: 0, file: "", course: null, ex: null, text: null, step: "", error: null, builds: null, run: "import", sent: null, compiling: null };
@@ -14086,52 +14119,31 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       mc("lang").disabled = !!busy;
     }
 
-    /* ---------- Made by: a box for each name ----------
-       Enter, a comma, or a space after a name puts it in a box (Overwatch names have no spaces), a pasted list becomes a
-       box each, and Backspace in the empty field takes the last one off. The course credits them as "A", "A & B", or
-       "A, B, & C" (COURSE_AUTHOR), and an export's author splits back into its names the same way. */
-    const MAX_NAMES = 6;
-    const MAX_NAME = 32;
-    const splitNames = (text) => String(text || "").split(/\s*(?:,|&|\s)\s*/).map((n) => n.trim().slice(0, MAX_NAME)).filter(Boolean);
-    // onChange: run after the visitor changes them, not after set()
-    function makeTags(box, onChange = () => {}) {
-      const input = $("input", box);
-      let names = [];
-      function draw() {
-        $$(".sc-chip", box).forEach((el) => el.remove());
-        input.insertAdjacentHTML("beforebegin", names.map((name, i) => `<span class="sc-chip"><span class="sc-chip-name" dir="auto">${esc(name)}</span>` +
-          `<button class="sc-chip-x" type="button" data-chip="${i}" aria-label="${esc(t("ed.authorRemove", { name }))}">${icon("x")}</button></span>`).join(""));
-        input.disabled = names.length >= MAX_NAMES;
-      }
-      function add(text) {
-        for (const name of splitNames(text)) if (names.length < MAX_NAMES && !names.some((n) => n.toLowerCase() === name.toLowerCase())) names.push(name);
-        draw();
-      }
-      // Whatever's typed before the separator becomes a box; the rest stays in the field
-      input.addEventListener("input", () => {
-        const m = /^(.*)[,\s&]([^,\s&]*)$/s.exec(input.value);
-        if (m) { add(m[1]); input.value = m[2]; onChange(); }
-      });
-      input.addEventListener("keydown", (e) => {
-        if (e.key === "Enter") { e.preventDefault(); add(input.value); input.value = ""; onChange(); }
-        else if (e.key === "Backspace" && !input.value && names.length) { e.preventDefault(); names.pop(); draw(); onChange(); }
-      });
-      input.addEventListener("blur", () => { if (input.value.trim()) { add(input.value); input.value = ""; onChange(); } });
-      box.addEventListener("click", (e) => {
-        const x = e.target.closest("[data-chip]");
-        if (x) { names.splice(Number(x.dataset.chip), 1); draw(); onChange(); }
-        if (x || e.target === box) input.focus();
-      });
-      return {
-        // The credit, with what's still being typed
-        value: () => joinMakers([...names, ...splitNames(input.value)].slice(0, MAX_NAMES)),
-        isEmpty: () => !names.length && !input.value.trim(),
-        set(text) { names = []; input.value = ""; add(text); },
-        draw,
-      };
+    /* ---------- Made by ----------
+       The Submit form's box (makerBox), to tag people and change the names they're shown by. A course's details carry the
+       tags to that form (putAuthor). The editor's code logs them, so they come back with the game's log
+       (BallkourImport.loggedMakers). For a log or code without any, as one from before 2026-12-28, the ones tagged here are
+       kept on this device too ("ballkour-tags" in localStorage: { id, name } each, the newest 50), and tagged again
+       by their name. Taken out, or put in without a tag, they're forgotten there. One of Ballkour's courses has its own
+       tags instead. */
+    const TAGS = "ballkour-tags";
+    function keptTags() {
+      try { return JSON.parse(localStorage.getItem(TAGS) || "[]").filter((m) => m && isRef(m.id) && typeof m.name === "string"); } catch (e) { return []; }
     }
-    const newAuthor = makeTags(mc("new-author-tags"));
-    const importAuthor = makeTags(mc("author-tags"), () => putAuthor());
+    function keepTags(makers, gone) {
+      const tagged = makers.tagged(), names = new Set(makers.list().map((m) => fold(m.name || m))), ids = new Set(tagged.concat(gone || []).map((m) => m.id));
+      const list = keptTags().filter((m) => !names.has(fold(m.name)) && !ids.has(m.id)).concat(tagged).slice(-50);
+      try { if (list.length) localStorage.setItem(TAGS, JSON.stringify(list)); else localStorage.removeItem(TAGS); } catch (e) { /* private mode */ }
+    }
+    // The tags for the course (ex) read from a log or code (text)
+    function tagsOf(ex, text) {
+      const ours = ex.courseId >= 0 && COURSES.find((c) => c.n === ex.courseId);
+      if (ours) return ours.makers || [];
+      const logged = BallkourImport.loggedMakers(text);
+      return logged.length ? logged : keptTags();
+    }
+    const newAuthor = makerBox("mc-new-author", { asTyped: true, onChange: (gone) => keepTags(newAuthor, gone) });
+    const importAuthor = makerBox("mc-author", { asTyped: true, onChange: (gone) => { keepTags(importAuthor, gone); putAuthor(); } });
 
     /* ---------- Drawing it ---------- */
     // A part's status line and builds
@@ -14226,7 +14238,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       busy = "new";
       Object.assign(fresh, { step: "engine", error: null, builds: null });
       refresh();
-      worker.postMessage({ type: "compile", kind: "new", map: pickedMap, team: teamFor(), point: pickedMapInfo().points ? pickedPoint : 0, author: newAuthor.value() });
+      worker.postMessage({ type: "compile", kind: "new", map: pickedMap, team: teamFor(), point: pickedMapInfo().points ? pickedPoint : 0, author: newAuthor.author(false), makers: newAuthor.tagged() });
     }));
 
     /* ---------- Import a course: the log, the course in it, and its Workshop code ---------- */
@@ -14238,11 +14250,13 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     // Made by, from the course's export or code when it's empty. Names it put there (filledAuthor) go with that course,
     // so the next course pasted or picked gets its own; names typed in stay.
     let filledAuthor = null;
-    let textAuthor = ""; // the maker in the details, as last read or put there
-    function fillAuthor(author) {
+    // The makers the details have, as last read or put there: their names, and who's tagged
+    let textMakers = "";
+    const makersKey = (author, tagged) => JSON.stringify([author, tagged.map((m) => [m.id, m.name])]);
+    function fillAuthor(author, tagged) {
       if (!importAuthor.isEmpty() || !author || author === "Unknown") return;
-      importAuthor.set(author);
-      filledAuthor = importAuthor.value();
+      importAuthor.setAuthor(author, tagged);
+      filledAuthor = importAuthor.author(false);
     }
     // A map's name in any language OverPy knows, or true before the maps are in
     const knownMap = (name) => !maps || maps.some((m) => Object.values(m.names).some((n) => String(n).replace(/<\/?en>/g, "").toLowerCase() === String(name).toLowerCase()));
@@ -14251,18 +14265,21 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       const text = state.text !== null ? state.text : state.ex ? BallkourImport.courseData(state.ex) : typed ? dataText.value : "";
       if (dataText.value !== text) dataText.value = text;
     }
-    // Another maker or lobby in the course's details, however they came
+    // Another lobby in the course's details, however it came
     function putInDetails(key, value) {
       state.ex = { ...state.ex, [key]: value };
       if (state.text !== null) state.text = BallkourImport.textWith(state.text, key, value);
       showData();
     }
-    // Made by, as it was changed, in the details too. Empty, the course's own stays, as Make Workshop code uses it.
+    // Made by, as it was changed, in the details too, which are a form's whole details once someone's tagged, as course
+    // data only has names. Empty, the course's own stays, as Make Workshop code uses it.
     function putAuthor() {
-      const author = importAuthor.value();
-      if (!state.ex || !author || author === state.ex.author) return;
-      textAuthor = author;
-      putInDetails("author", author);
+      const author = importAuthor.author(false), tagged = importAuthor.tagged(), key = makersKey(author, tagged);
+      if (!state.ex || !author || key === textMakers) return;
+      textMakers = key;
+      state.ex = { ...state.ex, author };
+      if (state.text !== null || tagged.length) state.text = BallkourImport.textWithMakers(state.text ?? BallkourImport.courseData(state.ex), importAuthor.list(), state.ex.courseId);
+      showData();
       refresh();
     }
     // A map's name from its settings key, as a course form's details have it
@@ -14272,7 +14289,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     // from: "typed" in the details' box, or "pasted" with Paste details, whose maker then goes in Made by over any there
     const useLog = (...a) => withLib(() => readLog(...a));
     function readLog(text, fileName, error, from = "") {
-      if (from === "pasted" || (filledAuthor !== null && importAuthor.value() === filledAuthor)) importAuthor.set("");
+      if (from === "pasted" || (filledAuthor !== null && importAuthor.author(false) === filledAuthor)) importAuthor.set([]);
       filledAuthor = null;
       sayData("");
       const isText = !!text && (BallkourImport.isCourseData(text) || BallkourImport.isDetails(text));
@@ -14303,17 +14320,20 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
             else {
               state.ex = ex;
               state.course = courseOf(ex);
-              // The maker changed in the details' text is the one in Made by
-              if (from === "typed" && ex.author && ex.author !== textAuthor) importAuthor.set("");
-              fillAuthor(ex.author);
-              textAuthor = ex.author;
+              // Who's tagged, as the details say, or for a course from the game, as it has no tags
+              const makers = isText ? BallkourImport.detailsMakers(text) : null;
+              const tagged = (makers || []).filter((m) => typeof m === "object" && scMakerOk(m)), key = makersKey(ex.author, tagged);
+              // The makers changed in the details' text are the ones in Made by
+              if (from === "typed" && ex.author && key !== textMakers) importAuthor.set([]);
+              fillAuthor(ex.author, makers || from === "typed" ? tagged : tagsOf(ex, text));
+              textMakers = key;
             }
           } catch (e) { state.error = { key: "export-incomplete", detail: "" }; }
         }
       }
       showData(from === "typed");
-      // Names typed in Made by before the course was read are its makers
-      if (from !== "typed" && filledAuthor === null) putAuthor();
+      // Names typed in Made by before the course was read are its makers, and the tags it got here go in its details
+      if (from !== "typed" && (filledAuthor === null || importAuthor.tagged().length)) putAuthor();
       refresh();
     }
     // The compiler's read of the code (compile-worker.js readCode), if it's still the one in the box
@@ -14324,11 +14344,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       else {
         state.ex = m.course;
         state.course = courseOf(m.course);
-        fillAuthor(m.course.author);
-        textAuthor = m.course.author;
+        fillAuthor(m.course.author, tagsOf(m.course, state.code));
+        textMakers = makersKey(m.course.author, []);
       }
       showData(true);
-      if (filledAuthor === null) putAuthor();
+      if (filledAuthor === null || importAuthor.tagged().length) putAuthor();
       refresh();
     }
     async function read(file) {
@@ -14449,7 +14469,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       Object.assign(state, { error: null, step: "engine", run: fromLobby ? "lobby" : "import" }, fromLobby ? {} : { builds: null });
       lobbyState.error = null;
       const l = lobbyState.lobby;
-      state.compiling = { type: "compile", kind: "import", ...(state.code ? { code: state.code } : { log: state.log }), author: importAuthor.value(), lobby: l && { spot: l.spot, angle: l.angle, tilt: l.tilt }, language: pickedLang };
+      state.compiling = { type: "compile", kind: "import", ...(state.code ? { code: state.code } : { log: state.log }), author: importAuthor.author(false), makers: importAuthor.tagged(), lobby: l && { spot: l.spot, angle: l.angle, tilt: l.tilt }, language: pickedLang };
       refresh();
       worker.postMessage(state.compiling);
     }

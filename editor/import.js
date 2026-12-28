@@ -72,6 +72,37 @@
     return found;
   }
 
+  /* The makers tagged in Make a course, as the game logs them: the editor's code gets a rule (makersRule) that writes a line
+     each, "editor maker <who> <name>", each time it logs the whole course, so the tags come back with the log, in
+     another browser too. Who is the site's own token for them (a ref, "#" and 27 characters), never their Discord ID, as
+     anyone can read a Workshop code. The lines aren't the export's, so nothing else reads them, and they aren't saved
+     with a course. */
+  const MAKER_RE = /\beditor maker (#[A-Za-z0-9_-]{27}) ([\p{L}\p{M}\p{N} .'’&()+-]{1,32})/gu;
+  // Those in a log, or an editor code, which has the rule itself: [{ id, name }], or [] for none
+  function loggedMakers(text) {
+    const found = new Map();
+    for (const [, id, name] of String(text).matchAll(MAKER_RE)) found.set(id, { id, name: name.trim() });
+    return [...found.values()];
+  }
+  function makersRule(makers) {
+    const lines = (Array.isArray(makers) ? makers : []).map((m) => `editor maker ${m && m.id} ${m && m.name}`)
+      .filter((line) => { const m = [...line.matchAll(MAKER_RE)][0]; return m && m[0] === line; }).slice(0, 8);
+    if (!lines.length) return "";
+    // As Live Export starts, on the same conditions (the game's src/engine/editor/export.opy, and its liveLog), and
+    // before the engine's rules, as that one's actions end them
+    return `# Who made it, tagged on ballkour.com, for its log
+rule "Log Makers":
+    @Condition isEditorOn == true
+    @Condition (liveState == LIVE_AGAIN or liveState == LIVE_FIRST) == true
+
+    enableInspector()
+${lines.map((line) => `    logToInspector(${opyString(line)})\n`).join("")}    if not isDebugOn:
+        disableInspector()
+
+
+`;
+  }
+
   // The course as the log's text leaves it, as one export's lines' [kind, rest] from start to end, or null (the game's
   // tools/course_import.py latest_export). The editor logs the whole course as the match starts, then each edit (the
   // game's src/engine/editor/export.opy): each edit's defaults line, the CPs it changed, and a shift line for a CP that
@@ -691,6 +722,7 @@ settings editorCourseSettings("skirmish": {"enablePerks": false})
 #!include "hints.opy"
 #!include "../../src/ballkour.opy"
 `;
+  const ENGINE_INCLUDE = '#!include "../../src/ballkour.opy"\n';
   const leaderboardOpy = (main) => `#!mainFile "${main}"
 
 rule "Leaderboard":
@@ -948,9 +980,10 @@ rule "Checkpoints":
 
   // The course file: its name, author, team, control point and game mode (tools/course_import.py write_template and
   // update_main)
-  function mainOpy({ name, author, team, point, mapKey, modeKey }) {
+  function mainOpy({ name, author, makers, team, point, mapKey, modeKey }) {
     let text = MAIN_TEMPLATE.replace('"New Course"', opyString(name));
     if (author) text = text.replace(/^#!define COURSE_AUTHOR .*$/m, () => `#!define COURSE_AUTHOR ${opyString(author)}`);
+    text = text.replace(ENGINE_INCLUDE, () => makersRule(makers) + ENGINE_INCLUDE);
     if (team) text = withTeam(text, team);
     if (isPoint(point)) text = text.replace(GAME_SETTINGS_INCLUDE, GAME_SETTINGS_INCLUDE + pointLines(point));
     return text.replace(/^settings editorCourseSettings\((.*)\)$/m, (m, mode) =>
@@ -966,7 +999,8 @@ rule "Checkpoints":
   });
 
   // The course's files from a log's text (tools/editor.py import): { slug, name, author, map, cps, hints, files }, the
-  // files being a course folder's, my-courses/<slug>/ in the game's repo. options: author (else the export's), lobby
+  // files being a course folder's, my-courses/<slug>/ in the game's repo. options: author (else the export's),
+  // makers (the tagged ones, { id, name } each, for the editor's log: makersRule), lobby
   // (else the export's, from the lobby finder: latestLobby, as tools/editor.py lobby), mapKw and gamemodes (OverPy's
   // tables, to find the map's and mode's settings keys from their names).
   function courseFiles(logText, options = {}) {
@@ -986,7 +1020,7 @@ rule "Checkpoints":
     const mapKey = ex.mapKey || keyByName(options.mapKw, ex.map);
     const modeKey = ex.modeKey || keyByName(options.gamemodes, ex.mode) || defaultMode(options.mapKw, mapKey);
     const hints = courseHints(ex);
-    const main = mainOpy({ name, author, team: ex.team, point: ex.point, mapKey, modeKey });
+    const main = mainOpy({ name, author, makers: options.makers, team: ex.team, point: ex.point, mapKey, modeKey });
     return {
       slug: s,
       name,
@@ -1002,12 +1036,12 @@ rule "Checkpoints":
 
   // A blank course to start one with (tools/editor.py new): its folder's files, for the editor build only. options:
   // mapKey (a settings key from OverPy's mapKw), mapKw (OverPy's, for the map's mode: defaultMode), team (1 or 2),
-  // point (a Control map's control point, 1 to 3), author, name.
+  // point (a Control map's control point, 1 to 3), author, makers (as courseFiles'), name.
   function newCourseFiles(options = {}) {
     const name = String(options.name || "").trim() || "New Course";
     const s = slug(name);
     const modeKey = defaultMode(options.mapKw, options.mapKey);
-    const main = mainOpy({ name, author: String(options.author || "").trim(), team: options.team, point: options.point, mapKey: options.mapKey, modeKey });
+    const main = mainOpy({ name, author: String(options.author || "").trim(), makers: options.makers, team: options.team, point: options.point, mapKey: options.mapKey, modeKey });
     return {
       slug: s,
       name,
@@ -1268,6 +1302,19 @@ rule "Checkpoints":
     const tagged = (Array.isArray(was) ? was : []).filter((m) => m && typeof m === "object");
     return dataWith(out, "makers", splitNames(value).map((name) => tagged.find((m) => makerName(m).toLowerCase() === name.toLowerCase()) || name));
   }
+  // Who a form's details say made it, as they're in there (a name each, or { id, name } for one tagged), or null when
+  // they don't say, as course data on its own doesn't
+  function detailsMakers(text) {
+    if (!saysMakers(text)) return null;
+    try { const { makers } = JSON.parse(withoutNotes(text)); return Array.isArray(makers) ? makers.filter(Boolean) : []; } catch (e) { return null; }
+  }
+  // The text with these makers, like detailsMakers', in place of any there. Course data has no room for a tag, so with
+  // someone tagged it goes in a form's details (n: the course's number, or -1 for a new one).
+  function textWithMakers(text, makers, n = -1) {
+    if (isDetails(text)) return dataWith(withoutAuthor(withData(text, withoutAuthor)), "makers", makers);
+    if (!makers.some((m) => typeof m === "object")) return dataWithAuthor(text, joinNames(makers.map(makerName)));
+    return `{\n  "detailsVersion": 1,\n  "course": ${n >= 0 ? n : null},\n  "makers": ${inline(makers)},\n  "courseData": ${withoutAuthor(text).trim().replace(/\n(?=.)/g, "\n  ")}\n}\n`;
+  }
   // Only the course data in the text, with the name, maker, map (mapNameOf: its settings key → its name), and lobby a
   // form's details have, as those are newer than its own
   function plainData(text, mapNameOf) {
@@ -1452,7 +1499,7 @@ rule "Checkpoints":
     return out;
   }
 
-  const api = { latestExport, clearedCps, latestLobby, parseExport, parseCode, courseFiles, codeFiles, newCourseFiles, simplify, slug, gamemodeSetting, defaultMode, opyString, hintLines, withHintTexts, cpLocs, objectCounts, isCourseData, withoutNotes, courseData, readCourseData, exportLines, valueAt, dataWithLobby, dataWithTeam, withTeam, numberCps, layoutKey, isDetails, withData, dataWithAuthor, withoutAuthor, tidyText, textWith, plainData };
+  const api = { latestExport, clearedCps, latestLobby, loggedMakers, parseExport, parseCode, courseFiles, codeFiles, newCourseFiles, simplify, slug, gamemodeSetting, defaultMode, opyString, hintLines, withHintTexts, cpLocs, objectCounts, isCourseData, withoutNotes, courseData, readCourseData, exportLines, valueAt, dataWithLobby, dataWithTeam, withTeam, numberCps, layoutKey, isDetails, withData, dataWithAuthor, withoutAuthor, tidyText, textWith, detailsMakers, textWithMakers, plainData };
   // Node (the tests) by its own process object, as the worker has a module stand-in of its own for OverPy
   if (typeof process === "object" && process.versions && process.versions.node) module.exports = api;
   else root.BallkourImport = api;
