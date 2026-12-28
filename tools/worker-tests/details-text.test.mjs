@@ -110,11 +110,12 @@ test("the makers in a form's details are replaced, and the rest stays", () => {
   assert.equal(I.detailsMakers("not details"), null);
 });
 
-test("the editor's code logs who's tagged, and they're read back from its log", () => {
+test("the editor's code logs its makers, and they're read back from its log", () => {
   const A = { id: `#${"a-_".repeat(9)}`, name: "Jakob (On) Edge" }, B = { id: `#${"B".repeat(27)}`, name: "봄.b" };
   const main = (options) => { const { slug, files } = I.newCourseFiles({ author: "A & B", ...options }); return files[`${slug}.opy`]; };
   const file = main({ makers: [A, B] });
-  assert.ok(file.indexOf('rule "Log Makers"') < file.indexOf("ballkour.opy"));
+  assert.ok(file.indexOf("game-settings.opy") < file.indexOf("#!define MAKER_LINES [") && file.indexOf("#!define MAKER_LINES [") < file.indexOf("ballkour.opy"));
+  assert.ok(!file.includes("editor export author"));
   assert.deepEqual(I.loggedMakers(file), [A, B]);
   // As digits, so Overwatch's word filter has no word to put **** in
   assert.ok(!file.includes(A.id) && /editor maker \d{54} Jakob/.test(file));
@@ -124,8 +125,34 @@ test("the editor's code logs who's tagged, and they're read back from its log", 
   assert.deepEqual(I.loggedMakers(log), [A, B]);
   assert.equal(I.latestExport(log), null);
   assert.deepEqual(I.loggedMakers("[00:00:02] editor export author A & B"), []);
-  // Nobody tagged leaves the file as it was, and so does a real Discord ID or a name that would break out of the text
-  for (const makers of [undefined, [], [TAGGED], [{ ...A, name: 'x") \n' }], [null]]) assert.equal(main({ makers }), main({}));
+  // Nobody named leaves the file as it was, and so does a name that would break out of the text
+  for (const makers of [undefined, [], [{ ...A, name: 'x") \n' }], ["{0}"], [null]]) assert.equal(main({ makers }), main({}));
+  // A name without a tag has a line too, and a real Discord ID stays out
+  const lined = (makers) => /^#!define MAKER_LINES (.*)$/m.exec(main({ makers }))[1];
+  assert.equal(lined(["C", TAGGED]), '["editor maker - C", "editor maker - B"]');
+  // With a name the log can't be read back with, the author line stays, with the tagged ones' lines
+  assert.match(lined(["{0}", "C", A]), /^\["editor export author \{\}"\.format\(COURSE_AUTHOR\), "editor maker \d{54} Jakob \(On\) Edge"\]$/);
   const course = I.courseFiles(data, { makers: [A] });
   assert.deepEqual(I.loggedMakers(course.files[`${course.slug}.opy`]), [A]);
+});
+
+test("the makers' lines in a log are its export's author", () => {
+  const D = `editor maker ${"01".repeat(27)}`;
+  const log = (makers, before = []) => [...before, "editor export start 1 (2, 1, 1) (0, 16, 13) 0", "editor export course -1 X", ...makers, "editor export map Hanamura",
+    "editor export cp 0 (1, 1, 2) (7, 1, 1) 2 1 (2, 1, 2) 0 (0, 0, 0)", "editor export last (9, 1, 2) 2 (0, 0, 0) (0, 0, 0) 0", "editor export end 0"].map((l) => `[00:00:02] ${l}`);
+  const author = (lines) => I.parseExport(I.latestExport(lines.join("\r\n"))).author;
+  assert.equal(author(log([`${D} A`])), "A");
+  assert.equal(author(log([`${D} A`, "editor maker - B"])), "A & B");
+  const three = log(["editor maker - A", `${D} B b`, "editor maker - C"]);
+  assert.equal(author(three), "A, B b, & C");
+  // Copied from the Inspector, newest first
+  assert.equal(author(three.slice().reverse()), "A, B b, & C");
+  // Its lines are an author line in what's sent, so nothing about who's tagged is saved with it
+  assert.deepEqual(I.latestExport(three.join("\n")).map(([k]) => k), ["start", "course", "author", "map", "cp", "last", "end"]);
+  // An edit after it keeps it
+  assert.equal(author([...three, "editor export defaults 1 (2, 1, 1) (0, 16, 13) 0"]), "A, B b, & C");
+  // Older codes logged only the tagged ones, ahead of the export, and the author line in it, again with each Log Course
+  const old = log(["editor export author A & B"], [`${D} A`]);
+  assert.equal(author(old), "A & B");
+  assert.equal(author([...old, `${D} A`, "editor cleared none"]), "A & B");
 });

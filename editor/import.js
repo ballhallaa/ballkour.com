@@ -72,47 +72,63 @@
     return found;
   }
 
-  /* The makers tagged in Make a course, as the game logs them: the editor's code gets a rule (makersRule) that writes a line
-     each, "editor maker <who> <name>", each time it logs the whole course, so the tags come back with the log, in
-     another browser too. Who is the site's own token for them (a ref, "#" and 27 characters), never their Discord ID, as
-     anyone can read a Workshop code. It's logged as digits, two for each of the 27: Overwatch's word filter puts **** in
-     the log for a swear word, and a ref can spell one (December 2026). Codes from before that log the ref itself.
-     The lines aren't the export's, so nothing else reads them, and they aren't saved with a course. */
-  const MAKER_RE = /\beditor maker (#[A-Za-z0-9_-]{27}|\d{54}) ([\p{L}\p{M}\p{N} .'’&()+-]{1,32})/gu;
+  /* Who made a course from Make a course, as the game logs it: the editor's code has a line for each maker
+     (makerLines), "editor maker <who> <name>", which the game logs in place of its author line, so the tags come back
+     with the log, in another browser too. Who is "-" for a name without a tag, or the site's own token for someone
+     tagged (a ref, "#" and 27 characters), never their Discord ID, as anyone can read a Workshop code. It's logged as
+     digits, two for each of the 27: Overwatch's word filter puts **** in the log for a swear word, and a ref can spell
+     one (December 2026). Codes from before that log the ref itself, and only the tagged makers, ahead of the export.
+     The tags aren't saved with a course: its export has the names, as its author line (withAuthorLine). */
+  const MAKER_RE = /\beditor maker (#[A-Za-z0-9_-]{27}|\d{54}|-) ([\p{L}\p{M}\p{N} .'’&()+-]{1,32})/u;
+  const MAKERS_RE = new RegExp(MAKER_RE.source, "gu");
   const REF_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
   const REF_RE = /^#[A-Za-z0-9_-]{27}$/;
   const refDigits = (ref) => ref.slice(1).replace(/./g, (c) => String(REF_CHARS.indexOf(c)).padStart(2, "0"));
-  // The ref in a line, or "" for digits that aren't one's
+  // The ref in a line, or "" for none, or digits that aren't one's
   function digitsRef(who) {
     const ref = who[0] === "#" ? who : `#${who.replace(/../g, (n) => REF_CHARS[Number(n)] || "?")}`;
     return REF_RE.test(ref) ? ref : "";
   }
-  // Those in a log, or an editor code, which has the rule itself: [{ id, name }], or [] for none
+  // The tagged ones in a log, or an editor code, which has the lines itself: [{ id, name }], or [] for none
   function loggedMakers(text) {
     const found = new Map();
-    for (const [, who, name] of String(text).matchAll(MAKER_RE)) {
+    for (const [, who, name] of String(text).matchAll(MAKERS_RE)) {
       const id = digitsRef(who);
       if (id) found.set(id, { id, name: name.trim() });
     }
     return [...found.values()];
   }
-  function makersRule(makers) {
-    const lines = (Array.isArray(makers) ? makers : []).filter((m) => m && REF_RE.test(m.id)).map((m) => `editor maker ${refDigits(m.id)} ${m.name}`)
-      .filter((line) => { const m = [...line.matchAll(MAKER_RE)][0]; return m && m[0] === line; }).slice(0, 8);
-    if (!lines.length) return "";
-    // As Live Export starts, on the same conditions (the game's src/engine/editor/export.opy, and its liveLog), and
-    // before the engine's rules, as that one's actions end them
-    return `# Who made it, tagged on ballkour.com, for its log
-rule "Log Makers":
-    @Condition isEditorOn == true
-    @Condition (liveState == LIVE_AGAIN or liveState == LIVE_FIRST) == true
-
-    enableInspector()
-${lines.map((line) => `    logToInspector(${opyString(line)})\n`).join("")}    if not isDebugOn:
-        disableInspector()
-
-
+  // The course file's MAKER_LINES, in place of the game's (its src/game-settings.opy): a line for each of makers (a name,
+  // or { id, name } for one tagged). With a name the log can't be read back with, the author line stays, and only
+  // the tagged ones get theirs.
+  function makerLines(makers) {
+    const all = (Array.isArray(makers) ? makers : []).filter((m) => makerName(m));
+    const lines = all.map((m) => `editor maker ${REF_RE.test(m.id) ? refDigits(m.id) : "-"} ${makerName(m)}`);
+    const reads = (line) => { const m = MAKER_RE.exec(line); return !!m && m[0] === line; };
+    const whole = lines.every(reads);
+    const kept = whole ? lines.map(opyString) : lines.filter((line) => reads(line) && !line.startsWith("editor maker - ")).map(opyString);
+    if (!kept.length) return "";
+    if (!whole) kept.unshift('"editor export author {}".format(COURSE_AUTHOR)');
+    return `# Who made it, for the editor's log (ballkour.com)
+#!allowMacroRedeclaration
+#!define MAKER_LINES [${kept.join(", ")}]
 `;
+  }
+  // An export's lines ([kind, rest]) with an author line in place of its makers' (kind "maker"), which come after its
+  // course line. Those anywhere else are an older code's, which logs the author line too.
+  function withAuthorLine(all) {
+    const out = [];
+    let names = [];
+    for (const line of all) {
+      if (line[0] === "maker") {
+        if (out.length && out[out.length - 1][0] === "course") names.push(line[1]);
+        continue;
+      }
+      if (names.length) out.push(["author", joinNames(names)]);
+      names = [];
+      out.push(line);
+    }
+    return out;
   }
 
   // The course as the log's text leaves it, as one export's lines' [kind, rest] from start to end, or null (the game's
@@ -129,11 +145,13 @@ ${lines.map((line) => `    logToInspector(${opyString(line)})\n`).join("")}    i
     return replayExport(lines) || replayExport(lines.slice().reverse());
   }
   function replayExport(lines) {
-    const all = [];
+    const logged = [];
     for (const line of lines) {
-      const m = EXPORT_RE.exec(line);
-      if (m) all.push([m[1], m[2]]);
+      const m = EXPORT_RE.exec(line), maker = !m && MAKER_RE.exec(line);
+      if (m) logged.push([m[1], m[2]]);
+      else if (maker) logged.push(["maker", maker[2].trim()]);
     }
+    const all = withAuthorLine(logged);
     let found = null, current = -1;
     all.forEach(([kind], i) => {
       if (kind === "start") current = i;
@@ -995,7 +1013,7 @@ rule "Checkpoints":
   function mainOpy({ name, author, makers, team, point, mapKey, modeKey }) {
     let text = MAIN_TEMPLATE.replace('"New Course"', opyString(name));
     if (author) text = text.replace(/^#!define COURSE_AUTHOR .*$/m, () => `#!define COURSE_AUTHOR ${opyString(author)}`);
-    text = text.replace(ENGINE_INCLUDE, () => makersRule(makers) + ENGINE_INCLUDE);
+    text = text.replace(GAME_SETTINGS_INCLUDE, () => GAME_SETTINGS_INCLUDE + makerLines(makers));
     if (team) text = withTeam(text, team);
     if (isPoint(point)) text = text.replace(GAME_SETTINGS_INCLUDE, GAME_SETTINGS_INCLUDE + pointLines(point));
     return text.replace(/^settings editorCourseSettings\((.*)\)$/m, (m, mode) =>
@@ -1012,7 +1030,7 @@ rule "Checkpoints":
 
   // The course's files from a log's text (tools/editor.py import): { slug, name, author, map, cps, hints, files }, the
   // files being a course folder's, my-courses/<slug>/ in the game's repo. options: author (else the export's),
-  // makers (the tagged ones, { id, name } each, for the editor's log: makersRule), lobby
+  // makers (a name each, or { id, name } for one tagged, for the editor's log: makerLines), lobby
   // (else the export's, from the lobby finder: latestLobby, as tools/editor.py lobby), mapKw and gamemodes (OverPy's
   // tables, to find the map's and mode's settings keys from their names).
   function courseFiles(logText, options = {}) {
