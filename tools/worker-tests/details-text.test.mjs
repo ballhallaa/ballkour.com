@@ -116,7 +116,10 @@ test("the editor's code logs who's tagged, and they're read back from its log", 
   const file = main({ makers: [A, B] });
   assert.ok(file.indexOf('rule "Log Makers"') < file.indexOf("ballkour.opy"));
   assert.deepEqual(I.loggedMakers(file), [A, B]);
-  // As the log has them, logged twice (Log Course), with Windows' line ends
+  // As digits, so Overwatch's word filter has no word to put **** in
+  assert.ok(!file.includes(A.id) && /editor maker \d{54} Jakob/.test(file));
+  assert.deepEqual(I.loggedMakers(`editor maker ${"99".repeat(27)} C`), []);
+  // As the log had them before that, logged twice (Log Course), with Windows' line ends
   const log = [A, B, A].map((m) => `[00:00:02] editor maker ${m.id} ${m.name}`).join("\r\n");
   assert.deepEqual(I.loggedMakers(log), [A, B]);
   assert.equal(I.latestExport(log), null);
