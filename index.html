@@ -11998,7 +11998,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     else if (!fromData) scData = !scEx.same ? lib.courseData(scLobby ? { ...read, lobby: scLobby } : read) : scLobby ? lib.dataWithLobby(scOwn.text, scLobby) : scOwn.text;
     // What the export says, where nothing's typed yet ("New Course" and "Unknown" are the editor's own blanks)
     if (!scf("name").value.trim() && scEx.name && scEx.name !== "New Course") scf("name").value = scEx.name.slice(0, 25);
-    if (scMakers.isEmpty() && scEx.author && scEx.author !== "Unknown") scMakers.setAuthor(scEx.author.slice(0, 100));
+    if (scMakers.isEmpty() && scEx.author && scEx.author !== "Unknown") scMakers.setAuthor(scEx.author.slice(0, 100), lib.loggedMakers(text)); // tagged as they were in Make a course
     scCount();
     renderScFound();
     if (!scMap && scEx.mapName) {
@@ -14120,11 +14120,12 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     }
 
     /* ---------- Made by ----------
-       The Submit form's box (makerBox), to tag people and change the names they're shown by. A tag is only for the site:
-       the game's code and log have just the names, so a course's details carry it to that form (putAuthor), and the ones
-       tagged here are kept on this device ("ballkour-tags" in localStorage: { id, name } each, the newest 50), to be
-       tagged again when a log with their name comes back from the game. Taken out, or put in without a tag, they're
-       forgotten. One of Ballkour's courses has its own tags instead. */
+       The Submit form's box (makerBox), to tag people and change the names they're shown by. A course's details carry the
+       tags to that form (putAuthor). The editor's code logs them, so they come back with the game's log
+       (BallkourImport.loggedMakers). For a log or code without any, as one from before 2026-12-28, the ones tagged here are
+       kept on this device too ("ballkour-tags" in localStorage: { id, name } each, the newest 50), and tagged again
+       by their name. Taken out, or put in without a tag, they're forgotten there. One of Ballkour's courses has its own
+       tags instead. */
     const TAGS = "ballkour-tags";
     function keptTags() {
       try { return JSON.parse(localStorage.getItem(TAGS) || "[]").filter((m) => m && isRef(m.id) && typeof m.name === "string"); } catch (e) { return []; }
@@ -14134,9 +14135,12 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       const list = keptTags().filter((m) => !names.has(fold(m.name)) && !ids.has(m.id)).concat(tagged).slice(-50);
       try { if (list.length) localStorage.setItem(TAGS, JSON.stringify(list)); else localStorage.removeItem(TAGS); } catch (e) { /* private mode */ }
     }
-    function tagsOf(ex) {
+    // The tags for the course (ex) read from a log or code (text)
+    function tagsOf(ex, text) {
       const ours = ex.courseId >= 0 && COURSES.find((c) => c.n === ex.courseId);
-      return ours ? ours.makers || [] : keptTags();
+      if (ours) return ours.makers || [];
+      const logged = BallkourImport.loggedMakers(text);
+      return logged.length ? logged : keptTags();
     }
     const newAuthor = makerBox("mc-new-author", { asTyped: true, onChange: (gone) => keepTags(newAuthor, gone) });
     const importAuthor = makerBox("mc-author", { asTyped: true, onChange: (gone) => { keepTags(importAuthor, gone); putAuthor(); } });
@@ -14234,7 +14238,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       busy = "new";
       Object.assign(fresh, { step: "engine", error: null, builds: null });
       refresh();
-      worker.postMessage({ type: "compile", kind: "new", map: pickedMap, team: teamFor(), point: pickedMapInfo().points ? pickedPoint : 0, author: newAuthor.author(false) });
+      worker.postMessage({ type: "compile", kind: "new", map: pickedMap, team: teamFor(), point: pickedMapInfo().points ? pickedPoint : 0, author: newAuthor.author(false), makers: newAuthor.tagged() });
     }));
 
     /* ---------- Import a course: the log, the course in it, and its Workshop code ---------- */
@@ -14321,7 +14325,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
               const tagged = (makers || []).filter((m) => typeof m === "object" && scMakerOk(m)), key = makersKey(ex.author, tagged);
               // The makers changed in the details' text are the ones in Made by
               if (from === "typed" && ex.author && key !== textMakers) importAuthor.set([]);
-              fillAuthor(ex.author, makers || from === "typed" ? tagged : tagsOf(ex));
+              fillAuthor(ex.author, makers || from === "typed" ? tagged : tagsOf(ex, text));
               textMakers = key;
             }
           } catch (e) { state.error = { key: "export-incomplete", detail: "" }; }
@@ -14340,7 +14344,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       else {
         state.ex = m.course;
         state.course = courseOf(m.course);
-        fillAuthor(m.course.author, tagsOf(m.course));
+        fillAuthor(m.course.author, tagsOf(m.course, state.code));
         textMakers = makersKey(m.course.author, []);
       }
       showData(true);
@@ -14465,7 +14469,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       Object.assign(state, { error: null, step: "engine", run: fromLobby ? "lobby" : "import" }, fromLobby ? {} : { builds: null });
       lobbyState.error = null;
       const l = lobbyState.lobby;
-      state.compiling = { type: "compile", kind: "import", ...(state.code ? { code: state.code } : { log: state.log }), author: importAuthor.author(false), lobby: l && { spot: l.spot, angle: l.angle, tilt: l.tilt }, language: pickedLang };
+      state.compiling = { type: "compile", kind: "import", ...(state.code ? { code: state.code } : { log: state.log }), author: importAuthor.author(false), makers: importAuthor.tagged(), lobby: l && { spot: l.spot, angle: l.angle, tilt: l.tilt }, language: pickedLang };
       refresh();
       worker.postMessage(state.compiling);
     }

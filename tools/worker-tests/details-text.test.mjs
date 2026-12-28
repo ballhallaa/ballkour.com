@@ -109,3 +109,20 @@ test("the makers in a form's details are replaced, and the rest stays", () => {
   assert.deepEqual(I.detailsMakers(old), []);
   assert.equal(I.detailsMakers("not details"), null);
 });
+
+test("the editor's code logs who's tagged, and they're read back from its log", () => {
+  const A = { id: `#${"a-_".repeat(9)}`, name: "Jakob (On) Edge" }, B = { id: `#${"B".repeat(27)}`, name: "봄.b" };
+  const main = (options) => { const { slug, files } = I.newCourseFiles({ author: "A & B", ...options }); return files[`${slug}.opy`]; };
+  const file = main({ makers: [A, B] });
+  assert.ok(file.indexOf('rule "Log Makers"') < file.indexOf("ballkour.opy"));
+  assert.deepEqual(I.loggedMakers(file), [A, B]);
+  // As the log has them, logged twice (Log Course), with Windows' line ends
+  const log = [A, B, A].map((m) => `[00:00:02] editor maker ${m.id} ${m.name}`).join("\r\n");
+  assert.deepEqual(I.loggedMakers(log), [A, B]);
+  assert.equal(I.latestExport(log), null);
+  assert.deepEqual(I.loggedMakers("[00:00:02] editor export author A & B"), []);
+  // Nobody tagged leaves the file as it was, and so does a real Discord ID or a name that would break out of the text
+  for (const makers of [undefined, [], [TAGGED], [{ ...A, name: 'x") \n' }], [null]]) assert.equal(main({ makers }), main({}));
+  const course = I.courseFiles(data, { makers: [A] });
+  assert.deepEqual(I.loggedMakers(course.files[`${course.slug}.opy`]), [A]);
+});
