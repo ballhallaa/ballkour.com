@@ -14025,6 +14025,85 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const forPart = () => (busy === "new" ? fresh : state);
     // The finder's code still has the language it had, as it couldn't be made in the one picked
     const keepLang = (st) => { if (st.run === "language" && st.sent) pickedLang = st.sent.language; };
+    /* An import's three codes (to play, to keep editing, and the lobby finder's), all made at the same time: one after
+       another they took about 4 seconds, together under 2 (user, 2026-12-28). The compiler makes the one to play, and two
+       more, started for it and stopped after, the others. Each takes memory of its own, so on a phone, or a computer with
+       little memory or few cores, the one compiler still makes them all in turn. */
+    const TOGETHER = navigator.hardwareConcurrency >= 4 && !(navigator.deviceMemory < 4) && !matchMedia("(pointer: coarse)").matches;
+    // The three being made: { msg, builds (the ones made), left (the kinds that aren't yet), helpers ({ kind: Worker }),
+    // asked (whether the helpers have theirs), redo (the kinds a helper couldn't make), working (whether the compiler is) }
+    let job = null;
+    function compileAll(msg) {
+      if (!TOGETHER) return worker.postMessage(msg);
+      const mine = job = { msg, builds: {}, left: new Set(["play", "editor", "lobby"]), helpers: {}, asked: false, redo: [], working: true };
+      for (const kind of ["editor", "lobby"]) {
+        const w = mine.helpers[kind] = new Worker("/editor/compile-worker.js");
+        // One that can't make its code leaves it to the compiler, which says what's wrong if it can't either
+        const failed = () => {
+          if (job !== mine || !mine.left.has(kind)) return;
+          w.onerror = w.onmessage = null;
+          w.terminate();
+          mine.redo.push(kind);
+          redoNext();
+        };
+        w.onerror = failed;
+        w.onmessage = ({ data: m }) => {
+          if (job !== mine) return;
+          if (m.type === "error") failed();
+          else if (m.type === "done") { const all = jobDone(m); if (all) compiled(all); }
+        };
+      }
+      worker.postMessage({ ...msg, only: "play" });
+    }
+    function endJob() {
+      if (job) Object.values(job.helpers).forEach((w) => w.terminate());
+      job = null;
+    }
+    function redoNext() {
+      if (job.working || !job.redo.length) return;
+      job.working = true;
+      worker.postMessage({ ...job.msg, only: job.redo.shift() });
+    }
+    // One of the codes is in → the message with all three once they are, null until then
+    function jobDone(m) {
+      Object.assign(job.builds, m.builds);
+      Object.keys(m.builds).forEach((kind) => job.left.delete(kind));
+      if (job.left.size) { redoNext(); return null; }
+      const all = { ...m, builds: job.builds };
+      endJob();
+      return all;
+    }
+    // The compiler's own message while the three are made → what to go by, or null for nothing yet
+    function jobMessage(m) {
+      if (m.type === "error") endJob();
+      else if (m.type === "done") { job.working = false; return jobDone(m); }
+      // The game's newest code is in, so the helpers get the same one, from the browser's cache. Not with another log in
+      // since, as nobody's waiting for these.
+      else if (m.step === "overpy" && !state.compiling) endJob();
+      else if (m.step === "overpy" && !job.asked) {
+        job.asked = true;
+        Object.entries(job.helpers).forEach(([kind, w]) => w.postMessage({ ...job.msg, only: kind }));
+      }
+      return m;
+    }
+    // What the compiler says of the part it's working for: a step, an error, or its codes
+    function compiled(m) {
+      const st = forPart();
+      // Another log since: its course isn't this one's
+      if (busy === "import" && !state.compiling) { if (m.type !== "step") busy = null; return refresh(); }
+      if (m.type === "step") st.step = m.step;
+      else if (m.type === "error") { st.step = ""; st.error = { key: m.error, detail: m.detail || "" }; keepLang(st); busy = null; }
+      else if (m.type === "done") {
+        st.step = "done";
+        st.builds = st.run === "language" ? { ...st.builds, ...m.builds } : m.builds;
+        if (busy === "import") {
+          state.course = { ...state.course, slug: m.course.slug };
+          state.sent = state.compiling;
+        }
+        busy = null;
+      }
+      refresh();
+    }
     function start() {
       if (worker) return;
       loadImport().catch(() => {}); // asked for again when it's needed (withLib)
@@ -14033,23 +14112,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         const m = e.data || {};
         if (m.type === "maps") { maps = m.maps; return refresh(); }
         if (m.type === "read") return codeRead(m);
-        const st = forPart();
-        // Another log since: its course isn't this one's
-        if (busy === "import" && !state.compiling) { if (m.type !== "step") busy = null; return refresh(); }
-        if (m.type === "step") st.step = m.step;
-        else if (m.type === "error") { st.step = ""; st.error = { key: m.error, detail: m.detail || "" }; keepLang(st); busy = null; }
-        else if (m.type === "done") {
-          st.step = "done";
-          st.builds = st.run === "language" ? { ...st.builds, ...m.builds } : m.builds;
-          if (busy === "import") {
-            state.course = { ...state.course, slug: m.course.slug };
-            state.sent = state.compiling;
-          }
-          busy = null;
-        }
-        refresh();
+        const now = job ? jobMessage(m) : m;
+        if (now) compiled(now);
       };
-      worker.onerror = () => { const st = forPart(); keepLang(st); st.step = ""; st.error = { key: "engine", detail: "" }; busy = null; refresh(); };
+      worker.onerror = () => { const st = forPart(); endJob(); keepLang(st); st.step = ""; st.error = { key: "engine", detail: "" }; busy = null; refresh(); };
       worker.postMessage({ type: "maps" });
     }
     // go() with editor/import.js in, right away when it is
@@ -14504,7 +14570,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       const l = lobbyState.lobby;
       state.compiling = { type: "compile", kind: "import", ...(state.code ? { code: state.code } : { log: state.log }), author: importAuthor.credit(), makers: importAuthor.list(), lobby: l && { spot: l.spot, angle: l.angle, tilt: l.tilt }, language: pickedLang };
       refresh();
-      worker.postMessage(state.compiling);
+      compileAll(state.compiling);
     }
     mc("make").addEventListener("click", () => afterBeta(() => compileImport(false)));
 
