@@ -9499,9 +9499,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
      a click on the big one pauses it; closing it plays the small one on from there unless it was paused there (then it
      stays on that frame). The paste clip's "Loading the code" note, while the game freezes, is part of the video, so
      it's there when the file is shared too. Returns what plays it on after it's been moved (moving a video pauses it)
-     or shown, unless it was paused. One only plays while it can be seen: not in a closed form or dialog.
+     or shown, unless it was paused. One only plays while it can be seen: not in a closed form or dialog, or scrolled away.
 
-     A clip loads the first time it's shown, as a whole file (data-src, fetched into a blob), not from its address:
+     A clip loads the first time it's on screen, as a whole file (data-src, fetched into a blob), not from its address:
      Cloudflare serves assets/ without range requests, and without those Chromium can't seek in a video, so its
      seek bar, Back, and Forward would go back to the start. Each file loads once, for its small and big clip. */
   const clipSets = new Map(); // video → what plays or pauses its clip (wireClip's set)
@@ -9614,7 +9614,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const idle = () => fig.classList.toggle("clip-idle", isPaused() && v.currentTime < 0.05);
     ["loadedmetadata", "seeked", "timeupdate"].forEach((n) => v.addEventListener(n, idle));
     const press = (paused) => { b.setAttribute("aria-pressed", String(paused)); clipTitles(fig); idle(); };
-    const seen = () => !v.closest("[hidden], dialog:not([open])");
+    // Whether it's on screen. Scrolled away it stops, as playing takes the browser over 50 MB (user, 2026-12-28), and goes
+    // on from the same frame once it's back. Its button doesn't change, and one that was paused stays paused.
+    let near = !("IntersectionObserver" in window);
+    const seen = () => near && !v.closest("[hidden], dialog:not([open])");
     // A browser that won't play it on its own (Low Power Mode, say) leaves it paused, so the button offers play. A play
     // cut short by the clip being moved or paused isn't that.
     const play = () => {
@@ -9652,6 +9655,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const playOn = () => { if (seen()) wakeClip(v); if (!isPaused()) play(); };
     playOn.set = set;
     playOn.isPaused = isPaused;
+    if (!near) new IntersectionObserver((all) => {
+      near = all[all.length - 1].isIntersecting;
+      // Enlarged, the small one waits for the big one to close
+      if (!near) v.pause(); else if (big || !clipBig.open) playOn();
+    }).observe(v);
     return playOn;
   }
   /* The log warning's Understood can't be pressed until it's been on screen for 3 seconds (user, 2026-12-21), so the
