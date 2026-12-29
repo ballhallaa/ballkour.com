@@ -4,6 +4,8 @@
 cloudflare
 tools
 README.md
+AGENTS.md
+CLAUDE.md
 LICENSE
 # Wrangler's and Claude Code's own folders, in case a deploy runs from a working folder that has them
 .wrangler
