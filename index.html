@@ -578,6 +578,7 @@ main:focus { outline: none; }
 .mc-build { min-width: 0; display: grid; gap: 10px; }
 .mc-build + .mc-build { padding-top: 14px; border-top: 1px solid var(--line); }
 .mc-build .cc-meta { flex: none; }
+.mc-build .cc-meta:empty, #mc-results .btn[hidden] { display: none; }
 .mc-body .sub-status { display: block; }
 .mc-body .sub-status:empty { display: none; }
 .mc-body .sub-status pre { margin: 8px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font: 400 12.5px/1.4 var(--mono); color: var(--ink-2); }
@@ -2763,6 +2764,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
             <p class="sub-status field-wide" id="mc-status" role="status"></p>
           </section>
 
+          <!-- The code to play, then the other two, which are only made with their buttons (see "The import's three codes") -->
           <section class="sub-form mc-part" id="mc-results" aria-labelledby="mc-done-title" hidden>
             <h4 class="mc-title field-wide" id="mc-done-title" data-i18n="ed.done">Workshop code</h4>
             <div class="mc-build field-wide">
@@ -2781,8 +2783,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
             <div class="mc-build field-wide" data-mc-build="editor">
               <h5 class="mc-sub" data-i18n="ed.editor">To keep editing</h5>
               <p class="mc-text" data-i18n="ed.editorSub">The same course with the editor in it, to change it and import it again.</p>
+              <p class="sub-status" id="mc-editor-status" role="status"></p>
               <span class="cc-meta"></span>
               <div class="sc-file-row">
+                <button class="btn btn-sm" type="button" data-mc-make="editor" data-i18n="ed.makeNew">Make editor code</button>
                 <button class="btn btn-sm" type="button" data-mc-copy><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span data-i18n="ed.copy">Copy</span></button>
                 <button class="btn btn-sm" type="button" data-mc-download><span data-i18n="ed.download">Download</span></button>
                 <button class="btn btn-sm" type="button" id="mc-reimport"><span data-i18n="ed.reimport">Reimport</span></button>
@@ -2793,7 +2797,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
             <div class="mc-build field-wide" data-mc-build="lobby">
               <h5 class="mc-sub" data-i18n="ed.lobby">To move the lobby</h5>
               <p class="mc-text" data-i18n="ed.lobbySub">Players start in the lobby, in the sky above the first checkpoint. If you’d like it somewhere else, host this code: fly to where it should go and follow the controls at the top left.</p>
-              <!-- The language its host sees the finder in (HOST_LANGUAGE): a pick makes its code again, on its own -->
+              <!-- The language its host sees the finder in (HOST_LANGUAGE): once its code is made, a pick makes it again -->
               <div class="field">
               <label class="field-label" id="mc-lang-label" for="mc-lang" data-i18n="ed.language">Language</label>
               <div class="sub-pick-wrap" id="mc-lang-wrap">
@@ -2807,6 +2811,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
               <p class="sub-status" id="mc-lang-status" role="status"></p>
               <span class="cc-meta"></span>
               <div class="sc-file-row">
+                <button class="btn btn-sm" type="button" data-mc-make="lobby" data-i18n="ed.makeFinder">Make lobby code</button>
                 <button class="btn btn-sm" type="button" data-mc-copy><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span data-i18n="ed.copy">Copy</span></button>
                 <button class="btn btn-sm" type="button" data-mc-download><span data-i18n="ed.download">Download</span></button>
               </div>
@@ -3367,7 +3372,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   </div>
 </div>
 
-<!-- Make a course's warning, before the first code with the editor in it: Get code's, but "here" for where the course data
+<!-- Make a course's warning, before the first code with the editor or the lobby finder in it: Get code's, but "here" for where the course data
      goes, as the editor only logs edits while these settings are on (see "The beta warning") -->
 <dialog class="mc-beta" id="mc-beta" aria-labelledby="mc-beta-title" aria-describedby="mc-beta-text mc-beta-log mc-beta-lag">
   <p class="sc-warn-title" id="mc-beta-title"><svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg><span data-i18n="sc.logWarn">Turn these on before you start editing</span></p>
@@ -14489,7 +14494,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     // read the compiler is doing for it (codeRead), 0 once it's done, ex the course read (as BallkourImport.parseExport
     // gives it), and text its details as text when that's what it came as, kept as it's written, or once someone's
     // tagged (null for a log or a code until then). run is what its last compile was for, which says where its status shows: "import", "lobby" (the one the
-    // lobby finder set), or "language" (the finder's, below). compiling is the message the compiler is working on, null
+    // lobby finder set), "editor" (the one to keep editing), or "finder" (the lobby finder's). compiling is the message the compiler is working on, null
     // once another log is in, and sent the one the codes up now are from.
     const state = { log: null, code: null, reading: 0, file: "", course: null, ex: null, text: null, step: "", error: null, builds: null, run: "import", sent: null, compiling: null };
     const fresh = { step: "", error: null, builds: null, slug: "" }; // slug: its name, for its code's file
@@ -14500,67 +14505,17 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     let busy = null;
     const forPart = () => (busy === "new" ? fresh : state);
     // The finder's code still has the language it had, as it couldn't be made in the one picked
-    const keepLang = (st) => { if (st.run === "language" && st.sent) pickedLang = st.sent.language; };
-    /* An import's three codes (to play, to keep editing, and the lobby finder's), all made at the same time: one after
-       another they took about 4 seconds, together under 2 (user, 2026-12-28). The compiler makes the one to play, and two
-       more, started for it and stopped after, the others. Each takes memory of its own, so on a phone, or a computer with
-       little memory or few cores, the one compiler still makes them all in turn. */
-    const TOGETHER = navigator.hardwareConcurrency >= 4 && !(navigator.deviceMemory < 4) && !matchMedia("(pointer: coarse)").matches;
-    // The three being made: { msg, builds (the ones made), left (the kinds that aren't yet), helpers ({ kind: Worker }),
-    // asked (whether the helpers have theirs), redo (the kinds a helper couldn't make), working (whether the compiler is) }
-    let job = null;
-    function compileAll(msg) {
-      if (!TOGETHER || msg.only) return worker.postMessage(msg);
-      const mine = job = { msg, builds: {}, left: new Set(["play", "editor", "lobby"]), helpers: {}, asked: false, redo: [], working: true };
-      for (const kind of ["editor", "lobby"]) {
-        const w = mine.helpers[kind] = new Worker("/editor/compile-worker.js");
-        // One that can't make its code leaves it to the compiler, which says what's wrong if it can't either
-        const failed = () => {
-          if (job !== mine || !mine.left.has(kind)) return;
-          w.onerror = w.onmessage = null;
-          w.terminate();
-          mine.redo.push(kind);
-          redoNext();
-        };
-        w.onerror = failed;
-        w.onmessage = ({ data: m }) => {
-          if (job !== mine) return;
-          if (m.type === "error") failed();
-          else if (m.type === "done") { const all = jobDone(m); if (all) compiled(all); }
-        };
-      }
-      worker.postMessage({ ...msg, only: "play" });
-    }
-    function endJob() {
-      if (job) Object.values(job.helpers).forEach((w) => w.terminate());
-      job = null;
-    }
-    function redoNext() {
-      if (job.working || !job.redo.length) return;
-      job.working = true;
-      worker.postMessage({ ...job.msg, only: job.redo.shift() });
-    }
-    // One of the codes is in → the message with all three once they are, null until then
-    function jobDone(m) {
-      Object.assign(job.builds, m.builds);
-      Object.keys(m.builds).forEach((kind) => job.left.delete(kind));
-      if (job.left.size) { redoNext(); return null; }
-      const all = { ...m, builds: job.builds };
-      endJob();
-      return all;
-    }
-    // The compiler's own message while the three are made → what to go by, or null for nothing yet
-    function jobMessage(m) {
-      if (m.type === "error") endJob();
-      else if (m.type === "done") { job.working = false; return jobDone(m); }
-      // The game's newest code is in, so the helpers get the same one, from the browser's cache. Not with another log in
-      // since, as nobody's waiting for these.
-      else if (m.step === "overpy" && !state.compiling) endJob();
-      else if (m.step === "overpy" && !job.asked) {
-        job.asked = true;
-        Object.entries(job.helpers).forEach(([kind, w]) => w.postMessage({ ...job.msg, only: kind }));
-      }
-      return m;
+    const keepLang = (st) => { if (st.run === "finder" && st.builds && st.builds.lobby) pickedLang = st.sent.language; };
+    /* The import's three codes. Make Workshop code only makes the one to play, as that's all most people use. The one to
+       keep editing and the lobby finder's are made with their own buttons (data-mc-make), from what the one to play was
+       made from (state.sent). All three at the same time took a compiler each, and about twice the memory (user,
+       2026-12-29). EXTRA is which code each of those runs makes. */
+    const EXTRA = { editor: "editor", finder: "lobby" };
+    function compileExtra(run, msg) {
+      busy = "import";
+      Object.assign(state, { error: null, step: "engine", run, compiling: msg });
+      refresh();
+      worker.postMessage({ ...msg, only: EXTRA[run] });
     }
     // What the compiler says of the part it's working for: a step, an error, or its codes
     function compiled(m) {
@@ -14574,12 +14529,18 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       else if (m.type === "error") { st.step = ""; st.error = { key: m.error, detail: m.detail || "" }; keepLang(st); busy = null; }
       else if (m.type === "done") {
         st.step = "done";
-        st.builds = st.run === "language" ? { ...st.builds, ...m.builds } : m.builds;
+        const extra = busy === "import" && EXTRA[st.run];
+        st.builds = extra ? { ...st.builds, ...m.builds } : m.builds;
         if (busy === "import") {
           state.course = { ...state.course, slug: m.course.slug };
           state.sent = state.compiling;
         } else st.slug = m.course.slug;
         busy = null;
+        refresh();
+        // The button that made it is gone now, so the focus goes to its Copy
+        const el = extra && $(`[data-mc-build="${extra}"]`, results);
+        if (el && (document.activeElement === document.body || document.activeElement === $("[data-mc-make]", el))) $("[data-mc-copy]", el).focus({ preventScroll: true });
+        return;
       }
       refresh();
     }
@@ -14591,10 +14552,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         const m = e.data || {};
         if (m.type === "maps") { maps = m.maps; return refresh(); }
         if (m.type === "read") return codeRead(m);
-        const now = job ? jobMessage(m) : m;
-        if (now) compiled(now);
+        compiled(m);
       };
-      worker.onerror = () => { const st = forPart(); endJob(); keepLang(st); st.step = ""; st.error = { key: "engine", detail: "" }; busy = null; unwanted = false; refresh(); };
+      worker.onerror = () => { const st = forPart(); keepLang(st); st.step = ""; st.error = { key: "engine", detail: "" }; busy = null; unwanted = false; refresh(); };
       worker.postMessage({ type: "maps" });
     }
     // go() with editor/import.js in, right away when it is
@@ -14680,16 +14640,13 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       showPick("point", t(`ed.point${pickedPoint}`));
     }
     /* The lobby finder's language: the game's language numbers (GAME_LANGS), or -1 for the host's game's own, which the
-       finder finds by itself. A pick once the codes are made compiles the finder's again, from what they were made from. */
+       finder finds by itself. A pick once the finder's code is made makes it again, and before that it's what it'll be in. */
     let pickedLang = -1;
     const finderLangPicker = makeMenu(mc("lang-wrap"), mc("lang"), mc("lang-menu"), null, (value) => {
       const n = Number(value);
       if (busy || n === pickedLang || !state.sent) return;
       pickedLang = n;
-      busy = "import";
-      Object.assign(state, { error: null, step: "engine", run: "language", compiling: { ...state.sent, language: n } });
-      refresh();
-      worker.postMessage({ ...state.compiling, only: "lobby" });
+      if (state.builds && state.builds.lobby) compileExtra("finder", { ...state.sent, language: n }); else refresh();
     });
     const gameLang = (n) => LANGS.find((l) => l[0] === GAME_LANGS[n]);
     function fillLangs() {
@@ -14903,8 +14860,14 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       mc("make").disabled = !!busy || !state.course || !!state.reading;
       mc("make-lobby").disabled = !!busy || !state.course || !lobbyState.lobby;
       $$("[data-mc-submit]").forEach((b) => { b.disabled = !!state.reading; });
-      // Not the import's old codes while new ones compile (only the finder's, for its language)
-      $$("[data-mc-copy], [data-mc-download]", results).forEach((b) => { b.disabled = busy === "import" && (state.run !== "language" || !!b.closest('[data-mc-build="lobby"]')); });
+      // Each of the import's codes, or the button that makes it. Not an old code while a new one compiles: any of them
+      // for the one to play, or else only the one being made.
+      $$("[data-mc-build]", results).forEach((el) => {
+        const kind = el.dataset.mcBuild, made = !!state.builds && !!state.builds[kind], extra = EXTRA[state.run];
+        $$("[data-mc-copy], [data-mc-download]", el).forEach((b) => { b.hidden = !made; b.disabled = busy === "import" && (!extra || extra === kind); });
+        $$("[data-mc-make]", el).forEach((b) => { b.hidden = made; b.disabled = !!busy; });
+      });
+      mc("reimport").hidden = !state.builds || !state.builds.editor;
       showStatus(mc("new-status"), fresh);
       mc("new-build").hidden = !fresh.builds;
       if (fresh.builds) showBuild(mc("new-build"), fresh.builds.editor);
@@ -14925,20 +14888,21 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       showFound(mc("found"), found);
       showStatus(mc("status"), state.reading ? { step: "course" } : state.run === "import" ? state : {});
       showStatus(mc("lobby-status"), lobbyState.error ? lobbyState : state.run === "lobby" ? state : {});
-      showStatus(mc("lang-status"), state.run === "language" ? state : {});
+      showStatus(mc("editor-status"), state.run === "editor" ? state : {});
+      showStatus(mc("lang-status"), state.run === "finder" ? state : {});
       showPicked(mc("lobby-picked"), lobbyState.file);
       const l = lobbyState.lobby;
       showFound(mc("lobby-found"), l ? (l.spot ? t("ed.lobbyFound", { spot: `(${l.spot.join(", ")})`, angle: l.angle }) : t("ed.lobbyUsual", { angle: l.angle })) : "");
       mc("lobby-details").hidden = !l;
       renderWipSave();
       showParts();
-      if (state.builds) $$("[data-mc-build]", results).forEach((el) => { const b = state.builds[el.dataset.mcBuild]; if (b) showBuild(el, b); }); // a private link's is only the one to play
+      if (state.builds) $$("[data-mc-build]", results).forEach((el) => { const b = state.builds[el.dataset.mcBuild]; if (b) showBuild(el, b); else $(".cc-meta", el).textContent = ""; });
       showClips();
     }
 
     /* ---------- The beta warning ----------
-       Before the first code with the editor in it on each visit (Make editor code, or an import's, which has To keep
-       editing). The code's made behind it, so the wait isn't lost (user, 2026-12-28), but only shown with Understood
+       Before the first code with the editor or the lobby finder in it on each visit, as both are only any use with the
+       game's log. The one to play has neither, so it's made without it. The code's made behind it, so the wait isn't lost (user, 2026-12-28), but only shown with Understood
        (user, 2026-11-29). Escape can't close it; a browser that closes it anyway shows nothing. It says which settings
        to turn on first, as Get code's does, and its Understood waits 3 seconds the same way. */
     const beta = mc("beta");
@@ -14946,9 +14910,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     let betaOk = false;
     let held = null; // the compiler's last message (its codes, or an error), when it came before Understood
     let unwanted = false; // whether what's compiling is for a warning closed without Understood
-    function afterBeta(go) {
+    let pressed = null; // the button it came up for
+    function afterBeta(btn, go) {
       if (betaOk) return go();
       if (beta.open) return;
+      pressed = btn;
       beta.showModal();
       beta.scrollTop = 0; // from its top, as Understood, which has the focus, is at its bottom
       showClips();
@@ -14965,17 +14931,18 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     mc("beta-ok").addEventListener("click", () => {
       if (betaWait.waiting()) return;
       betaOk = true;
-      const m = held, pressed = busy === "new" ? mc("make-new") : mc("make");
+      const m = held;
       held = null;
       beta.close();
       if (!m) return;
-      compiled(m);
       // The button that was pressed was still off as the warning closed, so it didn't get the focus back
-      pressed.focus({ preventScroll: true });
+      const lost = document.activeElement === document.body;
+      compiled(m);
+      if (lost && !pressed.hidden) pressed.focus({ preventScroll: true });
     });
 
     /* ---------- Start a course ---------- */
-    mc("make-new").addEventListener("click", () => !stopName(newName) && afterBeta(() => {
+    mc("make-new").addEventListener("click", () => !stopName(newName) && afterBeta(mc("make-new"), () => {
       if (busy || !pickedMap) return;
       busy = "new";
       Object.assign(fresh, { step: "engine", error: null, builds: null });
@@ -15707,21 +15674,28 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       if (me) loadWips();
     }
 
-    // The course compiled, with the lobby from the lobby finder's log if there is one. For that lobby (fromLobby), the
-    // codes stay up as the new ones compile, as the lobby's box is with them.
+    // The course compiled, to play, with the lobby from the lobby finder's log if there is one. For that lobby (fromLobby),
+    // the codes stay up as the new one compiles, as the lobby's box is with them. Once it's in, the other two are made
+    // again when they're asked for, as they'd have the lobby from before.
     function compileImport(fromLobby) {
       if (busy || !(state.log || state.code) || !state.course || state.reading) return;
       busy = "import";
       Object.assign(state, { error: null, step: "engine", run: fromLobby ? "lobby" : "import" }, fromLobby ? {} : { builds: null });
       lobbyState.error = null;
       const l = lobbyState.lobby;
-      state.compiling = { type: "compile", kind: "import", ...(state.code ? { code: state.code } : { log: state.log }), name: state.course.name, author: importAuthor.credit(), makers: importAuthor.list(), lobby: l && { spot: l.spot, angle: l.angle, tilt: l.tilt }, language: pickedLang, ...(view ? { only: "play" } : {}) };
+      state.compiling = { type: "compile", kind: "import", ...(state.code ? { code: state.code } : { log: state.log }), name: state.course.name, author: importAuthor.credit(), makers: importAuthor.list(), lobby: l && { spot: l.spot, angle: l.angle, tilt: l.tilt }, language: pickedLang };
       state.course.had.push(state.course.name); // the lobby finder's log has this one, whatever it's renamed to since
       refresh();
-      compileAll(state.compiling);
+      worker.postMessage({ ...state.compiling, only: "play" });
     }
-    // From a private link there's no code with the editor in it, so no warning about it either
-    mc("make").addEventListener("click", () => (view ? compileImport(false) : !stopName(importName) && afterBeta(() => compileImport(false))));
+    mc("make").addEventListener("click", () => { if (view || !stopName(importName)) compileImport(false); });
+    // The one to keep editing, or the lobby finder's
+    results.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-mc-make]");
+      if (!btn || busy || !state.sent) return;
+      const run = btn.dataset.mcMake === "lobby" ? "finder" : "editor";
+      afterBeta(btn, () => compileExtra(run, run === "finder" ? { ...state.sent, language: pickedLang } : state.sent));
+    });
 
     /* ---------- To move the lobby: the lobby finder's log ---------- */
     const lobbyPasted = mc("lobby-pasted"), lobbyInput = mc("lobby-file");
@@ -15771,7 +15745,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       if (!btn) return;
       const kind = btn.closest("[data-mc-build]").dataset.mcBuild, isNew = !!btn.closest("#mc-new");
       const builds = isNew ? fresh.builds : state.builds;
-      if (!builds) return;
+      if (!builds || !builds[kind]) return;
       if (btn.hasAttribute("data-mc-copy")) navigator.clipboard.writeText(builds[kind].text).then(() => sayCopied(btn, "ed.copy")).catch(() => {});
       else download(builds[kind].text, `${isNew ? fresh.slug || "new-course" : slugOf()}${{ editor: " (editor)", lobby: " (lobby finder)" }[kind] || ""}.txt`, "text/plain");
     });

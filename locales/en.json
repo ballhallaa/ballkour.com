@@ -60,6 +60,7 @@
   "ed.lobby": "To move the lobby",
   "ed.lobbySub": "Players start in the lobby, in the sky above the first checkpoint. If you’d like it somewhere else, host this code: fly to where it should go and follow the controls at the top left.",
   "ed.language": "Language",
+  "ed.makeFinder": "Make lobby code",
   "ed.lobbyDrop": "Log-….txt in Documents/Overwatch/Workshop, from the game you hosted the lobby code in",
   "sc.file": "Pick the log file",
   "ed.lobbyDetails": "The course’s details have this lobby now.",
