@@ -71,7 +71,6 @@
   "sc.save": "Salva modifiche",
   "sc.preview": "Anteprima",
   "sc.previewChanges": "Anteprima delle modifiche",
-  "sc.useMap": "Chiamarlo come la mappa: {map}",
   "sc.sureAsk": "Salvare le modifiche al percorso {n} {flag} {name}?",
   "sc.sureWhat": "Cambia: {fields}",
   "sc.sureLayout": "Tracciato",

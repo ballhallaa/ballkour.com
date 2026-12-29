@@ -71,7 +71,6 @@
   "sc.save": "Сохранить изменения",
   "sc.preview": "Предпросмотр",
   "sc.previewChanges": "Предпросмотр изменений",
-  "sc.useMap": "Назвать как карту: {map}",
   "sc.sureAsk": "Сохранить изменения трассы {n} {flag} {name}?",
   "sc.sureWhat": "Меняется: {fields}",
   "sc.sureLayout": "Раскладка",

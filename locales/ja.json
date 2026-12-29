@@ -71,7 +71,6 @@
   "sc.save": "変更を保存",
   "sc.preview": "プレビュー",
   "sc.previewChanges": "変更をプレビュー",
-  "sc.useMap": "マップ名にする：{map}",
   "sc.sureAsk": "コース{n} {flag} {name}の変更を保存しますか？",
   "sc.sureWhat": "変更：{fields}",
   "sc.sureLayout": "レイアウト",
