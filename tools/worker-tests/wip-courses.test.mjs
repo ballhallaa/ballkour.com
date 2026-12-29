@@ -161,9 +161,11 @@ test("what isn't a course, is too big, or is one too many is turned down", async
 
 test("someone newly tagged gets one DM, with the course's private link", async () => {
   const site = makeSite(), c = await save(site, PLAYER);
-  assert.deepEqual(site.dms, []);
+  site.dms.length = 0;
   await save(site, PLAYER, { ...tagged, id: c.id, v: 1 });
-  assert.deepEqual(site.dms.map((d) => d.to), [OTHER.id]);
+  // And its owner, one with what changed
+  assert.deepEqual(site.dms.map((d) => d.to).sort(), [PLAYER.id, OTHER.id]);
+  site.dms.splice(0, 2, site.dms.find((d) => d.to === OTHER.id));
   const [{ embeds: [embed], components }] = site.dms, [mine] = await list(site, PLAYER);
   assert.equal(embed.title, "You're tagged in a WIP course: 🇮🇹 Sky");
   assert.equal(embed.fields[0].value, `<@${PLAYER.id}>`);
@@ -174,9 +176,10 @@ test("someone newly tagged gets one DM, with the course's private link", async (
   await save(site, OTHER, { ...tagged, id: c.id, v: 2 });
   await save(site, PLAYER, { id: c.id, v: 3 });
   await save(site, PLAYER, { ...tagged, id: c.id, v: 4 });
-  assert.equal(site.dms.length, 1);
+  assert.ok(site.dms.slice(1).every((d) => /^WIP course changed/.test(d.embeds[0].title)));
+  site.dms.length = 0;
   await save(site, OTHER, { author: "@Other, @Player, & @Mod", makers: [...tagged.makers, { id: PLAYER.id, name: "Player" }, { id: MOD.id, name: "Mod" }], id: c.id, v: 5 });
-  assert.deepEqual(site.dms.slice(1).map((d) => [d.to, d.embeds[0].fields[0].value]), [[MOD.id, `<@${OTHER.id}>`]]);
+  assert.deepEqual(site.dms.filter((d) => /tagged/.test(d.embeds[0].title)).map((d) => [d.to, d.embeds[0].fields[0].value]), [[MOD.id, `<@${OTHER.id}>`]]);
   assert.deepEqual(site.posts, []);
   assert.doesNotMatch(JSON.stringify(await list(site, PLAYER)), /told/);
 });
@@ -247,4 +250,92 @@ test("a course that's only been started can be saved, and then gets what was bui
   await site.post(API, PLAYER, { action: "delete", id: none.id });
   const built = await save(site, PLAYER, { id: c.id, v: 1 });
   assert.deepEqual([built.id, built.name, built.cps, (await list(site, PLAYER)).length], [c.id, "Sky", 4, 1]);
+});
+
+// Course data as Make a course writes it, from its checkpoints and more of its keys
+const cp = (x, more = {}) => ({ at: [x, 10, 0], abilities: [7, 1], ...more });
+const made = (checkpoints, more = {}) => JSON.stringify({ courseDataVersion: 1, name: "Sky", checkpoints: checkpoints.map((c, i) => ({ cp: i, ...c })), hintEffects: [], ...more });
+const hint = (n, x = 1) => ({ cp: n, points: [[x, 0, 0], [2, 0, 0]], times: [0, 1], actions: [], anchors: [] });
+const line = [0, 100, 200, 300, 400].map((x) => cp(x));
+// What a save from one text to another says, by field
+async function changes(from, to, more = {}) {
+  const site = makeSite(), c = await save(site, PLAYER, { ...tagged, text: from });
+  site.dms.length = 0;
+  await save(site, OTHER, { ...tagged, id: c.id, v: 1, text: to, ...more });
+  return { site, dms: site.dms, said: site.dms.length ? Object.fromEntries(site.dms[0].embeds[0].fields.map((f) => [f.name, f.value.replace(/^```diff\n|\n```$/g, "")])) : null };
+}
+
+test("whoever saves a new one gets a DM with its private link", async () => {
+  const site = makeSite();
+  await save(site, PLAYER, tagged);
+  assert.deepEqual(site.dms.map((d) => [d.to, d.embeds[0].title]).sort(), [[PLAYER.id, "New WIP course: 🇮🇹 Sky"], [OTHER.id, "You're tagged in a WIP course: 🇮🇹 Sky"]]);
+  const mine = site.dms.find((d) => d.to === PLAYER.id), [{ key }] = await list(site, PLAYER);
+  assert.equal(mine.components[0].components[0].url, `https://ballkour.com/courses/wip/${key}`);
+  assert.deepEqual(mine.embeds[0].fields.map((f) => f.name), ["Map", "Made by"]);
+  // Tagging themselves doesn't get them another
+  const own = makeSite();
+  await save(own, PLAYER, { author: "@Player", makers: [{ id: PLAYER.id, name: "Player" }] });
+  assert.equal(own.dms.length, 1);
+});
+
+test("each save tells its owner and makers what changed, whoever saved it included, but only when something did", async () => {
+  const { site, dms, said } = await changes(made(line), made([...line.slice(0, 2), cp(150), ...line.slice(2)]), { name: "Sky 2", cps: 5 });
+  assert.deepEqual(dms.map((d) => d.to).sort(), [PLAYER.id, OTHER.id]);
+  assert.equal(dms[0].embeds[0].title, "WIP course changed: 🇮🇹 Sky 2");
+  assert.deepEqual(said, { Name: "- Sky\n+ Sky 2", Checkpoints: "- 4 checkpoints\n+ 5 checkpoints\n+ CP 2", "Changed by": `<@${OTHER.id}>` });
+  assert.deepEqual(site.posts, []);
+  assert.equal(texts(site).length, 1);
+  // Not for the same course again, however it's spaced
+  assert.equal((await changes(made(line), made(line))).said, null);
+  assert.equal((await changes(made(line), JSON.stringify(JSON.parse(made(line)), null, 2))).said, null);
+});
+
+test("its log says what happened at each checkpoint, by its number now, and to the hints and the rest", async () => {
+  const from = [...line.slice(0, 3), cp(300, { goalOrbs: [{ at: [1, 1, 1] }], objects: [{ kind: 10, size: 1, at: [1, 1, 1], value: 1 }] }), cp(400)];
+  const to = [line[0], line[2], cp(303, { ring: 3, abilities: [17, 0], rules: 12, colors: [12, 0, 0], goalOrbs: [{ at: [1, 1, 2] }, { at: [2, 2, 2] }] }), cp(400), cp(500)];
+  const { said } = await changes(made(from, { hintEffects: [hint(1), hint(2), hint(3)] }), made(to, { hintEffects: [hint(0), hint(1), hint(2, 5)], team: 2, sizes: { ring: 4 }, lobby: { spot: [1, 2, 3], angle: 90, tilt: 5 } }));
+  assert.equal(said.Checkpoints, "- CP 1\n+ CP 4\nCP 2: moved 3 m, grapples unlimited → 1 (2 s cooldown), piledriver on → off, ring 2.5 m → 3 m, ring color White → Red, freewalk Off → On, bhops 1 → 2, 1 Goal Orb added, 1 changed, 1 Grapple Orb removed");
+  assert.equal(said.Hints, "- CP 1\n+ CP 0\nCP 2: changed");
+  assert.deepEqual([said.Spawn, said["Ring size"]], ["- Team 1\n+ Team 2", "- 2.5 m\n+ 4 m"]);
+  assert.equal(said.Lobby, "- The usual spot, above CP 0, facing 0°, tilted down 0°\n+ At (1, 2, 3), facing 90°, tilted down 5°");
+});
+
+test("its log has the Submit form's fields, text hints, and comments too", async () => {
+  const form = (more, data) => JSON.stringify({ detailsVersion: 1, name: "Sky", difficulty: "", description: "", video: "", ...more, courseData: "DATA" }).replace('"DATA"', data);
+  const { said } = await changes(form({ hintTexts: [{ cp: 1, text: "Go" }] }, `${made(line)} // old\n`),
+    form({ hintTexts: [{ cp: 1, text: "Go *up*" }, { cp: 2, text: "Jump" }], difficulty: "hard", description: "Fun", video: "https://youtu.be/aaaaaaaaaaa" }, `${made(line)} /* ask\n Other // about */`));
+  assert.deepEqual(said, { "Text hints": "- CP 1: Go\n+ CP 1: Go *up*\n+ CP 2: Jump", Difficulty: "- Not given\n+ Hard", Description: "+ Fun",
+    Video: "+ https://youtu.be/aaaaaaaaaaa", Comments: "- old\n+ ask Other // about", "Changed by": `<@${OTHER.id}>` });
+});
+
+test("the log names tagged makers with an @, and nothing in it can end its code block", async () => {
+  const site = makeSite(), c = await save(site, PLAYER, { text: made(line) });
+  await save(site, PLAYER, { ...tagged, id: c.id, v: 1, name: "```x", text: made(line) });
+  const { fields } = site.dms.find((d) => /changed/.test(d.embeds[0].title)).embeds[0];
+  assert.deepEqual(fields.map((f) => f.value), ["```diff\n- Sky\n+ '''x\n```", "```diff\n- Player\n+ @Other & Player\n```", `<@${PLAYER.id}>`]);
+});
+
+test("a big change is cut to what Discord takes, and odd text never stops a save", async () => {
+  const far = (d) => Array.from({ length: 200 }, (_, i) => cp(i * 60 + d * (i % 7 + 1), { ring: 1 + d }));
+  const more = (d) => ({ hintEffects: Array.from({ length: 199 }, (_, i) => hint(i, i % 2 ? d : 0)) });
+  const notes = (c) => `\n${Array.from({ length: 50 }, (_, i) => `// ${c}${i}${"*".repeat(300)}`).join("\n")}`;
+  const { dms, said } = await changes(made(far(0), more(0)) + notes("a"), made(far(1), more(1)) + notes("b"));
+  assert.match(said.Checkpoints, /\n…and \d+ more$/);
+  for (const { embeds: [e] } of dms) {
+    assert.ok(e.fields.every((f) => f.value && f.value.length <= 1024));
+    assert.ok(e.title.length + e.fields.reduce((n, f) => n + f.name.length + f.value.length, 0) <= 6000);
+  }
+  for (const odd of ['{ "courseDataVersion": 1, oops', '{ "courseDataVersion": 1, "checkpoints": [1, null, { "at": "x", "objects": { } }], "lobby": 3, "hintEffects": "no", "sizes": [] }']) {
+    assert.ok((await changes(made(line), odd)).said, odd);
+    assert.ok((await changes(odd, made(line))).said, odd);
+  }
+});
+
+test("when the text before can't be read, the DM still goes out with what the list knows", async () => {
+  const site = makeSite(), c = await save(site, PLAYER, { ...tagged, text: made(line) });
+  site.dms.length = 0;
+  const [had] = texts(site);
+  site.intercept = (url, init) => ((init.method || "GET") === "GET" && url.pathname.endsWith(had) ? new Response("no", { status: 500 }) : null);
+  await quietly(() => save(site, OTHER, { ...tagged, id: c.id, v: 1, cps: 9, text: made(line.slice(1)) }));
+  assert.deepEqual(site.dms.map((d) => d.embeds[0].fields.map((f) => f.name)), Array(2).fill(["Checkpoints", "Layout", "Changed by"]));
 });

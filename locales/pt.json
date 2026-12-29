@@ -1110,7 +1110,7 @@
   "ed.logLag": "Se os jogadores começarem a ter lag porque o Workshop Inspector gravou muitos dados do percurso, exporte os dados do seu percurso aqui e reinicie a partida com o novo código.",
   "ed.credit": "Compilado no seu navegador pelo {overpy} ({license}), com o código mais novo do Ballkour.",
   "ed.submit": "Revisar e enviar o percurso",
-  "wip.hint": "Guarda o percurso na sua conta do Discord, para abrir de novo em qualquer navegador. Quem você marcar com @ em “Feito por” também pode abrir e salvar mudanças nele, e recebe uma DM da Ballkyrie avisando. O percurso fica salvo no próprio link privado, ballkour.com/courses/wip/…, e mais ninguém pode ver sem esse link.",
+  "wip.hint": "Guarda o percurso na sua conta do Discord, para abrir de novo em qualquer navegador. Quem você marcar com @ em “Feito por” também pode abrir e salvar mudanças nele. A Ballkyrie manda uma DM para todos vocês avisando, e outra com o que está diferente a cada mudança. O percurso fica salvo no próprio link privado, ballkour.com/courses/wip/…, e mais ninguém pode ver sem esse link.",
   "sc.signinKept": "Seu percurso estará no formulário assim que você entrar.",
   "signin.forWip": "Mude este percurso se você estiver marcado nele, ou uma cópia só sua.",
   "wip.link": "Link privado",

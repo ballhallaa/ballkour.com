@@ -1110,7 +1110,7 @@
   "ed.logLag": "Jeśli graczom zacznie lagować, bo Workshop Inspector zapisał dużo danych trasy, wyeksportuj dane swojej trasy tutaj i zrestartuj mecz z nowym kodem.",
   "ed.credit": "Skompilowane w twojej przeglądarce przez {overpy} ({license}), z najnowszym kodem Ballkour.",
   "ed.submit": "Sprawdź i prześlij trasę",
-  "wip.hint": "Zapisuje trasę na twoim koncie Discord, żeby można ją było otworzyć w każdej przeglądarce. Osoby oznaczone przez @ w polu „Autor” też mogą ją otworzyć i zapisywać w niej zmiany, a Ballkyrie powiadomi je o tym w wiadomości prywatnej. Trasa jest zapisywana pod własnym prywatnym linkiem, ballkour.com/courses/wip/…, i nikt inny nie zobaczy jej bez tego linku.",
+  "wip.hint": "Zapisuje trasę na twoim koncie Discord, żeby można ją było otworzyć w każdej przeglądarce. Osoby oznaczone przez @ w polu „Autor” też mogą ją otworzyć i zapisywać w niej zmiany. Ballkyrie wyśle wam wszystkim wiadomość prywatną o trasie, a po każdej zmianie kolejną z tym, co jest inne. Trasa jest zapisywana pod własnym prywatnym linkiem, ballkour.com/courses/wip/…, i nikt inny nie zobaczy jej bez tego linku.",
   "sc.signinKept": "Twoja trasa będzie w formularzu, gdy się zalogujesz.",
   "signin.forWip": "Zmieniaj tę trasę, jeśli masz w niej oznaczenie, albo własną kopię.",
   "wip.link": "Prywatny link",
