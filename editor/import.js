@@ -131,6 +131,33 @@
     return out;
   }
 
+  /* A log's line as its [kind, rest], the way builds from before 2026-12-29 logged it, or null when it isn't an export's.
+     Three kinds of line had numbers nothing used any more, which the game doesn't log now: a 0 between the grapples and
+     the piledriver (shield bounces), with the rules on their own, two zeroes after the last CP's ring color (light
+     shafts), and an object's size again (a bounce pad's strength). They're put back here, as the Worker tells whether a
+     course has changed by its lines (cleanExport), and the saved ones have them. The game's tools/course_import.py does
+     the same (full_line). */
+  const NEW_LINES = {
+    // location, (grapples, piledriver, rules), ring, end ring, landing, colors
+    cp: /^(\d+ \([^()]*\)) \(([^\s(),]+), ([^\s(),]+), ([^\s(),]+)\) ([^\s()]+ [^\s()]+ \([^()]*\)) (\([^()]*\))$/,
+    // location, ring, its color, (grapples, piledriver, rules)
+    last: /^(\([^()]*\) [^\s()]+) ([^\s()]+) \(([^\s(),]+), ([^\s(),]+), ([^\s(),]+)\)$/,
+    // kind, size, location
+    object: /^(\d+ \d+) ([^\s()]+) (\([^()]*\))$/,
+  };
+  const FULL_LINES = {
+    cp: ([, start, grapples, piledriver, rules, rings, colors]) => `${start} (${grapples}, 0.00, ${piledriver}) ${rings} ${Number(rules)} ${colors}`,
+    // A color reset to the course's is null, should the log ever have it as a word
+    last: ([, start, color, grapples, piledriver, rules]) => `${start} (${(Number(color) || 0).toFixed(2)}, 0.00, 0.00) (${grapples}, 0.00, ${piledriver}) ${Number(rules)}`,
+    object: ([, start, size, location]) => `${start} ${size} ${size} ${location}`,
+  };
+  function exportLine(line) {
+    const m = EXPORT_RE.exec(line);
+    if (!m) return null;
+    const short = Object.hasOwn(NEW_LINES, m[1]) && NEW_LINES[m[1]].exec(m[2]);
+    return [m[1], short ? FULL_LINES[m[1]](short) : m[2]];
+  }
+
   // The course as the log's text leaves it, as one export's lines' [kind, rest] from start to end, or null (the game's
   // tools/course_import.py latest_export). The editor logs the whole course as the match starts, then each edit (the
   // game's src/engine/editor/export.opy): each edit's defaults line, the CPs it changed, and a shift line for a CP that
@@ -147,8 +174,8 @@
   function replayExport(lines) {
     const logged = [];
     for (const line of lines) {
-      const m = EXPORT_RE.exec(line), maker = !m && MAKER_RE.exec(line);
-      if (m) logged.push([m[1], m[2]]);
+      const found = exportLine(line), maker = !found && MAKER_RE.exec(line);
+      if (found) logged.push(found);
       else if (maker) logged.push(["maker", maker[2].trim()]);
     }
     const all = withAuthorLine(logged);
@@ -202,18 +229,18 @@
           if (course) course.clear(...clear); else early.push(clear);
           continue;
         }
-        const m = EXPORT_RE.exec(line);
-        if (!m) continue;
-        if (m[1] === "start") next = liveCourse();
+        const [kind, rest] = exportLine(line) || [];
+        if (!kind) continue;
+        if (kind === "start") next = liveCourse();
         if (next) {
-          next.apply(m[1], m[2], true);
-          if (m[1] !== "end") continue;
+          next.apply(kind, rest, true);
+          if (kind !== "end") continue;
           if (course) next.keepClears(course);
           course = next;
           next = null;
           for (const clear of early) course.clear(...clear);
           early = [];
-        } else if (course) course.apply(m[1], m[2], false);
+        } else if (course) course.apply(kind, rest, false);
       }
     } catch (e) { return null; }
     return course && course.cleared();
@@ -1747,8 +1774,8 @@ rule "Checkpoints":
     return ex;
   }
 
-  // The course (as parseExport gives it) as one export's lines, [kind, rest] from start to end, as the game logs them
-  // (the game's src/engine/editor/export.opy), so parseExport reads it back the same
+  // The course (as parseExport gives it) as one export's lines, [kind, rest] from start to end, as latestExport gives them
+  // from the game's log, so parseExport reads it back the same
   function exportLines(ex) {
     const d = (i) => (typeof ex.defaults[i] === "number" ? ex.defaults[i] : TEMPLATE_DEFAULTS[i]);
     const n = (x) => String(Number(x) + 0);
