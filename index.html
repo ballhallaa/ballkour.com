@@ -547,6 +547,15 @@ main:focus { outline: none; }
 .mc-body { padding-top: 16px; border-top: 1px solid var(--line); }
 .sub-form.mc-part { padding-top: 16px; border-top: 1px solid var(--line); }
 .mc-part[hidden], .mc-build[hidden] { display: none; }
+/* Start a course and Import/update a course, one at a time */
+.mc-tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 4px; margin: 0 18px 16px; padding: 4px; border: 1px solid var(--line); border-radius: 11px; }
+.mc-tab { min-height: 38px; padding: 6px 11px; border: 0; border-radius: 7px; background: none; color: var(--ink-2); font: 600 15px/1.2 var(--body); cursor: pointer; transition: color .15s, background-color .15s, box-shadow .15s; }
+@media (hover: hover) { .mc-tab:hover { color: var(--ink); background: var(--glass-hi); } }
+.mc-tab[aria-selected="true"] { color: var(--ink); background: rgba(0, 223, 176, .12); box-shadow: inset 0 0 0 1px rgba(0, 223, 176, .35); }
+.mc-tab:focus-visible { outline: 2px solid var(--volt); outline-offset: 1px; }
+.mc-tabs ~ .mc-part:is(#mc-new, #mc-import) { padding-top: 0; border-top: 0; }
+/* The import with no course in it yet: only where one goes in, as the rest is about that course */
+#mc-import.empty > :not(#mc-drop, #mc-data, #mc-status), #mc-import.empty #mc-data :is(#mc-data-copy, #mc-data-download, [data-mc-submit]) { display: none; }
 .mc-title { margin: 0; font: italic 700 20px/1 var(--display); letter-spacing: .02em; text-transform: uppercase; color: var(--ink); }
 .mc-sub { margin: 0; font: 600 15.5px/1.25 var(--body); color: var(--ink); }
 .mc-text { margin: 0; font: 400 14px/1.45 var(--body); color: var(--ink-2); }
@@ -783,7 +792,7 @@ main:focus { outline: none; }
 .group { padding: 4px 0 10px; }
 .group + .group { border-top: 1px solid var(--line); }
 
-#leaderboards, #runs, #submit, #make-own, #mc-new, #mc-import, #wip-view { scroll-margin-top: 72px; }
+#leaderboards, #runs, #submit, #make-own, #mc-tabs, #wip-view { scroll-margin-top: 72px; }
 /* Below the nav bar when Get code's Edit course scrolls to the course form */
 #sc-form, #sc-want { scroll-margin-top: 72px; }
 .course, .qa { scroll-margin-top: 80px; }
@@ -977,7 +986,7 @@ main:focus { outline: none; }
 .wip-link .own-link { min-width: 0; padding: 0; }
 .wip-hint { margin: 6px 0 0; font: 400 13px/1.45 var(--body); color: var(--ink-3); }
 /* Make a course while a WIP course's private link is open: only the course, its details to read, and its code to play */
-#wip-view[hidden], .mc-body.viewing > :is(.own-link, .sc-how, #wip-courses, #mc-new) { display: none; }
+#wip-view[hidden], .mc-body.viewing > :is(.own-link, .sc-how, #wip-courses, .mc-tabs, #mc-new) { display: none; }
 .viewing #mc-import > :not(#mc-found:not([hidden]), #mc-data, .mc-go, #mc-status), .viewing #mc-data :is(.sc-file-row, #mc-data-hint) { display: none; }
 .viewing #mc-results :is([data-mc-build]:not([data-mc-build="play"]), [data-mc-build="play"] > :is(.mc-sub, .mc-text)) { display: none; }
 .viewing > .mc-part:is(#wip-view, #mc-import) { padding-top: 0; border-top: 0; }
@@ -2574,9 +2583,14 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
           <!-- The courses they saved from here to come back to, and the ones that tag them (see "WIP courses") -->
           <div class="sc-mine wip-list" id="wip-courses" hidden></div>
 
+          <!-- One part at a time, as both ask for the same things about a course (see showTab) -->
+          <div class="mc-tabs" id="mc-tabs" role="tablist" aria-label="Make a course" data-i18n-aria="make.open">
+            <button class="mc-tab" type="button" role="tab" id="mc-new-title" data-mc-tab="new" aria-selected="true" aria-controls="mc-new" data-i18n="ed.new">Start a course</button>
+            <button class="mc-tab" type="button" role="tab" id="mc-import-title" data-mc-tab="import" aria-selected="false" aria-controls="mc-import" tabindex="-1" data-i18n="ed.import">Import/update a course</button>
+          </div>
+
           <!-- A blank course on a map, to make it in the game's editor (tools/editor.py new) -->
-          <section class="sub-form mc-part" id="mc-new" aria-labelledby="mc-new-title">
-            <h4 class="mc-title field-wide" id="mc-new-title" tabindex="-1" data-i18n="ed.new">Start a course</h4>
+          <section class="sub-form mc-part" id="mc-new" role="tabpanel" aria-labelledby="mc-new-title">
             <!-- Left empty, it's "New Course" in-game, in every language -->
             <div class="field">
               <span class="sc-desc-head"><label class="field-label" for="mc-new-name" data-i18n="sc.name">Course name</label><span class="sc-count" id="mc-new-name-count" aria-hidden="true">0/25</span></span>
@@ -2666,8 +2680,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
             </div>
           </section>
 
-          <section class="sub-form mc-part" id="mc-import" aria-labelledby="mc-import-title">
-            <h4 class="mc-title field-wide" id="mc-import-title" tabindex="-1" data-i18n="ed.import">Import/Update a course</h4>
+          <section class="sub-form mc-part" id="mc-import" role="tabpanel" aria-labelledby="mc-import-title" hidden>
             <!-- A log, or a course's Workshop code, read back into its course and compiled again with the newest engine
                  (BallkourImport.parseCode) -->
             <div class="field field-wide" id="mc-drop">
@@ -4298,7 +4311,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "wip.saving": "Saving…",
   "wip.saved": "{name} is saved. It’s under WIP courses, right under Make a course.",
   "wip.opened": "{name} is open. Get its editor code with Make Workshop code, or change it here, then save it again.",
-  "wip.openedNew": "{name} is open. Make its editor code to build it in-game, then import that game’s log below and save it again.",
+  "wip.openedNew": "{name} is open. Make its editor code to build it in-game, then import that game’s log under Import/update a course and save it again.",
   "wip.blank": "Nothing built yet",
   "wip.viewBlank": "This course was only just started, so there’s nothing to play yet.",
   "wip.back": "Your course is back. You can save it now.",
@@ -14711,6 +14724,42 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const newAuthor = makerBox("mc-new-author", { asTyped: true, onChange: (gone) => keepTags(newAuthor, gone), kept: () => blankMakers() });
     const importAuthor = makerBox("mc-author", { asTyped: true, onChange: (gone) => { keepTags(importAuthor, gone); putAuthor(); }, kept: () => wipMakers() });
 
+    /* ---------- Its two tabs ----------
+       Start a course and Import/update a course ask for the same things, so only one shows at a time (user, 2026-12-29:
+       everything was there twice). Each keeps what's in it, and a log gets what Start a course has (see fillFields).
+       With no course in the import yet, only where one goes in shows. */
+    let tab = "new";
+    function showParts() {
+      mc("new").hidden = tab !== "new";
+      // From a private link it's only that course, with no details or code to show for one that's only started
+      mc("import").hidden = view ? !view.course || isBlank(view.course) : tab !== "import";
+      // A code that's still being read is another one's, so it stays as it was, and so does text that's being changed
+      if (!state.reading) mc("import").classList.toggle("empty", !view && !state.course && !dataText.value.trim());
+      results.hidden = !state.builds || (!view && tab !== "import");
+    }
+    function showTab(to, focus) {
+      tab = to;
+      $$("[data-mc-tab]", mc("tabs")).forEach((b) => {
+        const on = b.dataset.mcTab === tab;
+        b.setAttribute("aria-selected", String(on));
+        b.tabIndex = on ? 0 : -1;
+        if (on && focus) b.focus({ preventScroll: true });
+      });
+      showParts();
+      showClips();
+    }
+    // To the tabs, on the one with what was just opened
+    function toTab(to) {
+      showTab(to, true);
+      mc("tabs").scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+    }
+    mc("tabs").addEventListener("click", (e) => { const b = e.target.closest("[data-mc-tab]"); if (b) showTab(b.dataset.mcTab); });
+    mc("tabs").addEventListener("keydown", (e) => {
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      e.preventDefault();
+      showTab(tab === "new" ? "import" : "new", true);
+    });
+
     /* ---------- Course name, difficulty, description, and video ----------
        In both parts (user, 2026-12-29), so they needn't wait for the Submit form. Start a course's name goes in the
        editor's code, which logs it, so it comes back with the game's log. The log has no room for the other three, so
@@ -14881,7 +14930,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       showFound(mc("lobby-found"), l ? (l.spot ? t("ed.lobbyFound", { spot: `(${l.spot.join(", ")})`, angle: l.angle }) : t("ed.lobbyUsual", { angle: l.angle })) : "");
       mc("lobby-details").hidden = !l;
       renderWipSave();
-      results.hidden = !state.builds;
+      showParts();
       if (state.builds) $$("[data-mc-build]", results).forEach((el) => { const b = state.builds[el.dataset.mcBuild]; if (b) showBuild(el, b); }); // a private link's is only the one to play
       showClips();
     }
@@ -15482,9 +15531,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       if (!blank) wipFields = id;
       drawWips();
       sayWip("ok", blank ? "wip.openedNew" : "wip.opened", { name: out.course.name });
-      const part = blank ? "new" : "import";
-      mc(part).scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
-      mc(`${part}-title`).focus({ preventScroll: true });
+      toTab(blank ? "new" : "import");
     }
     async function deleteWip(id) {
       wipBusy = true;
@@ -15557,7 +15604,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       renderOthers();
       body.classList.toggle("viewing", !!view);
       mc("import").setAttribute("aria-labelledby", view ? "wip-view-title" : "mc-import-title");
-      mc("import").hidden = !!view && (!view.course || isBlank(view.course)); // only started: no details or code to show
+      showParts();
       viewBox.hidden = !view;
       // Its details, comments and all, to read but not change (user, 2026-12-29)
       dataText.readOnly = !!view;
@@ -15620,8 +15667,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       putAuthor();
       showLink(formAddress("make-course"));
       sayWip("ok", "wip.viewCopied", { name });
-      mc("import").scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
-      mc("import-title").focus({ preventScroll: true });
+      toTab("import");
     });
     wipBox.addEventListener("click", (e) => {
       const b = e.target.closest("button");
@@ -15654,6 +15700,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         await withLib(() => { blank = BallkourImport.blankCourse(text); });
         if (blank) putBlank(blank); else await useLog(text, null, null, "open");
         wipPart = blank ? "new-wip" : "wip";
+        showTab(blank ? "new" : "import");
         if (me) sayWip("ok", "wip.back");
       }
       if (me) loadWips();
