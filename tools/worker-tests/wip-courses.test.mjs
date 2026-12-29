@@ -1,12 +1,16 @@
 // WIP courses (see "WIP courses" in cloudflare/worker.js): only their owner and the makers they tag can see, open, or save
 // them, and a save never overwrites one someone else saved meanwhile without saying so
 import assert from "node:assert/strict";
+import { generateKeyPairSync } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import test from "node:test";
 import { ADMIN, MOD, OTHER, PLAYER, PRIVATE_REPO, REPO, makeSite, quietly } from "./harness.mjs";
 
 const I = createRequire(import.meta.url)("../../editor/import.js");
 const API = "/api/wip-courses";
+// Where the Worker keeps its copy of the list
+const KEPT = `https://ballkour.com/__cache/v${/const CACHE_VERSION = (\d+)/.exec(readFileSync(new URL("../../cloudflare/worker.js", import.meta.url), "utf8"))[1]}/wip-courses`;
 const TEXT = '{\n  "courseDataVersion": 1, // mine\n  "name": "Sky"\n}';
 const wip = (more = {}) => ({ action: "save", name: "Sky", map: "rialto", author: "Player", makers: [], cps: 4, text: TEXT, ...more });
 const tagged = { author: "@Other & Player", makers: [{ id: OTHER.id, name: "Other" }] };
@@ -374,4 +378,67 @@ test("its log is in the same order as the Edit form's last change", async () => 
     lobby: { spot: [1, 2, 3], angle: 0, tilt: 0 }, data: { team: 2, point: 1, mode: "Skirmish", sizes: { ring: 3, goalOrb: 2, endRing: 3 }, colors: { ring: 4, endRing: 4, lightShaft: 4 } } }, [0, 100]), { name: "Sea", map: "ilios", author: "@Other, Player, & Boo" });
   assert.deepEqual(dms[0].embeds[0].fields.map((f) => f.name), ["Name", "Made by", "Map", "Mode", "Lobby", "Spawn", "Control point", "Ring size", "Ring color", "End ring size", "End ring color",
     "Goal orb size", "Light shaft color", "Checkpoints", "Hints", "Text hints", "Difficulty", "Description", "Video", "Changed by"]);
+});
+
+test("opening one asks GitHub for one key, and for its text along with the list", async () => {
+  const key = generateKeyPairSync("rsa", { modulusLength: 2048 }).privateKey.export({ type: "pkcs1", format: "pem" });
+  const site = makeSite({ env: { GITHUB_APP_ID: "1", GITHUB_APP_PRIVATE_KEY: key } });
+  let asked = [], textAsked = null;
+  site.intercept = async (url, init) => {
+    if (url.hostname !== "api.github.com") return null;
+    const path = url.pathname, get = (init.method || "GET") === "GET";
+    if (path.endsWith("/installation")) { asked.push("app"); return Response.json({ id: 1 }); }
+    if (path.endsWith("/access_tokens")) { asked.push("key"); return Response.json({ token: "x" }, { status: 201 }); }
+    if (get && path.endsWith(".txt")) { asked.push("text"); if (textAsked) textAsked.now(); }
+    // The list only comes once the text's been asked for too, or it says so
+    if (get && path.endsWith("/wip-courses.json")) { asked.push("list"); if (textAsked) await textAsked.wait; }
+    return null;
+  };
+  const c = await save(site, PLAYER), [{ key: link }] = await list(site, PLAYER);
+  for (const [where, who] of [[`id=${c.id}`, PLAYER], [`key=${link}`, null]]) {
+    asked = [];
+    let now, late;
+    textAsked = { wait: Promise.race([new Promise((r) => { now = r; }), new Promise((r, no) => { late = setTimeout(() => no(new Error("the text waited for the list")), 2000); })]), now: () => now() };
+    const got = await site.ask("GET", `${API}?${where}`, { as: who });
+    clearTimeout(late);
+    assert.deepEqual([got.status, got.body.text], [200, TEXT]);
+    assert.deepEqual(asked.sort(), ["app", "key", "list", "text"]);
+  }
+});
+
+test("a list kept from before never opens an older text, or one they can't see anymore", async () => {
+  const site = makeSite(), c = await save(site, PLAYER, tagged), [{ key }] = await list(site, PLAYER);
+  const had = site.read("wip-courses.json", PRIVATE_REPO), hadText = texts(site)[0];
+  const newer = JSON.stringify({ ...had, courses: had.courses.map((x) => ({ ...x, v: 2, file: "f".repeat(12) })) });
+  const at = (who, where = `id=${c.id}`) => site.ask("GET", `${API}?${where}`, { as: who });
+  // Saved somewhere else since, with the older text still there, and then gone
+  const kept = (text) => { for (const stale of ["", "?stale"]) site.remember(`${KEPT}${stale}`, text); };
+  site.write(`wip-courses/${PLAYER.id}/${"f".repeat(12)}.txt`, TEXT.replace("mine", "newer"), PRIVATE_REPO);
+  for (const there of [true, false]) {
+    site.intercept = (url) => (!there && url.pathname.endsWith(hadText) ? new Response("{}", { status: 404 }) : null);
+    site.write("wip-courses.json", newer, PRIVATE_REPO);
+    for (const ask of [() => at(OTHER), () => at(null, `key=${key}`)]) {
+      kept(JSON.stringify(had));
+      site.calls.length = 0;
+      assert.match((await ask()).body.text, /newer/);
+      assert.ok(site.calls.some((x) => x.includes(hadText))); // it did try the older one
+    }
+  }
+  // Their tag's off, and it has a new link
+  const off = JSON.parse(newer);
+  Object.assign(off.courses[0], { makers: [], author: "Player", links: 1 });
+  site.write("wip-courses.json", off, PRIVATE_REPO);
+  for (const ask of [() => at(OTHER), () => at(null, `key=${key}`)]) {
+    kept(newer);
+    const got = await ask();
+    assert.deepEqual([got.status, got.body], [404, { error: "gone" }]);
+  }
+});
+
+test("when the early try at its text fails, it's asked for again", async () => {
+  const site = makeSite(), c = await save(site, PLAYER);
+  let failed = 0;
+  site.intercept = (url, init) => ((init.method || "GET") === "GET" && url.pathname.endsWith(".txt") && !failed++ ? new Response("no", { status: 500 }) : null);
+  const got = await open(site, PLAYER, c.id);
+  assert.deepEqual([got.status, got.body.text, failed], [200, TEXT, 2]);
 });
