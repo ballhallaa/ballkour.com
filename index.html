@@ -6184,6 +6184,19 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       showCopied(btn, selectText(val));
     }
   });
+  // A Workshop code's Copy button: its word (key: the text it goes back to) says Copied for a moment, or for longer that
+  // it couldn't, as the browser can turn it down, and what's pasted in-game would then be whatever was copied before
+  function copyCode(btn, text, key) {
+    const word = btn.querySelector("span");
+    const say = (said, ms) => {
+      word.textContent = announce.textContent = t(said);
+      clearTimeout(btn._timer);
+      btn._timer = setTimeout(() => { word.textContent = t(key); }, ms);
+    };
+    let pending = null;
+    try { pending = navigator.clipboard.writeText(text); } catch (err) { pending = Promise.reject(err); }
+    pending.then(() => say("cc.copied", 1500), () => say("pic.copyFail", 4000));
+  }
   // Copy-link buttons (ballkour.com/discord, /make-course, and /submit-course): the copy icon turns into a check for a moment
   document.addEventListener("click", (e) => {
     const btn = e.target.closest("button[data-copy], button[data-copy-mailto]");
@@ -10455,11 +10468,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     }
     const copy = e.target.closest("[data-cc-copy]");
     if (copy && ccJob.build) {
-      const label = copy.querySelector("span");
-      navigator.clipboard.writeText(ccJob.build.text).then(() => {
-        label.textContent = t("cc.copied");
-        setTimeout(() => { label.textContent = t("cc.copy"); }, 1500);
-      }).catch(() => {});
+      copyCode(copy, ccJob.build.text, "cc.copy");
       return;
     }
     if (e.target.closest("[data-cc-download]") && ccJob.build) {
@@ -16068,7 +16077,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       const kind = btn.closest("[data-mc-build]").dataset.mcBuild, isNew = !!btn.closest("#mc-new");
       const builds = isNew ? fresh.builds : state.builds;
       if (!builds || !builds[kind]) return;
-      if (btn.hasAttribute("data-mc-copy")) navigator.clipboard.writeText(builds[kind].text).then(() => sayCopied(btn, "ed.copy")).catch(() => {});
+      if (btn.hasAttribute("data-mc-copy")) copyCode(btn, builds[kind].text, "ed.copy");
       else downloadText(builds[kind].text, `${isNew ? fresh.slug || "new-course" : slugOf()}${{ editor: " (editor)", lobby: " (lobby finder)" }[kind] || ""}.txt`, "text/plain");
     });
 
