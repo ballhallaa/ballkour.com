@@ -1034,7 +1034,7 @@
   "wip.signin": "Entre com o Discord para salvar",
   "wip.saving": "Salvando…",
   "wip.saved": "{name} foi salvo. Está em Percursos WIP, logo abaixo de “Criar um percurso”.",
-  "wip.opened": "{name} está aberto. Pegue o código do editor em “Criar código do Workshop”, ou mude o percurso aqui, e depois salve de novo.",
+  "wip.opened": "{name} está aberto. Aperte “Criar código do editor” para continuar construindo no jogo. Ou mude o percurso aqui e depois salve de novo.",
   "wip.openedNew": "{name} está aberto. Crie o código do editor para construir o percurso no jogo, depois importe o log dessa partida em “Importar/atualizar um percurso” e salve de novo.",
   "wip.blank": "Nada construído ainda",
   "wip.viewBlank": "Este percurso acabou de ser começado, então ainda não há nada para jogar.",

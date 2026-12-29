@@ -1034,7 +1034,7 @@
   "wip.signin": "Connecte-toi avec Discord pour l’enregistrer",
   "wip.saving": "Enregistrement…",
   "wip.saved": "{name} est enregistré. Il est dans Parcours WIP, juste sous « Créer un parcours ».",
-  "wip.opened": "{name} est ouvert. Obtiens son code d’éditeur avec « Créer le code Workshop », ou modifie-le ici, puis enregistre-le à nouveau.",
+  "wip.opened": "{name} est ouvert. Appuie sur « Créer le code de l’éditeur » pour continuer à le construire en jeu. Ou modifie-le ici, puis enregistre-le à nouveau.",
   "wip.openedNew": "{name} est ouvert. Crée son code de l’éditeur pour le construire en jeu, puis importe le journal de cette partie sous « Importer/mettre à jour un parcours » et enregistre-le à nouveau.",
   "wip.blank": "Rien de construit pour l’instant",
   "wip.viewBlank": "Ce parcours vient juste d’être commencé, il n’y a donc encore rien à jouer.",

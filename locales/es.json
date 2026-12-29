@@ -1034,7 +1034,7 @@
   "wip.signin": "Inicia sesión con Discord para guardarlo",
   "wip.saving": "Guardando…",
   "wip.saved": "{name} está guardado. Está en Recorridos WIP, justo debajo de «Crear un recorrido».",
-  "wip.opened": "{name} está abierto. Consigue su código de editor con «Crear código de Workshop», o cámbialo aquí, y luego vuelve a guardarlo.",
+  "wip.opened": "{name} está abierto. Pulsa «Crear código del editor» para seguir construyéndolo en el juego. O cámbialo aquí y luego vuelve a guardarlo.",
   "wip.openedNew": "{name} está abierto. Crea su código del editor para construirlo en el juego, luego importa el registro de esa partida en «Importar/actualizar un recorrido» y vuelve a guardarlo.",
   "wip.blank": "Aún no hay nada construido",
   "wip.viewBlank": "Este recorrido se acaba de empezar, así que aún no hay nada que jugar.",

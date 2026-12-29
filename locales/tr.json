@@ -1034,7 +1034,7 @@
   "wip.signin": "Kaydetmek için Discord ile giriş yap",
   "wip.saving": "Kaydediliyor…",
   "wip.saved": "{name} kaydedildi. “Parkur oluştur”un hemen altındaki WIP parkurlarda.",
-  "wip.opened": "{name} açık. “Workshop kodu oluştur” ile düzenleyici kodunu al ya da burada değiştir, sonra yeniden kaydet.",
+  "wip.opened": "{name} açık. Oyunda yapmaya devam etmek için “Editör kodu oluştur” düğmesine bas. Ya da burada değiştir, sonra yeniden kaydet.",
   "wip.openedNew": "{name} açık. Oyunda yapmak için editör kodunu oluştur, sonra o oyunun günlüğünü “Parkur içe aktar/güncelle” bölümünde içe aktar ve yeniden kaydet.",
   "wip.blank": "Henüz bir şey yapılmadı",
   "wip.viewBlank": "Bu parkura daha yeni başlandı, bu yüzden henüz oynanacak bir şey yok.",
