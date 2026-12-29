@@ -522,7 +522,7 @@ async function buildPlayers(env, ctx, previous) {
                          10 run that waits for a check, see "Saving a run, and checking top-10 runs") or { error },
                          the error saying what to fix: login (not signed in), course, name, time, miss, ground, video (not a
                          link, or none for a top-10 run, the only kind that needs one), rate (too many), off (not set
-                         up, or GitHub didn't take it) or bad
+                         up, or GitHub didn't take it), or bad
    GET /api/pending and POST /api/review are for checking top-10 runs (see below), GET /api/run is a run's numbers
    from when it was sent (see "Each run's page"), GET /api/comments is the comments on a run's YouTube video (see
    "YouTube comments"), POST /api/claim and /api/claim/review are for claiming legacy runs (see "Claiming legacy
@@ -1117,7 +1117,7 @@ function onScale(stats) {
 // (the course rating), rating, rank (their place in the ratings), and
 // tier are [before, with] (before null when they weren't rated yet, the pair null when the course isn't rated), of is
 // how many players are rated, courses [before, with] the rated courses they've run out of counted, and top10s,
-// podiums, and records [before, with] over every course. global is their Top %, rating and place in the Global rating
+// podiums, and records [before, with] over every course. global is their Top %, rating, and place in the Global rating
 // [before, with], each { tier, rating, rank } (before null when they weren't rated yet, global null when they aren't
 // with it either; what was kept before there was global has none, and before it had rating and rank, just the tier),
 // and globalOf how many players are in it. playersBefore, ofBefore, and globalOfBefore are how many there were on the
@@ -2652,7 +2652,7 @@ async function reviewClaim(request, env, ctx) {
    changes (see toPing). Its sender gets the role only by tagging
    themselves (from December 2026, sending a course gave it), so a maker who'd rather stay anonymous isn't marked as
    one. It's never taken away, and the test copy never gives it.
-   COURSES_CHANNEL (wrangler.toml) is where Ballkyrie posts each course as it's published, with its number, map, maker
+   COURSES_CHANNEL (wrangler.toml) is where Ballkyrie posts each course as it's published, with its number, map, maker,
    and who sent it (Anonymous, unless they tagged themselves as a maker, see senderOf), and a button to it. Without it, nothing is posted. courses.json:
      { "lastId": 3, "courses": [{ "id", "status": "approved" or "deleted"
        (see "Deleting a course", where "purged": true says it was deleted completely) (and, from before December 2026, "pending" or "declined"),
