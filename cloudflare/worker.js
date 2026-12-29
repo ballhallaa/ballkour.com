@@ -3,7 +3,7 @@
    That keeps the site fast, keeps visitors' IPs away from GitHub and Discord, avoids GitHub's limits on
    anonymous requests, and works where GitHub and Discord are blocked (mainland China, some schools).
 
-   /data/game.json     The game repo's course list and in-game FAQ (main), its in-game top 10s, runs and leaderboard
+   /data/game.json     The game repo's course list and in-game FAQ (main), its in-game top 10s, runs, and leaderboard
                        history (live-data branch), plus the latest releases of the game and of this website:
                          { files: { "<path>": "<text>" | null }, releases: [...], siteReleases: [...] }, and each
                        course's checkpoints and hints (info, see courseInfo).
@@ -11,7 +11,7 @@
    /data/widget.json   The Discord server's member count (from its invite), plus the widget's voice channels and
                        who's in them. Refreshed by the cron every 5 minutes.
    /data/players.json  Players' Discord names and pictures for the leaderboards (also at /players.json):
-                         { "<discord id>": { "name": "server nickname, display name or username", "avatar": "https://cdn.discordapp.com/…" } }
+                         { "<discord id>": { "name": "server nickname, display name, or username", "avatar": "https://cdn.discordapp.com/…" } }
                        Looked up with Ballkyrie's token, only for players on a board, each about once an hour.
    /data/code/<n>.json A course's Workshop code, made ahead of time, for Get code, and /data/code/<n>-editor.json its code
                        to edit it. See "Codes made ahead".
@@ -50,9 +50,9 @@
    and the PROFILES KV namespace (wrangler.toml), for the stats on players' Discord profiles and each run's numbers from
    when it was sent.
 
-   Course, board, answer and run links (/courses/9, /courses/9/get-code, /courses/9/edit, /courses/9/leaderboard,
+   Course, board, answer, and run links (/courses/9, /courses/9/get-code, /courses/9/edit, /courses/9/leaderboard,
    /courses/3/leaderboard/legacy, /courses/3/leaderboard/12, /ratings/unassisted, /faq/pausing, /runs/<id>) get the
-   home page, like /courses and /faq do; the page opens the board, Get code, answer or run itself. The boards' links
+   home page, like /courses and /faq do; the page opens the board, Get code, answer, or run itself. The boards' links
    until November 2026 (/leaderboards/9, /leaderboards/ratings, …) redirect to them (see oldBoardLink).
 
    /code/game and /code/site (also /code/website) redirect to the game's and this website's GitHub repos, and
@@ -131,7 +131,7 @@ async function soon(name, ttl, ctx, build, wait) {
 }
 
 /* ---------- Refreshing the data ----------
-   The game data, the widget and the player names are fetched from GitHub and Discord by the every-minute cron
+   The game data, the widget, and the player names are fetched from GitHub and Discord by the every-minute cron
    (REFRESH_CRON), not by visitors' requests. Fetching and putting them together on a request took it past the free
    plan's 10 ms of CPU time (error 1102, a 503), and each Cloudflare location did it again every minute, since what
    caches.default keeps stays in its own location. Each minute's run does at most one job (REFRESHES), so a run stays
@@ -140,10 +140,10 @@ async function soon(name, ttl, ctx, build, wait) {
    an hour for the names), so PROFILES is read about once a minute there.
    How old each can get, plus up to a minute for KV to reach every location and the minute each location keeps it:
      the widget (member count, voice channels)                    5 minutes
-     the runs, the boards posted and the links (DATA_FILES)       5 minutes, but a change made here (a run sent from the
+     the runs, the boards posted, and the links (DATA_FILES)       5 minutes, but a change made here (a run sent from the
                                                                   website, a check, a claim, a link) shows straight away:
                                                                   see showSaved
-     the course list, the courses' files and the FAQ (main)       10 minutes
+     the course list, the courses' files, and the FAQ (main)       10 minutes
      the releases of the game and of this website                 10 minutes
      a player's Discord name and picture                          looked up about once an hour, as before
    If GitHub or Discord can't be reached, the last copy that worked stays, and when Discord answers 429 with a wait
@@ -264,7 +264,7 @@ async function appToken(env) {
   return (await made.json()).token;
 }
 
-// part: fetch only "courses" (the course list and the FAQ from main, and the courses' files, live), "data" (DATA_FILES) or
+// part: fetch only "courses" (the course list and the FAQ from main, and the courses' files, live), "data" (DATA_FILES), or
 // "releases", and keep the rest from previous (the cron does one part a run, see REFRESHES). With no previous yet, the
 // courses and DATA_FILES are fetched too, so the copy is whole. With no part, everything is fetched.
 async function buildGame(env, previous, part = null) {
@@ -503,7 +503,7 @@ async function buildPlayers(env, ctx, previous) {
 }
 
 /* ---------- Signing in with Discord, and runs sent from the website ----------
-   Players sign in with Discord (OAuth2 with the "identify" scope: their ID, name and picture, nothing else) to send a
+   Players sign in with Discord (OAuth2 with the "identify" scope: their ID, name, and picture, nothing else) to send a
    run from the form under Submit a run. The run goes on the boards straight away: it's saved under their Discord ID
    in leaderboards/runs.json on the game repo's live-data branch (one commit per run), and the leaderboard bot picks that
    up to post the board and give out roles. Nobody can send a run as someone else: it's always the sender's, whatever
@@ -531,7 +531,7 @@ async function buildPlayers(env, ctx, previous) {
    from the website (see "Courses").
    The session is a cookie signed with SESSION_SECRET that lasts 30 days. Nothing about it is stored here.
    Secrets: DISCORD_CLIENT_ID and DISCORD_CLIENT_SECRET (Ballkyrie's app in Discord's Developer Portal, OAuth2 page,
-   with https://ballkour.com/api/login/callback added as a redirect), SESSION_SECRET (any long random string) and
+   with https://ballkour.com/api/login/callback added as a redirect), SESSION_SECRET (any long random string), and
    the GitHub App that saves the runs (GITHUB_APP_ID and GITHUB_APP_PRIVATE_KEY, see above), or else a GITHUB_TOKEN
    that can write the game repo's contents. Without them, the form stays hidden.
    RUNS_CHANNEL (wrangler.toml) is the runs channel, where Ballkyrie posts every run sent from the website, unassisted
@@ -568,7 +568,7 @@ const botId = (env) => (/^\d{17,20}$/.test(env.DISCORD_CLIENT_ID || "") ? env.DI
 const loginOn = (env) => !!(env.DISCORD_CLIENT_ID && env.DISCORD_CLIENT_SECRET && env.SESSION_SECRET && (appOn(env) || env.GITHUB_TOKEN));
 // The same checks as the page's, which go by a BattleTag's (Overwatch names are BattleTags): letters, numbers,
 // hyphens, or underscores, with at least one letter or number, and no spaces, NAME_MIN to NAME_MAX long. Blizzard
-// allows 3 to 12 Latin letters, or 2 to 8 Chinese characters (and Korean ones), so a 漢字, 한글 or かな character
+// allows 3 to 12 Latin letters, or 2 to 8 Chinese characters (and Korean ones), so a 漢字, 한글, or かな character
 // counts as 1½ (WIDE): 安宁 is 3, and 8 of them are 12. Unlike a BattleTag, a number can come first, and - and _ are
 // allowed. Letters can be from any language (accented ones, кириллица, ไทย, …), but not the special-font ones
 // BattleTags don't take: 𝓫𝓸𝓵𝓭 and ｗｉｄｅ letters, ⓒⓘⓡⓒⓛⓔⓓ ones and the like (anything NFKC would turn into a plain
@@ -985,7 +985,7 @@ const editRuns = (env, edit) => editData(env, RUNS_FILE, loadRuns, dumpRuns, edi
    main branch is the real one, and the test copy uses its DATA_BRANCH there too (privateBranch). For now it has who
    sent each course and who changed or deleted it, so their Discord IDs aren't in the course list (courses.json there):
      courses.json   { "courses": { "<course id>": { "sender": "<Discord ID>",
-                      "log": [{ "at", "by" (their Discord ID), "did": "edit", "delete", "broken", "fixed", "undo" or "redo" }]
+                      "log": [{ "at", "by" (their Discord ID), "did": "edit", "delete", "broken", "fixed", "undo", or "redo" }]
                       (the last 50) } } }
    Ballkour's first courses (1–15) weren't sent from the website: their sender is who can change them besides admins
    (Senimar on 8–15), and one without a line has nobody but admins.
@@ -1070,7 +1070,7 @@ async function showSaved(env, runsText, user, historyText = null) {
     if (!(d[user.id] && d[user.id].name)) { d[user.id] = { name: user.name, avatar: user.avatar }; await saveCopy(env, "players", 5 * 60, JSON.stringify(d)); }
   }
 }
-// The game data's course files, names and list, the way a page gets them (see gameData)
+// The game data's course files, names, and list, the way a page gets them (see gameData)
 async function gameInfo(env, ctx) {
   try {
     const { files = null, names = {}, flags = {}, courses = [] } = JSON.parse(await game(env, ctx));
@@ -1087,7 +1087,7 @@ const courseFile = (files, n) => files && Object.keys(files).find((k) => k.start
    sent, except that a top-10 run's, which waits for a check, turns green or red once a moderator approves it or turns
    it down, says who did and when, and gets the numbers as they are then, the same as the ping to its player
    (afterCheck). For that, the post's message on Discord (and its channel) is kept in PROFILES as post:<id> until then.
-   Ballkyrie needs to be able to see the channel, send messages and embed links there.
+   Ballkyrie needs to be able to see the channel, send messages, and embed links there.
    What a run did when it was sent is worked out here as it's sent (runStats) and kept in PROFILES as run:<id>, so it
    doesn't change as other runs come in.
      GET /api/run?id=<id>   { stats } (null when there are none: PROFILES isn't set up, or it isn't saved yet) */
@@ -1114,13 +1114,13 @@ function onScale(stats) {
 // players how many players are on the course's board with it (what was kept before there was players has none), best
 // and old their best time there with and before it, and bestMiss the mistakes on that best, or its ground time on an
 // assisted board (it isn't the run when its time or mistakes aren't the run's: a tie on time goes to fewer). points
-// (the course rating), rating, rank (their place in the ratings) and
+// (the course rating), rating, rank (their place in the ratings), and
 // tier are [before, with] (before null when they weren't rated yet, the pair null when the course isn't rated), of is
 // how many players are rated, courses [before, with] the rated courses they've run out of counted, and top10s,
-// podiums and records [before, with] over every course. global is their Top %, rating and place in the Global rating
+// podiums, and records [before, with] over every course. global is their Top %, rating and place in the Global rating
 // [before, with], each { tier, rating, rank } (before null when they weren't rated yet, global null when they aren't
 // with it either; what was kept before there was global has none, and before it had rating and rank, just the tier),
-// and globalOf how many players are in it. playersBefore, ofBefore and globalOfBefore are how many there were on the
+// and globalOf how many players are in it. playersBefore, ofBefore, and globalOfBefore are how many there were on the
 // course's board, rated, and in the Global rating before the run (what was kept before has none). alone is the run by itself, for one that isn't its player's
 // best (which changes none of the above): { place } among everyone else's bests, and the course rating its time gets
 // ({ points }, null when the course isn't rated). scale is what a course was worth when they were worked out (see
@@ -1132,7 +1132,7 @@ function runStats(game, before, run, n) {
   listIn(after.runs, n).push(run);
   // Their place in the Global rating too (the unassisted and assisted ratings put together, see combine()), for their
   // (Global) role on Discord. The other kind's ratings don't change with this run, so they're worked out once.
-  // Their Top 10s, Podiums and Records over these courses' boards, and the board of course n (board)
+  // Their Top 10s, Podiums, and Records over these courses' boards, and the board of course n (board)
   const medalsIn = (courses) => {
     const medals = { top10s: 0, podiums: 0, records: 0 };
     let board = [];
@@ -1185,7 +1185,7 @@ function runStats(game, before, run, n) {
     tier: pair((p) => p.tier),
     global: a.g ? [b.g ? globalOf(b.g) : null, globalOf(a.g)] : null,
     globalOf: a.gTotal,
-    // Their courses run, Top 10s, Podiums and Records over both kinds' boards [before, with], and how many courses
+    // Their courses run, Top 10s, Podiums, and Records over both kinds' boards [before, with], and how many courses
     // count toward the Global rating
     globalCounts: a.g ? {
       courses: [b.g ? b.g.courses : 0, a.g.courses],
@@ -1227,8 +1227,8 @@ function gapText(sec) {
 const changeText = (v) => (v ? `${v < 0 ? "−" : "+"}${Math.abs(v)}` : "Same");
 // Where a place went: "#2 → #1", or "Same"
 const movedText = (from, to) => (from === to ? "Same" : `#${from} → #${to}`);
-// A player's name in an embed's title. Discord draws bold, italics, underline, strikethrough and spoilers there, but not
-// links, headings or quotes, so only the characters for those five are escaped (no stray backslashes before a dash).
+// A player's name in an embed's title. Discord draws bold, italics, underline, strikethrough, and spoilers there, but not
+// links, headings, or quotes, so only the characters for those five are escaped (no stray backslashes before a dash).
 const titleSafe = (s) => String(s).replace(/([\\*_~|])/g, "\\$1");
 // A player's Top % (a tier from rate(), null past the last one), under "Top %" in a run's post: "10%", or
 // "Rated" for the bottom 10% (as their role on Discord), or "Unrated" when they have no rating
@@ -1300,18 +1300,18 @@ function bestBefore({ n, run, before, mine }, stats) {
      New top-10 submission by NAME!    their best, and #4 to #10
      New personal best by NAME!        their best, past the top 10 (or their first run there)
      New submission by NAME!           not their best
-   Under it: the course, who sent it, their in-game name and the video, then three blocks side by side. New personal
+   Under it: the course, who sent it, their in-game name, and the video, then three blocks side by side. New personal
    best is the run: its time, mistakes (or ground time), course rating, the place it takes on the course, the player's
-   rating, place and Top % in the player ratings with it, the courses they've run and their Top 10s, Podiums and Records when it changes
+   rating, place, and Top % in the player ratings with it, the courses they've run and their Top 10s, Podiums, and Records when it changes
    them, and its date (only in the ping: the post goes up as the run is sent, so Discord's time on it says the same). Under the blocks in the ping to the player, New Discord role names the roles on our Discord it gives them, once it's on the board. Old personal best is the same for their best on the course
-   before it, with their place, rating, place and Top % in the ratings as they were. Comparison is what changed between
+   before it, with their place, rating, place, and Top % in the ratings as they were. Comparison is what changed between
    the two, and how long after the old one it came. On their first run on a course there's just the run, with what it
    added to their rating, and where it moved them in the ratings, in the same rows. A run that isn't
    their best is This run beside Personal best: its course rating and place are the ones it would get on its own, and
    neither has anything from the player ratings, which it doesn't count toward.
    A top-10 run, which waits for a check, is in yellow, with its numbers as they'd be once approved, and says so at the
    bottom, until a moderator checks it (see checkedPost, which also has what changes then). Every other run is in green. Under it are View run (which
-   the title opens too), Board (the course's) and Profile (the player's panel). The ping to the player once a moderator
+   the title opens too), Board (the course's), and Profile (the player's panel). The ping to the player once a moderator
    checks their run has the same blocks and buttons (checkedRunMessage).
    Without stats (runStats), it has no ratings, and no best from before to compare with: just the run and its place. */
 // The three blocks side by side (see runPost), for the run's post and for the ping to its player once a moderator checks
@@ -1332,7 +1332,7 @@ function runBlocks({ n, run, rank, newBest, stats, before, mine, checked, pendin
   const num = (v) => typeof v === "number";
   const of = (pair, i) => (Array.isArray(pair) && num(pair[i]) ? pair[i] : null);
   // The run's numbers (now), and those of their best before it (was): its course rating, its place on the course,
-  // and their rating, place and Top % in the player ratings
+  // and their rating, place, and Top % in the player ratings
   const alone = s.alone || {};
   const ratedBefore = num(of(s.rating, 0));
   const tiers = best && Array.isArray(s.tier) && num(of(s.rating, 1)) ? s.tier : null;
@@ -1343,7 +1343,7 @@ function runBlocks({ n, run, rank, newBest, stats, before, mine, checked, pendin
     ? { points: of(s.points, 0), place: s.was, rating: of(s.rating, 0), rank: of(s.rank, 0), tier: tiers && shareText(of(s.rank, 0), s.ofBefore ?? s.of, tiers[0], ratedBefore) }
     : { points: of(s.points, 1), place: s.place };
   const tierMoved = !!tiers && (was.tier !== now.tier || !ratedBefore);
-  // Their Global rating, place and Top % (the unassisted and assisted ratings put together), with the run (gNow) and
+  // Their Global rating, place, and Top % (the unassisted and assisted ratings put together), with the run (gNow) and
   // before it (gWas, null when they weren't in it yet), on their best only. What was kept before there were a rating
   // and place has just the Top %.
   const gl = best && Array.isArray(s.global) && s.global[1] ? s.global : null;
@@ -1381,7 +1381,7 @@ function runBlocks({ n, run, rank, newBest, stats, before, mine, checked, pendin
     const a = topShare(from.rank, from.of), b = topShare(to.rank, to.of);
     return `${fromText} → ${toText}${a !== null && b !== null ? ` (${signed(shareGap(a, b))}%)` : fromText === toText ? " (+0%)" : ""}`;
   };
-  // The rated courses they've run ("3 of 11"), and their Top 10s, Podiums and Records over every course (the numbers
+  // The rated courses they've run ("3 of 11"), and their Top 10s, Podiums, and Records over every course (the numbers
   // on their Discord profile), when the run changes them, as the site shows them after a run: with the run in its
   // block, before it in their old best's, and what changed in Comparison, or on their first run on the course, after
   // the run's count ("2 (+1)")
@@ -1399,8 +1399,8 @@ function runBlocks({ n, run, rank, newBest, stats, before, mine, checked, pendin
   ].filter((pair) => pair && pair[0] !== pair[1]).map((pair) => pair[1]);
   // The same rows in the same order in every block, so they line up side by side: the run itself, then Course stats
   // (its course rating and place there) and the player's stats in the ratings of its kind ("Unassisted stats" or
-  // "Assisted stats": their rating, place, Top %, courses run, Top 10s, Podiums and Records), and Global stats (their
-  // rating, place and Top % in the Global rating), each under a bold heading that's left out when it has no rows
+  // "Assisted stats": their rating, place, Top %, courses run, Top 10s, Podiums, and Records), and Global stats (their
+  // rating, place, and Top % in the Global rating), each under a bold heading that's left out when it has no rows
   const group = (heading, rows) => {
     const kept = rows.filter(Boolean);
     return kept.length ? [`**${heading}**`, ...kept] : [];
@@ -1500,7 +1500,7 @@ function runBlocks({ n, run, rank, newBest, stats, before, mine, checked, pendin
   /* The blocks as a picture (see "Run pictures"), laid out like the site's result after a run (statRowsHtml in
      index.html): sections, each a heading and rows. A row is a label, its value (after what it was before the run,
      from, for a new best), a chip with what changed: { text, tone }, tone "up" (mint), "down" (coral), "new"
-     (blue) or "same" (grey ▲ 0), and maybe a note under it. A run that isn't their best is on its own, with how it compares with their best,
+     (blue), or "same" (grey ▲ 0), and maybe a note under it. A run that isn't their best is on its own, with how it compares with their best,
      and their stats, which it doesn't change. */
   const picture = () => {
     const chip = (text, tone) => ({ text, tone });
@@ -1588,7 +1588,7 @@ function runBlocks({ n, run, rank, newBest, stats, before, mine, checked, pendin
       if (num(gt.rating)) globalRows.push(row("Rating", gt.rating, { ...(gf && num(gf.rating) && gf.rating !== gt.rating ? { from: gf.rating } : {}), chip: more(gf && num(gf.rating) ? gf.rating : null, gt.rating) }));
       if (num(gt.rank) && num(s.globalOf)) globalRows.push(row("Rank", ofText(gt.rank, s.globalOf), { ...(gf && num(gf.rank) && gf.rank !== gt.rank ? { from: `#${gf.rank}` } : {}), chip: more(gf && num(gf.rank) ? -gf.rank : null, -gt.rank) }));
       globalRows.push(topRow(gf && { rank: gf.rank, of: best ? s.globalOfBefore ?? s.globalOf : s.globalOf, tier: gf.tier }, { rank: gt.rank, of: s.globalOf, tier: gt.tier }));
-      // Courses run, Top 10s, Podiums and Records over both kinds' boards (what was kept before there were these has none)
+      // Courses run, Top 10s, Podiums, and Records over both kinds' boards (what was kept before there were these has none)
       for (const [k, name] of [["courses", "Courses run"], ["top10s", "Top 10s"], ["podiums", "Podiums"], ["records", "Records"]]) {
         const pairK = s.globalCounts && s.globalCounts[k];
         if (!Array.isArray(pairK) || !num(pairK[1])) continue;
@@ -1600,7 +1600,7 @@ function runBlocks({ n, run, rank, newBest, stats, before, mine, checked, pendin
     }
     // Whose run it is, where (no code, as Get code is how to play the courses now), and when, so the picture says so on
     // its own too (the site's Picture button saves it): the day it was sent, in UTC (a picture can't show each reader's own time zone), and where it stands with the
-    // moderators, for a top-10 run (status: { text, tone }, tone "held", "approved" or "down")
+    // moderators, for a top-10 run (status: { text, tone }, tone "held", "approved", or "down")
     const day = /^\d{4}-\d{2}-\d{2}/.test(run.sentAt || run.date || "")
       ? new Date(`${(run.sentAt || run.date).slice(0, 10)}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }) : "";
     const status = checked ? (checked.approve ? { text: "Approved", tone: "approved" } : { text: "Turned down", tone: "down" })
@@ -1635,7 +1635,7 @@ function runBlocks({ n, run, rank, newBest, stats, before, mine, checked, pendin
 }
 // What the roles a run gives its player are under: "New Discord role", or "New Discord roles" for more than one
 const roleName = (roles) => (roles.length > 1 ? "New Discord roles" : "New Discord role");
-// The buttons under the run's post and the ping: View run, Board (the course's) and Profile (the player's panel, at their
+// The buttons under the run's post and the ping: View run, Board (the course's), and Profile (the player's panel, at their
 // own link)
 function runButtons({ n, run, site, links }) {
   const button = (label, url) => ({ type: 2, style: 5, label, url });
@@ -1658,7 +1658,7 @@ function checkedFooter(run, { approve, by }) {
   };
 }
 // A course the way the site writes it, in Ballkyrie's posts and pings, a run's picture, and link previews: its number,
-// flag and name ("Course 1 🇬🇮 Watchpoint: Gibraltar"), or "Course 1" without its name. safe escapes the name for where
+// flag, and name ("Course 1 🇬🇮 Watchpoint: Gibraltar"), or "Course 1" without its name. safe escapes the name for where
 // it goes (mdSafe, or titleSafe).
 const courseText = (n, name, flag, safe) => `Course ${n}${name ? ` ${flag ? `${flag} ` : ""}${safe(name)}` : ""}`;
 // The colours: green for a run on the board, yellow while it waits for a check, red once it's turned down
@@ -2167,7 +2167,7 @@ async function review(request, env, ctx) {
    the pictures of the boards it's on (tools/leaderboard-bot/redact.mjs in the game repo).
      POST /api/run/remove   { course, id, reason (moderators) } → { ok, run } or { error }: login, gone (no such run on
                             a board or waiting), bad (not theirs, and they're not a moderator), pending (a moderator
-                            turns down a run waiting for a check instead), reason, rate or off
+                            turns down a run waiting for a check instead), reason, rate, or off
      POST /api/run/restore  { course, id } → { ok, run, pending } or { error }
      POST /api/run/fix      { course, id, time, mistakes or ground, video } → { ok, run, pending, rank } or { error }: the
                             same, and time, miss, ground, video (as for /api/submit), nothing (nothing changed), or
@@ -2434,16 +2434,16 @@ function takenOffMessage({ n, names, flags, site }, run, reason) {
    they don't show in anyone's My profile. A signed-in player can say a legacy name is theirs (Is this you? in its panel
    on the site). The claim waits in runs.json's "claims" until a moderator checks that it's really them, under the form
    at ballkour.com/submit, and Ballkyrie posts it in the legacy claims channel (CLAIMS_CHANNEL in wrangler.toml) so
-   moderators know. Ballkyrie needs to be able to see it, send messages and embed links there. Without it (or
+   moderators know. Ballkyrie needs to be able to see it, send messages, and embed links there. Without it (or
    DISCORD_BOT_TOKEN), nothing is posted.
    Legacy runs have no videos, so moderators ask them for proof on Discord first, like an old screenshot or clip.
    Approving it (Link) adds their Discord ID to every legacy run under that name that has none yet, in history.json.
    Turning it down keeps it, so the same player can't ask for that name again (they open a ticket instead).
      POST /api/claim          { name } → { ok: true, claim } or { error }: login (not signed in), name (no legacy runs
                               under that name are left without a Discord ID), declined (a moderator turned their claim
-                              to it down), rate (too many), off or bad
+                              to it down), rate (too many), off, or bad
      POST /api/claim/review   { name, discord, approve } (reviewers only) → { ok: true, claim } or { error }: gone
-                              (someone checked it already), taken (its runs are someone else's now), off or bad
+                              (someone checked it already), taken (its runs are someone else's now), off, or bad
    /api/pending lists the claims waiting too. Each claim is one line in "claims":
      { "name", "discord" (theirs), "sentAt", "status": "pending" | "approved" | "declined", "checkedBy", "checkedAt" } */
 const upper = (s) => String(s).trim().toUpperCase();
@@ -2580,25 +2580,25 @@ async function reviewClaim(request, env, ctx) {
 
 /* ---------- Courses ----------
    Every course is on one list, courses.json on the game repo's data branch: Ballkour's first ones (1–15), which were
-   made by hand in the game repo (moved here in December 2026, with their folders, Discord channels and codes, see the
+   made by hand in the game repo (moved here in December 2026, with their folders, Discord channels, and codes, see the
    game repo's tools/one_course_list.py), and every one published from the website since. They're all read, changed,
-   undone, archived and deleted the same way.
+   undone, archived, and deleted the same way.
    Anyone signed in with Discord can publish a course they made with the game's editor from the courses list (Submit
    your course, under Make your own, at ballkour.com/submit-course): its Export Course, from a Workshop Inspector log,
    with the map it's on, its name, who made it ("Anonymous" when that's left blank), and optionally how hard it is, a
-   short description and a video of a run. There's no check first (until December 2026, a moderator approved each one):
-   it becomes one of Ballkour's courses as it's sent. It gets the next number (from FIRST_NEW_N), a board, runs
+   short description, and a video of a run. There's no check first (until December 2026, a moderator approved each one):
+   it becomes one of Ballkour's courses as it's sent. It gets the next number (from FIRST_NEW_N), a board, runs,
    and ratings like the others, and shows on the courses list straight away (see withList). Its line goes in
    courses.json, with "approved" as its status, the same as the courses moderators approved before (the game repo's
    tools read that).
-   Only the export's own lines are kept (cleanExport), and only numbers from them: the name, author and map lines are
+   Only the export's own lines are kept (cleanExport), and only numbers from them: the name, author, and map lines are
    written again from the form's fields, which are checked first (COURSE_NAME_OK, COURSE_TEXT_OK, MAP_FLAGS). So nothing anyone sends
    can be OverPy or Workshop code of its own. The export is saved beside the list as exports/<hash>.txt.
    Sending a course starts the game repo's course.yml workflow with its id (startCourseWorkflow). That
    writes its files with the game's own importer (tools/course.py), checks they compile and paste with main's
    engine, and commits them to the data branch, at the same paths as in the code (src/courses/<n>-<name>/,
    leaderboards/<n>-<name>.opy): they're live data (isLive), so the course is playable without a release. Then it sets
-   the course up on our Discord: its role, its two forums and its Onboarding answer. Until its files are there, the
+   the course up on our Discord: its role, its two forums, and its Onboarding answer. Until its files are there, the
    course is on the list from courses.json alone: its board and its runs work, and Get code says it's still
    being added (a 409 from /data/course/<n>.json). The page compiles the export with the editor's compiler before it's
    sent, so one that doesn't compile or is too big to paste never gets this far. Both take "notes" too, the course
@@ -2607,7 +2607,7 @@ async function reviewClaim(request, env, ctx) {
                                 or { error }: login, log (no complete export in it), name, author, map, difficulty,
                                 description, video, big (over Workshop's element limit), same (already a course, with
                                 its n), wait (one every COURSE_WAIT seconds, with seconds), rate (MAX_A_DAY of theirs
-                                today already), off or bad
+                                today already), off, or bad
      POST /api/courses/edit     { id, name, author, makers, map, difficulty, description, video, log, elements, reason,
                                 archive, lobby, hintTexts, broken, brokenReason } (archive: true to archive its runs with a new layout, see
                                 "Archiving a course's runs"; lobby: where the lobby finder set its lobby, see
@@ -2621,29 +2621,29 @@ async function reviewClaim(request, env, ctx) {
                                 up to MAX_WHY characters), brokenReason (marking it broken needs one, up to 300
                                 characters), hintTexts (one isn't for a CP of its layout, two are for one CP, or
                                 a text breaks the rules), hand (broken in courses.json), the same as /api/courses/submit's, rate,
-                                off or bad. log is a new export, or "" to keep the layout. With archive, the answer
+                                off, or bad. log is a new export, or "" to keep the layout. With archive, the answer
                                 has archived: { i, from, to, runs }. Marked broken or fixed, it has broken (true or
                                 false) and mark ({ reason, at }, or null); or, when the rest was saved but that
                                 couldn't be, brokenError.
      POST /api/courses/delete     { id, reason, purge } → { ok, course, archived: { i, from, to, runs } } (or, with
                                 purge, removed: its number of runs taken off) or { error }: login, gone (no such
                                 published course), mine (not theirs, and they're not an admin; purge: they're not an
-                                admin), reason (needed when it isn't theirs, up to 300 characters), rate, off or bad
+                                admin), reason (needed when it isn't theirs, up to 300 characters), rate, off, or bad
                                 (see "Deleting a course")
      POST /api/courses/undo       { id, redo } → { ok, course, changed, swapped } or { error } (see "Undoing a change")
      GET  /api/members?q=<text>   { members: [{ id, name, user, avatar }] }: up to 8 people on our server whose username or
                                 server nickname starts with it, for tagging makers (see readMakers), each name as
-                                makerName has it; or { error }: login, bad, rate or off. Each answer is kept 5 minutes,
+                                makerName has it; or { error }: login, bad, rate, or off. Each answer is kept 5 minutes,
                                 and MEMBERS_LIMIT (wrangler.toml) allows 30 new searches a minute from one account.
    Whoever sent a course can change anything about it (1–15: whoever the private data says sent it, see "Private
    data"), and so can the makers it tags (see readMakers and editorOf; only its sender and admins can archive it, or take
    other makers out of it, see takenOut), and
    admins (ADMIN_ROLES in wrangler.toml), anyone's:
-   its name, maker, map (say once Overwatch drops the one it was on), difficulty, description, video and text hints,
+   its name, maker, map (say once Overwatch drops the one it was on), difficulty, description, video, and text hints,
    and its layout, with a new export (made on its map). A new layout or map needs a reason, which its post says. It keeps its number and folder (the name it was sent with), so its links and
-   files stay where they are. A change to the name, maker, map, layout, lobby or text hints starts course.yml again, with update, which
-   writes its files again in place and renames its role, forums and Onboarding answer; its board stays as it is.
-   The description, difficulty and video are only in courses.json, so they change on the site straight
+   files stay where they are. A change to the name, maker, map, layout, lobby, or text hints starts course.yml again, with update, which
+   writes its files again in place and renames its role, forums, and Onboarding answer; its board stays as it is.
+   The description, difficulty, and video are only in courses.json, so they change on the site straight
    away. Each change is kept on the course's line ("edits", the last 50), and Ballkyrie posts it in
    COURSE_EDITS_CHANNEL (see editsChannel) with what changed, from what to what, and the reason. Each can be undone,
    and redone (see "Undoing a change").
@@ -2665,11 +2665,11 @@ async function reviewClaim(request, env, ctx) {
        to say so), "hintTexts" (its text hints, see cleanHintTexts), "n" and
        "slug" (its number and folder, <n>-<name>), "flag" (its map's, for the leaderboard bot), and on the ones a
        moderator checked, "checkedBy", "checkedAt", and on a turned-down one, "reason", and once it's changed,
-       "edits": [{ "at", "by" ("sender", "maker" (one it tags) or "admin"), "changed" (EDIT_FIELDS), "reason", "archived", and "undo" or
+       "edits": [{ "at", "by" ("sender", "maker" (one it tags), or "admin"), "changed" (EDIT_FIELDS), "reason", "archived", and "undo" or
        "redo": true }], and "undo" and "redo" (see "Undoing a change") }] }, and on a deleted one,
        "downBy" ("sender" or "admin") and "downAt". 1–15's lines also keep what the game repo had for them: "by" and
        "remaker" (where they aren't its author: who made the course it remakes, Spiz on 1–5, and who remade it),
-       "channel", "legacyChannel" and "assistedChannel" (their Discord channels from before the forums), "legacyCode"
+       "channel", "legacyChannel", and "assistedChannel" (their Discord channels from before the forums), "legacyCode"
        and "beta" (codes the page shows), "code" (a Workshop code of its own, so not a remake: Paraíso, 8), "broken"
        (that code is), and "file" (a board that isn't leaderboards/<slug>.opy), and no "export" while they have the
        layout they were made with (kept in original/ in their folder). Who sent it, and who changed or deleted it, are kept privately
@@ -2695,17 +2695,17 @@ function difficultyOk(d) {
   const [from, to, more] = d.split("-");
   return more === undefined && DIFFICULTIES.includes(from) && DIFFICULTIES.indexOf(to) > DIFFICULTIES.indexOf(from);
 }
-// A course's name and author: letters in any language, numbers, spaces and a little punctuation, so nothing in them
+// A course's name and author: letters in any language, numbers, spaces, and a little punctuation, so nothing in them
 // can be read as OverPy (quotes, backslashes, # comments, {placeholders}, macro names with _). The game repo's
 // tools/course.py checks them the same way.
 // A maker's name can be up to 100 characters (from December 2026, 40 before)
 const COURSE_TEXT_OK = /^(?=.*[\p{L}\p{N}])[\p{L}\p{M}\p{N} .,:;!?'’&()+/-]{1,100}$/u;
-// A course's name is the same, but 25 at most, so "16 🇯🇵 " and it fit on the list, on Discord and in the game
+// A course's name is the same, but 25 at most, so "16 🇯🇵 " and it fit on the list, on Discord, and in the game
 const COURSE_NAME_OK = /^(?=.*[\p{L}\p{N}])[\p{L}\p{M}\p{N} .,:;!?'’&()+/-]{1,25}$/u;
 /* Tagging makers: in Made by, "@" and someone's name from our Discord (the page lists them, from /api/members) tags
    them, so they can change the course (see editorOf), and get Map Maker (see giveMapMaker) and a ping in its posts (see toPing), which show them as @names.
    The page sends makers: [{ id, name }] with "@name" in author for each. The author that's kept has no "@"s (the game,
-   the list and the course's files show it as plain text), and the course's line keeps "makers": [{ id, name }], each
+   the list, and the course's files show it as plain text), and the course's line keeps "makers": [{ id, name }], each
    name as it is in author, for its posts and for the page to put the "@"s back on a change. At most MAX_MAKERS. */
 const MAX_MAKERS = 8;
 // A Discord name as a maker's: only what a course's text can have (COURSE_TEXT_OK), less the , ; : ! ? and / that
@@ -2842,7 +2842,7 @@ const keepsMakers = async (env, user, as) => as === "maker" && !(await isAdmin(e
 // Them as the data branch, which anyone can read, names them: only an admin by name (see "Private data")
 const namedAs = (user, as) => (as === "admin" ? user : { ...user, name: as === "maker" ? "one of its makers" : "its sender" });
 const senderOf = (c) => (senderTagged(c) ? `<@${c.discord}>` : "Anonymous");
-// Who did something to it (changed, archived or deleted it): its sender as senderOf names them, or someone else
+// Who did something to it (changed, archived, or deleted it): its sender as senderOf names them, or someone else
 const byWho = (c, user, admin) => (user.id === c.discord ? senderOf(c) : `<@${user.id}>${admin ? " (admin)" : ""}`);
 // Each map a course can be on (Skirmish's, the deathmatch maps, played in Team Deathmatch, and the Practice Range: OverPy's
 // mapKw keys), with its flag on the boards and its name in English, which the export's map line gets. The page and
@@ -2907,7 +2907,7 @@ const isPurged = (c) => !!c && c.status === "deleted" && !!c.purged && Number.is
 const boardOf = (c) => (typeof c.file === "string" && /^leaderboards\/[^/]+\.(opy|json)$/u.test(c.file) ? c.file : `leaderboards/${c.slug}.opy`);
 /* The game data with every course in its course list ({ n, file, broken, remake, retired }), names, flags, and
    checkpoints and hints (info), from the course list (see "Courses"), and an empty board for one whose files aren't
-   added yet, so it's on the courses list, takes runs and counts for the ratings as soon as it's published, before
+   added yet, so it's on the courses list, takes runs, and counts for the ratings as soon as it's published, before
    course.yml has added its files. A course on Ballkour's engine is a remake; one with a Workshop code of its own
    (Paraíso, 8) isn't, and its broken is its code's. A deleted one stays too, with retired: true (see "Deleting a
    course"), and one deleted completely comes off, with its in-game top 10, as a cached copy from before still has it. */
@@ -2932,7 +2932,7 @@ function withList(d) {
 }
 
 /* The newest complete export in a log, cut down to its own lines, each with nothing but numbers past its kind, and the
-   name, author and map lines written from the form's fields → { text, cps, hints, shape } or null. The form sends the
+   name, author, and map lines written from the form's fields → { text, cps, hints, shape } or null. The form sends the
    one editor/import.js latestExport made, the editor's edits already played onto the course, so it's one export. */
 const EXPORT_LINE = /\beditor export (\w+)\b ?(.*?)\s*$/;
 const NUMBERS_ONLY = /^[-\d.eE ,()]*$/;
@@ -3009,7 +3009,7 @@ const oneLine = (v, max) => String(v ?? "").replace(/[\u0000-\u001f\u007f\u2028\
      POST /api/courses/submit and /api/courses/edit take it as "notes" ("" for none any more; left out, what's kept
      stays). It's saved before the course is, so when it can't be, nothing is ({ error: "notes" }).
      GET /api/courses/data?id=<course id>   → { ok, export (its layout's hash), log (that export), notes }, or just
-     { ok } for a layout with neither an export nor a base, for whoever can change the course, or { error }: login, gone, mine, rate or off */
+     { ok } for a layout with neither an export nor a base, for whoever can change the course, or { error }: login, gone, mine, rate, or off */
 // The export of the layout a course has now. Ballkour's first courses (1–15) have none for the layout they were made
 // with ("export" is only a new one's), so their lines have it as "base", for its Edit form to show: nothing builds
 // from it, as course.yml puts that layout back from original/ in its folder.
@@ -3059,7 +3059,7 @@ async function courseDataOf(request, env) {
    old one stops working (user, 2026-12-29). They're in the private repo (see
    "Private data"):
      wip-courses.json   { "courses": [{ id, v (its version, one more each save), owner and ownerName, name, map, author,
-                        makers: [{ id, name }], cps, hints and objects (how many: a number, and [[what the
+                        makers: [{ id, name }], cps, hints, and objects (how many: a number, and [[what the
                         page calls it ("ed.objGoalOrb"), how many]], left out before 2026-12-29), at, by and byName (who
                         saved it last), file, told: [the Discord IDs of
                         who got the DM, so a tag taken off and put back doesn't send another], links: how many new links
@@ -3554,7 +3554,7 @@ async function editCourse(request, env, ctx) {
   const wanted = { name, author, map, difficulty, description, video };
   const tagsOf = (list) => JSON.stringify((Array.isArray(list) ? list : []).map((m) => [m.id, m.name]));
   const changesOf = (c) => {
-    // Layout, lobby and text hints aren't in wanted: they're asked about under it
+    // Layout, lobby, and text hints aren't in wanted: they're asked about under it
     const changed = EDIT_FIELDS.filter((k) => k !== "layout" && k !== "lobby" && k !== "hintTexts" && String(c[k] || "") !== wanted[k]);
     if (!changed.includes("author") && tagsOf(c.makers) !== tagsOf(makers)) changed.push("author");
     const layout = ex && ex.hash !== layoutHash(c);
@@ -3697,7 +3697,7 @@ async function editCourse(request, env, ctx) {
    site too: its line keeps "deleted", with "purged": true (so course.yml and the leaderboard bot treat it as
    deleted, and its number is still never given to another course), withList takes it off the list, and its runs
    (on its boards, waiting for a check, and on legacy boards from earlier changes of layout) move to runs.json's
-   "removed", each with "purged": true, so they're on no board, profile or rating, but could be put back by hand
+   "removed", each with "purged": true, so they're on no board, profile, or rating, but could be put back by hand
    (purgeRuns). Its history.json stays as it is, with nothing reading it. */
 async function deleteCourse(request, env, ctx) {
   if (request.method !== "POST") return answer(405, { error: "bad" });
@@ -3754,7 +3754,7 @@ async function deleteCourse(request, env, ctx) {
   ctx.waitUntil(afterDelete(env, { ...course, discord: sender }, user, archived, removed, url.origin).catch((e) => console.error(`course ${id}: couldn't post that it's deleted: ${(e && e.message) || e}`)));
   return answer(200, { ok: true, course, ...(purge ? { removed } : { archived }) });
 }
-// Takes course c's runs off every board for a complete deletion (see above): its runs, the ones waiting for a check and
+// Takes course c's runs off every board for a complete deletion (see above): its runs, the ones waiting for a check, and
 // its archived ones go to runs.json's "removed", marked "purged" → [{ group (where it was), run }, …], or throws
 async function purgeRuns(env, c, user) {
   let moved = [];
@@ -3827,7 +3827,7 @@ async function afterDelete(env, c, user, archived, removed, site) {
    remakes too: the leaderboard bot reads the same file (BROKEN in its boards.mjs). Its runs and boards stay, and runs
    can still be sent for it, as one played before it broke can still come in.
    The marks are in leaderboards/broken.json on the data branch, one course a line, by number:
-     { "courses": { "16": { "reason", "at", "by": "sender", "maker" (one it tags; its sender, before December 2026) or "admin" }, … } }
+     { "courses": { "16": { "reason", "at", "by": "sender", "maker" (one it tags; its sender, before December 2026), or "admin" }, … } }
    Who did it is kept privately (see "Private data"); Ballkyrie posts each mark and fix in
    COURSE_EDITS_CHANNEL with who did it (in the change's own post, when it came with other changes, see editPost),
    which pings the makers it tags; a sender who isn't one of them gets someone else's mark or fix in a DM. It's no step for Undo.
@@ -3934,7 +3934,7 @@ async function afterBroken(env, c, mark, reason, user, admin, site, edited = fal
                     before runs were sent from the website (1–15's), go there too, with "board": true and no id
                     (boardOnlyRuns).
      history.json   the course's "archives" gets { "i" (its number), "from", "to" (days, YYYY-MM-DD), "at" (when),
-                    "name" (the course's then), "reason", "boards" and "assisted" (the boards posted until then, which
+                    "name" (the course's then), "reason", "boards", and "assisted" (the boards posted until then, which
                     come off the course's own) }
      leaderboards/<slug>.opy   its in-game top 10 starts empty again (boardStub; Paraíso's (8) .json, an empty list)
    The runs keep their ids, so their pages still work, and say they're on a legacy board. */
@@ -4049,7 +4049,7 @@ async function archiveRuns(env, headers, c, reason, user, retired = false) {
      POST /api/courses/undo   { id, redo: true to redo, reason } → { ok, course (its line), changed, swapped } or
                               { error }: login, reason, gone, mine, step (nothing to undo
                               or redo), moved (it changed since it was read), same (its layout is another course's now,
-                              with its n), lost (its export isn't on the data branch any more), rate, off or bad
+                              with its n), lost (its export isn't on the data branch any more), rate, off, or bad
    swapped: { i, back (runs back on its boards), away (runs onto the legacy board), from, to, removed (the legacy board
    went) } */
 const UNDO_STEPS = 20;
@@ -4481,7 +4481,7 @@ async function afterPublish(env, c, site, known = new Map()) {
    taken for a number or a Discord ID. No two players can have the same one (capitals and wide letters don't make it
    different, see linkFold), and nobody can pick another player's in-game name or Discord name, or one of NOT_LINKS.
      POST /api/link   { link } → { ok: true, n, link } or { error }: login (not signed in), link (not a name like
-                      that), taken (someone else's), rate (too many), off or bad. An empty link goes back to their number.
+                      that), taken (someone else's), rate (too many), off, or bad. An empty link goes back to their number.
                       Moderators can send { discord, link: "" } to take the name off someone else's link.
    SUBMIT_LIMIT (wrangler.toml) allows 5 changes a minute from one Discord account. */
 const LINK_OK = /^[\p{L}\p{N}][\p{L}\p{M}\p{N}_-]{0,31}$/u; // the same as the page's: keep the two in step
@@ -4766,7 +4766,7 @@ async function roleTags(env, path) {
 /* ---------- Changing your name on the boards ----------
    A signed-in player can change the in-game name on every run of theirs (Your name, in their own panel), for when they
    go by a new one in Overwatch: BALLMYBLOVED's runs all say BALLHALLAA from then on. It's every run with their Discord
-   ID: the runs sent from the website (runs.json, waiting, turned down and taken off too), the boards posted before and
+   ID: the runs sent from the website (runs.json, waiting, turned down, and taken off too), the boards posted before and
    the legacy runs linked to them (history.json), the in-game top 10s (the leaderboards/*.opy files on the data
    branch), and the in-game legacy boards (a copy of src/courses/<course>/legacy.opy on the data branch, see
    legacyBoards). They all change in one commit, so the boards never have some runs under the old name and some under
@@ -4777,7 +4777,7 @@ async function roleTags(env, path) {
    other players', since in-game names aren't unique.
      POST /api/name   { name } → { ok: true, name, changed } (changed: how many runs it changed, 0 when they all had
                       it already) or { error }: login (not signed in), name (not a name like that), none (no runs
-                      to change), rate (too many), off or bad
+                      to change), rate (too many), off, or bad
    SUBMIT_LIMIT (wrangler.toml) allows 5 changes a minute from one Discord account, apart from their runs'. */
 // The rows of an in-game top 10 with a Discord ID: lb[1] = "NAME, 3:54.23, 5"  # discord: <id> (assistedLb[…] too)
 const BOARD_ROW = /^([ \t]*\w+\[\d+\][ \t]*=[ \t]*")([^",\n]*)(,[^"\n]*"[ \t]*#[ \t]*discord:[ \t]*)(\d{17,20})\b/gm;
@@ -4791,7 +4791,7 @@ function renameRun(r, id, name, tally) {
   r.name = name;
   tally.changed++;
 }
-// runs.json's data: every group, so a run that's waiting, turned down or taken off has it too
+// runs.json's data: every group, so a run that's waiting, turned down, or taken off has it too
 function renameRuns(data, id, name, tally) {
   for (const k of RUN_GROUPS) {
     for (const list of Object.values(data[k])) for (const r of Array.isArray(list) ? list : []) renameRun(r, id, name, tally);
@@ -4835,7 +4835,7 @@ async function graphql(headers, query, variables) {
   if (!r.ok || !out || out.errors) throw new Error(`GitHub said ${r.status} ${JSON.stringify((out && out.errors) || out).slice(0, 300)}`);
   return out.data;
 }
-// The data branch's files with runs in them (runs.json, history.json and the in-game top 10s), as they are at its
+// The data branch's files with runs in them (runs.json, history.json, and the in-game top 10s), as they are at its
 // newest commit, with Discord IDs for the refs in them: → { head (that commit), files: { path: text } }. Two questions, the commit and then its files, so
 // the files are that commit's even when something's saved in between.
 // also: other files there to read too, like Paraíso's (8) leaderboards/8-paraíso.json (see archiveRuns)
@@ -4936,7 +4936,7 @@ async function rename(request, env, ctx) {
 
   let headers;
   try { headers = await runsApi(env); } catch (e) { console.error(`name: ${e.message}`); return answer(502, { error: "off" }); }
-  // Read, change and save it all in one commit, read again from the top when something else was saved in between
+  // Read, change, and save it all in one commit, read again from the top when something else was saved in between
   for (let attempt = 0; attempt < 3; attempt++) {
     let head, files;
     try { ({ head, files } = await boardFiles(env, headers)); } catch (e) { console.error(`name: couldn't read the boards, ${e.message}`); return answer(502, { error: "off" }); }
@@ -5006,14 +5006,14 @@ async function rename(request, env, ctx) {
      ballkour.com · Top 6.3%      their actual Top % (see topShare: #1 of 16 here), Unrated before they have a rating
      DUCKLING · #3                their in-game name and place in the Global rating
      812 ⭐ Rating  4 ⚡ Top 10s  2 🏆 Podiums  1 👑 Records  12 🗺️ Courses run
-   Their rating, place and Top % are the Global rating's (the unassisted and assisted ratings put together, with each
+   Their rating, place, and Top % are the Global rating's (the unassisted and assisted ratings put together, with each
    assisted course rating at half, see combine() in ratings.js), the one the Global roles on our server go by.
    PROFILE_FIELDS are the numbers on the last line. Discord allows at most 5 per app, whole numbers only (so Top %,
    with its 0.1, goes in the text above), and shows each as "<number> <name>", so each name's emoji comes right
    after its number. Changing a name only needs a deploy: Discord gets the new names, and everyone's profile shows
    them straight away. Server owners can also use them for
    linked roles (Server Settings → Linked Roles), like "Top 10s: at least 1". The numbers are the same as the site's
-   and the leaderboard bot's: Top 10s, Podiums and Records count every course's board, broken ones too, and Courses
+   and the leaderboard bot's: Top 10s, Podiums, and Records count every course's board, broken ones too, and Courses
    run counts the courses in the ratings they've run, unassisted or assisted.
      GET  /api/profile      Discord's sign-in page, also asking to update their connection, then back to the page
                             (to=…, or their own panel), signed in and with their stats on their profile. It's also
@@ -5043,7 +5043,7 @@ const PROFILE_SCOPE = "role_connections.write";
 // How many calls an update of everyone's profiles can make. Cloudflare's free plan lets a run make 50, and calls to
 // PROFILES count as well as ones to Discord, so this leaves room to spare.
 const PROFILE_CALLS = 40;
-// The most one send can take: reading their tokens, renewing them and saving them (twice, if the first save doesn't go
+// The most one send can take: reading their tokens, renewing them, and saving them (twice, if the first save doesn't go
 // through), sending, and saving what was sent
 const SEND_CALLS = 7;
 // type 2: a whole number, which linked roles check with "at least". Keys can't change without everyone's profile
@@ -5657,7 +5657,7 @@ async function file(request, env) {
 /* ---------- The course importer (/make-course) ----------
    ballkour.com/make-course turns a course made with the game's editor into Workshop code, compiling it in the visitor's
    browser (editor/compile-worker.js) with the game's engine: every file a course of the editor's pulls in, from the game
-   repo's main branch (codeBranch), as { files: { "src/…": text } }. They're found by following each #!include, __script__ and
+   repo's main branch (codeBranch), as { files: { "src/…": text } }. They're found by following each #!include, __script__, and
    #!translations from the files such a course includes itself, so a new engine file needs nothing here (but
    src/minify.js, which a course names in its #!postCompileHook and the importer runs itself). About 37
    files, within the 50 fetches a request may make. Kept for ENGINE_TTL, and the last good copy while GitHub can't be
@@ -5692,7 +5692,7 @@ async function repoFiles(env, paths, only = null) {
   const fields = paths.flatMap((path, i) => branchesOf(path).map((branch, j) =>
     `f${i}_${j}: object(expression: ${JSON.stringify(`${branch}:${path}`)}) { ... on Blob { text isTruncated } }`));
   /* GitHub sometimes goes slow for a few minutes (2026-12-09: /data/engine.json timed out for every visitor whose
-     Cloudflare data center had no last good copy). So each try gets 15 seconds, and one that times out, can't connect
+     Cloudflare data center had no last good copy). So each try gets 15 seconds, and one that times out, can't connect,
      or gets a 5xx is tried once more. A 4xx (a bad token, say) won't get better, so it isn't. */
   const ask = () => fetch("https://api.github.com/graphql", {
     method: "POST",
@@ -5723,7 +5723,7 @@ async function repoFiles(env, paths, only = null) {
   }));
   return out;
 }
-// The files `start` pulls in, following each #!include, __script__ and #!translations, and start's own: { path: text }.
+// The files `start` pulls in, following each #!include, __script__, and #!translations, and start's own: { path: text }.
 // keep(path) leaves out the ones it says no to (and what they'd pull in). One request a round (repoFiles).
 async function followIncludes(env, start, keep = () => true) {
   const files = {};
@@ -5905,7 +5905,7 @@ const MAKE_COURSE_PREVIEW = { title: "Make a course", description: "Turn a cours
    has. It's the same choice the page makes (detectLang() in index.html: keep the two in step), so the page uses what's
    baked in, and only fetches a translation itself when they differ. */
 const LANG_CODES = ["en", "de", "es", "fr", "it", "pl", "pt", "tr", "ru", "th", "ja", "ko", "zh_cn", "zh_tw"];
-// ?lang=: a code (ja, zh_cn or zh-cn) or a language tag (pt-BR, zh-Hans, zh-Hant), like the page's langParam()
+// ?lang=: a code (ja, zh_cn, or zh-cn) or a language tag (pt-BR, zh-Hans, zh-Hant), like the page's langParam()
 function langAsked(v) {
   const q = String(v || "").trim().toLowerCase().replace(/_/g, "-");
   if (!q) return null;
@@ -6328,7 +6328,7 @@ async function page(request, env, ctx) {
    other way: each ref in a JSON body is the ID again before anything reads it (idsIn), so the rest of the Worker only
    ever sees Discord IDs. Old links with an ID in them (/profile/<ID>, /players/<ID>) go to the player's own link
    (oldIdLink).
-   An ID is found where the data has one (refsOut): "discord", "checkedBy", "by", "downBy", "sender" and "id" values,
+   An ID is found where the data has one (refsOut): "discord", "checkedBy", "by", "downBy", "sender", and "id" values,
    `# discord:` comments, the keys of the maps of players (links.json, the players list, join-roles.json), and
    Discord's picture addresses. Then it's a ref everywhere in that answer. Other numbers as long, like the map IDs in
    the courses' code, are left alone, and the compiled code (/data/engine.json, /data/course/<n>.json) isn't looked
