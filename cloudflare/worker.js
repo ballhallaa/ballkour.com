@@ -3074,7 +3074,8 @@ async function courseDataOf(request, env) {
    tag taken off takes that away. For anyone else it's "gone", the same as one that was never there. Someone it newly tags
    gets a DM from Ballkyrie (user, 2026-12-29), as a ping in a channel would show everyone there's a course coming.
    So does whoever saves a new one, and each save after that
-   sends its owner and the makers it tags what changed, whoever saved it included (user, 2026-12-29, see wipEditPost).
+   sends its owner and the makers it tags what changed, whoever saved it included (user, 2026-12-29, see wipEditPost),
+   with why if they said (user, 2026-12-29). Why is only in the DM, and isn't saved.
    Each has a private link too (/courses/wip/<its key>, see wipKey), for its makers to share: whoever has it can see the course as it
    was last saved and make its code to play, signed in or not, but not change it. Its owner can give it a new link, and the
    old one stops working (user, 2026-12-29). They're in the private repo (see
@@ -3093,7 +3094,8 @@ async function courseDataOf(request, env) {
      GET  /api/wip-courses?id=<id>   → { course, text }
      GET  /api/wip-courses?key=<key> → { course: wipShown, text }, for anyone: from its private link
      POST /api/wip-courses   { action: "save", id and v (the one it was opened as; left out for a new one), over: true (over
-                             a newer one too), name, map, author, makers, cps, hints, objects, text } → { course, courses }
+                             a newer one too), why (why it changed, up to WIP_WHY_MAX characters, never needed, and
+                             left out for a new one), name, map, author, makers, cps, hints, objects, text } → { course, courses }
                              { action: "link", id } (a new private link) → { courses }
                              { action: "delete", id, v (once it's published: only if nobody saved it since) } → { courses }
      or { error }: login, gone, mine (only its owner can delete it or give it a new link), changed (with course: someone saved it since v),
@@ -3102,6 +3104,7 @@ async function courseDataOf(request, env) {
 const WIP_FILE = "wip-courses.json";
 const MAX_WIP = 50; // that one person owns
 const WIP_NAME_MAX = 60;
+const WIP_WHY_MAX = 2000; // index.html has it too. It fits in a DM whole, with a \ on every letter (see mdSafe).
 // The end of a course's private link: its id and a code for it only this Worker can make, so a link can't be guessed. It's
 // worked out, not saved, so every course has one, and it stays the same until its owner asks for a new one (links).
 const WIP_KEY = /^([0-9a-f]{12})[A-Za-z0-9_-]{16}$/;
@@ -3268,18 +3271,21 @@ function wipFields(was, now, texts, most) {
     ...(log || same ? [] : [{ name: "Layout", value: "It couldn't be compared with the save before this one.", inline: false }]),
   ];
 }
-// The DM to its owner and makers after a save, or null when it changed nothing
-function wipEditPost(was, now, texts, user, link) {
+// The DM to its owner and makers after a save, with why it changed quoted at the top when they said, like the other
+// posts (see editWhy). null when it changed nothing and they didn't say why: a why on its own still goes out, say one
+// they forgot to give with the save before.
+function wipEditPost(was, now, texts, user, link, why = "") {
   const [flag] = MAP_FLAGS[now.map] || [""];
   let embed = null;
   // Shorter lists when it's more than Discord takes
-  for (const most of [1000, 500, 200]) {
+  for (const most of [1000, 500, 200, 60]) {
     const fields = wipFields(was, now, texts, most);
-    if (!fields.length) return null;
+    if (!fields.length && !why) return null;
     embed = {
       title: `WIP course changed: ${flag ? `${flag} ` : ""}${titleSafe(now.name)}`,
       url: link,
       color: BLUE,
+      ...(why ? { description: `**Why**\n>>> ${mdSafe(why)}` } : {}),
       fields: [...fields, { name: "Changed by", value: `<@${user.id}>`, inline: true }],
       timestamp: new Date().toISOString(),
     };
@@ -3288,10 +3294,10 @@ function wipEditPost(was, now, texts, user, link) {
   return { embeds: [embed], components: [{ type: 1, components: [{ type: 2, style: 5, label: "Open course", url: link }] }] };
 }
 // Tells these people what a save changed. The text before it is still on the branch then.
-async function tellWipEdit(env, to, was, now, text, user, link) {
+async function tellWipEdit(env, to, was, now, text, user, link, why) {
   let before = null;
   try { before = (await readData(env, await runsApi(env), wipPath(was.owner, was.file), { ...privateWhere(env), asIs: true })).raw; } catch (e) { console.error(`WIP course ${now.id}: couldn't read its text before: ${(e && e.message) || e}`); }
-  const post = wipEditPost(was, now, before === null ? null : [before, text], user, link);
+  const post = wipEditPost(was, now, before === null ? null : [before, text], user, link, why);
   if (post) await Promise.all(to.map((id) => tellPlayer(env, id, post, `WIP course ${now.id}`)));
 }
 // How many hints and objects it has, as the page counted them → { hints, objects }, or {} when that isn't what came
@@ -3424,7 +3430,7 @@ async function wipCourses(request, env, ctx) {
   if (before) {
     // Whoever was just tagged gets the DM that says so instead
     const to = [...new Set([owner, user.id, ...makers.map((m) => m.id)])].filter((x) => !tagged.includes(x));
-    ctx.waitUntil(tellWipEdit(env, to, before, line, text, user, link).catch((e) => console.error(`WIP course ${line.id}: couldn't say what changed: ${(e && e.message) || e}`)).then(() => drop(owner, before.file)));
+    ctx.waitUntil(tellWipEdit(env, to, before, line, text, user, link, oneLine(body.why, WIP_WHY_MAX)).catch((e) => console.error(`WIP course ${line.id}: couldn't say what changed: ${(e && e.message) || e}`)).then(() => drop(owner, before.file)));
   } else ctx.waitUntil(tellPlayer(env, user.id, wipPost(line, user, link, url.origin, true), `WIP course ${line.id}`));
   if (tagged.length) {
     const post = wipPost(line, user, link, url.origin);

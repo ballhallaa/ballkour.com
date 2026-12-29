@@ -562,7 +562,7 @@ main:focus { outline: none; }
 .mc-ask { display: grid; gap: 3px; font: 500 14.5px/1.4 var(--body); color: var(--ink-2); }
 .mc-ask b { font-weight: 600; color: var(--ink); }
 .mc-body textarea { width: 100%; min-height: 76px; padding: 10px 12px; border: 1px solid var(--line-hi); border-radius: 10px; background: rgba(0, 0, 0, .3); color: var(--ink); font: 400 13px/1.4 var(--mono); resize: vertical; transition: border-color .15s; }
-.mc-body :is(#mc-new-desc, #mc-desc) { min-height: 60px; font: 500 15px/1.4 var(--body); }
+.mc-body :is(#mc-new-desc, #mc-desc), .wip-why textarea:is(.mc-body *, .sc-form *) { min-height: 60px; font: 500 15px/1.4 var(--body); }
 .mc-body textarea::placeholder { color: var(--ink-3); opacity: 1; }
 @media (hover: hover) { .mc-body textarea:hover { border-color: rgba(196, 255, 232, .42); } }
 .mc-body textarea:focus-visible { outline: 2px solid var(--volt); outline-offset: 1px; border-color: var(--volt); }
@@ -994,6 +994,7 @@ main:focus { outline: none; }
 /* Its private link, to copy, in place of its line's own padding */
 .wip-link { min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font: 500 13px/1.3 var(--body); color: var(--ink-2); }
 .wip-link .own-link { min-width: 0; padding: 0; }
+.wip-why { margin-bottom: 4px; }
 .wip-hint { margin: 6px 0 0; font: 400 13px/1.45 var(--body); color: var(--ink-3); }
 /* Make a course while a WIP course's private link is open: only the course, its details to read, and its code to play */
 #wip-view[hidden], .mc-body.viewing > :is(.own-link, .sc-how, #wip-courses, .mc-tabs, #mc-new) { display: none; }
@@ -2711,6 +2712,12 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
             </div>
             <!-- Its picks saved on the site before there's anything built (see "WIP courses") -->
             <div class="field field-wide" id="mc-new-wip" hidden>
+              <!-- Why it changed, for Ballkyrie's DM: only with a Save changes to go with it -->
+              <div class="field wip-why" id="mc-new-wip-why-field" hidden>
+                <span class="sc-desc-head"><label class="field-label" for="mc-new-wip-why" data-i18n="sc.reason">Why it changed</label><span class="sc-count" id="mc-new-wip-why-count" aria-hidden="true"></span></span>
+                <textarea id="mc-new-wip-why" rows="2" maxlength="2000" aria-describedby="mc-new-wip-why-hint"></textarea>
+                <span class="field-hint" id="mc-new-wip-why-hint" data-i18n="wip.whyHint">Optional. Ballkyrie’s DM about this WIP course says it, with what changed.</span>
+              </div>
               <div class="sc-file-row">
                 <button class="btn btn-sm" type="button" data-wip-save="over" hidden></button>
                 <button class="btn btn-sm" type="button" data-wip-save="new" aria-describedby="mc-new-wip-hint"></button>
@@ -2815,6 +2822,12 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
             </div>
             <!-- Saved on the site, to come back to in any browser (see "WIP courses") -->
             <div class="field field-wide" id="mc-wip" hidden>
+              <!-- Why it changed, for Ballkyrie's DM: only with a Save changes to go with it -->
+              <div class="field wip-why" id="mc-wip-why-field" hidden>
+                <span class="sc-desc-head"><label class="field-label" for="mc-wip-why" data-i18n="sc.reason">Why it changed</label><span class="sc-count" id="mc-wip-why-count" aria-hidden="true"></span></span>
+                <textarea id="mc-wip-why" rows="2" maxlength="2000" aria-describedby="mc-wip-why-hint"></textarea>
+                <span class="field-hint" id="mc-wip-why-hint" data-i18n="wip.whyHint">Optional. Ballkyrie’s DM about this WIP course says it, with what changed.</span>
+              </div>
               <div class="sc-file-row">
                 <button class="btn btn-sm" type="button" data-wip-save="over" hidden></button>
                 <button class="btn btn-sm" type="button" data-wip-save="new" aria-describedby="mc-wip-hint"></button>
@@ -3076,6 +3089,12 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
           </div>
           <!-- What's in the form saved on the site, to finish later (see "WIP courses") -->
           <div class="field field-wide" id="sc-wip" hidden>
+            <!-- Why it changed, for Ballkyrie's DM: only with a Save changes to go with it -->
+            <div class="field wip-why" id="sc-wip-why-field" hidden>
+              <span class="sc-desc-head"><label class="field-label" for="sc-wip-why" data-i18n="sc.reason">Why it changed</label><span class="sc-count" id="sc-wip-why-count" aria-hidden="true"></span></span>
+              <textarea id="sc-wip-why" rows="2" maxlength="2000" aria-describedby="sc-wip-why-hint"></textarea>
+              <span class="field-hint" id="sc-wip-why-hint" data-i18n="wip.whyHint">Optional. Ballkyrie’s DM about this WIP course says it, with what changed.</span>
+            </div>
             <div class="sc-file-row">
               <button class="btn btn-sm" type="button" data-wip-save="over" hidden></button>
               <button class="btn btn-sm" type="button" data-wip-save="new" aria-describedby="sc-wip-hint"></button>
@@ -4391,6 +4410,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "wip.save": "Save to WIP courses",
   "wip.saveOver": "Save changes to {name}",
   "wip.saveNew": "Save as a new WIP course",
+  "wip.whyHint": "Optional. Ballkyrie’s DM about this WIP course says it, with what changed.",
   "wip.signin": "Sign in with Discord to save it",
   "wip.saving": "Saving…",
   "wip.saved": "{name} is saved. It’s under WIP courses, right under Make a course.",
@@ -13621,6 +13641,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scOther = null;
     scWip = null;
     scf("wip-said").hidden = true;
+    scf("wip-why").value = scf("wip-why-count").textContent = "";
     scPastes = [];
     renderScPastes();
     scUpdate.hide();
@@ -15567,7 +15588,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
        (BallkourImport.blankDetails), if anything, with 0 checkpoints, which no built course has. Open puts it back up
        there, and the first log of a course on its map (any, with none picked) goes over it with Save changes.
        The Submit form saves its course here as well, with all its details (user, 2026-12-29): with no layout in it yet,
-       as one that's only been started. Open puts either in here, and Review and submit course back in that form. */
+       as one that's only been started. Open puts either in here, and Review and submit course back in that form.
+       Each place has a box for why it changed, optional, by its Save changes (user, 2026-12-29): only Ballkyrie's DM says
+       it, so it isn't kept, and it's emptied once it's sent. */
     const WIP_KEPT = "ballkour-wip", WIP_MAX = 50;
     const wipBox = $("#wip-courses");
     let wips = []; // the list, as /api/wip-courses gives it
@@ -15582,6 +15605,16 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     let wipPart = "wip";
     const wipEl = (part) => (part.startsWith("sc-") ? $(`#${part}`) : mc(part));
     const isBlank = (c) => c.cps === 0;
+    // Why it changed, by the part's Save changes. Its count only shows close to its limit.
+    const wipWhy = (part) => wipEl(`${part}-why`);
+    function countWhy(part) {
+      const { value, maxLength } = wipWhy(part);
+      wipEl(`${part}-why-count`).textContent = value.length > maxLength - 200 ? `${value.length}/${maxLength}` : "";
+    }
+    function setWhy(part, text) {
+      wipWhy(part).value = text;
+      countWhy(part);
+    }
     function sayWip(kind, key, vars) {
       ["wip", "new-wip", "sc-wip"].forEach((part) => { wipEl(`${part}-said`).hidden = true; });
       const wipSaid = wipEl(`${wipPart}-said`);
@@ -15665,6 +15698,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     function renderWipButtons(part, to, none) {
       wipEl(part).hidden = !loginOn || !meKnown;
       const off = wipBusy || none;
+      wipEl(`${part}-why-field`).hidden = !to;
       $$("[data-wip-save]", wipEl(part)).forEach((b) => {
         const over = b.dataset.wipSave === "over";
         b.hidden = over && !to;
@@ -15822,15 +15856,17 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     }
     // c: the course (courseOf), author: its Made by box, to: the one it goes over (wipTarget), or null for a new one
     async function sendWip({ c, text, blank, map, author, to }) {
-      const part = wipPart, inForm = part === "sc-wip", makers = author.list(), had = dataText.value, name = c.name, editing = scEdit;
+      const part = wipPart, inForm = part === "sc-wip", why = to ? wipWhy(part).value : "", makers = author.list(), had = dataText.value, name = c.name, editing = scEdit;
       wipBusy = true;
       sayWip("");
       drawWips();
-      const out = await askWip({ action: "save", ...(to ? { id: to.x.id, v: to.v, over: wipOver === to.x.id } : {}), name, map, author: author.author(), makers: author.tagged(), cps: c.cps, hints: c.hints, objects: c.objects.filter(([, count]) => count), text });
+      const out = await askWip({ action: "save", ...(to ? { id: to.x.id, v: to.v, over: wipOver === to.x.id, why: scLine(why) } : {}), name, map, author: author.author(), makers: author.tagged(), cps: c.cps, hints: c.hints, objects: c.objects.filter(([, count]) => count), text });
       wipBusy = false;
       const built = blank && out.error === "changed" && !!out.course && !isBlank(out.course);
       wipOver = out.error === "changed" && !built ? to.x.id : "";
       if (out.course && !out.error) {
+        // It went with this save, unless more was typed meanwhile
+        if (to && wipWhy(part).value === why) setWhy(part, "");
         if (!inForm && !blank) { c.had.push(name); wipFields = out.course.id; }
         if (!inForm) wip = { id: out.course.id, v: out.course.v, text, makers, blank };
         // Only its owner's leaves the list once it's published, by the name its layout has, as the form's can change
@@ -15869,6 +15905,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       showLink(formAddress("make-course"));
       sayWip("");
       wipOver = "";
+      ["wip", "new-wip"].forEach((part) => setWhy(part, "")); // it was for the one before
       fileInput.value = "";
       pasted.value = "";
       let blank = null;
@@ -16031,6 +16068,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       renderWips();
       if (wipNo) wipFocus(was, id); else wipFocus("no", id);
     });
+    ["wip", "new-wip", "sc-wip"].forEach((part) => wipWhy(part).addEventListener("input", () => countWhy(part)));
     ["wip", "new-wip", "sc-wip"].forEach((part) => wipEl(part).addEventListener("click", (e) => { const b = e.target.closest("[data-wip-save]"); if (b) saveWip(b.dataset.wipSave === "over", part); }));
     // Back from signing in, or from cancelling it: the course from before it, for an hour. A private link leaves it there.
     if (!WIP_LINK.test(location.pathname)) try {
