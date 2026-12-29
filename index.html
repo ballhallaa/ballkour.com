@@ -564,7 +564,7 @@ main:focus { outline: none; }
 /* A clip's seek bar isn't one of the form's fields */
 .sub-form.mc-part .sc-howto-seek { height: 16px; padding: 0; border: 0; border-radius: 8px; background: none; }
 @media (pointer: coarse) { .sub-form.mc-part .sc-howto-seek { height: 24px; } }
-.mc-body .btn:disabled { opacity: .45; cursor: not-allowed; }
+:is(.mc-body, #sc-wip) .btn:disabled { opacity: .45; cursor: not-allowed; }
 .mc-build { min-width: 0; display: grid; gap: 10px; }
 .mc-build + .mc-build { padding-top: 14px; border-top: 1px solid var(--line); }
 .mc-build .cc-meta { flex: none; }
@@ -2925,6 +2925,15 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
             </div>
             <textarea id="sc-details-box" rows="3" spellcheck="false" autocomplete="off" hidden data-i18n-aria="sc.detailsBox" aria-label="Paste the details here" data-i18n-placeholder="sc.detailsBox" placeholder="Paste the details here"></textarea>
             <span class="field-hint" id="sc-details-hint" data-i18n="sc.detailsHint">The course details, map, hints, and course data (layout and settings) in this form, as text. Keep it to paste back later, in any browser, or into another course’s form.</span>
+          </div>
+          <!-- What's in the form saved on the site, to finish later (see "WIP courses") -->
+          <div class="field field-wide" id="sc-wip" hidden>
+            <div class="sc-file-row">
+              <button class="btn btn-sm" type="button" data-wip-save="over" hidden></button>
+              <button class="btn btn-sm" type="button" data-wip-save="new" aria-describedby="sc-wip-hint"></button>
+            </div>
+            <span class="field-hint" id="sc-wip-hint" data-i18n="wip.hint">Keeps the course on your Discord account, to open again in any browser. Anyone you tag with @ in Made by can open it and save changes to it too, and gets a DM from Ballkyrie about it. It’s saved at its own private link, ballkour.com/courses/wip/…, and nobody else can see it without that link.</span>
+            <p class="sc-found" id="sc-wip-said" role="status" hidden></p>
           </div>
           <!-- Broken, while a course is changed: marked broken or fixed with the rest (see renderScBroken) -->
           <div class="field field-wide" id="sc-broken-field" hidden>
@@ -12350,10 +12359,12 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
      it), itsMap, itsHints (what came) }, or null. Once that layout's taken out again, those go with it, or the course's
      own checkpoints would be on the other one's map. One that was changed since stays as it is. */
   let scOther = null;
-  // The WIP course in the form, from Make a course: { id, v, name }. Once it's published, it leaves the WIP courses.
+  // The WIP course in the form, from Make a course or as it was last saved from here: { id, v, name, blank (saved with no
+  // layout yet) }. Once it's published, it leaves the WIP courses.
   let scWip = null;
+  let drawScWip = () => {}; // the form's Save to WIP courses, once Make a course is set up (see renderWipSave)
   // Not with another course's layout in the form since
-  const scWipDone = () => (scWip && (!scEx || !scEx.name || fold(scEx.name) === fold(scWip.name)) ? scWip : null);
+  const scWipDone = () => (scWip && (scWip.blank || !scEx || !scEx.name || fold(scEx.name) === fold(scWip.name)) ? scWip : null);
   const scRowsKey = () => JSON.stringify(scHints.map((h) => JSON.stringify([h.cp0, h.text])).sort()); // in any order, as they're sorted
   function scOtherOut() {
     const was = scOther;
@@ -13295,6 +13306,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scPutLobby = null;
     scOther = null;
     scWip = null;
+    scf("wip-said").hidden = true;
     scPastes = [];
     renderScPastes();
     scMap = "";
@@ -13441,10 +13453,12 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   const scWithAuthor = (data) => (scIsData(data) ? window.BallkourImport.textWith(data, "author", scMakers.author(false)) : data);
   // And with no author, as the details have it: their makers say it (user, 2026-12-27: the names were in there twice)
   const scNoAuthor = (data) => (scIsData(data) ? window.BallkourImport.withoutAuthor(data) : data);
+  // The layout in the form. With only its lobby moved, it's still the course's own, and the lobby is apart, so it's
+  // pasted as that.
+  const scLayout = () => (scLobby && !scLog && !scFromData ? (scOwn ? scOwn.text : "") : scData).trim();
   // What's in the form: { d (the details), data (the layout's course data, or "" for none) }
   function scDetailsNow() {
-    // With only its lobby moved, the layout is still the course's own, and the lobby is apart, so it's pasted as that
-    const data = scNoAuthor((scLobby && !scLog && !scFromData ? (scOwn ? scOwn.text : "") : scData).trim());
+    const data = scNoAuthor(scLayout());
     const d = {
       [DETAILS_MARK]: DETAILS_VERSION, course: scEdit ? scEdit.n : null,
       name: scLine(scf("name").value), makers: scMakers.credited(), map: scMap, difficulty: scDiff,
@@ -13567,6 +13581,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (scEdit !== editing) return;
     if (!said) return scDetailsSay("err", detail ? "sc.detailsBad" : "sc.detailsWrong", { detail });
     scWip = null; // another course's, unless Make a course sent it (scTakeKept)
+    scf("wip-said").hidden = true;
     scPasted(was);
     scDetailsSay("");
     scDetailsSay("ok", said);
@@ -13620,6 +13635,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   }
   // The form changed: the text follows, once for all that changed
   function renderScDetails() {
+    drawScWip();
     if (!scDetailsOpen || scDetailsDue) return;
     scDetailsDue = requestAnimationFrame(() => { scDetailsDue = 0; fillScDetails(); });
   }
@@ -14256,6 +14272,12 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scKeep(x);
     scTakeKept();
   }
+  // The WIP course it came from ({ id, v, name }), if any, by the name its layout has (scWipDone), as the form's name for it
+  // can be another one
+  function scWipFrom(x) {
+    scWip = x ? { ...x, name: (scEx && !scEx.error && scEx.name) || x.name } : null;
+    drawScWip();
+  }
   // Once it's known who's signed in, and which courses there are
   async function scTakeKept() {
     if (!scKept || !me || !scListRead) return;
@@ -14265,7 +14287,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (c && scMayEdit(c)) {
       if (!scEdit || scEdit.id !== c.id) scStartEdit(c.id);
       await scPasteDetails(x.text);
-      if (scEdit && scEdit.id === c.id) scWip = x.wip || null;
+      if (scEdit && scEdit.id === c.id) scWipFrom(x.wip);
       return;
     }
     if (scEdit) scClear();
@@ -14278,7 +14300,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       scDiff = "";
     }
     await scPasteDetails(x.text, was);
-    if (!scEdit) scWip = x.wip || null;
+    if (!scEdit) scWipFrom(x.wip);
   }
   // Back from signing in: what was kept before it, for an hour
   try {
@@ -14866,8 +14888,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         mc("status").scrollIntoView({ block: "center", behavior: reduced ? "auto" : "smooth" });
         return;
       }
-      const to = wipTarget();
-      scTake(state.course ? { text: dataText.value, n: state.course.courseId, name: state.course.name,
+      const to = wipTarget(), ofWip = to && wip && to.same && to.x.id === wip.id ? wipCourse() : -1;
+      scTake(state.course ? { text: dataText.value, n: state.course.courseId >= 0 ? state.course.courseId : ofWip, name: state.course.name,
         ...(me && wip && to && to.same && to.x.id === wip.id && to.x.mine ? { wip: { id: wip.id, v: wip.v, name: state.course.name } } : {}) } : null);
     });
 
@@ -14880,7 +14902,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
        the course is kept in this tab (WIP_KEPT) until they're back from Discord.
        One can be saved from Start a course too, before anything's built (user, 2026-12-29): only what's picked there
        (BallkourImport.blankDetails), if anything, with 0 checkpoints, which no built course has. Open puts it back up
-       there, and the first log of a course on its map (any, with none picked) goes over it with Save changes. */
+       there, and the first log of a course on its map (any, with none picked) goes over it with Save changes.
+       The Submit form saves its course here as well, with all its details (user, 2026-12-29): with no layout in it yet,
+       as one that's only been started. Open puts either in here, and Review and submit course back in that form. */
     const WIP_KEPT = "ballkour-wip", WIP_MAX = 50;
     const wipBox = $("#wip-courses");
     let wips = []; // the list, as /api/wip-courses gives it
@@ -14889,11 +14913,14 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     let wipAsk = { id: "", act: "", err: "" }; // the one being asked about on the list: "open", "delete", or "link" (a new private link, done: it has it)
     let wipOver = ""; // the one someone else saved meanwhile, which the next press goes over
     let wipKept = null; // the course from before signing in
-    let wipPart = "wip"; // which part's button was pressed last, or has the open one: "wip" (the import's) or "new-wip" (Start a course's)
+    // Which part's button was pressed last, or has the open one: "wip" (the import's), "new-wip" (Start a course's), or
+    // "sc-wip" (the Submit form's)
+    let wipPart = "wip";
+    const wipEl = (part) => (part.startsWith("sc-") ? $(`#${part}`) : mc(part));
     const isBlank = (c) => c.cps === 0;
     function sayWip(kind, key, vars) {
-      ["wip", "new-wip"].forEach((part) => { mc(`${part}-said`).hidden = true; });
-      const wipSaid = mc(`${wipPart}-said`);
+      ["wip", "new-wip", "sc-wip"].forEach((part) => { wipEl(`${part}-said`).hidden = true; });
+      const wipSaid = wipEl(`${wipPart}-said`);
       wipSaid.hidden = !kind;
       wipSaid.className = `sc-found ${kind}`;
       wipSaid.innerHTML = kind ? `${icon(kind === "ok" ? "check" : "help")}<span>${esc(t(key, vars))}</span>` : "";
@@ -14916,12 +14943,23 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     // What Save changes goes over, and whether the course in here is still that one, going by its name and map
     function wipTarget() {
       const c = state.course;
-      if (!c) return null;
+      return c ? targetOf(c, wipMap(), wip) : null;
+    }
+    // open: the one it's from, { id, v }, or null
+    function targetOf(c, map, open) {
       // One that's only started has no name yet, so its map says it, or without one it can be any course
-      const map = wipMap(), same = (x) => (isBlank(x) ? !x.map || x.map === map : x.map === map && fold(x.name) === fold(c.name));
-      const x = (wip && wips.find((y) => y.id === wip.id)) || (fold(c.name) !== "new course" && wips.find((y) => !isBlank(y) && same(y))) ||
+      const same = (x) => (isBlank(x) ? !x.map || x.map === map : x.map === map && fold(x.name) === fold(c.name));
+      const x = (open && wips.find((y) => y.id === open.id)) || (fold(c.name) !== "new course" && wips.find((y) => !isBlank(y) && same(y))) ||
         wips.find((y) => isBlank(y) && y.mine && y.map && same(y)) || wips.find((y) => isBlank(y) && y.mine && !y.map) || null;
-      return x && { x, v: wip && wip.id === x.id ? wip.v : x.v, same: same(x) };
+      return x && { x, v: open && open.id === x.id ? open.v : x.v, same: same(x) };
+    }
+    // The same for the Submit form, whose name can be another one by now. With no layout in it, only the one it's from,
+    // while that's only started too.
+    const formName = () => scLine(scf("name").value) || (scEx && !scEx.error && scEx.name) || "New Course";
+    function formTarget(layout = !!scLayout()) {
+      const from = scWipDone(), to = from || layout ? targetOf({ name: formName() }, scMap, from) : null;
+      if (!to || (!layout && !(isBlank(to.x) && from && to.x.id === from.id))) return null;
+      return from && to.x.id === from.id ? { ...to, same: true } : to;
     }
     // The makers someone tagged in the open one can't take out: everyone it has, as only its owner can
     let wipMakersSeen = "[[],[]]";
@@ -14946,16 +14984,24 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       // even nothing (user, 2026-12-29), once the maps are in, so a pick isn't lost.
       renderWipButtons("wip", me && wipTarget(), !!me && (!state.course || !!state.reading));
       renderWipButtons("new-wip", me && blankTarget(), !maps);
+      drawScWip();
     }
+    // Always there for a new course. One of Ballkour's is only saved with its layout, which says what it's a change to.
+    drawScWip = () => {
+      const layout = !!scLayout();
+      renderWipButtons("sc-wip", me && formTarget(layout), false);
+      if (scEdit && !layout) $("#sc-wip").hidden = true;
+    };
     function renderWipButtons(part, to, none) {
-      mc(part).hidden = !loginOn || !meKnown;
+      wipEl(part).hidden = !loginOn || !meKnown;
       const off = wipBusy || none;
-      $$("[data-wip-save]", mc(part)).forEach((b) => {
+      $$("[data-wip-save]", wipEl(part)).forEach((b) => {
         const over = b.dataset.wipSave === "over";
         b.hidden = over && !to;
         b.disabled = off;
+        // In an Edit form, whose own Save changes is for the published course, it says which one it goes over (WIP)
         b.style.order = to && !to.same && !over ? "-1" : ""; // another course is in here now: a new one first
-        b.innerHTML = `${icon(me ? "notes" : "discord")}<span>${esc(wipBusy ? t("wip.saving") : !me ? t("wip.signin") : over ? t("wip.saveOver", { name: to ? to.x.name : "" }) : t(to ? "wip.saveNew" : "wip.save"))}</span>`;
+        b.innerHTML = `${icon(me ? "notes" : "discord")}<span>${esc(wipBusy ? t("wip.saving") : !me ? t("wip.signin") : over ? t("wip.saveOver", { name: to ? to.x.name + (part === "sc-wip" && scEdit ? " (WIP)" : "") : "" }) : t(to ? "wip.saveNew" : "wip.save"))}</span>`;
       });
     }
     // Someone's name there: a button to their profile with their Discord picture, as on the course list. Someone who's
@@ -15014,12 +15060,24 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     // What's saved: the details as they are, with the difficulty, description, and video the open one had when these are
     // from the game's log, which has none
     function wipText() {
-      const lib = BallkourImport, to = wipTarget();
-      if (!wip || !to || to.x.id !== wip.id || !lib.isDetails(wip.text)) return dataText.value;
+      const to = wipTarget();
+      return wip && to && to.x.id === wip.id ? withKept(dataText.value, importAuthor.credited(), state.course.courseId) : dataText.value;
+    }
+    function withKept(text, makers, n) {
+      const lib = BallkourImport;
+      if (!lib.isDetails(wip.text)) return text;
       try {
-        const { difficulty, description, video } = JSON.parse(lib.withoutNotes(wip.text));
-        return lib.textWithFields(dataText.value, { difficulty, description, video }, importAuthor.credited(), state.course.courseId);
-      } catch (e) { return dataText.value; }
+        const { difficulty, description, video } = JSON.parse(lib.withoutNotes(wip.text)), of = n >= 0 ? n : wipCourse();
+        const out = lib.textWithFields(text, { difficulty, description, video }, makers, of);
+        return of >= 0 && !lib.isDetails(out) ? lib.inDetails(out, makers, of) : out;
+      } catch (e) { return text; }
+    }
+    // The number of the published course the open one is a change to, as saved from its Edit form, or -1. Its layout may
+    // not say it, and without it, it'd be published as another course.
+    function wipCourse() {
+      const lib = window.BallkourImport;
+      if (!wip || !lib || !lib.isDetails(wip.text)) return -1;
+      try { const { course: n } = JSON.parse(lib.withoutNotes(wip.text)); return Number.isInteger(n) && n >= 0 ? n : -1; } catch (e) { return -1; }
     }
     // Off to sign in to save it (see openSignIn): the course is kept in this tab until they're back
     function keepWip() {
@@ -15043,7 +15101,37 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       Object.assign(fresh, { step: "", error: null, builds: null });
       refresh();
     }
+    /* What's in the Submit form, to save: { c (as courseOf gives it), text, blank (no layout in it yet) }, or null once it
+       has said what's wrong with it, as Publish does. Nothing has to be filled in, as it isn't published yet. */
+    async function formCourse() {
+      const editing = scEdit;
+      scMakers.addTyped();
+      await scOwnRead;
+      await scDetailsRead;
+      await scLogRead;
+      if (scEdit !== editing || wipBusy || scBusy || !me || scDetailsStop()) return null;
+      const wrong = () => { scShow("err", scLogBadText(), "log"); return null; };
+      if (scLogBad()) return wrong();
+      let lib;
+      try { lib = await loadImport(); } catch (e) { sayWip("err", "wip.err.save"); return null; }
+      if (scEdit !== editing || wipBusy || scBusy) return null;
+      const { d, data } = scDetailsNow(), name = formName();
+      if (!data) {
+        if (editing) return null;
+        const text = lib.textWith(lib.blankDetails({ map: scMap, mapName: scMap ? MAP_FLAGS[scMap][1] : "", team: 1, point: 0, makers: d.makers }), "name", name);
+        return { c: { name, cps: 0, hints: 0, objects: [] }, text: lib.textWithFields(text, d, d.makers), blank: true };
+      }
+      const text = scDetailsText();
+      try { return { c: { ...courseOf(lib.readCourseData(text)), name }, text, blank: false }; } catch (e) { return wrong(); }
+    }
     async function saveWip(over, part) {
+      if (part === "sc-wip") {
+        if (wipBusy || scBusy || !me) return;
+        wipPart = part;
+        sayWip("");
+        const now = await formCourse();
+        return now && sendWip({ ...now, map: scMap, author: scMakers, to: over ? formTarget(!now.blank) : null });
+      }
       const blank = part === "new-wip";
       if (wipBusy || (blank ? !maps : me && (!state.course || state.reading))) return;
       wipPart = part;
@@ -15052,9 +15140,15 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         if (wipBusy) return;
       }
       if (!me) { openSignIn("make"); return; }
-      const author = blank ? newAuthor : importAuthor, makers = author.list(), to = over ? (blank ? blankTarget() : wipTarget()) : null, had = dataText.value;
-      const c = blank ? { name: "New Course", cps: 0, hints: 0, objects: [] } : state.course, text = blank ? blankText() : to ? wipText() : had, name = c.name;
-      const map = !blank ? wipMap() : MAP_FLAGS[pickedMap] ? pickedMap : "";
+      const to = over ? (blank ? blankTarget() : wipTarget()) : null;
+      if (!blank) return sendWip({ c: state.course, text: to ? wipText() : dataText.value, blank, map: wipMap(), author: importAuthor, to });
+      // One from the Submit form keeps its name and the rest of its details, which aren't up here
+      const name = to ? to.x.name : "New Course", text = BallkourImport.textWith(blankText(), "name", name);
+      return sendWip({ c: { name, cps: 0, hints: 0, objects: [] }, text: to ? withKept(text, newAuthor.credited(), -1) : text, blank, map: MAP_FLAGS[pickedMap] ? pickedMap : "", author: newAuthor, to });
+    }
+    // c: the course (courseOf), author: its Made by box, to: the one it goes over (wipTarget), or null for a new one
+    async function sendWip({ c, text, blank, map, author, to }) {
+      const part = wipPart, inForm = part === "sc-wip", makers = author.list(), had = dataText.value, name = c.name, editing = scEdit;
       wipBusy = true;
       sayWip("");
       drawWips();
@@ -15063,13 +15157,20 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       const built = blank && out.error === "changed" && !!out.course && !isBlank(out.course);
       wipOver = out.error === "changed" && !built ? to.x.id : "";
       if (out.course && !out.error) {
-        wip = { id: out.course.id, v: out.course.v, text, makers, blank };
+        if (!inForm) wip = { id: out.course.id, v: out.course.v, text, makers, blank };
+        // Only its owner's leaves the list once it's published, by the name its layout has, as the form's can change
+        else if (scEdit === editing) scWip = out.course.mine ? { id: out.course.id, v: out.course.v, name: (scEx && scEx.name) || name, blank } : null;
         // What it kept from before shows here too
-        if (!blank && text !== had && dataText.value === had) { state.text = text; showData(); }
+        if (!inForm && !blank && text !== had && dataText.value === had) { state.text = text; showData(); }
         drawWips(out.courses);
         return sayWip("ok", "wip.saved", { name });
       }
-      if (out.error === "login") signedIn(null);
+      if (out.error === "login") {
+        // The form goes until they've signed in again, and then has it back (see scTakeKept)
+        const kept = inForm && { text: scDetailsText(), n: editing ? editing.n : -1, name };
+        signedIn(null);
+        if (kept) scKeep(kept);
+      }
       drawWips();
       sayWip("err", { changed: built ? "wip.err.built" : "wip.err.changed", makers: "wip.err.makers", gone: "wip.err.gone", full: "wip.err.full", big: "wip.err.big", login: "wip.err.login", rate: "wip.err.rate" }[out.error] || "wip.err.save",
         { max: WIP_MAX, ...namesOut(out), name: (out.course && out.course.by && out.course.by.name) || t("wip.title") });
@@ -15257,7 +15358,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       renderWips();
       if (wipNo) wipFocus(was, id); else wipFocus("no", id);
     });
-    ["wip", "new-wip"].forEach((part) => mc(part).addEventListener("click", (e) => { const b = e.target.closest("[data-wip-save]"); if (b) saveWip(b.dataset.wipSave === "over", part); }));
+    ["wip", "new-wip", "sc-wip"].forEach((part) => wipEl(part).addEventListener("click", (e) => { const b = e.target.closest("[data-wip-save]"); if (b) saveWip(b.dataset.wipSave === "over", part); }));
     // Back from signing in, or from cancelling it: the course from before it, for an hour. A private link leaves it there.
     if (!WIP_LINK.test(location.pathname)) try {
       const x = JSON.parse(sessionStorage.getItem(WIP_KEPT));
