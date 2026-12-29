@@ -1378,7 +1378,28 @@ rule "Checkpoints":
   const saysMakers = (text) => isDetails(text) && ["makers", "author"].some((k) => valueAt(text, k));
   // Course data, or a form's details with it in them, as it's shown: its checkpoints' numbers put right (numberCps), and
   // the names only once
-  const tidyText = (text) => { const once = saysMakers(text); return withData(text, (data) => numberCps(once ? withoutAuthor(data) : data)); };
+  const tidyText = (text) => { const once = saysMakers(text); return newDetails(withData(text, (data) => numberCps(once ? withoutAuthor(data) : data))); };
+  // A form's details with their mark by its name now, and whoever "author" said in their makers (see detailsAuthor)
+  function newDetails(text) {
+    if (!isDetails(text)) return text;
+    let d;
+    try { d = JSON.parse(withoutNotes(text)); } catch (e) { return text; }
+    const rename = (was, now) => { const at = withoutNotes(text).search(new RegExp(`"${was}"\\s*:`)); text = `${text.slice(0, at)}"${now}"${text.slice(at + was.length + 2)}`; };
+    if (d.ballkourDetails !== undefined && d.detailsVersion === undefined) rename("ballkourDetails", "detailsVersion");
+    if (typeof d.author !== "string") return text;
+    const tagged = (Array.isArray(d.makers) ? d.makers : []).filter((m) => m && typeof m === "object");
+    const makers = splitNames(detailsAuthor(d)).map((name) => tagged.find((m) => makerName(m).toLowerCase() === name.toLowerCase()) || name);
+    if (d.makers !== undefined) return dataWith(withoutAuthor(text), "makers", makers);
+    const at = valueAt(text, "author"), from = withoutNotes(text).lastIndexOf('"author"', at[0] - 1);
+    return `${text.slice(0, from)}"makers": ${inline(makers)}${text.slice(at[1])}`;
+  }
+  /* Whether the text is course data, or a form's details, written the way they were before: tidyText changes more in it
+     than its checkpoints' numbers, which are put right in new text too, after a line's added or moved */
+  function isOldFormat(text) {
+    if (!isDetails(text) && !isCourseData(text)) return false;
+    const unnumbered = (t) => t.replace(/("cp"\s*:\s*)[^\s,}]+/g, "$1");
+    return unnumbered(tidyText(text)) !== unnumbered(text);
+  }
   // The text with another "author" or "lobby", in a form's details too when they have their own. The author's names go
   // in their makers, where whoever was tagged still is, and only there.
   function textWith(text, key, value) {
@@ -1511,14 +1532,14 @@ rule "Checkpoints":
     return out.replace(new RegExp(`^([ \\t]*)${lines.join("(\\r?\\n)[ \\t]*")}(?=\\r?$)`, "m"), (m, gap, end) => now.map((l) => `${gap}// ${l}`).join(end));
   }, text);
   // Course data with each checkpoint's "cp" as its place in the list, put in where it's missing (text from before
-  // 2026-12-26 has none), its abilities, rules, colors, and objects' kinds in words (numbers until 2026-12-29), and its mark and hints by their
-  // names now, the rest as it's written. Text that can't be read stays as it is.
+  // 2026-12-26 has none), its abilities, rules, colors, and objects' kinds in words (numbers until 2026-12-29), and its mark, number, and hints
+  // by their names now, the rest as it's written. Text that can't be read stays as it is.
   function numberCps(text) {
     let data;
     try { data = JSON.parse(withoutNotes(text)); } catch (e) { return text; }
     const rows = data && data.checkpoints;
     if (!Array.isArray(rows) || !rows.every((r) => r && typeof r === "object" && !Array.isArray(r) && Object.keys(r).length)) return text;
-    for (const [was, now] of [[OLD_DATA_MARK, DATA_MARK], [OLD_HINTS_KEY, HINTS_KEY]]) {
+    for (const [was, now] of [[OLD_DATA_MARK, DATA_MARK], ["course", "courseId"], [OLD_HINTS_KEY, HINTS_KEY]]) {
       if (data[was] === undefined || data[now] !== undefined) continue;
       const old = JSON.stringify(was), at = withoutNotes(text).search(new RegExp(`${old}\\s*:`));
       if (at >= 0) text = text.slice(0, at) + JSON.stringify(now) + text.slice(at + old.length);
@@ -1720,7 +1741,7 @@ rule "Checkpoints":
     return out;
   }
 
-  const api = { textWithFields, textWithSet, detailsFields, latestExport, clearedCps, latestLobby, loggedMakers, parseExport, parseCode, courseFiles, codeFiles, newCourseFiles, simplify, slug, gamemodeSetting, defaultMode, opyString, hintLines, withHintTexts, cpLocs, objectCounts, isCourseData, withoutNotes, courseData, readCourseData, exportLines, valueAt, dataWithLobby, dataWithTeam, withTeam, numberCps, layoutKey, isDetails, withData, dataWithAuthor, withoutAuthor, tidyText, textWith, detailsMakers, textWithMakers, plainData, inDetails, blankDetails, blankCourse };
+  const api = { isOldFormat, textWithFields, textWithSet, detailsFields, latestExport, clearedCps, latestLobby, loggedMakers, parseExport, parseCode, courseFiles, codeFiles, newCourseFiles, simplify, slug, gamemodeSetting, defaultMode, opyString, hintLines, withHintTexts, cpLocs, objectCounts, isCourseData, withoutNotes, courseData, readCourseData, exportLines, valueAt, dataWithLobby, dataWithTeam, withTeam, numberCps, layoutKey, isDetails, withData, dataWithAuthor, withoutAuthor, tidyText, textWith, detailsMakers, textWithMakers, plainData, inDetails, blankDetails, blankCourse };
   // Node (the tests) by its own process object, as the worker has a module stand-in of its own for OverPy
   if (typeof process === "object" && process.versions && process.versions.node) module.exports = api;
   else root.BallkourImport = api;

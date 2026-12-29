@@ -1093,7 +1093,7 @@
   "ed.paste": "Oyunda <b>Ayarlar → Ayarları yapıştır</b> ile yapıştır.",
   "ed.pasteLog": "Oyunun <b>log dosyasını</b> seç veya sürükleyip bırak ya da günlüğü buraya yapıştır",
   "ed.lobbyLog": "Sonra o oyunun <b>log dosyasını</b> seç veya sürükleyip bırak ya da günlüğü buraya yapıştır",
-  "ed.pasteCode": "Ya da güncellemek için Workshop kodunu yapıştır",
+  "ed.pasteCode": "Ya da güncellemek için Workshop kodunu veya ayrıntılarını yapıştır",
   "ed.dropCode": "Documents/Overwatch/Workshop içindeki Log-….txt, düzenleme yaptığın oyundan (ya da bir kod dosyası)",
   "ed.dropLinux": "Linux'ta (Steam): ~/.local/share/Steam/steamapps/compatdata/2357570/pfx/drive_c/users/steamuser/Documents/Overwatch/Workshop",
   "ed.found": "{name}: {cps} kontrol noktası, {hints} ipucu ve {objects} nesne, {map} haritasında",
