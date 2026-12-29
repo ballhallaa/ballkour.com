@@ -774,12 +774,13 @@ main:focus { outline: none; }
 .course, .qa { scroll-margin-top: 80px; }
 .by { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; padding: 16px 18px 6px; }
 .by-title { margin: 0; font: italic 700 22px/1 var(--display); letter-spacing: .02em; text-transform: uppercase; color: var(--ink-3); }
-/* Over the course list: its map and maker pickers and Hide broken on the left, how it's sorted on the right (see
-   "Filtering and sorting the course list") */
-.cl-bar { padding: 10px 16px 4px; }
-.cl-filters { display: flex; align-items: center; gap: 4px; min-width: 0; }
-/* The filters wrap after Filter by, not under it */
-.cl-filter-btns { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+/* Over the course list: its filters, then under a line, how it's sorted (see "Filtering and sorting the course list").
+   Filter by and Sort by are over their own buttons, which take as many lines as they need */
+.cl-bar { --cl-h: 26px; margin-bottom: 8px; padding: 8px 18px 0; }
+.cl-bar :is(.cl-filters, .lb-sort) { display: grid; gap: 8px; min-width: 0; margin: 0; padding: 12px 0; }
+.cl-bar .cl-sort-slot { border-block: 1px solid var(--line); }
+.cl-bar :is(.cl-filter-btns, .lb-sort .sort-btns) { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.cl-bar :is(.cl-pick, .cl-hide, .lb-sort button) { height: var(--cl-h); }
 .cl-pick-wrap { position: relative; min-width: 0; }
 .cl-pick { display: flex; align-items: center; gap: 6px; max-width: 220px; height: 26px; padding: 0 6px 0 8px; border: 1px solid var(--line); border-radius: 7px; background: rgba(0, 0, 0, .25); color: var(--ink); font: 500 14.5px/1 var(--body); white-space: nowrap; cursor: pointer; transition: border-color .15s; }
 @media (hover: hover) { .cl-pick:hover { border-color: var(--line-hi); } }
@@ -797,18 +798,14 @@ main:focus { outline: none; }
 .cl-hide.cl-only .icon, .cl-random .icon { color: var(--volt); }
 /* A difficulty no course has yet */
 .cl-menu .opt[aria-disabled="true"] { opacity: .4; cursor: default; }
-/* Filter by and Sort by, as wide as each other, so the buttons after them start in line: each has the other's words
-   in it too, hidden, in the same spot (see renderCourseBar) */
-.cl-label { display: inline-grid; }
-.cl-label > span { grid-area: 1 / 1; }
-.cl-label > .cl-label-ghost { visibility: hidden; }
+.cl-bar .lb-sort-label { width: auto; margin: 0; text-align: start; color: var(--ink-2); }
 .lb-sort button[data-cl-sort="n"] .icon { color: var(--ink-3); }
 .lb-sort button[data-cl-sort="diff"] .icon { color: var(--ember); }
 .lb-sort button[data-cl-sort="cps"] .icon { color: var(--arc); }
 .lb-sort button[data-cl-sort="hints"] .icon { color: var(--gold); }
 .lb-sort button[data-cl-sort="time"] .icon { color: var(--volt); }
 .cl-none { margin: 0; padding: 18px 18px 14px; color: var(--ink-2); }
-@media (pointer: coarse) { .cl-pick { height: 32px; } }
+@media (pointer: coarse) { .cl-bar { --cl-h: 32px; } }
 .course-list { list-style: none; margin: 0; padding: 0; }
 .course { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 10px; padding: 8px 18px; }
 @media (hover: hover) { .course:hover { background: var(--glass-hi); } }
@@ -5234,13 +5231,13 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
      where they fit, and two on each line where they don't (.two): on phones, and in the longer languages. Where
      that's still too wide, "Sort by" goes over them (.stack). They're measured each time a board or the panel is
      drawn (root: what was), when the window changes size, and once the fonts have loaded. One that's hidden
-     measures nothing, and it's drawn again when it's shown. */
+     measures nothing, and it's drawn again when it's shown. (The course list's wraps by itself: see .cl-bar.) */
   function fitSorts(root) {
     const fits = (s) => {
       const box = [...s.children].map((el) => el.getBoundingClientRect());
       return Math.max(...box.map((b) => b.right)) - Math.min(...box.map((b) => b.left)) <= s.getBoundingClientRect().width + 0.5;
     };
-    root.querySelectorAll(".lb-sort").forEach((s) => {
+    root.querySelectorAll(".lb-sort:not(.cl-bar *)").forEach((s) => {
       s.classList.remove("two", "stack");
       if (fits(s)) return;
       s.classList.add("two");
@@ -5676,8 +5673,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   const clMapPick = clPicker("map", "map", "sc.map"), clMakerPick = clPicker("maker", "user", "sc.author"), clDiffPick = clPicker("diff", "stats", "sc.diff"),
     clCpsPick = clPicker("cps", "anchor", "cl.sort.cps");
   const clBar = document.createElement("div");
-  clBar.className = "cl-bar lb-bar";
-  clBar.innerHTML = `<div class="cl-filters" role="group"><span class="lb-sort-label cl-label" aria-hidden="true"></span><div class="cl-filter-btns"></div></div><div class="cl-sort-slot"></div>`;
+  clBar.className = "cl-bar";
+  clBar.innerHTML = `<div class="cl-filters" role="group"><span class="lb-sort-label" aria-hidden="true"></span><div class="cl-filter-btns"></div></div><div class="cl-sort-slot"></div>`;
   $(".cl-filter-btns", clBar).append(clMapPick.wrap, clMakerPick.wrap, clDiffPick.wrap, clCpsPick.wrap);
   $(".cl-filter-btns", clBar).insertAdjacentHTML("beforeend", ["broken", "empty", "run"].map((k) => `<button class="cl-hide${k === "run" ? " cl-only" : ""}" type="button" data-cl-hide="${k}" aria-pressed="false">${icon(k === "run" ? "flag" : "x")}<span></span></button>`).join("") +
     `<button class="cl-hide cl-random" type="button" data-cl-random>${icon("dice")}<span></span></button>`);
@@ -5702,8 +5699,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     fillClPick(clMapPick, "cl.allMaps", maps.map((k) => [k, MAP_FLAGS[k][0], MAP_FLAGS[k][1]]), clMap);
     fillClPick(clMakerPick, "cl.allMakers", makers.map((m) => [m, "", m]), clMaker);
     $(".cl-filters", clBar).setAttribute("aria-label", t("cl.filterBy"));
-    const label = (shown, ghost) => `<span>${esc(t(shown))}</span><span class="cl-label-ghost">${esc(t(ghost))}</span>`;
-    $(".cl-filters > .cl-label", clBar).innerHTML = label("cl.filterBy", "lb.sortBy");
+    $(".cl-filters > .lb-sort-label", clBar).textContent = t("cl.filterBy");
     // A difficulty no course has can't be picked
     fillClPick(clDiffPick, "cl.allDiffs", CL_DIFFS.map((k) => [k, "", t(`diff.${k}`), !COURSES.some((c) => diffIn(c, k))]), [...clDiffs],
       CL_DIFFS.filter((k) => clDiffs.has(k)).map((k) => t(`diff.${k}`)).join(", "));
@@ -5717,9 +5713,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     }
     $("[data-cl-random] span", clBar).textContent = t("cl.random");
     const b = ([key, ico, label]) => `<button type="button" data-cl-sort="${key}" aria-pressed="${clSort === key}">${icon(ico)}<span>${esc(t(label))}</span>${clSort === key ? sortArrow(key, clRev) : ""}</button>`;
-    $(".cl-sort-slot", clBar).innerHTML = `<div class="lb-sort" role="group" aria-label="${esc(t("lb.sortBy"))}"><span class="lb-sort-label cl-label" aria-hidden="true">${label("lb.sortBy", "cl.filterBy")}</span>` +
+    $(".cl-sort-slot", clBar).innerHTML = `<div class="lb-sort" role="group" aria-label="${esc(t("lb.sortBy"))}"><span class="lb-sort-label" aria-hidden="true">${esc(t("lb.sortBy"))}</span>` +
       `<span class="sort-btns">${CL_SORTS.map(b).join("")}</span></div>`;
-    fitSorts(clBar);
   }
   clBar.addEventListener("click", (e) => {
     if (e.target.closest("[data-cl-random]")) {
