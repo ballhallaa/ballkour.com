@@ -1087,6 +1087,7 @@
   "ed.lobby": "用于移动大厅",
   "ed.lobbySub": "玩家从第一个检查点上方天空中的大厅开始。如果想放到别处，请主持这段代码：飞到想放的位置，按左上角的操作来做。",
   "ed.language": "语言",
+  "ed.makeFinder": "生成大厅代码",
   "ed.lobbyDrop": "Documents/Overwatch/Workshop 中的 Log-….txt，来自你主持大厅代码的那局游戏",
   "ed.lobbyDetails": "关卡的详情里现在有这个大厅了。",
   "ed.makeLobby": "用这个大厅生成代码",

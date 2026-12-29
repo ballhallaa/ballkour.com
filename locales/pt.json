@@ -1087,6 +1087,7 @@
   "ed.lobby": "Para mudar o lobby",
   "ed.lobbySub": "Os jogadores começam no lobby, no céu acima do primeiro checkpoint. Se quiser ele em outro lugar, hospede este código: voe até onde ele deve ficar e siga os controles no canto superior esquerdo.",
   "ed.language": "Idioma",
+  "ed.makeFinder": "Criar código do lobby",
   "ed.lobbyDrop": "Log-….txt em Documents/Overwatch/Workshop, da partida em que você hospedou o código do lobby",
   "ed.lobbyDetails": "Os detalhes do percurso agora têm este lobby.",
   "ed.makeLobby": "Criar código com este lobby",

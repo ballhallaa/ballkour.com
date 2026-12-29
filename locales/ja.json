@@ -1087,6 +1087,7 @@
   "ed.lobby": "ロビーを動かす用",
   "ed.lobbySub": "プレイヤーは最初のチェックポイント上空のロビーから始まります。別の場所にしたいときは、このコードをホストしてください。置きたい場所まで飛び、左上の操作に従います。",
   "ed.language": "言語",
+  "ed.makeFinder": "ロビー用コードを作成",
   "ed.lobbyDrop": "ロビー用コードをホストしたゲームの Log-….txt（Documents/Overwatch/Workshop）",
   "ed.lobbyDetails": "コースの詳細にこのロビーが入りました。",
   "ed.makeLobby": "このロビーでコードを作成",

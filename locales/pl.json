@@ -1087,6 +1087,7 @@
   "ed.lobby": "Aby przenieść lobby",
   "ed.lobbySub": "Gracze zaczynają w lobby, na niebie nad pierwszym checkpointem. Jeśli chcesz je gdzie indziej, hostuj ten kod: poleć tam, gdzie ma być, i postępuj według sterowania w lewym górnym rogu.",
   "ed.language": "Język",
+  "ed.makeFinder": "Utwórz kod lobby",
   "ed.lobbyDrop": "Log-….txt w Documents/Overwatch/Workshop, z gry, w której hostowałeś kod lobby",
   "ed.lobbyDetails": "Szczegóły trasy mają teraz to lobby.",
   "ed.makeLobby": "Utwórz kod z tym lobby",

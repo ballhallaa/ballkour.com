@@ -1087,6 +1087,7 @@
   "ed.lobby": "Zum Verschieben der Lobby",
   "ed.lobbySub": "Spieler starten in der Lobby, am Himmel über dem ersten Checkpoint. Wenn du sie woanders haben willst, hoste diesen Code: Flieg dorthin, wo sie hin soll, und folge der Steuerung oben links.",
   "ed.language": "Sprache",
+  "ed.makeFinder": "Lobby-Code erstellen",
   "ed.lobbyDrop": "Log-….txt in Documents/Overwatch/Workshop, aus dem Spiel, in dem du den Lobby-Code gehostet hast",
   "ed.lobbyDetails": "Die Details der Strecke haben jetzt diese Lobby.",
   "ed.makeLobby": "Code mit dieser Lobby erstellen",
