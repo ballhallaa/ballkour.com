@@ -67,7 +67,68 @@ const NUMBERS = `{
   "hintEffects": []
 }
 `;
-const cpLines = (t) => t.split("\n").filter((l) => /^ +\{/.test(l)).map((l) => l.trim().replace(/,$/, ""));
+// Each checkpoint on one line, however many it's on
+const cpLines = (t) => [...t.slice(t.indexOf('"checkpoints"')).matchAll(/^ {4}\{(?:.*\},?$|\n[^]*?^ {4}\},?$)/gm)].map(([m]) => m.trim().replace(/,$/, "").replace(/\n */g, " ").replace(/\[ \{/g, "[{").replace(/\} \]/g, "}]"));
+
+// Course data with each checkpoint and recorded hint on one line, as they were until 2026-12-29
+const oneLine = (t) => t.replace(/^( +)\{\n[^]*?^\1\}(?=,?$)/gm, (m) => m.replace(/\n */g, " ").replace(/\[ \{/g, "[{").replace(/\} \]/g, "}]"));
+
+test("a checkpoint is a few short lines, with its orbs and objects one to a line, and a hint has a line for each part", () => {
+  const rows = NUMBERS.replace('"at": [30, 1, 2]', '"at": [30, 1, 2], "goalOrbs": [{ "at": [1, 2, 3] }]')
+    .replace('"hintEffects": []', '"hintEffects": [\n    { "cp": 0, "points": [[0, 1, 2], [3, 1, 2]], "times": [0, 1], "actions": [], "anchors": [] }\n  ]');
+  const now = I.numberCps(rows);
+  assert.ok(now.includes(`    {
+      "cp": 0, "at": [0, 1, 2],
+      "grapples": 1, "cooldown": 5, "piledriver": true,
+      "ring": 3,
+      "freewalk": "Grapple/Fireball",
+      "colors": { "ring": "Red", "lightShaft": "None" }
+    },
+    {
+      "cp": 1, "at": [10, 1, 2],
+      "grapples": "Unlimited", "piledriver": false,
+      "bhops": 0,
+      "objects": [
+        { "kind": "Anti-Orb", "size": 8, "at": [1, 2, 3], "value": 8 },
+        { "kind": "Freewalk Cloud", "size": 2, "at": [4, 5, 6], "value": 2 }
+      ]
+    },
+`), now);
+  assert.ok(now.endsWith(`    {
+      "cp": 3, "at": [30, 1, 2],
+      "colors": { "ring": "Yellow" },
+      "goalOrbs": [{ "at": [1, 2, 3] }]
+    }
+  ],
+  "hintEffects": [
+    {
+      "cp": 0,
+      "points": [[0, 1, 2], [3, 1, 2]],
+      "times": [0, 1],
+      "actions": [],
+      "anchors": []
+    }
+  ]
+}
+`), now);
+  assert.equal(I.courseData(I.readCourseData(rows)), now);
+});
+
+test("one-line checkpoints and hints are put over a few lines, and only when all of them are on one", () => {
+  const now = I.numberCps(NUMBERS), was = oneLine(now);
+  assert.equal(was.split("\n").filter((l) => /^ {4}\{ "cp": \d.*\},?$/.test(l)).length, 4);
+  assert.deepEqual([I.isOldFormat(was), I.numberCps(was), I.isOldFormat(now)], [true, now, false]);
+  // Comments stay where they were, and a line with one in it is left as it is
+  const noted = was.replace(/(\{ "cp": 1,.*\},)/, "$1 // mine").replace('{ "cp": 2,', '{ /* me */ "cp": 2,'), out = I.numberCps(noted);
+  assert.match(out, /\n    \}, \/\/ mine\n    \{ \/\* me \*\/ "cp": 2, .*\},\n    \{\n      "cp": 3,/);
+  assert.deepEqual([I.numberCps(out), I.isOldFormat(out), I.layoutKey(out)], [out, false, I.layoutKey(was)]);
+  assert.deepEqual(textChanges(noted, out).notes, null);
+  // What nobody's setting is still there, for its mistake to be said
+  assert.match(I.numberCps(was.replace('"cp": 0,', '"cp": 0, "grapple": 1,')), /\n      "grapple": 1,?\n/);
+  // All on one line, it stays that way
+  const all = JSON.stringify(JSON.parse(I.withoutNotes(now)));
+  assert.equal(I.numberCps(all), all);
+});
 
 test("a checkpoint's abilities, freewalk, bhops, colors, and objects are in words, and numbers still work", () => {
   const words = I.courseData(I.readCourseData(NUMBERS));
@@ -177,7 +238,7 @@ test("the log of a WIP course's change reads the words like the numbers, and lea
   assert.deepEqual([none.settings, none.cps, none.notes], [[], { gone: [], added: [], changed: [] }, null]);
   assert.deepEqual(textChanges(NUMBERS, I.withoutNotes(words)).notes, null);
   assert.deepEqual(textChanges(words, I.withoutNotes(NUMBERS)).notes, null);
-  const more = words.replace('"grapples": 1, "cooldown": 5', '"grapples": "Unlimited"').replace('"freewalk": "Grapple/Fireball", "colors": { "ring": "Red"', '"freewalk": "On", "bhops": 3, "colors": { "ring": "Blue"').replace('"kind": "Anti-Orb"', '"kind": "grapple orb"')
+  const more = words.replace('"grapples": 1, "cooldown": 5', '"grapples": "Unlimited"').replace('"freewalk": "Grapple/Fireball",\n      "colors": { "ring": "Red"', '"freewalk": "On", "bhops": 3,\n      "colors": { "ring": "Blue"').replace('"kind": "Anti-Orb"', '"kind": "grapple orb"')
     .replace('"lightShaft": "None" },\n  //', '"lightShaft": "Black" }, // mine\n  //');
   const { settings, cps, notes } = textChanges(NUMBERS, more);
   assert.deepEqual(settings, [["lightShaftColor", 15, 14]]);
@@ -235,20 +296,20 @@ test("a comment keeps every other character where it was, for the errors that sa
 });
 
 test("each checkpoint's line says its number, which is only its place in the list", () => {
-  assert.match(text, /\n    \{ "cp": 0, "at": \[0, 1, 2\]/);
-  assert.match(text, /\n    \{ "cp": 1, "at": \[10, 1, 2\]/);
-  const older = text.replace(/\{ "cp": \d+, "at"/g, '{ "at"');
-  assert.notEqual(older, text);
+  assert.match(text, /\n    \{\n      "cp": 0, "at": \[0, 1, 2\],\n/);
+  assert.match(text, /\n    \{\n      "cp": 1, "at": \[10, 1, 2\]\n    \}\n/);
+  const older = oneLine(text).replace(/\{ "cp": \d+, "at"/g, '{ "at"');
+  assert.notEqual(older, oneLine(text));
   assert.deepEqual(I.readCourseData(older), I.readCourseData(text));
   assert.equal(I.numberCps(older), text);
   assert.equal(I.numberCps(text), text);
 });
 
 test("the numbers are put right after a line's added, with the comments and the hints' numbers as they were", () => {
-  const more = text.replace('    { "cp": 0,', '    { "cp": 0, "at": [5, 5, 5], "grapples": "Unlimited", "piledriver": true }, // new { "cp": 9 }\n    { /* old */ "cp": 0,')
+  const more = text.replace('    {\n      "cp": 0,', '    { "cp": 0, "at": [5, 5, 5], "grapples": "Unlimited", "piledriver": true }, // new { "cp": 9 }\n    { /* old */ "cp": 0,')
     .replace('"hintEffects": []', '"hintEffects": [{ "cp": 0, "points": [[0, 1, 2], [3, 1, 2]], "times": [0, 1] }]');
   const right = I.numberCps(more);
-  assert.equal(right, more.replace('{ "cp": 1, "at": [10', '{ "cp": 2, "at": [10').replace('/* old */ "cp": 0', '/* old */ "cp": 1'));
+  assert.equal(right, more.replace('"cp": 1, "at": [10', '"cp": 2, "at": [10').replace('/* old */ "cp": 0', '/* old */ "cp": 1'));
   assert.deepEqual(I.readCourseData(right), I.readCourseData(more));
   assert.equal(I.layoutKey(right), I.layoutKey(more));
   assert.equal(I.numberCps(more.slice(0, -3)), more.slice(0, -3)); // can't be read
