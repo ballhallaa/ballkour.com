@@ -156,3 +156,18 @@ test("the makers' lines in a log are its export's author", () => {
   assert.equal(author(old), "A & B");
   assert.equal(author([...old, `${D} A`, "editor cleared none"]), "A & B");
 });
+
+test("a course that's only been started keeps its picks as details, which nothing else reads as a course", () => {
+  const picks = { map: "ilios", team: 2, point: 3, makers: [TAGGED, "C"] };
+  const text = I.blankDetails({ ...picks, mapName: "Ilios" });
+  assert.deepEqual(I.blankCourse(text), picks);
+  assert.ok(I.isDetails(text));
+  assert.throws(() => I.latestExport(text), /data/);
+  // With nothing picked yet
+  const none = { map: "", team: 1, point: 0, makers: ["Anonymous"] };
+  assert.deepEqual(I.blankCourse(I.blankDetails({ ...none, mapName: "" })), none);
+  // Off a Control map, and with nobody in Made by
+  const plain = { map: "rialto", team: 1, point: 0, makers: ["Anonymous"] };
+  assert.deepEqual(I.blankCourse(I.blankDetails({ ...plain, mapName: "Rialto" })), plain);
+  for (const other of [details, data, "", "[00:00:00] Welcome", '{ "detailsVersion": 1 }', '{ "detailsVersion": 1, "courseData": { "checkpoints": [']) assert.equal(I.blankCourse(other), null);
+});

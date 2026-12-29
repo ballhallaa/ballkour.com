@@ -1104,7 +1104,7 @@
   "ed.logLag": "Si les joueurs commencent à avoir du lag parce que le Workshop Inspector a enregistré beaucoup de données du parcours, exportez les données de votre parcours ici et relancez la partie avec le nouveau code.",
   "ed.credit": "Compilé dans ton navigateur par {overpy} ({license}), avec le code le plus récent de Ballkour.",
   "ed.submit": "Vérifier et envoyer le parcours",
-  "wip.hint": "Garde le parcours sur ton compte Discord, pour le rouvrir dans n’importe quel navigateur. Les personnes que tu identifies avec @ dans « Fait par » peuvent aussi l’ouvrir et y enregistrer des changements, et reçoivent un MP de Ballkyrie à ce sujet. Personne d’autre ne peut le voir sans son lien privé.",
+  "wip.hint": "Garde le parcours sur ton compte Discord, pour le rouvrir dans n’importe quel navigateur. Les personnes que tu identifies avec @ dans « Fait par » peuvent aussi l’ouvrir et y enregistrer des changements, et reçoivent un MP de Ballkyrie à ce sujet. Il est enregistré à son propre lien privé, ballkour.com/courses/wip/…, et personne d’autre ne peut le voir sans ce lien.",
   "sc.signinKept": "Votre parcours sera dans le formulaire une fois que vous serez connecté.",
   "signin.forWip": "Modifiez ce parcours si vous y êtes identifié, ou une copie à vous.",
   "wip.link": "Lien privé",

@@ -1355,6 +1355,20 @@ rule "Checkpoints":
     if (!more.length) return text;
     return more.reverse().reduce((out, [k, v]) => dataWith(out, k, v), isDetails(text) ? text : inDetails(text, makers, n));
   }
+  /* A course that's only been started: what's picked in Make a course's Start a course so far (its map, "" for none yet,
+     team, and control point), with nothing built yet, to save with the WIP courses. It's a form's details whose course data has no checkpoints, which
+     nothing else reads as a course. map is its settings key, mapName its English name, and makers as detailsMakers'. */
+  const blankDetails = ({ map, mapName, team, point, makers }) =>
+    dataWith(inDetails(courseData({ name: "", author: "", map: mapName, team, point, defaults: {}, cps: [], hints: [] }), makers, -1), "map", map);
+  // What was picked for one, from its text → { map, team, point, makers }, or null for any other text
+  function blankCourse(text) {
+    if (!isDetails(text)) return null;
+    let d;
+    try { d = JSON.parse(withoutNotes(text)); } catch (e) { return null; }
+    const data = d.courseData;
+    if (!data || !Array.isArray(data.checkpoints) || data.checkpoints.length) return null;
+    return { map: typeof d.map === "string" ? d.map : "", team: data.team === 2 ? 2 : 1, point: isPoint(data.point) ? data.point : 0, makers: detailsMakers(text) || [] };
+  }
   // Only the course data in the text, with the name, maker, map (mapNameOf: its settings key → its name), and lobby a
   // form's details have, as those are newer than its own
   function plainData(text, mapNameOf) {
@@ -1539,7 +1553,7 @@ rule "Checkpoints":
     return out;
   }
 
-  const api = { textWithFields, latestExport, clearedCps, latestLobby, loggedMakers, parseExport, parseCode, courseFiles, codeFiles, newCourseFiles, simplify, slug, gamemodeSetting, defaultMode, opyString, hintLines, withHintTexts, cpLocs, objectCounts, isCourseData, withoutNotes, courseData, readCourseData, exportLines, valueAt, dataWithLobby, dataWithTeam, withTeam, numberCps, layoutKey, isDetails, withData, dataWithAuthor, withoutAuthor, tidyText, textWith, detailsMakers, textWithMakers, plainData };
+  const api = { textWithFields, latestExport, clearedCps, latestLobby, loggedMakers, parseExport, parseCode, courseFiles, codeFiles, newCourseFiles, simplify, slug, gamemodeSetting, defaultMode, opyString, hintLines, withHintTexts, cpLocs, objectCounts, isCourseData, withoutNotes, courseData, readCourseData, exportLines, valueAt, dataWithLobby, dataWithTeam, withTeam, numberCps, layoutKey, isDetails, withData, dataWithAuthor, withoutAuthor, tidyText, textWith, detailsMakers, textWithMakers, plainData, blankDetails, blankCourse };
   // Node (the tests) by its own process object, as the worker has a module stand-in of its own for OverPy
   if (typeof process === "object" && process.versions && process.versions.node) module.exports = api;
   else root.BallkourImport = api;

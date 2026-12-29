@@ -1104,7 +1104,7 @@
   "ed.logLag": "Si los jugadores empiezan a tener lag porque el Workshop Inspector ha registrado muchos datos del recorrido, exporta los datos de tu recorrido aquí y reinicia la partida con el código nuevo.",
   "ed.credit": "Compilado en tu navegador por {overpy} ({license}), con el código más nuevo de Ballkour.",
   "ed.submit": "Revisar y enviar el recorrido",
-  "wip.hint": "Guarda el recorrido en tu cuenta de Discord para volver a abrirlo en cualquier navegador. Quienes etiquetes con @ en «Hecho por» también pueden abrirlo y guardar cambios, y reciben un MD de Ballkyrie para avisarles. Nadie más puede verlo sin su enlace privado.",
+  "wip.hint": "Guarda el recorrido en tu cuenta de Discord para volver a abrirlo en cualquier navegador. Quienes etiquetes con @ en «Hecho por» también pueden abrirlo y guardar cambios, y reciben un MD de Ballkyrie para avisarles. Se guarda en su propio enlace privado, ballkour.com/courses/wip/…, y nadie más puede verlo sin ese enlace.",
   "sc.signinKept": "Tu recorrido estará en el formulario cuando hayas iniciado sesión.",
   "signin.forWip": "Haz cambios en este recorrido si estás etiquetado en él, o en una copia tuya.",
   "wip.link": "Enlace privado",
