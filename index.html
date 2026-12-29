@@ -1476,7 +1476,7 @@ button.dc-open { padding: 0; border: 0; background: none; text-align: left; curs
 .pl-eyebrow .icon { width: 13px; height: 13px; }
 /* A run's course over its player's name, and on its row in what the run did (on its page and after it's sent), goes
    to the course's board, like the course in the lines over that row */
-/* A run's course wraps, with its Assisted tag, before it gets to Close */
+/* A run's course wraps, with its Assisted tag, before it gets to Close, on its page and over its video in the window */
 .pl-eyebrow.run-course { align-items: flex-start; }
 .run-course > .icon { flex: none; margin-top: 3px; }
 .run-course > span { min-width: 0; line-height: 19px; }
@@ -16903,11 +16903,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const { playerName: name, playerRef: discord, runTime: time, runMiss: miss, runGround: ground } = a.dataset;
     const ofCourse = c && "watchCourse" in a.dataset;
     const label = ofCourse ? `${t("course.watch")}: ${courseNo(c.n)} ${c.name}` : t("lb.watch", { time, player: name });
-    const toBoard = c ? `<a${ofCourse ? "" : ` class="nowrap"`} href="${boardUrl(c.n)}" data-board="${c.n}">${esc(`${courseNo(c.n)} `)}${flagName(c)}</a>` : "";
+    const toBoard = c ? `<a href="${boardUrl(c.n)}" data-board="${c.n}">${esc(`${courseNo(c.n)} `)}${flagName(c)}</a>` : "";
     vid.setAttribute("aria-label", label);
     vid.innerHTML = `<div class="vid-head"><div class="pl-who">` +
         (ofCourse ? `<p class="pl-eyebrow">${icon("play")}${esc(t("course.watch"))}</p><div class="vid-line"><h2 class="pl-name">${toBoard}</h2></div></div>`
-        : (c ? `<p class="pl-eyebrow">${icon("play")}${toBoard}</p>` : "") +
+        : (c ? `<p class="pl-eyebrow run-course">${icon("play")}<span>${toBoard}</span></p>` : "") +
           `<div class="vid-line"><div class="vid-who"><h2 class="pl-name is-name">${esc(caps(name))}</h2>${dcHtml({ name, discord })}</div>` +
             `<span class="vid-stats"><span class="stat time">${icon("bolt")}<span>${esc(time)}</span></span>` +
             missHtml(ground ? { ground: Number(ground) } : { miss: Number(miss) }, true) + `</span></div></div>`) +
