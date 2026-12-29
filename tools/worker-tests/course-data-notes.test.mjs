@@ -89,8 +89,8 @@ test("a checkpoint is a few short lines, with its orbs and objects one to a line
       "grapples": "Unlimited", "piledriver": false,
       "bhops": 0,
       "objects": [
-        { "kind": "Anti-Orb", "size": 8, "at": [1, 2, 3], "value": 8 },
-        { "kind": "Freewalk Cloud", "size": 2, "at": [4, 5, 6], "value": 2 }
+        { "kind": "Anti-Orb", "size": 8, "at": [1, 2, 3] },
+        { "kind": "Freewalk Cloud", "size": 2, "at": [4, 5, 6] }
       ]
     },
 `), now);
@@ -134,7 +134,7 @@ test("a checkpoint's abilities, freewalk, bhops, colors, and objects are in word
   const words = I.courseData(I.readCourseData(NUMBERS));
   assert.deepEqual(cpLines(words), [
     '{ "cp": 0, "at": [0, 1, 2], "grapples": 1, "cooldown": 5, "piledriver": true, "ring": 3, "freewalk": "Grapple/Fireball", "colors": { "ring": "Red", "lightShaft": "None" } }',
-    '{ "cp": 1, "at": [10, 1, 2], "grapples": "Unlimited", "piledriver": false, "bhops": 0, "objects": [{ "kind": "Anti-Orb", "size": 8, "at": [1, 2, 3], "value": 8 }, { "kind": "Freewalk Cloud", "size": 2, "at": [4, 5, 6], "value": 2 }] }',
+    '{ "cp": 1, "at": [10, 1, 2], "grapples": "Unlimited", "piledriver": false, "bhops": 0, "objects": [{ "kind": "Anti-Orb", "size": 8, "at": [1, 2, 3] }, { "kind": "Freewalk Cloud", "size": 2, "at": [4, 5, 6] }] }',
     '{ "cp": 2, "at": [20, 1, 2], "grapples": 0, "piledriver": true, "freewalk": "Grapple/Fireball", "bhops": 0 }',
     '{ "cp": 3, "at": [30, 1, 2], "colors": { "ring": "Yellow" } }',
   ]);
@@ -191,7 +191,7 @@ test("every number the game has for them comes back the same from its words", ()
   }
   for (let kind = 0; kind < 14; kind++) {
     if (kind === 9) continue; // a bounce pad, which is left out
-    const objects = [[kind, 1.5, [1, 2, 3], 2]], [text, cp] = back({ objects });
+    const objects = [[kind, 1.5, [1, 2, 3], 1.5]], [text, cp] = back({ objects });
     assert.deepEqual(cp.objects, objects);
     assert.equal(/"kind": \d/.test(text), ![0, 10, 11, 13].includes(kind), text);
   }
@@ -209,6 +209,22 @@ test("what's typed around the numbers stays, and so do numbers the words can't s
   // Comments that aren't the site's own, word for word
   const mine = NUMBERS.replace("piledriver: 1 on, 0 off", "piledriver: 1 on, 0 off, mine");
   assert.match(I.numberCps(mine), /\/\/ abilities: \[grapples, piledriver\]\n[^\n]+\n[^\n]+, mine\n/);
+});
+
+test("an object's size is only its size: the value it had again until 2026-12-29 is taken out, and does nothing", () => {
+  const objects = (list) => I.numberCps(NUMBERS).replace(/"objects": \[[^]*?\n {6}\]/, `"objects": [${list}]`);
+  const now = objects('{ "kind": "Anti-Orb", "size": 9, "at": [1, 2, 3] }');
+  for (const was of ['{ "kind": "Anti-Orb", "size": 9, "at": [1, 2, 3], "value": 8 }', '{ "value": 8, "kind": "Anti-Orb", "size": 9, "at": [1, 2, 3] }', '{ "kind": "Anti-Orb", "size": 9, "value": 9, "at": [1, 2, 3] }']) {
+    const old = objects(was), log = textChanges(old, now);
+    assert.deepEqual([I.isOldFormat(old), I.numberCps(old), I.isOldFormat(now)], [true, now, false]);
+    assert.deepEqual(I.readCourseData(old), I.readCourseData(now));
+    assert.equal(I.layoutKey(old), I.layoutKey(now));
+    assert.deepEqual([log.settings, log.cps, log.notes], [[], { gone: [], added: [], changed: [] }, null]);
+  }
+  // One with a comment in it stays as it's written
+  const noted = objects('{ "kind": "Anti-Orb", "size": 9, "at": [1, 2, 3], "value": /* mine */ 9 }');
+  assert.deepEqual([I.numberCps(noted), I.isOldFormat(noted)], [noted, false]);
+  assert.throws(() => I.readCourseData(objects('{ "kind": "Anti-Orb", "sise": 9, "at": [1, 2, 3] }')), (e) => /has "sise", which isn't one of "kind", "size", "at"$/.test(e.detail));
 });
 
 test("words are read in any case, and a wrong one says what it should be", () => {
