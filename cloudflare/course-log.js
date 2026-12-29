@@ -28,13 +28,14 @@ const withoutNotes = (text) => text.replace(NOTES, (m) => (m[0] === '"' ? m : " 
 const SITE_NOTES = new Set([
   "Colors: White, Yellow, Lime Green, Green, Turquoise, Aqua, Sky Blue, Blue,", "Violet, Purple, Rose, Red, Orange, Gray, Black, Rainbow, or Color Cycle,",
   "and None in place of Rainbow for lightShaft",
-  "cp: the checkpoint's number, to find it by. Its place in the list is what counts,", "so after adding, moving, or taking out a line, the numbers put themselves right",
+  "cp: the checkpoint's number, to find it by. Its place in the list is what counts,", "so after adding, moving, or taking out one, the numbers put themselves right",
   'grapples: 0 to 5, or "Unlimited"', "cooldown: seconds between grapples, 1 to 5, left out for none", "piledriver: true for on, false for off",
   "colors: its own ring, endRing, and lightShaft, each left out for the course's",
   "freewalk: when touching the ground isn't a missed checkpoint, left out for never", '"Grapple/Fireball": while grappling or at fireball speed',
   '"Fireball": only at fireball speed', '"On": always', 'bhops: 0 to 5, or "Unlimited", left out for 1',
   'objects\' kind: "Anti-Orb", "Grapple Orb", "Anti-Grapple Orb", or "Freewalk Cloud"',
   // Until 2026-12-29
+  "so after adding, moving, or taking out a line, the numbers put themselves right",
   "objects' kind: 0 Anti-Orb, 10 Grapple Orb, 11 Anti-Grapple Orb, 13 Freewalk Cloud",
   "Colors: 0 White, 1 Yellow, 2 Lime Green, 3 Green, 4 Turquoise, 5 Aqua,", "6 Sky Blue, 7 Blue, 8 Violet, 9 Purple, 10 Rose, 11 Red, 12 Orange,",
   "13 Gray, 14 Black, 15 Rainbow (no light shaft for lightShaft), 16 Color Cycle",

@@ -1227,8 +1227,11 @@ rule "Checkpoints":
   ];
   const OWN_COLOR_NOTES = ["colors: its own ring, endRing, and lightShaft, each left out for the course's"];
   const KIND_NOTES = ["objects' kind: \"Anti-Orb\", \"Grapple Orb\", \"Anti-Grapple Orb\", or \"Freewalk Cloud\""];
+  const MOVED_NOTE = "so after adding, moving, or taking out one, the numbers put themselves right";
   // What they said until 2026-12-29, and what they say now (see numberCps)
   const OLD_NOTES = [
+    // From when each checkpoint was on one line
+    [["  so after adding, moving, or taking out a line, the numbers put themselves right"], [`  ${MOVED_NOTE}`]],
     [["Colors: 0 White, 1 Yellow, 2 Lime Green, 3 Green, 4 Turquoise, 5 Aqua,",
       "6 Sky Blue, 7 Blue, 8 Violet, 9 Purple, 10 Rose, 11 Red, 12 Orange,",
       "13 Gray, 14 Black, 15 Rainbow (no light shaft for lightShaft), 16 Color Cycle"], COLOR_NOTES],
@@ -1247,7 +1250,7 @@ rule "Checkpoints":
   ];
   const CP_NOTES = [
     "cp: the checkpoint's number, to find it by. Its place in the list is what counts,",
-    "  so after adding, moving, or taking out a line, the numbers put themselves right",
+    `  ${MOVED_NOTE}`,
     ...ABILITY_NOTES,
     ...OWN_COLOR_NOTES,
     ...RULE_NOTES,
@@ -1262,6 +1265,21 @@ rule "Checkpoints":
   const inline = (v) => (Array.isArray(v) ? `[${v.map(inline).join(", ")}]`
     : v && typeof v === "object" ? `{ ${Object.entries(v).map(([k, x]) => `${JSON.stringify(k)}: ${inline(x)}`).join(", ")} }`
     : JSON.stringify(v));
+  // A list with each thing in it on its own line, or on the same one when there's only one. pad: the spaces its line starts with
+  const stacked = (list, pad) => (Array.isArray(list) && list.length > 1 ? `[\n${list.map((v) => `${pad}  ${inline(v)}`).join(",\n")}\n${pad}]` : inline(list));
+  // Which of a checkpoint's settings share a line. Its goal orbs and objects come after them, one to a line.
+  const CP_LINES = [["cp", "at"], ["grapples", "cooldown", "piledriver", "abilities"], ["ring", "endRing", "landing"], ["freewalk", "bhops", "rules"], ["colors"]];
+  const CP_LISTS = ["goalOrbs", "objects"];
+  /* A checkpoint, or a recorded hint, over a few short lines (user, 2026-12-29: until then each was on one line, of up
+     to 550 characters for a checkpoint). A hint has a line for each part of it. */
+  const block = (lines, pad) => `{\n${lines.map((l) => `${pad}  ${l}`).join(",\n")}\n${pad}}`;
+  const pairs = (row, keys) => keys.filter((k) => row[k] !== undefined).map((k) => `${JSON.stringify(k)}: ${inline(row[k])}`).join(", ");
+  function cpBlock(row, pad) {
+    const known = [...CP_LINES.flat(), ...CP_LISTS];
+    return block([...CP_LINES.map((keys) => pairs(row, keys)), pairs(row, Object.keys(row).filter((k) => !known.includes(k))),
+      ...CP_LISTS.map((k) => (row[k] === undefined ? "" : `${JSON.stringify(k)}: ${stacked(row[k], `${pad}  `)}`))].filter(Boolean), pad);
+  }
+  const hintBlock = (row, pad) => block(Object.keys(row).map((k) => pairs(row, [k])).filter(Boolean), pad);
   function courseData(ex) {
     const d = (i) => (typeof ex.defaults[i] === "number" ? ex.defaults[i] : TEMPLATE_DEFAULTS[i]);
     const last = ex.cps.length - 1;
@@ -1291,9 +1309,9 @@ rule "Checkpoints":
       colors: Object.fromEntries(COLOR_KEYS.map((k, i) => [k, colorWords(k)[d(3 + i)] || d(3 + i)])),
     };
     const hints = ex.hints.map(([cp, points, times, actions, anchors]) => ({ cp, points, times, actions, anchors }));
-    const list = (rows) => (rows.length ? `[\n${rows.map((r) => `    ${inline(r)}`).join(",\n")}\n  ]` : "[]");
+    const list = (rows, put) => (rows.length ? `[\n${rows.map((r) => `    ${put(r, "    ")}`).join(",\n")}\n  ]` : "[]");
     return "{\n" + Object.entries(head).map(([k, v]) => `${k === "colors" ? notes(COLOR_NOTES) : ""}  ${JSON.stringify(k)}: ${inline(v)},\n`).join("") +
-      `${notes(CP_NOTES)}  "checkpoints": ${list(cps)},\n  "${HINTS_KEY}": ${list(hints)}\n}\n`;
+      `${notes(CP_NOTES)}  "checkpoints": ${list(cps, cpBlock)},\n  "${HINTS_KEY}": ${list(hints, hintBlock)}\n}\n`;
   }
 
   // Where a key's value is in the text's outermost { } (course data, or a course form's copied details): [from, to], or
@@ -1531,31 +1549,52 @@ rule "Checkpoints":
     const lines = was.map((l) => `// ${l.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`);
     return out.replace(new RegExp(`^([ \\t]*)${lines.join("(\\r?\\n)[ \\t]*")}(?=\\r?$)`, "m"), (m, gap, end) => now.map((l) => `${gap}// ${l}`).join(end));
   }, text);
+  // The text with each { } in one of its lists changed (change: its text, its place in the list, where it starts → text)
+  function withRows(text, key, change) {
+    const [from, to] = valueAt(text, key);
+    let out = text.slice(0, from), done = from, depth = 0, start = 0, i = 0;
+    for (const m of withoutNotes(text).slice(from, to).matchAll(/"(?:\\.|[^"\\\n])*"|[{}[\]]/g)) {
+      if (m[0] === "{" || m[0] === "[") { if (++depth === 2) start = from + m.index; } else if ((m[0] === "}" || m[0] === "]") && --depth === 1) {
+        const end = from + m.index + 1;
+        out += text.slice(done, start) + change(text.slice(start, end), i++, start);
+        done = end;
+      }
+    }
+    return out + text.slice(done);
+  }
+  const isRows = (rows) => Array.isArray(rows) && rows.every((r) => r && typeof r === "object" && !Array.isArray(r) && Object.keys(r).length);
+  /* A list from when each checkpoint and recorded hint was on one line (until 2026-12-29), over a few lines each, as
+     courseData writes them now. Once any of them is, the list is a new one, and a line typed into it stays as it's
+     written. So does one with a comment in it, or with something else before it on its line. */
+  function withBlocks(text, key, rows, put) {
+    let old = isRows(rows) && rows.length > 0;
+    if (old) withRows(text, key, (row) => { if (row.includes("\n")) old = false; return row; });
+    if (!old) return text;
+    const end = text.includes("\r\n") ? "\r\n" : "\n";
+    return withRows(text, key, (row, i, start) => {
+      const pad = text.slice(text.lastIndexOf("\n", start - 1) + 1, start);
+      return /\S/.test(pad) || withoutNotes(row) !== row ? row : put(JSON.parse(row), pad).replace(/\n/g, end);
+    });
+  }
   // Course data with each checkpoint's "cp" as its place in the list, put in where it's missing (text from before
-  // 2026-12-26 has none), its abilities, rules, colors, and objects' kinds in words (numbers until 2026-12-29), and its mark, number, and hints
-  // by their names now, the rest as it's written. Text that can't be read stays as it is.
+  // 2026-12-26 has none), its abilities, rules, colors, and objects' kinds in words (numbers until 2026-12-29), its mark, number, and hints
+  // by their names now, and its checkpoints and hints over a few lines each, the rest as it's written. Text that can't be read stays as it is.
   function numberCps(text) {
     let data;
     try { data = JSON.parse(withoutNotes(text)); } catch (e) { return text; }
     const rows = data && data.checkpoints;
-    if (!Array.isArray(rows) || !rows.every((r) => r && typeof r === "object" && !Array.isArray(r) && Object.keys(r).length)) return text;
+    if (!isRows(rows)) return text;
     for (const [was, now] of [[OLD_DATA_MARK, DATA_MARK], ["course", "courseId"], [OLD_HINTS_KEY, HINTS_KEY]]) {
       if (data[was] === undefined || data[now] !== undefined) continue;
       const old = JSON.stringify(was), at = withoutNotes(text).search(new RegExp(`${old}\\s*:`));
       if (at >= 0) text = text.slice(0, at) + JSON.stringify(now) + text.slice(at + old.length);
     }
     text = wordedNotes(wordedColors(text, data.colors));
-    const [from, to] = valueAt(text, "checkpoints");
-    let out = text.slice(0, from), done = from, depth = 0, start = 0, i = 0;
-    for (const m of withoutNotes(text).slice(from, to).matchAll(/"(?:\\.|[^"\\\n])*"|[{}[\]]/g)) {
-      if (m[0] === "{" || m[0] === "[") { if (++depth === 2) start = from + m.index; } else if ((m[0] === "}" || m[0] === "]") && --depth === 1) {
-        const end = from + m.index + 1, row = wordedCp(text.slice(start, end), rows[i]), at = valueAt(row, "cp");
-        out += text.slice(done, start) + (at ? row.slice(0, at[0]) + i + row.slice(at[1]) : `{ "cp": ${i},${row.slice(1)}`);
-        done = end;
-        i++;
-      }
-    }
-    return out + text.slice(done);
+    text = withRows(text, "checkpoints", (was, i) => {
+      const row = wordedCp(was, rows[i]), at = valueAt(row, "cp");
+      return at ? row.slice(0, at[0]) + i + row.slice(at[1]) : `{ "cp": ${i},${row.slice(1)}`;
+    });
+    return withBlocks(withBlocks(text, "checkpoints", rows, cpBlock), HINTS_KEY, data[HINTS_KEY] || data[OLD_HINTS_KEY], hintBlock);
   }
   // What course data's layout is, the same for two with the same one, whatever comments, name, maker, and map they have
   const layoutKey = (text) => JSON.stringify(exportLines(readCourseData(text)).filter(([kind]) => !["course", "author", "map"].includes(kind)));
