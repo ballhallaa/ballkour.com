@@ -1009,7 +1009,7 @@ rule "Checkpoints":
     return team === 2 ? one.replace(/^#!include "[^"\n]*game-settings\.opy"\n/m, (line) => line + TEAM_2) : one;
   }
 
-  // The course file: its name, author, team, control point and game mode (tools/course_import.py write_template and
+  // The course file: its name, author, team, control point, and game mode (tools/course_import.py write_template and
   // update_main)
   function mainOpy({ name, author, makers, team, point, mapKey, modeKey }) {
     let text = MAIN_TEMPLATE.replace('"New Course"', opyString(name));

@@ -1028,7 +1028,7 @@ main:focus { outline: none; }
 .run .stat.time { grid-area: time; }
 .run .stat.miss { grid-area: miss; }
 /* An assisted run's ground time ("6.22", "1:05.20") needs more room than mistakes: its column is as wide as the
-   board's longest one (--ground-ch characters, see runsHtml), its arrow (15px) and the gap after it (5px), so a board
+   board's longest one (--ground-ch characters, see runsHtml), its arrow (15px), and the gap after it (5px), so a board
    of short ones doesn't leave a gap after the time. A character of JetBrains Mono is 0.6 of its size (14.5px). */
 .run.g { grid-template-columns: 26px minmax(0, 1fr) auto calc(20px + var(--ground-ch, 7) * 8.7px); }
 .run-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 16px/1.2 var(--body); letter-spacing: .03em; color: var(--ink-2); }
@@ -1524,7 +1524,7 @@ button.dc-open { padding: 0; border: 0; background: none; text-align: left; curs
 @media (max-width: 520px) { .pic-lang-menu { position: static; flex: 1 0 100%; width: auto; max-width: none; } }
 .pic-busy .pic-img, .pic-busy .pic-btns > * { opacity: .45; pointer-events: none; }
 /* A run's video: a window as big as the screen leaves room for (its height too, so the whole video fits), with the
-   course, the player, the time and mistakes over it, and a link to it on its own site under it */
+   course, the player, and the time and mistakes over it, and a link to it on its own site under it */
 .vid { width: min(960px, calc(100vw - 32px), max(320px, calc((100dvh - 170px) * 16 / 9))); max-width: none; max-height: calc(100dvh - 32px); margin: auto; padding: 0 0 14px; border: 1px solid var(--line-hi); border-radius: var(--r); background: #08100d; color: var(--ink); overflow-y: auto; box-shadow: 0 30px 80px rgba(0, 0, 0, .6); }
 .vid[open] { animation: pop .18s ease-out; }
 .vid::backdrop { background: rgba(2, 5, 4, .78); }
@@ -4468,7 +4468,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
      retired one. */
   const brkCan = (c) => !c.retired && !(c.broken && !c.brokenMark);
   /* Under a course's name, a line each, so a long name or map never jumbles them: who made it ("Made by: Spiz &
-     ballhallaa", as the game credits them); the map it's on, its checkpoints and how many have a hint (a dot between
+     ballhallaa", as the game credits them); the map it's on, its checkpoints, and how many have a hint (a dot between
      each); its difficulty and video; then its description. */
   const courseMeta = (c) => {
     const hints = Number.isInteger(c.cps) && Number.isInteger(c.hinted)
