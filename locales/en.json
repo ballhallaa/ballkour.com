@@ -30,7 +30,7 @@
   "ed.point": "Control point",
   "ed.author": "Made by",
   "ed.authorHint": "Left blank, it says Anonymous. Press Enter, a space, or a comma after each name. Everyone you tag with @ can edit the course too, once it’s submitted. Press a tagged name to change how it’s shown in-game. All text in-game is automatically capitalized.",
-  "wip.hint": "Keeps the course on your Discord account, to open again in any browser. Anyone you tag with @ in Made by can open it and save changes to it too, and gets a DM from Ballkyrie about it. It’s saved at its own private link, ballkour.com/courses/wip/…, and nobody else can see it without that link.",
+  "wip.hint": "Keeps the course on your Discord account, to open again in any browser. Anyone you tag with @ in Made by can open it and save changes to it too. Ballkyrie sends all of you a DM about it, and another with what’s different each time it changes. It’s saved at its own private link, ballkour.com/courses/wip/…, and nobody else can see it without that link.",
   "ed.makeNew": "Make editor code",
   "ed.copy": "Copy",
   "ed.download": "Download",

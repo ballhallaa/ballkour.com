@@ -1110,7 +1110,7 @@
   "ed.logLag": "Wenn es bei Spielern anfängt zu laggen, weil der Workshop Inspector viele Streckendaten aufgezeichnet hat, exportiere deine Streckendaten hierher und starte das Match mit dem neuen Code neu.",
   "ed.credit": "In deinem Browser kompiliert von {overpy} ({license}), mit Ballkours neuestem Code.",
   "ed.submit": "Strecke prüfen und einreichen",
-  "wip.hint": "Speichert die Strecke in deinem Discord-Konto, damit du sie in jedem Browser wieder öffnen kannst. Alle, die du unter „Gebaut von“ mit @ markierst, können sie auch öffnen und Änderungen speichern und bekommen dazu eine DM von Ballkyrie. Sie wird unter ihrem eigenen privaten Link gespeichert, ballkour.com/courses/wip/…, und ohne diesen Link kann sie sonst niemand sehen.",
+  "wip.hint": "Speichert die Strecke in deinem Discord-Konto, damit du sie in jedem Browser wieder öffnen kannst. Alle, die du unter „Gebaut von“ mit @ markierst, können sie auch öffnen und Änderungen speichern. Ballkyrie schickt euch allen eine DM dazu und bei jeder Änderung eine weitere mit dem, was anders ist. Sie wird unter ihrem eigenen privaten Link gespeichert, ballkour.com/courses/wip/…, und ohne diesen Link kann sie sonst niemand sehen.",
   "sc.signinKept": "Deine Strecke steht im Formular, sobald du angemeldet bist.",
   "signin.forWip": "Ändere diese Strecke, wenn du darin markiert bist, oder eine eigene Kopie davon.",
   "wip.link": "Privater Link",

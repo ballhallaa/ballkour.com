@@ -62,6 +62,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { loadCourses, rate, combine, standings, playerKey, score, sameRun } from "./ratings.js";
 import { COMPILER, PREMADE } from "./compiler.js";
+import { wipChanges } from "./wip-log.js";
 
 const GUILD_ID = "1212553452283101245";
 // Where players open a ticket on our Discord, linked in the bot's messages about runs and claims turned down
@@ -1834,7 +1835,7 @@ async function pingPlayers(env, channel, ids, message, what) {
 }
 /* And in a direct message, for what isn't for everyone to see: the owner's to-do list (see toDo), what an admin did
    to the course of someone who isn't tagged as its maker, as a ping would name them (see senderOf), and that someone's
-   tagged in a WIP course (see wipPost). Someone who doesn't
+   tagged in a WIP course, or a WIP course of theirs was made or changed (see wipPost and wipEditPost). Someone who doesn't
    take DMs from server members, or isn't on the server, just doesn't get one (and `npx wrangler tail` says so). */
 async function tellPlayer(env, id, message, what) {
   if (env.NOTIFY_PLAYERS !== "on" || !env.DISCORD_BOT_TOKEN || !/^\d{17,20}$/.test(id || "")) return;
@@ -3054,6 +3055,8 @@ async function courseDataOf(request, env) {
    the makers it tags (see readMakers) can see, open, or save it, not even admins; only its owner can delete it, and a
    tag taken off takes that away. For anyone else it's "gone", the same as one that was never there. Someone it newly tags
    gets a DM from Ballkyrie (user, 2026-12-29), as a ping in a channel would show everyone there's a course coming.
+   So does whoever saves a new one, and each save after that
+   sends its owner and the makers it tags what changed, whoever saved it included (user, 2026-12-29, see wipEditPost).
    Each has a private link too (/courses/wip/<its key>, see wipKey), for its makers to share: whoever has it can see the course as it
    was last saved and make its code to play, signed in or not, but not change it. Its owner can give it a new link, and the
    old one stops working (user, 2026-12-29). They're in the private repo (see
@@ -3179,17 +3182,17 @@ async function wipByLink(request, env, key) {
   if (raw === null) throw new Error(`${c.file} isn't there`);
   return answer(200, { course: await wipShown(env, c, user), text: raw });
 }
-// The DM to someone who was just tagged in one
-function wipPost(c, user, link, site) {
+// The DM to someone who was just tagged in one, or (mine) to whoever just saved it as a new one
+function wipPost(c, user, link, site, mine = false) {
   const [flag, map] = MAP_FLAGS[c.map] || ["", ""];
   return {
     embeds: [{
-      title: `You're tagged in a WIP course: ${flag ? `${flag} ` : ""}${titleSafe(c.name)}`,
+      title: `${mine ? "New WIP course" : "You're tagged in a WIP course"}: ${flag ? `${flag} ` : ""}${titleSafe(c.name)}`,
       url: link,
       color: GREEN,
-      description: `You can open it, change it, and save your changes. It's under **WIP courses**, at the top of **Make a course** on [ballkour.com](${site}/make-course), once you're signed in with Discord.`,
+      description: `${mine ? "It's saved, and nobody else can see it but the makers you tag and whoever has its private link." : "You can open it, change it, and save your changes."} It's under **WIP courses**, at the top of **Make a course** on [ballkour.com](${site}/make-course), once you're signed in with Discord. You'll get a message here each time it changes, with what's different.`,
       fields: [
-        { name: "Tagged by", value: `<@${user.id}>`, inline: true },
+        ...(mine ? [] : [{ name: "Tagged by", value: `<@${user.id}>`, inline: true }]),
         ...(map ? [{ name: "Map", value: map, inline: true }] : []),
         { name: "Made by", value: madeBy(c), inline: true },
       ],
@@ -3197,6 +3200,79 @@ function wipPost(c, user, link, site) {
     }],
     components: [{ type: 1, components: [{ type: 2, style: 5, label: "Open course", url: link }] }],
   };
+}
+// Lines as a field's value, as many as fit in most letters, then how many more there are
+function cutLines(lines, most) {
+  const said = [];
+  let left = most - 20; // for "…and 1,000 more"
+  for (const l of lines) {
+    if (l.length + 1 > left) break;
+    said.push(l);
+    left -= l.length + 1;
+  }
+  const more = lines.length - said.length;
+  return [...said, ...(more ? [said.length ? `…and ${more.toLocaleString("en")} more` : `${more.toLocaleString("en")} change${more === 1 ? "" : "s"}`] : [])].join("\n");
+}
+/* What a save changed in one, a field each, git-style like the Edit form's last change on the page (see renderScLast in
+   index.html): "- before" and "+ after", which Discord colors, a side that's empty left out. was and now are its lines
+   on the list, and texts its two texts ([before, after], or null when the one before couldn't be read). most: how long a
+   field's list can get. [] when nothing did, comments included. */
+function wipFields(was, now, texts, most) {
+  // As it's typed, as nothing in a code block needs escaping, but nothing in it can end the block
+  const short = (v, n = 200) => { const said = [...String(v)]; return said.length > n ? `${said.slice(0, n).join("").trimEnd()}…` : said.join(""); };
+  const list = (name, lines) => (lines.length ? [{ name, value: `\`\`\`diff\n${cutLines(lines, most).replace(/`{3}/g, "'''")}\n\`\`\``, inline: false }] : []);
+  const sides = (x, y) => [...(x ? [`- ${x}`] : []), ...(y ? [`+ ${y}`] : [])];
+  const mapOf = (c) => (MAP_FLAGS[c.map] ? MAP_FLAGS[c.map].join(" ") : "");
+  // Its names, with an "@" on each it tags, as mentions don't work in there
+  const makersOf = (c) => (c.makers || []).reduce((text, m) => { const at = nameAt(text, m.name); return at < 0 ? text : `${text.slice(0, at)}@${text.slice(at)}`; }, String(c.author || ""));
+  const count = (k, what) => (Number.isInteger(was[k]) && Number.isInteger(now[k]) && was[k] !== now[k] ? sides(...[was[k], now[k]].map((n) => `${n} ${what}${n === 1 ? "" : "s"}`)) : []);
+  const same = texts && texts[0] === texts[1], log = texts && !same ? wipChanges(...texts) : null;
+  const pair = (name, k, show = short) => (log && log[k] ? list(name, sides(...log[k].map((v) => show(v)))) : []);
+  const hintLines = () => {
+    const [a, b] = log.hintTexts.map((hints) => new Map(hints.map((h) => [h.cp, `CP ${h.cp}: ${short(h.text.replace(/\s+/g, " "))}`])));
+    return [...new Set([...a.keys(), ...b.keys()])].sort((x, y) => x - y).flatMap((cp) => (a.get(cp) === b.get(cp) ? [] : sides(a.get(cp), b.get(cp))));
+  };
+  return [
+    ...(was.name !== now.name ? list(EDIT_LABELS.name, sides(was.name, now.name)) : []),
+    ...(was.map !== now.map ? list(EDIT_LABELS.map, sides(mapOf(was), mapOf(now))) : []),
+    ...(madeBy(was) !== madeBy(now) ? list(EDIT_LABELS.author, sides(makersOf(was), makersOf(now))) : []),
+    ...(log ? log.settings.flatMap(([name, x, y]) => list(name, sides(x, y))) : []),
+    ...list("Checkpoints", [...count("cps", "checkpoint"), ...(log ? log.checkpoints : [])]),
+    ...list("Hints", [...count("hints", "hint"), ...(log ? log.hints : [])]),
+    ...(log && log.hintTexts ? list(EDIT_LABELS.hintTexts, hintLines()) : []),
+    ...pair(EDIT_LABELS.lobby, "lobby", (l) => lobbyShown({ layoutLobby: l })),
+    ...pair(EDIT_LABELS.difficulty, "difficulty", difficultyName),
+    ...pair(EDIT_LABELS.description, "description"),
+    ...pair(EDIT_LABELS.video, "video"),
+    ...(log && log.notes ? list("Comments", ["-", "+"].flatMap((sign, i) => log.notes[i].map((n) => `${sign} ${short(n)}`))) : []),
+    ...(log || same ? [] : [{ name: "Layout", value: "It couldn't be compared with the save before this one.", inline: false }]),
+  ];
+}
+// The DM to its owner and makers after a save, or null when it changed nothing
+function wipEditPost(was, now, texts, user, link) {
+  const [flag] = MAP_FLAGS[now.map] || [""];
+  let embed = null;
+  // Shorter lists when it's more than Discord takes
+  for (const most of [1000, 500, 200]) {
+    const fields = wipFields(was, now, texts, most);
+    if (!fields.length) return null;
+    embed = {
+      title: `WIP course changed: ${flag ? `${flag} ` : ""}${titleSafe(now.name)}`,
+      url: link,
+      color: BLUE,
+      fields: [...fields, { name: "Changed by", value: `<@${user.id}>`, inline: true }],
+      timestamp: new Date().toISOString(),
+    };
+    if (embedFits(embed)) break;
+  }
+  return { embeds: [embed], components: [{ type: 1, components: [{ type: 2, style: 5, label: "Open course", url: link }] }] };
+}
+// Tells these people what a save changed. The text before it is still on the branch then.
+async function tellWipEdit(env, to, was, now, text, user, link) {
+  let before = null;
+  try { before = (await readData(env, await runsApi(env), wipPath(was.owner, was.file), { ...privateWhere(env), asIs: true })).raw; } catch (e) { console.error(`WIP course ${now.id}: couldn't read its text before: ${(e && e.message) || e}`); }
+  const post = wipEditPost(was, now, before === null ? null : [before, text], user, link);
+  if (post) await Promise.all(to.map((id) => tellPlayer(env, id, post, `WIP course ${now.id}`)));
 }
 // How many hints and objects it has, as the page counted them → { hints, objects }, or {} when that isn't what came
 function wipCounts({ hints, objects }) {
@@ -3304,13 +3380,13 @@ async function wipCourses(request, env, ctx) {
   const owner = was ? was.owner : user.id, file = random();
   const put = await editData(env, wipPath(owner, file), () => ({}), () => text, () => ({ message: `chore: save the WIP course ${name}` }), { ...privateWhere(env), asIs: true });
   if (put.error) return answer(put.status, { error: put.error });
-  let line = null, old = "", tagged = [];
+  let line = null, before = null, tagged = [];
   const saved = await editWip(env, (data) => {
     const r = refused(data);
     if (r) return r;
     const c = data.courses.find((x) => id && x.id === id), names = c && c.owner !== user.id ? takenOut(c, { author, makers }, user) : [];
     if (names.length) return { error: "makers", status: 403, names };
-    old = c ? c.file : "";
+    before = c || null;
     const told = (c && c.told) || [], had = new Set([owner, user.id, ...told, ...((c && c.makers) || []).map((m) => m.id)]);
     tagged = makers.map((m) => m.id).filter((x) => !had.has(x));
     line = {
@@ -3324,9 +3400,14 @@ async function wipCourses(request, env, ctx) {
     return { message: `chore: list the WIP course ${name}`, data };
   });
   if (saved.error) { drop(owner, file); return no(saved); }
-  if (old) drop(owner, old);
+  const link = `${url.origin}/courses/wip/${await wipKey(env, line)}`;
+  if (before) {
+    // Whoever was just tagged gets the DM that says so instead
+    const to = [...new Set([owner, user.id, ...makers.map((m) => m.id)])].filter((x) => !tagged.includes(x));
+    ctx.waitUntil(tellWipEdit(env, to, before, line, text, user, link).catch((e) => console.error(`WIP course ${line.id}: couldn't say what changed: ${(e && e.message) || e}`)).then(() => drop(owner, before.file)));
+  } else ctx.waitUntil(tellPlayer(env, user.id, wipPost(line, user, link, url.origin, true), `WIP course ${line.id}`));
   if (tagged.length) {
-    const post = wipPost(line, user, `${url.origin}/courses/wip/${await wipKey(env, line)}`, url.origin);
+    const post = wipPost(line, user, link, url.origin);
     ctx.waitUntil(Promise.all(tagged.map((to) => tellPlayer(env, to, post, `WIP course ${line.id}`))));
   }
   return answer(200, { course: wipLine(line, user), courses: await wipList(env, saved.data, user) });

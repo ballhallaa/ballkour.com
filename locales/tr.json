@@ -1110,7 +1110,7 @@
   "ed.logLag": "Workshop Inspector çok fazla parkur verisi kaydettiği için oyuncular lag yaşamaya başlarsa parkur verini buraya aktar ve maçı yeni kodla yeniden başlat.",
   "ed.credit": "Tarayıcında {overpy} ({license}) tarafından, Ballkour’un en yeni koduyla derlendi.",
   "ed.submit": "Parkuru gözden geçir ve gönder",
-  "wip.hint": "Parkuru Discord hesabında saklar, böylece herhangi bir tarayıcıda yeniden açabilirsin. “Yapan” kısmında @ ile etiketlediklerin de onu açıp değişiklik kaydedebilir ve Ballkyrie onlara bunu DM ile bildirir. Parkur kendi özel bağlantısında saklanır (ballkour.com/courses/wip/…) ve bu bağlantı olmadan başka kimse göremez.",
+  "wip.hint": "Parkuru Discord hesabında saklar, böylece herhangi bir tarayıcıda yeniden açabilirsin. “Yapan” kısmında @ ile etiketlediklerin de onu açıp değişiklik kaydedebilir. Ballkyrie hepinize bunu DM ile bildirir ve parkur her değiştiğinde neyin farklı olduğunu yazan bir DM daha gönderir. Parkur kendi özel bağlantısında saklanır (ballkour.com/courses/wip/…) ve bu bağlantı olmadan başka kimse göremez.",
   "sc.signinKept": "Giriş yaptığında parkurun formda olacak.",
   "signin.forWip": "Etiketlendiysen bu parkurda, değilsen kendi kopyanda değişiklik yap.",
   "wip.link": "Özel bağlantı",
