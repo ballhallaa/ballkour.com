@@ -6186,6 +6186,40 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       showCopied(btn, selectText(val));
     }
   });
+  /* A Workshop code with none of its texts across an edge between two of the 2,048-byte blocks Overwatch reads a pasted
+     code in. The rest of one that was came out as another part of the script in-game: "5 + R: Done" as "5 + <fgFFFFF
+     Collision With Players(Event Player);…" (user, 2026-12-29), from an earlier block's same place. So spaces go before
+     its quote, which cost no elements, until it's past the edge, with each line's end as one byte or as two (Windows). A
+     rule's go before the whole line, as OverPy can't read rule (  "Name") back, and the settings on top are left alone.
+     Last thing before it's copied or downloaded, as the host's settings move everything after them. The game's
+     src/minify.js has the same for builds made without the site. */
+  function offEdges(code) {
+    var EDGE = 2048, CODE_STRING = /"(?:[^"\\]|\\.)*"/g;
+    var bytes = function (s) {
+      var n = 0;
+      for (var i = 0; i < s.length; i++) {
+        var c = s.charCodeAt(i);
+        // Half of a pair (an emoji's) is 2 of its 4
+        n += c < 0x80 ? 1 : c < 0x800 || (c >= 0xd800 && c < 0xe000) ? 2 : 3;
+      }
+      return n;
+    };
+    var out = "", done = 0, at = 0, breaks = 0, from = code.indexOf("\nvariables {"), m;
+    while ((m = CODE_STRING.exec(code))) {
+      var before = code.slice(done, m.index), size = bytes(m[0]), spaces = 0;
+      var rule = /(?:^|\n)((?:disabled )?rule ?\()$/.exec(before), head = rule ? rule[1].length : 0;
+      at += bytes(before);
+      breaks += before.split("\n").length - 1;
+      var crosses = function (start) {
+        return Math.floor(start / EDGE) !== Math.floor((start + size - 1) / EDGE);
+      };
+      while (m.index > from && size < EDGE / 2 && (crosses(at + spaces) || crosses(at + breaks + spaces))) spaces++;
+      out += before.slice(0, before.length - head) + " ".repeat(spaces) + before.slice(before.length - head) + m[0];
+      at += spaces + size;
+      done = m.index + m[0].length;
+    }
+    return out + code.slice(done);
+  }
   // A Workshop code's Copy button: its word (key: the text it goes back to) says Copied for a moment, or for longer that
   // it couldn't, as the browser can turn it down, and what's pasted in-game would then be whatever was copied before
   function copyCode(btn, text, key) {
@@ -6196,7 +6230,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       btn._timer = setTimeout(() => { word.textContent = t(key); }, ms);
     };
     let pending = null;
-    try { pending = navigator.clipboard.writeText(text); } catch (err) { pending = Promise.reject(err); }
+    try { pending = navigator.clipboard.writeText(offEdges(text)); } catch (err) { pending = Promise.reject(err); }
     pending.then(() => say("cc.copied", 1500), () => say("pic.copyFail", 4000));
   }
   // Copy-link buttons (ballkour.com/discord, /make-course, and /submit-course): the copy icon turns into a check for a moment
@@ -10475,7 +10509,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     }
     if (e.target.closest("[data-cc-download]") && ccJob.build) {
       const a = document.createElement("a");
-      a.href = URL.createObjectURL(new Blob([ccJob.build.text], { type: "text/plain" }));
+      a.href = URL.createObjectURL(new Blob([offEdges(ccJob.build.text)], { type: "text/plain" }));
       a.download = `${ccCourse.n}-${String(ccPreview ? ccPreview.name : ccCourse.name).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}${ccPreview ? (ccCodeFor() === "edit" ? " (preview, editor)" : " (preview)") : { edit: " (editor)", lobby: " (lobby finder)" }[ccCodeFor()] || ""}.txt`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 10000);
@@ -16080,7 +16114,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       const builds = isNew ? fresh.builds : state.builds;
       if (!builds || !builds[kind]) return;
       if (btn.hasAttribute("data-mc-copy")) copyCode(btn, builds[kind].text, "ed.copy");
-      else downloadText(builds[kind].text, `${isNew ? fresh.slug || "new-course" : slugOf()}${{ editor: " (editor)", lobby: " (lobby finder)" }[kind] || ""}.txt`, "text/plain");
+      else downloadText(offEdges(builds[kind].text), `${isNew ? fresh.slug || "new-course" : slugOf()}${{ editor: " (editor)", lobby: " (lobby finder)" }[kind] || ""}.txt`, "text/plain");
     });
 
     // Its button opens it, and so does a link to /make-course (see goTo)
