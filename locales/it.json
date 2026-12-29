@@ -1035,7 +1035,7 @@
   "wip.saving": "Salvataggio…",
   "wip.saved": "{name} è salvato. È in Percorsi WIP, subito sotto “Crea un percorso”.",
   "wip.opened": "{name} è aperto. Ottieni il suo codice editor con “Crea codice Workshop”, o modificalo qui, poi salvalo di nuovo.",
-  "wip.openedNew": "{name} è aperto. Crea il suo codice dell’editor per costruirlo in gioco, poi importa qui sotto il log di quella partita e salvalo di nuovo.",
+  "wip.openedNew": "{name} è aperto. Crea il suo codice dell’editor per costruirlo in gioco, poi importa il log di quella partita in “Importa/aggiorna un percorso” e salvalo di nuovo.",
   "wip.blank": "Ancora niente di costruito",
   "wip.viewBlank": "Questo percorso è stato appena iniziato, quindi non c’è ancora niente da giocare.",
   "wip.back": "Il tuo percorso è tornato. Ora puoi salvarlo.",

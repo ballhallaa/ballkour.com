@@ -1035,7 +1035,7 @@
   "wip.saving": "Wird gespeichert…",
   "wip.saved": "{name} ist gespeichert. Du findest sie unter WIP-Strecken, direkt unter „Strecke bauen“.",
   "wip.opened": "{name} ist geöffnet. Hol dir den Editor-Code mit „Workshop-Code erstellen“ oder ändere die Strecke hier und speichere sie dann wieder.",
-  "wip.openedNew": "{name} ist geöffnet. Erstelle den Editor-Code, um die Strecke im Spiel zu bauen, importiere dann unten das Log dieses Spiels und speichere sie wieder.",
+  "wip.openedNew": "{name} ist geöffnet. Erstelle den Editor-Code, um die Strecke im Spiel zu bauen, importiere dann unter „Strecke importieren/aktualisieren“ das Log dieses Spiels und speichere sie wieder.",
   "wip.blank": "Noch nichts gebaut",
   "wip.viewBlank": "Diese Strecke wurde gerade erst angefangen, es gibt also noch nichts zu spielen.",
   "wip.back": "Deine Strecke ist wieder da. Du kannst sie jetzt speichern.",
