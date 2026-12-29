@@ -2732,7 +2732,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
           <p class="sub-status" id="sc-want-why" role="status" hidden></p>
         </div>
         <div class="sub-signin" id="sc-signin" hidden>
-          <a class="btn btn-sm btn-discord" id="sc-login" href="/api/login?to=/submit-course"><svg class="icon" aria-hidden="true"><use href="#i-discord"/></svg><span data-i18n="sub.signin">Sign in with Discord</span></a>
+          <a class="btn btn-sm btn-discord" id="sc-login" href="/api/login?to=/submit-course" data-sign-in="course"><svg class="icon" aria-hidden="true"><use href="#i-discord"/></svg><span data-i18n="sub.signin">Sign in with Discord</span></a>
           <span class="field-hint" data-i18n="sc.signinWhy">No new account needed. It puts the course under your Discord, so moderators can reach you about it.</span>
           <span class="field-hint" id="sc-signin-kept" hidden data-i18n="sc.signinKept">Your course will be in the form once you’re signed in.</span>
         </div>
@@ -2933,7 +2933,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
           </span>
         </div>
         <div class="sub-signin" id="sub-signin" hidden>
-          <a class="btn btn-sm btn-discord" id="sub-login" href="/api/login?to=/submit"><svg class="icon" aria-hidden="true"><use href="#i-discord"/></svg><span data-i18n="sub.signin">Sign in with Discord</span></a>
+          <a class="btn btn-sm btn-discord" id="sub-login" href="/api/login?to=/submit" data-sign-in="submit"><svg class="icon" aria-hidden="true"><use href="#i-discord"/></svg><span data-i18n="sub.signin">Sign in with Discord</span></a>
           <span class="field-hint" data-i18n="sub.signinWhy">No new account needed. It puts the run under your Discord, so nobody else can send one as you.</span>
         </div>
         <form class="sub-form" id="sub-form" novalidate hidden data-i18n-aria="sub.label" aria-label="Submit a run">
@@ -3653,6 +3653,12 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "signin.step3Submit": "You’re back here, ready to send your run.",
   "signin.forClaim": "Link {name}’s runs from before 2026-04-29 to your Discord, once a moderator checks that they’re yours.",
   "signin.step3Claim": "You’re back on {name}’s runs. Tap This is me there to send them to a moderator.",
+  "signin.forCourse": "Send your courses from here, and change them later. They go under your Discord, so moderators can reach you about them.",
+  "signin.forMake": "Save your course to your Discord account, to open again in any browser.",
+  "signin.forPresets": "Save your Get code settings as presets on your Discord account, to use again in any browser.",
+  "signin.forRun": "Change this run if it’s yours, or check it if you’re a moderator.",
+  "signin.whyAll": "Your Discord account is how the site knows which runs, courses, and presets are yours. There’s no new account or password to make.",
+  "signin.step3Back": "You’re back here, right where you left off.",
   "signin.continue": "Continue with Discord",
   "signin.notNow": "Not now",
   "rt.coursePoints": "{points} course rating points",
@@ -9466,8 +9472,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   function presetsHtml() {
     if (!loginOn) return "";
     if (!me) {
-      const back = coursePage === ccCourse.n ? `/courses/${ccCourse.n}/get-code${lang !== "en" ? `?lang=${lang}` : ""}` : `/?cc=${ccCourse.n}${lang !== "en" ? `&lang=${lang}` : ""}`;
-      return `<div class="cc-presets"><a class="btn cc-signin" href="/api/login?to=${encodeURIComponent(back)}">${icon("discord")}<span>${esc(t("cc.preset.signin"))}</span></a></div>`;
+      return `<div class="cc-presets"><a class="btn cc-signin" href="${esc(loginFor("cc"))}" data-sign-in="cc">${icon("discord")}<span>${esc(t("cc.preset.signin"))}</span></a></div>`;
     }
     const list = ccPresets || [];
     const picked = list.find((p) => p.id === ccPreset);
@@ -10144,8 +10149,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
      at the end of the section bar, next to Sign out and under a run's result, and linked under Join our Discord
      (renderDcHow). Signed out, the one in the section bar first opens a panel saying what signing in with Discord is for and what it shares (so being sent to Discord, and
      asked about Ballkyrie there, doesn't come out of nowhere). Continue with Discord there signs them in, and comes
-     back with ?me=1 to open their panel. Sign in with Discord above the form opens the same panel, and comes back to
-     the form.
+     back with ?me=1 to open their panel. Everything else on the page that signs them in opens the same panel first (a
+     link with data-sign-in, or openSignIn), and comes back to where it was pressed.
      ballkour.com/profile is the link to it (and /my-stats, from before November 2026): it opens My profile the same
      way. Their panel shows their own link in the address (/profile/<number or name>, see playerPath), like anyone's, so
      what's in the address works for anyone it's sent to. The panel that signs them in for it shows /profile. Closing
@@ -10180,21 +10185,29 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     putAddressBack(back);
   }
   pl.addEventListener("close", leaveStats);
-  // A middle click or Ctrl+click still goes straight to Discord, in a new tab
-  $("#sub-login").addEventListener("click", (e) => {
-    if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
-    e.preventDefault();
-    openSignIn("submit");
-  });
-  // In the player panel's place. It's drawn once: nothing on the page can change while it's open.
-  // kind: "mine" (from My profile), "submit" (from the form) or "claim" (from This is me, for claimName's legacy runs)
+  // In the player panel's place, or over Get code. It's drawn once: nothing on the page can change while it's open.
+  // What it says for each kind: "mine" (from My profile), "submit" (from the form), "claim" (from This is me, for
+  // claimName's legacy runs), "course" (from Submit a course), "make" (from saving a course in Make a course), "cc" (from
+  // Get code's presets), and "run" (from a run's page)
+  const SIGN_IN = {
+    mine: { ico: "user", title: "me.button", lead: "signin.forMine", back: "signin.step3Mine" },
+    submit: { ico: "upload", title: "nav.submit", lead: "signin.forSubmit", back: "signin.step3Submit" },
+    claim: { ico: "link", title: "claim.title", lead: "signin.forClaim", back: "signin.step3Claim" },
+    course: { ico: "upload", title: "sc.label", lead: "signin.forCourse", why: "signin.whyAll" },
+    make: { ico: "pencil", title: "make.open", lead: "signin.forMake", why: "signin.whyAll" },
+    cc: { ico: "sliders", title: "cc.get", lead: "signin.forPresets", why: "signin.whyAll" },
+    run: { ico: "clipboard", title: "runs.title", lead: "signin.forRun" },
+  };
+  let signInKind = ""; // the one it was last opened for
+  let signInRun = ""; // the run it was opened from, to go back to
   function openSignIn(kind) {
+    signInKind = kind;
+    if (kind === "run") signInRun = runId || signInRun;
     leaveRun();
     leaveStats();
     leavePlayer();
     plKey = "";
-    const mine = kind === "mine";
-    const claiming = kind === "claim";
+    const what = SIGN_IN[kind];
     const named = { name: claimName };
     const part = (title, body) => `<section class="pl-why"><h3>${esc(t(title))}</h3>${body}</section>`;
     const perk = (ico, color, key, html) => `<li><span class="f-icon" style="--c: var(--${color})">${icon(ico)}</span><span>${html || esc(t(key))}</span></li>`;
@@ -10202,17 +10215,17 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const myStats = esc(t("me.button"));
     const profilePerk = esc(t("signin.perkProfile")).replace(myStats, `<a class="pl-perk-link" href="${esc(loginFor("mine"))}" data-login-for="mine">${myStats}</a>`);
     const share = (cls, ico, key) => `<li class="${cls}"><span class="mark">${icon(ico)}</span><span>${esc(t(key))}</span></li>`;
-    const steps = ["signin.step1", "signin.step2", mine ? "signin.step3Mine" : claiming ? "signin.step3Claim" : "signin.step3Submit"];
+    const steps = ["signin.step1", "signin.step2", what.back || "signin.step3Back"];
     pl.innerHTML = `<div class="pl-head"><div class="pl-who">` +
-        `<p class="pl-eyebrow">${icon(mine ? "user" : claiming ? "link" : "upload")}<span>${esc(t(mine ? "me.button" : claiming ? "claim.title" : "nav.submit"))}</span></p>` +
+        `<p class="pl-eyebrow">${icon(what.ico)}<span>${esc(t(what.title))}</span></p>` +
         `<h2 class="pl-name" id="pl-name">${esc(t("sub.signin"))}</h2>` +
-        `<p class="pl-lead">${esc(t(mine ? "signin.forMine" : claiming ? "signin.forClaim" : "signin.forSubmit", named))}</p></div>` +
+        `<p class="pl-lead">${esc(t(what.lead, named))}</p></div>` +
         `<button class="pl-close" type="button" data-pl-close aria-label="${esc(t("pl.close"))}">${icon("x")}</button></div>` +
       `<div class="pl-signin">` +
         `<div class="pl-link" aria-hidden="true"><img src="/assets/logo.webp?v=7" alt="" width="60" height="60">` +
           `<span class="pl-link-path"><span class="pl-link-ok">${icon("check")}</span></span>` +
           `<span class="pl-link-dc">${icon("discord")}</span></div>` +
-        part("signin.whyTitle", `<p>${esc(t("signin.why"))}</p><p>${esc(t("signin.perks"))}</p>` +
+        part("signin.whyTitle", `<p>${esc(t(what.why || "signin.why"))}</p><p>${esc(t("signin.perks"))}</p>` +
           `<ul class="pl-perks">${perk("star", "gold", "signin.perkRole")}${perk("trophy", "volt", "signin.perkPing")}` +
           // Their stats on their Discord profile, which comes with the server's Discord Profile App role
           (profilesOn ? perk("discord", "discord", "signin.perkProfile", profilePerk) : "") + `</ul>`) +
@@ -10221,8 +10234,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         part("signin.nextTitle", `<ol class="pl-steps">${steps.map((k) => `<li>${esc(t(k, named))}</li>`).join("")}</ol>`) +
         `<div class="pl-signin-go">` +
           `<a class="btn btn-discord" href="${esc(loginFor(kind))}" data-login-for="${kind}">${icon("discord")}<span>${esc(t("signin.continue"))}</span></a>` +
-          // Not now, from This is me: back to the runs it was for
-          `<button class="btn" type="button" ${claiming ? "data-claim-back" : "data-pl-close"}>${esc(t("signin.notNow"))}</button>` +
+          // Not now, from This is me or a run's page: back to the runs or the run it was for
+          `<button class="btn" type="button" ${kind === "claim" ? "data-claim-back" : kind === "run" ? "data-run-back" : "data-pl-close"}>${esc(t("signin.notNow"))}</button>` +
         `</div>` +
       `</div>`;
     if (!pl.open) pl.showModal();
@@ -10230,7 +10243,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     pl.querySelector(".pl-signin-go a[data-login-for]").focus();
   }
   // Signing in comes back in the same language: from My profile to the same page with their panel open (?me=1), from
-  // the form to the form (with ?check= kept, for reviewers), and from a run's page ("run") to that run. Show on my
+  // the form to the form (with ?check= kept, for reviewers), from a run's page ("run") to that run, and from Get code's
+  // presets ("cc") to that course's Get code again (?cc= on the home page, see wantCc). Show on my
   // Discord profile ("profile") comes back to their panel like My profile, and This is me ("claim") to the same page with
   // the legacy name's panel open again (?claim=, the name in URL-safe base64, which the Worker lets through).
   function loginFor(kind) {
@@ -10242,7 +10256,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       // Back to where the page was before My profile (or their panel, for Show on my Discord profile) opened
       const here = (statsBack !== null ? statsBack : playerBack !== null ? beforePlayer() : location.pathname).split(/[?#]/)[0];
       path = /^\/[\w/-]*$/.test(here) ? here : "/";
-    } else if (kind === "run" && /^[\w-]+$/.test(runId)) path = `/runs/${runId}`;
+    } else if (kind === "run" && /^[\w-]+$/.test(runId || signInRun)) path = `/runs/${runId || signInRun}`;
+    else if (kind === "cc") {
+      if (coursePage === ccCourse.n) path = `/courses/${ccCourse.n}/get-code`;
+      else { path = "/"; back.set("cc", ccCourse.n); }
+    }
     else if (kind === "make") path = "/make-course";
     else if (kind === "course") path = scWant ? editUrl(scWant) : "/submit-course"; // or back to the Edit form's link
     else if (kind === "claim" && claimName) {
@@ -10278,9 +10296,20 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       openMine();
       return;
     }
+    // The panel that explains it first. A middle click or Ctrl+click still goes straight to Discord, in a new tab.
+    const ask = e.target.closest("a[data-sign-in]");
+    if (ask) {
+      if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      openSignIn(ask.dataset.signIn);
+      return;
+    }
     // The address changes as the page scrolls, so where to come back to is worked out on the click
     const a = e.target.closest("a[data-login-for]");
-    if (a) a.href = loginFor(a.dataset.loginFor);
+    if (!a) return;
+    a.href = loginFor(a.dataset.loginFor);
+    // Leaving to save a course in Make a course: it's kept until they're back
+    if (signInKind === "make" && a.closest(".pl-signin")) makeCourse.keep();
   });
   /* ---------- Claiming legacy runs ----------
      A name on the legacy boards (before 2026-04-29) that isn't linked to anyone's Discord is its own player. Its panel
@@ -10338,6 +10367,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const see = e.target.closest("[data-claim-see]");
     if (see) { openClaim(see.dataset.claimSee); return; }
     if (e.target.closest("[data-claim-back]")) { openClaim(claimName); return; }
+    if (e.target.closest("[data-run-back]")) { openRun(signInRun); return; }
     const b = e.target.closest("[data-claim]");
     if (!b) return;
     const name = b.dataset.claim;
@@ -14789,13 +14819,14 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         return lib.textWithFields(dataText.value, { difficulty, description, video }, importAuthor.credited(), state.course.courseId);
       } catch (e) { return dataText.value; }
     }
+    // Off to sign in to save it (see openSignIn): the course is kept in this tab until they're back
+    function keepWip() {
+      if (!state.course) return;
+      try { sessionStorage.setItem(WIP_KEPT, JSON.stringify({ text: dataText.value, at: Date.now() })); } catch (e) { /* too big, or private mode */ }
+    }
     async function saveWip(over) {
       if (wipBusy || !state.course || state.reading) return;
-      if (!me) {
-        try { sessionStorage.setItem(WIP_KEPT, JSON.stringify({ text: dataText.value, at: Date.now() })); } catch (e) { /* too big, or private mode */ }
-        location.href = loginFor("make");
-        return;
-      }
+      if (!me) { openSignIn("make"); return; }
       const makers = importAuthor.list(), to = over ? wipTarget() : null, had = dataText.value, c = state.course, text = to ? wipText() : had, name = c.name;
       wipBusy = true;
       sayWip("");
@@ -14986,6 +15017,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       open,
       signedIn: wipSignedIn,
       published: publishedWip,
+      keep: keepWip,
       draw() {
         renderWips();
         newAuthor.draw();
@@ -16167,7 +16199,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     } else if (note || checked || gone) {
       html = `<div class="sub-review run-check">${[note, checked, gone, why].filter(Boolean).map((h) => `<p class="rev-note">${h}</p>`).join("")}</div>`;
     } else if (x.group === "pending" && loginOn && meKnown && !me) {
-      html = `<p class="run-checked"><a href="${esc(loginFor("run"))}" data-login-for="run">${esc(t("run.signin"))}</a></p>`;
+      html = `<p class="run-checked"><a href="${esc(loginFor("run"))}" data-sign-in="run">${esc(t("run.signin"))}</a></p>`;
     }
     box.innerHTML = html;
   }
@@ -16224,7 +16256,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       const res = await fetch(`/api/run/${act === "fix" ? "fix" : act === "restore" ? "restore" : "remove"}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ course: x.n, id: x.run.id, ...body }) });
       out = await res.json().catch(() => ({}));
     } catch (e) { out = {}; }
-    if (out.error === "login") { signedIn(null); if (runId === x.run.id) location.href = loginFor("run"); return; }
+    if (out.error === "login") { signedIn(null); if (runId === x.run.id) openSignIn("run"); return; }
     if (!out.ok) {
       if (runId !== x.run.id) return;
       const err = out.error === "video" && !body.video ? "sub.err.videoTop10" : RUN_ERRORS[out.error] || "rev.fail";
