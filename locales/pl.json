@@ -1034,7 +1034,7 @@
   "wip.signin": "Zaloguj się przez Discord, by ją zapisać",
   "wip.saving": "Zapisywanie…",
   "wip.saved": "Zapisano {name}. Znajdziesz ją w Trasach WIP, tuż pod „Zbuduj trasę”.",
-  "wip.opened": "Otwarto {name}. Pobierz jej kod edytora przyciskiem „Utwórz kod Workshopu” albo zmień ją tutaj, a potem zapisz ponownie.",
+  "wip.opened": "Otwarto {name}. Naciśnij „Utwórz kod edytora”, żeby dalej budować ją w grze. Albo zmień ją tutaj, a potem zapisz ponownie.",
   "wip.openedNew": "Otwarto {name}. Utwórz jej kod edytora, żeby zbudować ją w grze, potem zaimportuj log z tej gry w „Importuj/aktualizuj tor” i zapisz ją ponownie.",
   "wip.blank": "Nic jeszcze nie zbudowano",
   "wip.viewBlank": "Tę trasę dopiero zaczęto, więc nie ma jeszcze w co grać.",
