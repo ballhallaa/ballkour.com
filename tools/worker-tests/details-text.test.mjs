@@ -158,19 +158,45 @@ test("the makers' lines in a log are its export's author", () => {
 });
 
 test("a course that's only been started keeps its picks as details, which nothing else reads as a course", () => {
-  const picks = { map: "ilios", team: 2, point: 3, makers: [TAGGED, "C"] };
+  const fields = { difficulty: "", description: "", video: "" };
+  const picks = { name: "", map: "ilios", team: 2, point: 3, makers: [TAGGED, "C"], ...fields };
   const text = I.blankDetails({ ...picks, mapName: "Ilios" });
   assert.deepEqual(I.blankCourse(text), picks);
   assert.ok(I.isDetails(text));
   assert.throws(() => I.latestExport(text), /data/);
   // With nothing picked yet
-  const none = { map: "", team: 1, point: 0, makers: ["Anonymous"] };
+  const none = { name: "", map: "", team: 1, point: 0, makers: ["Anonymous"], ...fields };
   assert.deepEqual(I.blankCourse(I.blankDetails({ ...none, mapName: "" })), none);
   // From the Submit form, with a name and the rest of its details
   const named = I.textWithFields(I.textWith(text, "name", "Canal"), { description: "Wet", video: "", difficulty: "Hard" }, picks.makers), all = JSON.parse(I.withoutNotes(named));
-  assert.deepEqual([I.blankCourse(named), all.courseData.name, all.description, all.difficulty, all.video], [picks, "Canal", "Wet", "Hard", undefined]);
+  assert.deepEqual([I.blankCourse(named), all.courseData.name, all.description, all.difficulty, all.video], [{ ...picks, name: "Canal", description: "Wet", difficulty: "Hard" }, "Canal", "Wet", "Hard", undefined]);
+  // From Start a course, with them
+  const full = { ...picks, name: "Canal", difficulty: "easy-hard", description: "Wet // \"and\" long", video: "https://youtu.be/a" };
+  assert.deepEqual(I.blankCourse(I.textWithSet(I.blankDetails({ ...full, mapName: "Ilios" }), full)), full);
   // Off a Control map, and with nobody in Made by
-  const plain = { map: "rialto", team: 1, point: 0, makers: ["Anonymous"] };
+  const plain = { name: "", map: "rialto", team: 1, point: 0, makers: ["Anonymous"], ...fields };
   assert.deepEqual(I.blankCourse(I.blankDetails({ ...plain, mapName: "Rialto" })), plain);
   for (const other of [details, data, "", "[00:00:00] Welcome", '{ "detailsVersion": 1 }', '{ "detailsVersion": 1, "courseData": { "checkpoints": [']) assert.equal(I.blankCourse(other), null);
+});
+
+test("a course's difficulty, description, and video go in its details, and come out again", () => {
+  const fields = { difficulty: "hard", description: "Wet", video: "https://youtu.be/a" }, none = { difficulty: "", description: "", video: "" };
+  assert.equal(I.textWithSet(data, none, ["A"]), data);
+  assert.deepEqual(I.detailsFields(data), none);
+  // Course data on its own goes in a form's details for them
+  const text = I.textWithSet(data, fields, [TAGGED], 9), all = JSON.parse(I.withoutNotes(text));
+  assert.deepEqual([I.detailsFields(text), all.course, all.makers, Object.keys(all)], [fields, 9, [TAGGED], ["detailsVersion", "course", "makers", "difficulty", "description", "video", "courseData"]]);
+  assert.deepEqual(I.latestExport(text).filter(([k]) => k !== "author"), I.latestExport(data).filter(([k]) => k !== "author"));
+  // Emptied, each stays as an empty one, so the published course's goes too
+  assert.deepEqual([I.detailsFields(I.textWithSet(text, none)), JSON.parse(I.withoutNotes(I.textWithSet(text, none))).video], [none, ""]);
+  // With none before, an empty one isn't written
+  assert.equal(I.textWithSet(details, { ...I.detailsFields(details) }), details);
+});
+
+test("a course's name can be another one than its log or code has", () => {
+  const define = ({ slug, files }) => /^#!define COURSE_NAME (.*)$/m.exec(files[`${slug}.opy`])[1];
+  assert.equal(define(I.newCourseFiles({ name: "Canal" })), '"Canal"');
+  assert.equal(define(I.newCourseFiles({ name: "" })), '"New Course"');
+  assert.equal(define(I.courseFiles(data, { name: "Canal" })), '"Canal"');
+  assert.equal(define(I.courseFiles(data)), JSON.stringify(I.readCourseData(data).name));
 });

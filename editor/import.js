@@ -1030,7 +1030,7 @@ rule "Checkpoints":
   });
 
   // The course's files from a log's text (tools/editor.py import): { slug, name, author, map, cps, hints, files }, the
-  // files being a course folder's, my-courses/<slug>/ in the game's repo. options: author (else the export's),
+  // files being a course folder's, my-courses/<slug>/ in the game's repo. options: name and author (else the export's),
   // makers (a name each, or { id, name } for one tagged, for the editor's log: makerLines), lobby
   // (else the export's, from the lobby finder: latestLobby, as tools/editor.py lobby), mapKw, and gamemodes (OverPy's
   // tables, to find the map's and mode's settings keys from their names).
@@ -1044,7 +1044,7 @@ rule "Checkpoints":
   function exportFiles(ex, options) {
     const defaults = { ...ex.defaults };
     DEFAULT_COLORS.forEach((c, i) => { if (!(3 + i in defaults)) defaults[3 + i] = c; });
-    const name = ex.name || "New Course";
+    const name = String(options.name || "").trim() || ex.name || "New Course";
     const author = String(options.author || "").trim() || ex.author || "";
     const s = slug(name);
     // A code has the map's and mode's settings keys themselves, an export their names
@@ -1355,19 +1355,44 @@ rule "Checkpoints":
     if (!more.length) return text;
     return more.reverse().reduce((out, [k, v]) => dataWith(out, k, v), isDetails(text) ? text : inDetails(text, makers, n));
   }
-  /* A course that's only been started: what's picked in Make a course's Start a course so far (its map, "" for none yet,
+  // A form's details' own { difficulty, description, video }, "" for each they don't have, as course data on its own doesn't
+  const FIELDS = ["difficulty", "description", "video"];
+  function detailsFields(text) {
+    let d = null;
+    if (isDetails(text)) try { d = JSON.parse(withoutNotes(text)); } catch (e) { /* none */ }
+    return Object.fromEntries(FIELDS.map((k) => [k, d && typeof d[k] === "string" ? d[k] : ""]));
+  }
+  // The text with these as its own, in place of any there, so "" takes one out. New ones go before its course data. Course
+  // data on its own goes in a form's details for them, like textWithFields'.
+  function textWithSet(text, fields, makers, n = -1) {
+    if (!isDetails(text)) {
+      if (!FIELDS.some((k) => fields[k])) return text;
+      text = inDetails(text, makers, n);
+    }
+    for (const k of FIELDS) {
+      const value = fields[k] || "", data = valueAt(text, "courseData");
+      if (valueAt(text, k)) text = dataWith(text, k, value);
+      else if (value && data) {
+        const at = withoutNotes(text).slice(0, data[0]).lastIndexOf('"courseData"');
+        text = `${text.slice(0, at)}"${k}": ${JSON.stringify(value)},\n  ${text.slice(at)}`;
+      } else if (value) text = dataWith(text, k, value);
+    }
+    return text;
+  }
+  /* A course that's only been started: what's picked in Make a course's Start a course so far (its name and map, "" for none yet,
      team, and control point), with nothing built yet, to save with the WIP courses. It's a form's details whose course data has no checkpoints, which
      nothing else reads as a course. map is its settings key, mapName its English name, and makers as detailsMakers'. */
-  const blankDetails = ({ map, mapName, team, point, makers }) =>
-    dataWith(inDetails(courseData({ name: "", author: "", map: mapName, team, point, defaults: {}, cps: [], hints: [] }), makers, -1), "map", map);
-  // What was picked for one, from its text → { map, team, point, makers }, or null for any other text
+  const blankDetails = ({ map, mapName, name = "", team, point, makers }) =>
+    dataWith(inDetails(courseData({ name, author: "", map: mapName, team, point, defaults: {}, cps: [], hints: [] }), makers, -1), "map", map);
+  // What was picked for one, from its text → { name, map, team, point, makers, difficulty, description, video }, or null for any other text
   function blankCourse(text) {
     if (!isDetails(text)) return null;
     let d;
     try { d = JSON.parse(withoutNotes(text)); } catch (e) { return null; }
     const data = d.courseData;
     if (!data || !Array.isArray(data.checkpoints) || data.checkpoints.length) return null;
-    return { map: typeof d.map === "string" ? d.map : "", team: data.team === 2 ? 2 : 1, point: isPoint(data.point) ? data.point : 0, makers: detailsMakers(text) || [] };
+    const name = [d.name, data.name].find((n) => typeof n === "string" && n.trim()) || "";
+    return { name: name === "New Course" ? "" : name.trim(), map: typeof d.map === "string" ? d.map : "", team: data.team === 2 ? 2 : 1, point: isPoint(data.point) ? data.point : 0, makers: detailsMakers(text) || [], ...detailsFields(text) };
   }
   // Only the course data in the text, with the name, maker, map (mapNameOf: its settings key → its name), and lobby a
   // form's details have, as those are newer than its own
@@ -1553,7 +1578,7 @@ rule "Checkpoints":
     return out;
   }
 
-  const api = { textWithFields, latestExport, clearedCps, latestLobby, loggedMakers, parseExport, parseCode, courseFiles, codeFiles, newCourseFiles, simplify, slug, gamemodeSetting, defaultMode, opyString, hintLines, withHintTexts, cpLocs, objectCounts, isCourseData, withoutNotes, courseData, readCourseData, exportLines, valueAt, dataWithLobby, dataWithTeam, withTeam, numberCps, layoutKey, isDetails, withData, dataWithAuthor, withoutAuthor, tidyText, textWith, detailsMakers, textWithMakers, plainData, inDetails, blankDetails, blankCourse };
+  const api = { textWithFields, textWithSet, detailsFields, latestExport, clearedCps, latestLobby, loggedMakers, parseExport, parseCode, courseFiles, codeFiles, newCourseFiles, simplify, slug, gamemodeSetting, defaultMode, opyString, hintLines, withHintTexts, cpLocs, objectCounts, isCourseData, withoutNotes, courseData, readCourseData, exportLines, valueAt, dataWithLobby, dataWithTeam, withTeam, numberCps, layoutKey, isDetails, withData, dataWithAuthor, withoutAuthor, tidyText, textWith, detailsMakers, textWithMakers, plainData, inDetails, blankDetails, blankCourse };
   // Node (the tests) by its own process object, as the worker has a module stand-in of its own for OverPy
   if (typeof process === "object" && process.versions && process.versions.node) module.exports = api;
   else root.BallkourImport = api;

@@ -243,7 +243,7 @@ test("a course that's only been started can be saved, and then gets what was bui
   const text = I.blankDetails({ map: "rialto", mapName: "Rialto", team: 1, point: 0, makers: ["Player"] });
   const site = makeSite(), c = await save(site, PLAYER, { name: "New Course", cps: 0, hints: 0, objects: [], text });
   assert.deepEqual([c.name, c.map, c.cps, c.hints, c.objects], ["New Course", "rialto", 0, 0, []]);
-  assert.deepEqual(I.blankCourse((await open(site, PLAYER, c.id)).body.text), { map: "rialto", team: 1, point: 0, makers: ["Player"] });
+  assert.deepEqual(I.blankCourse((await open(site, PLAYER, c.id)).body.text), { name: "", map: "rialto", team: 1, point: 0, makers: ["Player"], difficulty: "", description: "", video: "" });
   // Even with nothing picked
   const none = await save(site, PLAYER, { name: "New Course", map: "", author: "", cps: 0, hints: 0, objects: [], text: I.blankDetails({ map: "", mapName: "", team: 1, point: 0, makers: ["Anonymous"] }) });
   assert.deepEqual([none.map, none.author, none.cps], ["", "Anonymous", 0]);
