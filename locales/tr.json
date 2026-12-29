@@ -1081,6 +1081,8 @@
   "upd.older": "Bu ayrıntılar eski bir biçimde.",
   "upd.go": "Aşağıdan güncelle.",
   "ed.dataSub": "Metin olarak parkurun: kontrol noktaları, nesneleri ve ipuçları. Saklamak ya da paylaşmak için kopyala veya burada değiştirip Workshop kodunu oluştur. Yukarıdaki kutuya ya da ballkour.com’daki bir parkurun düzenleme formuna yapıştırıldığında günlük dosyası gibi çalışır.",
+  "ed.newDataSub": "Yukarıda seçtiklerin, metin olarak. Burada değiştir ya da zaten sahip olduğun bir parkurun ayrıntılarını yapıştır: içinde kontrol noktaları varsa parkur “Parkur içe aktar/güncelle” bölümünde açılır.",
+  "ed.newDataAsk": "Bu parkur eklensin mi? Şu anda “Parkur içe aktar/güncelle” bölümündeki parkurda kaydedilmemiş değişiklikler var ve kaybolacaklar.",
   "ed.make": "Workshop kodu oluştur",
   "ed.done": "Workshop kodu",
   "ed.play": "Oynamak için",

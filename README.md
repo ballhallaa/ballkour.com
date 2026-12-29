@@ -44,7 +44,7 @@ A link to a run, a board, or a player shows its own preview when it's pasted on 
 
 ## Make a course
 
-**Make a course** has two tabs, **Start a course** and **Import/update a course**, as both ask for the same things about a course. Each keeps what's in it, and **Open** on a WIP course goes to the one it belongs in. With no course in the import yet, it only shows where one goes in.
+**Make a course** has two tabs, **Start a course** and **Import/update a course**, as both ask for the same things about a course. Each keeps what's in it, and **Open** on a WIP course goes to the one it belongs in. With no course in the import yet, it only shows where one goes in. Both have **View or edit details**. In **Start a course** it's what's picked there, as text: a change in either one shows in the other. Details with checkpoints in them, a log, or a Workshop code pasted there open under **Import/update a course**, and it asks first when the course there has changes that aren't saved.
 
 A course's name, difficulty, description, and video can be given in **Make a course** already, in **Start a course** and under **Import/update a course**, and **Review and submit course** puts them in the **Submit a course** form. The name goes in the editor's code, so it comes back with the game's log. The other three aren't in the log, so an imported log gets them from what's there for that course, or the WIP course that's open, or **Start a course**.
 

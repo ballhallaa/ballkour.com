@@ -1081,6 +1081,8 @@
   "upd.older": "Te szczegóły są w starszym formacie.",
   "upd.go": "Zaktualizuj je poniżej.",
   "ed.dataSub": "Twój tor jako tekst: jego punkty kontrolne, obiekty i podpowiedzi. Skopiuj go, żeby go zachować albo udostępnić, lub zmień go tutaj, a potem utwórz jego kod Warsztatu. Wklejony w polu powyżej albo w formularzu edycji trasy na ballkour.com działa jak log.",
+  "ed.newDataSub": "To, co wybrano powyżej, jako tekst. Zmień to tutaj albo wklej szczegóły trasy, którą już masz: jeśli są w nich punkty kontrolne, trasa otworzy się w „Importuj/aktualizuj tor”.",
+  "ed.newDataAsk": "Wstawić tę trasę? Trasa, która jest teraz w „Importuj/aktualizuj tor”, ma niezapisane zmiany i zostaną one utracone.",
   "ed.make": "Utwórz kod Workshopu",
   "ed.done": "Kod Workshopu",
   "ed.play": "Do grania",

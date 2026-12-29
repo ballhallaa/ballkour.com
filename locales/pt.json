@@ -1081,6 +1081,8 @@
   "upd.older": "Estes detalhes estão em um formato antigo.",
   "upd.go": "Atualize-os abaixo.",
   "ed.dataSub": "O seu percurso em texto: os pontos de controle, objetos e dicas. Copie para guardar ou compartilhar, ou altere aqui e depois crie o código do Workshop. Colado na caixa acima, ou no formulário de edição de um percurso em ballkour.com, funciona como um log.",
+  "ed.newDataSub": "O que você escolheu acima, em texto. Altere aqui, ou cole os detalhes de um percurso que você já tem: se houver pontos de controle neles, o percurso abre em “Importar/atualizar um percurso”.",
+  "ed.newDataAsk": "Colocar este percurso? O que está agora em “Importar/atualizar um percurso” tem mudanças não salvas, e elas serão perdidas.",
   "ed.make": "Criar código do Workshop",
   "ed.done": "Código do Workshop",
   "ed.play": "Para jogar",
