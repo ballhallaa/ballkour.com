@@ -172,6 +172,7 @@
   "foot.writeEmail": "Write an email",
   "sc.logWarn": "Turn these on before you start editing",
   "cc.logBeta": "The editor is in beta.",
+  "sc.matchClosed": "If the match closes because of Workshop script load, just start it again with the same code.",
   "beta.ok": "Understood",
   "ed.logLag": "If players start lagging because the Workshop Inspector has recorded a lot of course data, export your course data here and restart the match with the new code.",
   "steps.goto": "In Overwatch, go to <b>Play → More → Custom Games → Create</b>.",
