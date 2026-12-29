@@ -161,6 +161,7 @@
   "sc.exportHint": "L’éditeur enregistre le parcours dans le journal du jeu pendant que vous le modifiez, donc un plantage du jeu ou un serveur fermé ne vous le fera pas perdre. Choisissez ou déposez le fichier journal de la partie où vous l’avez modifié (Log-….txt dans Documents/Overwatch/Workshop), ou collez le journal ici.",
   "sc.logWarn": "Activez-les avant de commencer à modifier",
   "cc.logBeta": "L’éditeur est en bêta.",
+  "sc.matchClosed": "Si la partie se ferme à cause de la charge du script Workshop, relancez-la simplement avec le même code.",
   "sc.logSetting": "L’éditeur n’enregistre vos modifications dans le journal du jeu que si <b>Enable Workshop Inspector</b> et <b>Enable Workshop Inspector Log File</b> sont activées, dans <b>Options → Gameplay → General</b>. Les modifications faites pendant qu’elles sont désactivées sont perdues : activez-les, relancez la partie et refaites ces modifications.",
   "sc.logLag": "Si les joueurs commencent à avoir du lag parce que le Workshop Inspector a enregistré beaucoup de données du parcours, exportez les données de votre parcours vers ballkour.com/make-course et relancez la partie avec le nouveau code.",
   "faq.intro": "Les mêmes réponses que la FAQ du jeu, qui s’ouvre en partie avec <b><kbd>Capacité ultime</kbd> + <kbd>Mêlée</kbd></b>.",

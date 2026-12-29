@@ -161,6 +161,7 @@
   "sc.exportHint": "エディターは編集しながらコースをゲームのログに保存するので、ゲームがクラッシュしたりサーバーが閉じたりしても失われません。編集したゲームのログファイル（Documents/Overwatch/Workshop の Log-….txt）を選択またはドロップするか、ログをここに貼り付けてください。",
   "sc.logWarn": "編集を始める前にオンにしてください",
   "cc.logBeta": "エディターはベータ版です。",
+  "sc.matchClosed": "ワークショップのスクリプトの負荷でマッチが終了してしまったら、同じコードでもう一度始めてください。",
   "sc.logSetting": "エディターが変更をゲームのログに保存するのは、<b>Options → Gameplay → General</b> の <b>Enable Workshop Inspector</b> と <b>Enable Workshop Inspector Log File</b> がオンのときだけです。オフのまま行った変更は失われます。オンにしてマッチを再起動し、その変更をやり直してください。",
   "sc.logLag": "Workshop Inspectorが大量のコースデータを記録したせいでプレイヤーにラグが出始めたら、コースデータをballkour.com/make-courseにエクスポートし、新しいコードでマッチを再起動してください。",
   "faq.intro": "ゲーム内FAQと同じ内容です。マッチ中に<b><kbd>アルティメット</kbd> + <kbd>近接攻撃</kbd></b>で開けます。",
