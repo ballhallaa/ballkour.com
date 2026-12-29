@@ -62,7 +62,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { loadCourses, rate, combine, standings, playerKey, score, sameRun } from "./ratings.js";
 import { COMPILER, PREMADE } from "./compiler.js";
-import { wipChanges } from "./wip-log.js";
+import { cpsInWords, hintsInWords, layoutChanges, settingInWords, textChanges } from "./course-log.js";
 
 const GUILD_ID = "1212553452283101245";
 // Where players open a ticket on our Discord, linked in the bot's messages about runs and claims turned down
@@ -3009,8 +3009,8 @@ const oneLine = (v, max) => String(v ?? "").replace(/[\u0000-\u001f\u007f\u2028\
    It's never compiled: the form reads it back only where it's still the export's layout (scOwnStart in index.html).
      POST /api/courses/submit and /api/courses/edit take it as "notes" ("" for none any more; left out, what's kept
      stays). It's saved before the course is, so when it can't be, nothing is ({ error: "notes" }).
-     GET /api/courses/data?id=<course id>   → { ok, export (its layout's hash), log (that export), notes }, or just
-     { ok } for a layout with neither an export nor a base, for whoever can change the course, or { error }: login, gone, mine, rate, or off */
+     GET /api/courses/data?id=<course id>   → { ok, export (its layout's hash), log (that export), notes, steps (what
+     its last change, and its last undo, did to its layout, see stepLayouts) }, or just { ok } for a layout with neither an export nor a base, for whoever can change the course, or { error }: login, gone, mine, rate, or off */
 // The export of the layout a course has now. Ballkour's first courses (1–15) have none for the layout they were made
 // with ("export" is only a new one's), so their lines have it as "base", for its Edit form to show: nothing builds
 // from it, as course.yml puts that layout back from original/ in its folder.
@@ -3030,6 +3030,24 @@ async function saveNotes(env, sender, hash, notes, what) {
   }, privateWhere(env));
   return { ok: !saved.error, same: !!saved.skip };
 }
+/* What the last change to course c did to its layout, and what a redo would do to it, for its Edit form to say (see
+   renderScLast in index.html), from the exports before and after: { undo, redo }, each { at (the step's), and what
+   layoutChanges gives }, left out when that step left the layout alone, or it can't be told. log: c's own export. */
+async function stepLayouts(env, headers, c, log) {
+  const out = {};
+  await Promise.all(["undo", "redo"].map(async (how) => {
+    const step = (Array.isArray(c[how]) ? c[how] : []).at(-1);
+    if (!step || !Array.isArray(step.changed) || !step.changed.includes("layout")) return;
+    const hash = layoutHash(putKept({ ...c }, step.changed, step.was));
+    if (!HASH_OK.test(hash)) return;
+    try {
+      const { raw } = await readData(env, headers, `${EXPORTS_DIR}/${hash}.txt`);
+      const changes = how === "undo" ? layoutChanges(raw, log) : layoutChanges(log, raw);
+      if (changes) out[how] = { at: step.at, ...changes };
+    } catch (e) { console.error(`course ${c.id}: couldn't tell what its ${how} step did to its layout: ${(e && e.message) || e}`); }
+  }));
+  return out;
+}
 async function courseDataOf(request, env) {
   if (!loginOn(env)) return answer(503, { error: "off" });
   const user = await readSession(request, env);
@@ -3046,7 +3064,7 @@ async function courseDataOf(request, env) {
     const hash = layoutHash(c);
     if (!HASH_OK.test(hash)) return answer(200, { ok: true });
     const [ex, notes] = await Promise.all([readData(env, headers, `${EXPORTS_DIR}/${hash}.txt`), readData(env, headers, notesFile(sender, hash), privateWhere(env))]);
-    return answer(200, { ok: true, export: hash, log: ex.raw || "", notes: notes.raw || "" });
+    return answer(200, { ok: true, export: hash, log: ex.raw || "", notes: notes.raw || "", steps: await stepLayouts(env, headers, c, ex.raw) });
   } catch (e) { console.error(`course data: ${e.message}`); return answer(502, { error: "off" }); }
 }
 
@@ -3216,7 +3234,8 @@ function cutLines(lines, most) {
 /* What a save changed in one, a field each, git-style like the Edit form's last change on the page (see renderScLast in
    index.html): "- before" and "+ after", which Discord colors, a side that's empty left out. was and now are its lines
    on the list, and texts its two texts ([before, after], or null when the one before couldn't be read). most: how long a
-   field's list can get. [] when nothing did, comments included. */
+   field's list can get. In the order the Edit form has them (SC_LAST_ORDER in index.html). [] when nothing did, comments
+   included. */
 function wipFields(was, now, texts, most) {
   // As it's typed, as nothing in a code block needs escaping, but nothing in it can end the block
   const short = (v, n = 200) => { const said = [...String(v)]; return said.length > n ? `${said.slice(0, n).join("").trimEnd()}…` : said.join(""); };
@@ -3226,7 +3245,7 @@ function wipFields(was, now, texts, most) {
   // Its names, with an "@" on each it tags, as mentions don't work in there
   const makersOf = (c) => (c.makers || []).reduce((text, m) => { const at = nameAt(text, m.name); return at < 0 ? text : `${text.slice(0, at)}@${text.slice(at)}`; }, String(c.author || ""));
   const count = (k, what) => (Number.isInteger(was[k]) && Number.isInteger(now[k]) && was[k] !== now[k] ? sides(...[was[k], now[k]].map((n) => `${n} ${what}${n === 1 ? "" : "s"}`)) : []);
-  const same = texts && texts[0] === texts[1], log = texts && !same ? wipChanges(...texts) : null;
+  const same = texts && texts[0] === texts[1], log = texts && !same ? textChanges(...texts) : null;
   const pair = (name, k, show = short) => (log && log[k] ? list(name, sides(...log[k].map((v) => show(v)))) : []);
   const hintLines = () => {
     const [a, b] = log.hintTexts.map((hints) => new Map(hints.map((h) => [h.cp, `CP ${h.cp}: ${short(h.text.replace(/\s+/g, " "))}`])));
@@ -3234,13 +3253,14 @@ function wipFields(was, now, texts, most) {
   };
   return [
     ...(was.name !== now.name ? list(EDIT_LABELS.name, sides(was.name, now.name)) : []),
-    ...(was.map !== now.map ? list(EDIT_LABELS.map, sides(mapOf(was), mapOf(now))) : []),
     ...(madeBy(was) !== madeBy(now) ? list(EDIT_LABELS.author, sides(makersOf(was), makersOf(now))) : []),
-    ...(log ? log.settings.flatMap(([name, x, y]) => list(name, sides(x, y))) : []),
-    ...list("Checkpoints", [...count("cps", "checkpoint"), ...(log ? log.checkpoints : [])]),
-    ...list("Hints", [...count("hints", "hint"), ...(log ? log.hints : [])]),
-    ...(log && log.hintTexts ? list(EDIT_LABELS.hintTexts, hintLines()) : []),
+    ...(was.map !== now.map ? list(EDIT_LABELS.map, sides(mapOf(was), mapOf(now))) : []),
+    ...pair("Mode", "mode", (v) => short(v || "The map's own")),
     ...pair(EDIT_LABELS.lobby, "lobby", (l) => lobbyShown({ layoutLobby: l })),
+    ...(log ? log.settings.map(settingInWords).flatMap(([name, x, y]) => list(name, sides(x, y))) : []),
+    ...list("Checkpoints", [...count("cps", "checkpoint"), ...(log ? cpsInWords(log.cps) : [])]),
+    ...list("Hints", [...count("hints", "hint"), ...(log ? hintsInWords(log.hints) : [])]),
+    ...(log && log.hintTexts ? list(EDIT_LABELS.hintTexts, hintLines()) : []),
     ...pair(EDIT_LABELS.difficulty, "difficulty", difficultyName),
     ...pair(EDIT_LABELS.description, "description"),
     ...pair(EDIT_LABELS.video, "video"),

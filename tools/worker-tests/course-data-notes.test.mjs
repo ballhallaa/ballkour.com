@@ -1,7 +1,9 @@
-// The comments in a course's Course data (editor/import.js courseData): they're skipped when it's read back
+// The comments in a course's Course data (editor/import.js courseData): they're skipped when it's read back. And what a
+// course's Edit form gets with its data.
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import test from "node:test";
+import { PLAYER, course, makeSite } from "./harness.mjs";
 
 const I = createRequire(import.meta.url)("../../editor/import.js");
 const log = [
@@ -113,4 +115,54 @@ test("a course form's copied details, with the course data in them, are read as 
   const older = details.replace('"detailsVersion"', '"ballkourDetails"');
   assert.notEqual(older, details);
   assert.deepEqual(I.readCourseData(older), I.readCourseData(text));
+});
+
+// What a course's last change did to its layout, which its Edit form says (see stepLayouts in cloudflare/worker.js)
+const H = { now: "a".repeat(32), was: "b".repeat(32), base: "c".repeat(32) };
+const layout = (xs, more = {}) => [
+  "start 0 (2.5, 1, 2.5) (0, 16, 13) 0", "course -1 Remake", "author Someone", "map Hanamura", "team 1", "point 0",
+  ...xs.slice(0, -1).flatMap((x, i) => [`cp ${i} (${x}, 0, 0) (${(more.grapples || {})[x] ?? 7}, 0, 1) 2.5 2.5 (${xs[i + 1]}, 0, 0) 0 (0, 0, 0)`, ...((more.lines || {})[x] || []).map((l) => l.replace("#", i))]),
+  `last (${xs.at(-1)}, 0, 0) 2.5 (0, 0, 0) (7, 0, 1) 0`, "end 0",
+].map((l) => `editor export ${l}`).join("\n") + "\n";
+const step = (at, was, changed = ["layout"]) => ({ at, changed, was });
+const formData = async (more, files = {}) => {
+  const site = makeSite({ files: { "courses.json": { lastId: 200, courses: [course(1, "Remake", { export: H.now, ...more })] }, ...Object.fromEntries(Object.entries(files).map(([h, text]) => [`exports/${h}.txt`, text])) } });
+  return { site, body: (await site.ask("GET", "/api/courses/data?id=1", { as: PLAYER })).body };
+};
+
+test("a course's form gets what its last change did to its layout, and what a redo would", async () => {
+  const hint = (x) => ["hint # start 2", `hint # points 0 (0, 0, 0) 1 (${x}, 0, 0)`, "hint # end"];
+  const was = layout([0, 100, 200, 300, 400], { lines: { 100: ["object # 12 1 1 (5, 5, 5)", ...hint(1)], 300: hint(2) } });
+  const now = layout([0, 50, 100, 203, 300, 400], { grapples: { 50: 17, 200: 7 }, lines: { 100: ["object # 12 1 1 (5, 5, 6)", "object # 12 1 1 (6, 5, 5)", ...hint(1)], 300: hint(3) } });
+  const { body } = await formData({ undo: [step("1", {}, ["name"]), step("2", { export: H.was })], redo: [step("3", { export: H.was })] }, { [H.now]: now, [H.was]: was });
+  assert.equal(body.log, now);
+  assert.deepEqual(body.steps.undo, { at: "2", settings: [], cps: { gone: [], added: ["1"], changed: [[["2"], [["objects", 12, 1, "Added"], ["objects", 12, 1, "Moved", 1]]], [["3"], [["moved", 3]]]] }, hints: { gone: [], added: [], changed: ["4"] } });
+  assert.deepEqual([body.steps.redo.at, body.steps.redo.cps.gone, body.steps.redo.cps.added], ["3", ["1"], []]);
+});
+
+test("a course's first new layout is compared with the one it was made with, and one that can't be is left out", async () => {
+  const first = await formData({ base: H.base, undo: [step("2", {})] }, { [H.now]: layout([0, 100]), [H.base]: layout([0, 100, 200]) });
+  assert.deepEqual(first.body.steps.undo.cps, { gone: ["2"], added: [], changed: [] });
+  for (const [more, files] of [[{ undo: [step("2", { export: H.was })] }, {}], [{ undo: [step("2", { export: H.was })] }, { [H.was]: "editor export start" }], [{ undo: [step("2", { name: "Old" }, ["name"])] }, {}], [{}, {}]]) {
+    const { body } = await formData(more, { [H.now]: layout([0, 100]), ...files });
+    assert.deepEqual([body.ok, body.export, body.steps], [true, H.now, {}]);
+  }
+});
+
+test("a goal orb says whether it moved or was resized, and nothing when only the course's size changed around it", async () => {
+  const orbs = (...list) => ({ lines: { 100: list.map(([size, x]) => `object # 12 ${size} ${size} (${x}, 5, 5)`) } });
+  const said = async (from, to, size) => (await formData({ undo: [step("2", { export: H.was })] },
+    { [H.now]: layout([0, 100, 200], to), [H.was]: layout([0, 100, 200], from).replace("(2.5, 1, 2.5)", `(2.5, ${size}, 2.5)`) })).body.steps.undo;
+  assert.deepEqual((await said(orbs([1, 5], [1, 20]), orbs([1.45, 5], [1, 23], [1, 90]), 1)).cps.changed, [[["1"], [["objects", 12, 1, "Added"], ["objects", 12, 1, "Resized", 1, 1.45], ["objects", 12, 1, "Moved", 3]]]]);
+  // At 1 m before and after, whatever the course's is
+  const same = await said(orbs([1, 5]), orbs([1, 5]), 1.5);
+  assert.deepEqual([same.cps.changed, same.settings], [[], [["goalOrbSize", 1.5, 1]]]);
+  // And with the course's before and after, its settings say it
+  assert.deepEqual((await said(orbs([1.5, 5]), orbs([1, 5]), 1.5)).cps.changed, []);
+});
+
+test("the team whose spawn a layout is at is one of its settings", async () => {
+  const team2 = (text) => text.replace("export team 1", "export team 2");
+  const { body } = await formData({ undo: [step("2", { export: H.was })] }, { [H.now]: layout([0, 100]), [H.was]: team2(layout([0, 100])) });
+  assert.deepEqual(body.steps.undo.settings, [["team", 2, 1]]);
 });
