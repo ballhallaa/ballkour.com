@@ -37,15 +37,15 @@ test("a WIP course is kept in the private repo, under its owner's Discord ID, an
 
 test("someone tagged can open and save it, but not delete it, and no longer once the tag's off", async () => {
   const site = makeSite(), c = await save(site, PLAYER, tagged);
-  assert.deepEqual(c.with, ["Other"]);
+  assert.deepEqual(c.with.map((p) => p.name), ["Other"]);
   const [theirs] = await list(site, OTHER);
-  assert.deepEqual([theirs.id, theirs.mine, theirs.from, theirs.by], [c.id, false, "Player", "Player"]);
+  assert.deepEqual([theirs.id, theirs.mine, theirs.from.name, theirs.by.name], [c.id, false, "Player", "Player"]);
   assert.doesNotMatch(JSON.stringify(theirs), /\d{17}/);
   const again = await save(site, OTHER, { ...tagged, id: c.id, v: 1, text: TEXT.replace("mine", "ours") });
   assert.equal(again.v, 2);
   assert.match((await open(site, PLAYER, c.id)).body.text, /ours/);
   const [mine] = await list(site, PLAYER);
-  assert.deepEqual([mine.mine, mine.by], [true, "Other"]);
+  assert.deepEqual([mine.mine, mine.by.name], [true, "Other"]);
   // The text before it is off the branch, and it's still its owner's
   assert.equal(texts(site).length, 1);
   assert.ok(texts(site)[0].startsWith(`wip-courses/${PLAYER.id}/`));
@@ -60,7 +60,7 @@ test("a save over one that changed since it was opened is turned down, unless it
   await save(site, OTHER, { ...tagged, id: c.id, v: 1, name: "Sky 2" });
   const late = await site.post(API, PLAYER, wip({ ...tagged, id: c.id, v: 1, name: "Sky 3" }));
   assert.equal(late.status, 409);
-  assert.deepEqual([late.body.error, late.body.course.name, late.body.course.by], ["changed", "Sky 2", "Other"]);
+  assert.deepEqual([late.body.error, late.body.course.name, late.body.course.by.name], ["changed", "Sky 2", "Other"]);
   assert.equal(texts(site).length, 1);
   const over = await save(site, PLAYER, { ...tagged, id: c.id, v: 1, name: "Sky 3", over: true });
   assert.deepEqual([over.v, over.name], [3, "Sky 3"]);
@@ -112,6 +112,25 @@ test("tags in the text stay the site's own tokens, never Discord IDs", async () 
   const c = await save(site, PLAYER, { ...tagged, makers: [{ id: ref, name: "Other" }], text });
   assert.deepEqual((await list(site, OTHER)).map((x) => x.id), [c.id]);
   assert.equal((await open(site, OTHER, c.id)).body.text, text);
+});
+
+test("the people on the list come with their ref and their Discord picture, never their ID", async () => {
+  const site = makeSite(), refs = {};
+  for (const who of [PLAYER, OTHER]) refs[who.name] = (await site.ask("GET", "/api/me", { as: who })).body.user.id;
+  const c = await save(site, PLAYER, tagged);
+  const [theirs] = await list(site, OTHER), [mine] = await list(site, PLAYER);
+  const isThem = (p, name) => { assert.deepEqual([p.id, p.name], [refs[name], name]); assert.match(p.avatar, /^https:\/\/cdn\.discordapp\.com\/embed\/avatars\/\d\.png$/); };
+  isThem(theirs.from, "Player");
+  isThem(theirs.by, "Player");
+  assert.deepEqual([theirs.with, mine.from, mine.by, mine.with.length], [[], null, null, 1]);
+  isThem(mine.with[0], "Other");
+  assert.match(refs.Other, /^#[\w-]{27}$/);
+  assert.doesNotMatch(JSON.stringify([theirs, mine]), /\d{17}/);
+  // Discord not answering takes the pictures away, not the list
+  const down = makeSite();
+  down.intercept = (url) => (/\/members\/\d+$/.test(url.pathname) ? new Response("{}", { status: 404 }) : null);
+  down.write("wip-courses.json", site.read("wip-courses.json", PRIVATE_REPO), PRIVATE_REPO);
+  assert.deepEqual((await list(down, PLAYER)).map((x) => [x.with[0].name, x.with[0].avatar]), [["Other", ""]]);
 });
 
 test("what isn't a course, is too big, or is one too many is turned down", async () => {

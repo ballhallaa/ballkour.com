@@ -3093,13 +3093,46 @@ async function editWip(env, edit) {
   if (saved.text) await putWip(saved.text);
   return saved;
 }
-// One as user's page gets it: with names, and nobody's Discord ID
-const wipLine = (c, user) => ({
-  id: c.id, v: c.v, name: c.name, map: c.map, cps: c.cps, at: c.at, mine: c.owner === user.id,
-  from: c.owner === user.id ? "" : c.ownerName, by: c.by === user.id ? "" : c.byName,
-  with: (Array.isArray(c.makers) ? c.makers : []).filter((m) => m.id !== c.owner && m.id !== user.id).map((m) => m.name),
-});
-const wipList = (data, user) => data.courses.filter((c) => maySeeWip(c, user)).sort((a, b) => String(b.at).localeCompare(String(a.at))).map((c) => wipLine(c, user));
+// One as user's page gets it. from (its owner), by (who saved it last), and with (the others it tags) are people:
+// { id, name, avatar }, whose IDs go out as refs, like everyone's (see "Discord IDs stay here"). from and by are null
+// when that's user.
+const wipLine = (c, user, pics = new Map()) => {
+  const who = (id, name) => ({ id, name, avatar: pics.get(id) || "" });
+  return {
+    id: c.id, v: c.v, name: c.name, map: c.map, cps: c.cps, at: c.at, mine: c.owner === user.id,
+    from: c.owner === user.id ? null : who(c.owner, c.ownerName), by: c.by === user.id ? null : who(c.by, c.byName),
+    with: (Array.isArray(c.makers) ? c.makers : []).filter((m) => m.id !== c.owner && m.id !== user.id).map((m) => who(m.id, m.name)),
+  };
+};
+// Their pictures on Discord. The players list has whoever's on a board or tagged in a published course. Discord is asked
+// about anyone else, a few at a time, and the answer is kept for an hour.
+const WIP_PICS = 8;
+async function wipPics(env, courses, user) {
+  const ids = new Set(courses.flatMap((c) => [c.owner, c.by, ...(Array.isArray(c.makers) ? c.makers : []).map((m) => m.id)]));
+  ids.delete(user.id);
+  const pics = new Map();
+  if (!ids.size) return pics;
+  let players = {};
+  try { players = JSON.parse(await latestCopy(env, "players")) || {}; } catch (e) { /* asked below */ }
+  let left = env.DISCORD_BOT_TOKEN ? WIP_PICS : 0;
+  await Promise.all([...ids].map(async (id) => {
+    if (players[id]) return pics.set(id, players[id].avatar);
+    const key = cacheKey(`wip-pic/${id}`), hit = await caches.default.match(key).catch(() => null);
+    if (hit) return pics.set(id, await hit.text());
+    if (left-- <= 0) return;
+    try {
+      const member = await memberOf(env, id, 60), pic = (member && member.avatar) || "";
+      pics.set(id, pic);
+      await caches.default.put(key, new Response(pic, { headers: { "Cache-Control": "public, max-age=3600" } }));
+    } catch (e) { console.error(`WIP courses: couldn't get ${id}'s picture: ${(e && e.message) || e}`); }
+  }));
+  return pics;
+}
+async function wipList(env, data, user) {
+  const theirs = data.courses.filter((c) => maySeeWip(c, user)).sort((a, b) => String(b.at).localeCompare(String(a.at)));
+  const pics = await wipPics(env, theirs, user);
+  return theirs.map((c) => wipLine(c, user, pics));
+}
 // Its text comes off the branch once nothing names it
 async function dropWipFile(env, owner, file) {
   const headers = await runsApi(env), path = wipPath(owner, file), where = { ...privateWhere(env), asIs: true };
@@ -3126,7 +3159,7 @@ async function wipCourses(request, env, ctx) {
   if (request.method === "GET") {
     const id = url.searchParams.get("id");
     if (id === null) {
-      try { return answer(200, { courses: wipList(await readWip(env), user) }); } catch (e) { return off(e); }
+      try { return answer(200, { courses: await wipList(env, await readWip(env), user) }); } catch (e) { return off(e); }
     }
     if (env.MEMBERS_LIMIT && !(await env.MEMBERS_LIMIT.limit({ key: `wip:${user.id}` })).success) return answer(429, { error: "rate" });
     try {
@@ -3160,7 +3193,7 @@ async function wipCourses(request, env, ctx) {
     });
     if (saved.error) return answer(saved.status, { error: saved.error });
     drop(gone.owner, gone.file);
-    return answer(200, { courses: wipList(saved.data, user) });
+    return answer(200, { courses: await wipList(env, saved.data, user) });
   }
 
   if (body.action !== "save") return answer(400, { error: "bad" });
@@ -3205,7 +3238,7 @@ async function wipCourses(request, env, ctx) {
   });
   if (saved.error) { drop(owner, file); return no(saved); }
   if (old) drop(owner, old);
-  return answer(200, { course: wipLine(line, user), courses: wipList(saved.data, user) });
+  return answer(200, { course: wipLine(line, user), courses: await wipList(env, saved.data, user) });
 }
 
 async function submitCourse(request, env, ctx) {

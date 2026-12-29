@@ -948,7 +948,10 @@ main:focus { outline: none; }
 .who-link > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .who-link:focus-visible, .who-link:focus-visible > span { outline: none; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
 @media (hover: hover) { .who-link:hover > span { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; } }
-.course-meta .who-link .run-pfp { width: 14px; height: 14px; }
+.course-meta .who-link .run-pfp, #wip-courses .who-link .run-pfp { width: 14px; height: 14px; }
+/* Shared by, with their name in it: a long one gets a "…" */
+#wip-courses .tag { gap: 5px; max-width: 100%; white-space: nowrap; }
+#wip-courses :is(.rev-list, .rev-run) { grid-template-columns: minmax(0, 1fr); }
 .rec .chev { color: var(--ink-3); transition: transform .2s ease; }
 .rec[aria-expanded="true"] .chev { transform: rotate(180deg); }
 .course-board {
@@ -14742,6 +14745,13 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         b.innerHTML = `${icon(me ? "notes" : "discord")}<span>${esc(wipBusy ? t("wip.saving") : !me ? t("wip.signin") : over ? t("wip.saveOver", { name: to ? to.x.name : "" }) : t(to ? "wip.saveNew" : "wip.save"))}</span>`;
       });
     }
+    // Someone's name there: a button to their profile with their Discord picture, as on the course list. Someone who's
+    // on no board isn't in the players list, so their picture and name come with the course.
+    function wipWho(p) {
+      if (!isRef(p.id)) return esc(p.name);
+      if (!PLAYERS.has(p.id)) PLAYERS.set(p.id, { name: p.name, avatar: p.avatar });
+      return whoLink(p.id, p.name);
+    }
     function renderWips() {
       wipBox.hidden = !me || !wips.length;
       if (wipBox.hidden) { wipBox.innerHTML = ""; return; }
@@ -14749,16 +14759,17 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         const [flag, map] = MAP_FLAGS[c.map] || ["", ""], asked = wipAsk.id === c.id, name = c.name;
         const at = new Date(c.at), day = isNaN(at) ? "" : formatDate(new Date(at - at.getTimezoneOffset() * 60000).toISOString().slice(0, 10)); // where they are
         const what = [map && `${flag} ${map}`, t(c.cps === 1 ? "sc.cps.one" : "sc.cps.other", { count: c.cps.toLocaleString(htmlLang()) })].filter(Boolean).join(" · ");
-        const about = [c.by ? t("wip.atBy", { date: day, name: c.by }) : t("wip.at", { date: day }), c.with.length ? t("wip.with", { names: c.with.join(", ") }) : ""].filter(Boolean).join(" · ");
+        const put = (key, vars, html) => esc(t(key, { ...vars, [key === "wip.with" ? "names" : "name"]: "\u0000" })).replace("\u0000", () => html);
+        const about = [c.by ? put("wip.atBy", { date: day }, wipWho(c.by)) : esc(t("wip.at", { date: day })), c.with.length ? put("wip.with", {}, c.with.map(wipWho).join(", ")) : ""].filter(Boolean).join(" · ");
         const btn = (act, ic, key, label) => `<button class="btn btn-sm" type="button" data-wip-${act}="${esc(c.id)}"${label ? ` aria-label="${esc(t(label, { name }))}"` : ""}${wipBusy ? " disabled" : ""}>${icon(ic)}<span>${esc(t(key))}</span></button>`;
         return `<li><div class="rev-run"><span class="rev-course">${esc(what)}</span><b class="rev-name" dir="auto">${esc(name)}</b>` +
           (asked && wipAsk.act ? `<div class="rev-ask" role="group"><span class="rev-q">${esc(t(wipAsk.act === "open" ? "wip.openAsk" : "wip.deleteAsk", { name }))}</span>` +
               btn("yes", wipAsk.act === "open" ? "pencil" : "x", wipAsk.act === "open" ? "wip.open" : "wip.delete") +
               `<button class="btn btn-sm" type="button" data-wip-no="${esc(c.id)}"${wipBusy ? " disabled" : ""}><span>${esc(t("rev.cancel"))}</span></button></div>`
-            : `<span class="rev-line">${c.mine ? "" : `<span class="tag tag-run">${esc(t("wip.from", { name: c.from }))}</span>`}` +
+            : `<span class="rev-line">${c.mine ? "" : `<span class="tag tag-run">${put("wip.from", {}, wipWho(c.from))}</span>`}` +
               btn("open", "pencil", "wip.open", "wip.openLabel") + (c.mine ? btn("delete", "x", "wip.delete", "wip.deleteLabel") : "") + `</span>`) +
           (asked && wipAsk.err ? `<p class="sc-found err" role="alert">${icon("help")}<span>${esc(t(wipAsk.err))}</span></p>` : "") +
-          `<span class="rev-meta">${esc(about)}</span></div></li>`;
+          `<span class="rev-meta">${about}</span></div></li>`;
       };
       wipBox.innerHTML = `<p class="rev-title">${icon("notes")}<span>${esc(t("wip.title"))}</span><span class="rev-count">${wips.length}</span></p><ul class="rev-list">${wips.map(row).join("")}</ul>`;
     }
@@ -14802,7 +14813,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       if (out.error === "login") signedIn(null);
       drawWips();
       sayWip("err", { changed: "wip.err.changed", makers: "wip.err.makers", gone: "wip.err.gone", full: "wip.err.full", big: "wip.err.big", login: "wip.err.login", rate: "wip.err.rate" }[out.error] || "wip.err.save",
-        { max: WIP_MAX, ...namesOut(out), name: (out.course && out.course.by) || t("wip.title") });
+        { max: WIP_MAX, ...namesOut(out), name: (out.course && out.course.by && out.course.by.name) || t("wip.title") });
       if (out.error === "gone") loadWips();
     }
     async function openWip(id) {
@@ -14864,6 +14875,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       const b = e.target.closest("button");
       if (!b || wipBusy) return;
       const { wipOpen, wipDelete, wipYes, wipNo } = b.dataset, unsaved = !!state.course && !(wip && wip.text === dataText.value);
+      if (!wipOpen && !wipDelete && !wipYes && !wipNo) return; // someone's name, which opens their profile
       if (wipOpen && !unsaved) return openWip(wipOpen);
       if (wipYes) return wipAsk.act === "open" ? openWip(wipYes) : deleteWip(wipYes);
       const id = wipOpen || wipDelete || wipNo, was = wipAsk.act;
