@@ -1081,6 +1081,8 @@
   "upd.older": "Ces détails sont dans un ancien format.",
   "upd.go": "Mettez-les à jour plus bas.",
   "ed.dataSub": "Ton parcours sous forme de texte : ses points de contrôle, objets et indices. Copie-le pour le garder ou le partager, ou modifie-le ici, puis crée son code Workshop. Collé dans le champ ci-dessus, ou dans le formulaire de modification d’un parcours sur ballkour.com, il fonctionne comme un journal.",
+  "ed.newDataSub": "Ce que tu as choisi ci-dessus, sous forme de texte. Modifie-le ici, ou colle les détails d’un parcours que tu as déjà : s’ils contiennent des points de contrôle, le parcours s’ouvre sous « Importer/mettre à jour un parcours ».",
+  "ed.newDataAsk": "Mettre ce parcours ? Celui qui est sous « Importer/mettre à jour un parcours » a des changements non enregistrés, et ils seront perdus.",
   "ed.make": "Créer le code Workshop",
   "ed.done": "Code Workshop",
   "ed.play": "Pour jouer",

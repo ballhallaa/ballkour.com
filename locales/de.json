@@ -1081,6 +1081,8 @@
   "upd.older": "Diese Details sind in einem älteren Format.",
   "upd.go": "Unten aktualisieren.",
   "ed.dataSub": "Deine Strecke als Text: ihre Checkpoints, Objekte und Hinweise. Kopiere sie, um sie aufzuheben oder zu teilen, oder ändere sie hier und erstelle dann ihren Workshop-Code. Im Feld oben oder im Bearbeiten-Formular einer Strecke auf ballkour.com eingefügt, funktioniert sie wie ein Log.",
+  "ed.newDataSub": "Was du oben ausgewählt hast, als Text. Ändere es hier oder füge die Details einer Strecke ein, die du schon hast: Mit Checkpoints darin öffnet sich die Strecke unter „Strecke importieren/aktualisieren“.",
+  "ed.newDataAsk": "Diese Strecke einfügen? Die Strecke, die gerade unter „Strecke importieren/aktualisieren“ ist, hat ungespeicherte Änderungen, und die gehen verloren.",
   "ed.make": "Workshop-Code erstellen",
   "ed.done": "Workshop-Code",
   "ed.play": "Zum Spielen",

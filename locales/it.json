@@ -1081,6 +1081,8 @@
   "upd.older": "Questi dettagli sono in un formato precedente.",
   "upd.go": "Aggiornali qui sotto.",
   "ed.dataSub": "Il tuo percorso come testo: i suoi checkpoint, oggetti e suggerimenti. Copialo per conservarlo o condividerlo, oppure modificalo qui e poi crea il suo codice del Workshop. Incollato nella casella qui sopra, o nel modulo di modifica di un percorso su ballkour.com, funziona come un log.",
+  "ed.newDataSub": "Quello che hai scelto qui sopra, come testo. Modificalo qui, oppure incolla i dettagli di un percorso che hai già: se contengono checkpoint, il percorso si apre in “Importa/aggiorna un percorso”.",
+  "ed.newDataAsk": "Inserire questo percorso? Quello che ora è in “Importa/aggiorna un percorso” ha modifiche non salvate, che andranno perse.",
   "ed.make": "Crea codice Workshop",
   "ed.done": "Codice Workshop",
   "ed.play": "Per giocare",

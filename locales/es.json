@@ -1081,6 +1081,8 @@
   "upd.older": "Estos detalles están en un formato antiguo.",
   "upd.go": "Actualízalos abajo.",
   "ed.dataSub": "Tu recorrido como texto: sus puntos de control, objetos y pistas. Cópialo para guardarlo o compartirlo, o cámbialo aquí y luego crea su código del Workshop. Pegado en el cuadro de arriba, o en el formulario para editar un recorrido en ballkour.com, funciona como un registro.",
+  "ed.newDataSub": "Lo que has elegido arriba, como texto. Cámbialo aquí, o pega los detalles de un recorrido que ya tengas: si incluyen puntos de control, el recorrido se abre en «Importar/actualizar un recorrido».",
+  "ed.newDataAsk": "¿Poner este recorrido? El que está ahora en «Importar/actualizar un recorrido» tiene cambios sin guardar, y se perderán.",
   "ed.make": "Crear código de Workshop",
   "ed.done": "Código de Workshop",
   "ed.play": "Para jugar",
