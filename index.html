@@ -747,10 +747,6 @@ main:focus { outline: none; }
 .course-edit .icon { width: 15px; height: 15px; }
 @media (hover: hover) { .course-edit:hover { background: rgba(249, 158, 26, .24); } }
 .course-edit:active { transform: scale(.97); }
-/* Under Course name: the map's name, to name it after (see renderScUseMap), as a link-like button */
-.sc-use-map { justify-self: start; max-width: 100%; padding: 0; border: 0; background: none; color: var(--ink-2); font: 400 13px/1.4 var(--body); text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-@media (hover: hover) { .sc-use-map:hover { color: var(--ink); } }
-.sc-use-map:focus-visible { outline: 2px solid var(--volt); outline-offset: 2px; border-radius: 3px; }
 .course-edit:focus-visible { outline: 2px solid var(--volt); outline-offset: 2px; }
 .sc-desc { margin: 0; font: 400 14px/1.45 var(--body); color: var(--ink-2); overflow-wrap: anywhere; }
 /* A course's row: who made it, how hard it is, its video, and its description, under its name */
@@ -2615,7 +2611,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
 
           <!-- A blank course on a map, to make it in the game's editor (tools/editor.py new) -->
           <section class="sub-form mc-part" id="mc-new" role="tabpanel" aria-labelledby="mc-new-title">
-            <!-- Left empty, it's "New Course" in-game, in every language -->
+            <!-- Left empty, it's the map's name, in English, or "New Course" with no map picked yet (see courseNameFor) -->
             <div class="field">
               <span class="sc-desc-head"><label class="field-label" for="mc-new-name" data-i18n="sc.name">Course name</label><span class="sc-count" id="mc-new-name-count" aria-hidden="true">0/25</span></span>
               <input id="mc-new-name" maxlength="25" autocomplete="off" spellcheck="false" placeholder="New Course" aria-describedby="mc-new-name-said">
@@ -2962,8 +2958,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
           </div>
           <div class="field">
             <span class="sc-desc-head"><label class="field-label" for="sc-name" data-i18n="sc.name">Course name</label><span class="sc-count" id="sc-name-count" aria-hidden="true">0/25</span></span>
-            <input id="sc-name" maxlength="25" autocomplete="off" spellcheck="false" required>
-            <button class="sc-use-map" type="button" id="sc-use-map" hidden></button>
+            <!-- Left empty, it's the map's name (see courseNameFor) -->
+            <input id="sc-name" maxlength="25" autocomplete="off" spellcheck="false" placeholder="New Course">
           </div>
           <div class="field" id="sc-map-field">
             <label class="field-label" id="sc-map-label" for="sc-map" data-i18n="sc.map">Map</label>
@@ -3950,7 +3946,6 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "sc.save": "Save changes",
   "sc.preview": "Preview",
   "sc.previewChanges": "Preview changes",
-  "sc.useMap": "Name it after the map: {map}",
   "sc.sureAsk": "Save changes to course {n} {flag} {name}?",
   "sc.sureWhat": "Changing: {fields}",
   "sc.sureLayout": "Layout",
@@ -4510,6 +4505,14 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // A course's maker: the same check as the Worker's COURSE_TEXT_OK (100 at most), and its name, COURSE_NAME_OK (25)
   const COURSE_TEXT_OK = /^(?=.*[\p{L}\p{N}])[\p{L}\p{M}\p{N} .,:;!?'’&()+/-]{1,100}$/u;
   const COURSE_NAME_OK = /^(?=.*[\p{L}\p{N}])[\p{L}\p{M}\p{N} .,:;!?'’&()+/-]{1,25}$/u;
+  // What a course with no name is called (user, 2026-12-29): its map (k), in English as the map list has it, which its
+  // Course name box shows in gray, like Anonymous in Made by. A name too long for a course goes without its season
+  // (Lijiang Tower Lunar New Year is Lijiang Tower). map: its name, for one that's not in MAP_FLAGS. "" with no map.
+  const courseNameFor = (k, map = MAP_FLAGS[k] ? MAP_FLAGS[k][1] : "") => {
+    const name = map.length > 25 ? map.replace(/ (Halloween|Winter|Lunar New Year)$/, "") : map;
+    return COURSE_NAME_OK.test(name) ? name : "";
+  };
+  const UNNAMED = "New Course"; // and with no map either, or in an editor code from before that
   // Each map a course can be on (OverPy's settings keys), with its flag and English name: the same list as the Worker's
   // MAP_FLAGS and the game repo's tools/course.py
   const MAP_FLAGS = {
@@ -12281,6 +12284,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   const mapName = (k) => (MAP_FLAGS[k] ? MAP_FLAGS[k][1] : k);
   const scMapPicker = makeMenu(scf("map-wrap"), scf("map"), scf("map-menu"), null, (k) => { setScMap(k); }, undefined, false, true);
   const scDiffPicker = makeMenu(scf("diff-wrap"), scf("diff"), scf("diff-menu"), null, (k) => { scDiff = k; renderScPicks(); });
+  // The course's name, as typed, or its map's while the box is empty ("" with no map yet)
+  const scName = (map = scMap) => scLine(scf("name").value) || courseNameFor(map);
   function setScMap(k) { scMap = MAP_FLAGS[k] ? k : ""; scf("map").removeAttribute("aria-invalid"); renderScPicks(); renderScReason(); }
   // A difficulty picker's menu and its pick, for this form's and Make a course's two. id: its button's.
   function fillDiffs(id, picker, pick) {
@@ -12299,7 +12304,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scMapPicker.fill(keys.map((k) => `<li class="opt" role="option" id="sc-map-opt-${k}" data-value="${k}" aria-selected="false">` +
       `<span class="opt-flag" aria-hidden="true">${MAP_FLAGS[k][0]}</span><span class="opt-label">${esc(mapName(k))}</span>${CHECK}</li>`).join(""));
     scMapPicker.select(scMap);
-    renderScUseMap();
+    scf("name").placeholder = courseNameFor(scMap) || UNNAMED;
     const cur = scf("map-current");
     cur.classList.toggle("empty", !scMap);
     cur.innerHTML = scMap ? `<span class="opt-flag" aria-hidden="true">${MAP_FLAGS[scMap][0]}</span><span class="opt-label">${esc(mapName(scMap))}</span>` : `<span class="opt-label">${esc(t("sc.mapPick"))}</span>`;
@@ -12374,7 +12379,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // number, else by its name, there or in the form, as the course maker does (useLobbyLog in Make a course)
   function scLobbyOurs(found, data, lib) {
     const ex = lib.readCourseData(data);
-    return found.courseId >= 0 ? found.courseId === ex.courseId : [ex.name, scf("name").value].some((name) => name && lib.slug(name) === lib.slug(found.name));
+    return found.courseId >= 0 ? found.courseId === ex.courseId : [ex.name, scName()].some((name) => name && lib.slug(name) === lib.slug(found.name));
   }
   // fromData: the text is the details' course data, which then stays as it's written there
   async function scUseLog(text, fromData = false) {
@@ -12482,14 +12487,19 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     // With the lobby finder's lobby, as typed in, the text is all there is
     if (written) { scData = written; scNoted = true; }
     else if (!fromData) scData = !scEx.same ? lib.courseData(scLobby ? { ...read, lobby: scLobby } : read) : scLobby ? lib.dataWithLobby(scOwn.text, scLobby) : scOwn.text;
-    // What the export says, where nothing's typed yet ("New Course" and "Unknown" are the editor's own blanks)
-    if (!scf("name").value.trim() && scEx.name && scEx.name !== "New Course") scf("name").value = scEx.name.slice(0, 25);
+    // What the export says, where nothing's typed yet ("New Course" and "Unknown" are the editor's own blanks, and its
+    // map's name is what it's called anyway). Not in an Edit form, where an empty box is a course named after its map.
+    const named = !scEdit && !scf("name").value.trim() && !!scEx.name && scEx.name !== UNNAMED && scEx.name !== courseNameFor(scMap);
+    if (named) scf("name").value = scEx.name.slice(0, 25);
     if (scMakers.isEmpty() && scEx.author && scEx.author !== "Unknown") scMakers.setAuthor(scEx.author.slice(0, 100), lib.loggedMakers(text)); // tagged as they were in Make a course
     scCount();
     renderScFound();
     if (!scMap && scEx.mapName) {
       const k = await mapKeyAnyLang(scEx.mapName);
-      if (k && !scMap && mine === scReading) setScMap(k);
+      if (k && !scMap && mine === scReading) {
+        if (named && scf("name").value === courseNameFor(k)) { scf("name").value = ""; scCount(); }
+        setScMap(k);
+      }
     }
   }
   // Which checkpoints the maker hasn't cleared since they last changed (import.js clearedCps), as "3, 7–9", up to 12 of
@@ -12644,7 +12654,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   }
   const detailsFile = (name) => `${window.BallkourImport.slug(name || "course")} (course data).json`;
   const scUpdate = updateBox(scf("update"), scf("older"), (said) => scCopyDetails(said),
-    async () => { await scOwnRead; downloadText(scDetailsText(), detailsFile(scLine(scf("name").value)), "application/json"); });
+    async () => { await scOwnRead; downloadText(scDetailsText(), detailsFile(scName()), "application/json"); });
 
   /* ---------- Spawn ----------
      Which team players start on, while a course is changed: 1, or 2 for the map's other spawn. It's the "team" in its
@@ -12986,24 +12996,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scf("log").value = "";
     try { scUseExport(scDecode(await f.arrayBuffer())); } catch (err) { scEx = { error: "sc.err.read" }; renderScFound(); }
   });
-  /* Name it after the map: under Course name, once there's a map (picked, or the course's), its name in
-     English as the map list has it, which fills Course name in. Not while that's the name already, nor for a map whose
-     name is too long for one (Lijiang Tower Lunar New Year and the like). */
-  function renderScUseMap() {
-    const b = scf("use-map"), map = MAP_FLAGS[scMap] ? MAP_FLAGS[scMap][1] : "";
-    b.hidden = !map || !COURSE_NAME_OK.test(map) || scLine(scf("name").value) === map;
-    b.textContent = b.hidden ? "" : t("sc.useMap", { map });
-    b.dataset.map = b.hidden ? "" : map;
-  }
-  scf("use-map").addEventListener("click", () => {
-    const name = scf("name");
-    name.value = scf("use-map").dataset.map || name.value;
-    name.dispatchEvent(new Event("input", { bubbles: true }));
-    name.focus();
-  });
   // How much of each box is used, by its label (the name, the maker, the description, and the reason)
   const scCount = () => {
-    renderScUseMap();
     scf("name-count").textContent = `${scf("name").value.length}/25`;
     scf("author-count").textContent = `${scMakers.author(false).length}/100`;
     scf("desc-count").textContent = `${scf("desc").value.length}/200`;
@@ -13577,7 +13571,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scWant = 0;
     scClear();
     scEdit = c;
-    scf("name").value = c.name || "";
+    scf("name").value = c.name === courseNameFor(c.map) ? "" : c.name || "";
     scMakers.setAuthor(c.author || "", c.makers);
     scf("desc").value = c.description || "";
     scf("video").value = c.video || "";
@@ -13705,7 +13699,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const data = scNoAuthor(scLayout());
     const d = {
       [DETAILS_MARK]: DETAILS_VERSION, course: scEdit ? scEdit.n : null,
-      name: scLine(scf("name").value), makers: scMakers.credited(), map: scMap, difficulty: scDiff,
+      name: scName(), makers: scMakers.credited(), map: scMap, difficulty: scDiff,
       description: scf("desc").value.trim(), video: scLine(scf("video").value),
       // Each hint on the layout it'd be saved with; one whose checkpoint is gone has no number, to give it one
       ...(scEdit && !scf("hints-field").hidden ? { hintTexts: scHints.map((h) => ({ cp: Number.isInteger(h.cp) && h.note !== "gone" ? h.cp : null, text: h.text })) } : {}),
@@ -13766,6 +13760,13 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const editing = scEdit;
     const ours = layout || d.course === (editing ? editing.n : null);
     if (ours && typeof d.map === "string" && MAP_FLAGS[d.map]) setScMap(d.map);
+    // Named after its map, it's empty, as nobody typed that, and stays that way, whatever the layout's own name is
+    const unnamed = typeof d.name === "string" && !!scMap && scLine(d.name) === courseNameFor(scMap);
+    const stayBlank = () => {
+      if (nobody) scMakers.set([]);
+      if (unnamed) { scf("name").value = ""; scCount(); }
+    };
+    if (unnamed) scf("name").value = "";
     renderScPicks();
     scCount();
     const l = d.lobby, lobby = ours && l && typeof l === "object" && Number.isFinite(l.angle) && Number.isFinite(l.tilt)
@@ -13784,14 +13785,14 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       await read;
       // The form went on to something else meanwhile
       if (scEdit !== editing || scLogRead !== read) return "sc.detailsPasted";
-      if (nobody) scMakers.set([]);
+      stayBlank();
       if (lobby && scLog) {
         // A new layout has it in its own text
         const text = scData = window.BallkourImport.dataWithLobby(layout, lobby);
         read = scLogRead = scUseLog(text, true);
         await read;
         if (scEdit !== editing || scLogRead !== read) return "sc.detailsPasted";
-        if (nobody) scMakers.set([]);
+        stayBlank();
       } else if (lobby && scEx && scEx.same) {
         scPutLobby = lobby;
         scKeepLobby();
@@ -13959,6 +13960,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     }
     // The layout and its lobby go in together
     const moved = changed("courseData") || changed("lobby");
+    // Its name as the text says, even if that's the one of the map it was on, or not the one in its layout
+    if (moved || changed("map")) put.name = d.name ?? "";
     if (moved && d.author === undefined && Array.isArray(d.makers) && isNobody(d.makers)) put.makers = [];
     if (moved && d.lobby) put.lobby = d.lobby;
     // Both taken out: the course's own again
@@ -14033,8 +14036,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     await scLogRead;
     if (scEdit !== editing || scDetailsStop()) return;
     const c = course(editing.n);
-    const name = scLine(scf("name").value), author = scMakers.author(false), map = scMap || editing.map;
-    const bad = scLogBad() ? "log" : !COURSE_NAME_OK.test(name) ? "name" : author && !COURSE_TEXT_OK.test(author) ? "author" : !MAP_FLAGS[map] ? "map" : "";
+    const map = scMap || editing.map, name = scName(map), author = scMakers.author(false);
+    const bad = scLogBad() ? "log" : (name || scMap) && !COURSE_NAME_OK.test(name) ? "name" : author && !COURSE_TEXT_OK.test(author) ? "author" : !MAP_FLAGS[map] ? "map" : "";
     if (bad) return scShow("err", bad === "log" ? scLogBadText() : esc(t(`sc.err.${bad}`)), bad);
     // A new export made on another map than the one picked would put its checkpoints in the air
     const made = scLog && scEx && scEx.mapName && !scEx.onlyTeam ? await mapKeyAnyLang(scEx.mapName).catch(() => "") : "";
@@ -14418,13 +14421,13 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     await scDetailsRead;
     await scLogRead;
     if (scBusy || !me || scDetailsStop()) return;
-    const name = scLine(scf("name").value), typed = scMakers.author(), author = scMakers.author(false), desc = scLine(scf("desc").value);
+    const name = scName(), typed = scMakers.author(), author = scMakers.author(false), desc = scLine(scf("desc").value);
     const rawVideo = scf("video").value.trim(), video = rawVideo ? cleanVideo(rawVideo) : "";
     const editing = scEdit, reason = scLine(scf("reason").value), wip = scWipDone();
     // Marked broken (true) or fixed (false) with the rest, or neither (null)
     const broken = editing ? scBrokenNow() : null, brokenReason = scLine(scf("broken-reason").value);
     // An export that can't be read stops a change too, so it isn't saved without its layout
-    const bad = (!scLog && !editing) || scLogBad() ? "log" : !COURSE_NAME_OK.test(name) ? "name" : author && !COURSE_TEXT_OK.test(author) ? "author"
+    const bad = (!scLog && !editing) || scLogBad() ? "log" : (name || scMap) && !COURSE_NAME_OK.test(name) ? "name" : author && !COURSE_TEXT_OK.test(author) ? "author"
       : !scMap ? "map" : desc.length > 200 ? "desc" : rawVideo && !video ? "video" : !editing && !scf("ok").checked ? "ok" : !editing && !scf("done").checked ? "done"
       : editing && scNeedsReason() && !reason ? "reason" : broken && !brokenReason ? "brokenReason" : "";
     if (bad) return scShow("err", bad === "log" ? scLogBadText() : esc(t(SC_ERRORS[bad] || `sc.err.${bad}`)), SC_FIELDS[bad] || bad);
@@ -14594,7 +14597,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     }
     if (scEdit) scClear();
     openSubmitCourse();
-    const was = scFormNow(), name = scLine(scf("name").value);
+    const was = scFormNow(), name = scLayout() ? scName() : scLine(scf("name").value);
     if (name && fold(name) !== fold(x.name)) {
       ["name", "desc", "video"].forEach((k) => { scf(k).value = ""; });
       scMakers.setAuthor("");
@@ -14706,7 +14709,12 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       worker = new Worker("/editor/compile-worker.js");
       worker.onmessage = (e) => {
         const m = e.data || {};
-        if (m.type === "maps") { maps = m.maps; return refresh(); }
+        if (m.type === "maps") {
+          maps = m.maps;
+          // A log's map in another language is only known now
+          if (state.course && isUnnamed(state.course.name, "")) { nameCourse(nameFor(importMap()), document.activeElement !== dataText); showData(); }
+          return refresh();
+        }
         if (m.type === "read") return codeRead(m);
         compiled(m);
       };
@@ -14881,8 +14889,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
        they come from Start a course, or the WIP course that's open (see fillFields). In the import, all four go in the
        course's details, which Save to WIP courses and Review and submit course take along, and its name in its codes. */
     const newName = mc("new-name"), importName = mc("name");
-    const UNNAMED = "New Course"; // what the game shows for a course with no name
-    const isUnnamed = (name) => !name || fold(name) === fold(UNNAMED);
+    // What a course on a map (its settings key) is called with no name, and whether a name is only that. The Workshop's
+    // own maps aren't in MAP_FLAGS.
+    const nameFor = (map) => (MAP_FLAGS[map] ? courseNameFor(map) : courseNameFor("", mapNamed(map))) || UNNAMED;
+    const isUnnamed = (name, map) => !name || fold(name) === fold(UNNAMED) || name === nameFor(map);
     // The course the import's boxes are for: its map, "" before there's one, and the names it's had. They stay for the
     // next log of that one, as a game that's still open logs the name its code had.
     let boxesFor = { map: "", names: [] };
@@ -14925,10 +14935,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     }
     const newFields = fieldsBox("new-", () => refresh());
     const importFields = fieldsBox("", () => { fieldsTyped = true; if (state.course) { putFields(); showData(); } refresh(); });
-    // The course in the import, by another name
-    function nameCourse(name) {
+    // The course in the import, by another name. inText: in its details too
+    function nameCourse(name, inText = true) {
       state.ex = { ...state.ex, name };
-      if (state.text !== null) state.text = BallkourImport.textWith(state.text, "name", name);
+      if (state.text !== null && inText) state.text = BallkourImport.textWith(state.text, "name", name);
       state.course = { ...state.course, name, slug: "" };
     }
     // Its other three into its details, which are a form's whole details once there's one, as course data has none
@@ -14940,13 +14950,15 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     // says its own) → "same" for the course that was there, "first" with none there before, or "" for another one
     function fillName(from) {
       const read = state.ex.name, was = scLine(importName.value), map = wipMap() || state.ex.map || "";
-      const how = from ? "" : !boxesFor.map ? "first" : boxesFor.map === map && (isUnnamed(read) || boxesFor.names.some((name) => fold(name) === fold(read))) ? "same" : "";
+      const how = from ? "" : !boxesFor.map ? "first" : boxesFor.map === map && (isUnnamed(read, importMap()) || boxesFor.names.some((name) => fold(name) === fold(read))) ? "same" : "";
       if (how) state.course.had.push(...boxesFor.names);
       if (how && was) nameCourse(was);
       else {
-        const value = isUnnamed(read) ? "" : read;
+        const none = isUnnamed(read, importMap()), value = none ? "" : read;
         if (scLine(importName.value) !== value) importName.value = value;
         nameTyped = false;
+        // Its map's name instead of New Course. The details' text stays as it is while it's typed in.
+        if (none && read !== nameFor(importMap())) nameCourse(nameFor(importMap()), from !== "typed");
       }
       boxesFor = { map, names: state.course.had };
       return how;
@@ -14970,7 +14982,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         fields = wip.blank ? newFields.get() : lib.detailsFields(wip.text);
         wipFields = wip.id;
       } else if (ours) fields = scMayEdit(ours) ? ours : {};
-      else if (pickedMap && pickedMap === wipMap() && (isUnnamed(state.ex.name) || isUnnamed(scLine(newName.value)) || fold(scLine(newName.value)) === fold(state.ex.name))) fields = newFields.get();
+      else if (pickedMap && pickedMap === wipMap() && (isUnnamed(state.ex.name, pickedMap) || isUnnamed(scLine(newName.value), pickedMap) || fold(scLine(newName.value)) === fold(state.ex.name))) fields = newFields.get();
       importFields.set(fields);
       fieldsTyped = false;
       putFields();
@@ -14984,7 +14996,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     newName.addEventListener("input", () => refresh());
     importName.addEventListener("input", () => {
       nameTyped = true;
-      if (state.course) { nameCourse(scLine(importName.value) || UNNAMED); showData(); }
+      if (state.course) { nameCourse(scLine(importName.value) || nameFor(importMap())); showData(); }
       refresh();
     });
 
@@ -15015,6 +15027,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       fillTeams();
       fillPoints();
       fillLangs();
+      newName.placeholder = nameFor(pickedMap);
+      importName.placeholder = nameFor(state.course ? importMap() : "");
       showName(newName);
       showName(importName);
       mc("make-new").disabled = !!busy || !pickedMap;
@@ -15115,7 +15129,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       busy = "new";
       Object.assign(fresh, { step: "engine", error: null, builds: null });
       refresh();
-      worker.postMessage({ type: "compile", kind: "new", name: scLine(newName.value), map: pickedMap, team: teamFor(), point: pickedMapInfo().points ? pickedPoint : 0, author: newAuthor.credit(), makers: newAuthor.list() });
+      worker.postMessage({ type: "compile", kind: "new", name: scLine(newName.value) || nameFor(pickedMap), map: pickedMap, team: teamFor(), point: pickedMapInfo().points ? pickedPoint : 0, author: newAuthor.credit(), makers: newAuthor.list() });
     }));
 
     /* ---------- Import a course: the log, the course in it, and its Workshop code ---------- */
@@ -15357,7 +15371,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
        at the top of Make a course for whoever saved it and the makers it tags, and nobody else. Open puts it in here like
        Paste details does. It stays the one that's open (wip) as its new log comes in from the game, so Save changes goes
        over it: a save from someone else since is never replaced without a second press. For a course that isn't open,
-       that's the one on the list with its name and map (but not New Course, which one is with no name). Signed out,
+       that's the one on the list with its name and map (but not only its map's name, or New Course, which one is with no name). Signed out,
        the course is kept in this tab (WIP_KEPT) until they're back from Discord.
        One can be saved from Start a course too, before anything's built (user, 2026-12-29): only what's picked there
        (BallkourImport.blankDetails), if anything, with 0 checkpoints, which no built course has. Open puts it back up
@@ -15395,10 +15409,14 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     }
     // The course's map by its settings key, from its name in any language, or "" for one the site doesn't know yet
     function wipMap() {
+      const key = importMap();
+      return MAP_FLAGS[key] ? key : "";
+    }
+    // The same, with the maps the site has no flag for (the Workshop's own)
+    function importMap() {
       const ex = state.ex || {}, name = String(ex.map || "").toLowerCase();
       const m = ex.mapKey ? null : (maps || []).find((x) => Object.values(x.names).some((n) => String(n).replace(/<\/?en>/g, "").toLowerCase() === name));
-      const key = ex.mapKey || mapKeyOf(ex.map) || (m ? m.key : "");
-      return MAP_FLAGS[key] ? key : "";
+      return ex.mapKey || mapKeyOf(ex.map) || (m ? m.key : "");
     }
     // What Save changes goes over, and whether the course in here is still that one, going by its name and map
     function wipTarget() {
@@ -15409,15 +15427,15 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     function targetOf(c, map, open) {
       // One that's only started may have no name or map yet, and then it can be any course's
       const names = [c.name, ...(c.had || [])], named = (x) => names.some((name) => fold(name) === fold(x.name));
-      const same = (x) => (isBlank(x) ? (!x.map || x.map === map) && (isUnnamed(x.name) || isUnnamed(c.name) || named(x)) : x.map === map && named(x));
+      const same = (x) => (isBlank(x) ? (!x.map || x.map === map) && (isUnnamed(x.name, x.map) || isUnnamed(c.name, map) || named(x)) : x.map === map && named(x));
       const started = (y) => isBlank(y) && y.mine && same(y);
-      const x = (open && wips.find((y) => y.id === open.id)) || wips.find((y) => !isBlank(y) && !isUnnamed(y.name) && same(y)) ||
-        wips.find((y) => started(y) && y.map && !isUnnamed(y.name) && named(y)) || wips.find((y) => started(y) && y.map) || wips.find(started) || null;
+      const x = (open && wips.find((y) => y.id === open.id)) || wips.find((y) => !isBlank(y) && !isUnnamed(y.name, y.map) && same(y)) ||
+        wips.find((y) => started(y) && y.map && !isUnnamed(y.name, y.map) && named(y)) || wips.find((y) => started(y) && y.map) || wips.find(started) || null;
       return x && { x, v: open && open.id === x.id ? open.v : x.v, same: same(x) };
     }
     // The same for the Submit form, whose name can be another one by now. With no layout in it, only the one it's from,
     // while that's only started too.
-    const formName = () => scLine(scf("name").value) || (scEx && !scEx.error && scEx.name) || UNNAMED;
+    const formName = () => scName() || (scEx && !scEx.error && scEx.name) || UNNAMED;
     function formTarget(layout = !!scLayout()) {
       const from = scWipDone(), to = from || layout ? targetOf({ name: formName() }, scMap, from) : null;
       if (!to || (!layout && !(isBlank(to.x) && from && to.x.id === from.id))) return null;
@@ -15513,8 +15531,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       };
       wipBox.innerHTML = `${wipTitle("wip.title", wips.length)}<p class="wip-hint">${esc(t("wip.linkHint"))}</p><ul class="rev-list">${wips.map(row).join("")}</ul>`;
     }
+    // One saved as New Course goes by its map's name here too
+    const wipNamed = (c) => (isUnnamed(c.name, c.map) ? { ...c, name: nameFor(c.map) } : c);
     function drawWips(list) {
-      if (Array.isArray(list)) wips = list;
+      if (Array.isArray(list)) wips = list.map(wipNamed);
       renderWips();
       renderWipSave();
     }
@@ -15549,12 +15569,12 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     // What's picked in Start a course so far, as text to save, or "" before the maps are in
     function blankText() {
       const m = pickedMapInfo();
-      return maps && window.BallkourImport ? BallkourImport.textWithSet(BallkourImport.blankDetails({ map: m ? m.key : "", mapName: m ? mapNamed(m.key) : "", name: scLine(newName.value), team: teamFor(), point: m && m.points ? pickedPoint : 0, makers: newAuthor.credited() }), newFields.get()) : "";
+      return maps && window.BallkourImport ? BallkourImport.textWithSet(BallkourImport.blankDetails({ map: m ? m.key : "", mapName: m ? mapNamed(m.key) : "", name: scLine(newName.value) || nameFor(pickedMap), team: teamFor(), point: m && m.points ? pickedPoint : 0, makers: newAuthor.credited() }), newFields.get()) : "";
     }
     // And back in there, from its text as BallkourImport.blankCourse reads it. The code up there was for other picks, or
     // is being made for them, which is then nobody's.
     function putBlank({ name, map, team, point, makers, ...fields }) {
-      newName.value = name;
+      newName.value = isUnnamed(name, map) ? "" : name;
       newFields.set(fields);
       pickedMap = map;
       pickedTeam = team;
@@ -15606,7 +15626,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       if (stopName(blank ? newName : importName)) return;
       const to = over ? (blank ? blankTarget() : wipTarget()) : null;
       if (!blank) return sendWip({ c: state.course, text: to ? wipText() : dataText.value, blank, map: wipMap(), author: importAuthor, to });
-      const name = scLine(newName.value) || UNNAMED;
+      const name = scLine(newName.value) || nameFor(pickedMap);
       return sendWip({ c: { name, cps: 0, hints: 0, objects: [] }, text: blankText(), blank, map: MAP_FLAGS[pickedMap] ? pickedMap : "", author: newAuthor, to });
     }
     // c: the course (courseOf), author: its Made by box, to: the one it goes over (wipTarget), or null for a new one
@@ -15669,7 +15689,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       wipPart = blank ? "new-wip" : "wip";
       if (!blank) wipFields = id;
       drawWips();
-      sayWip("ok", blank ? "wip.openedNew" : "wip.opened", { name: out.course.name });
+      sayWip("ok", blank ? "wip.openedNew" : "wip.opened", { name: wipNamed(out.course).name });
       toTab(blank ? "new" : "import");
     }
     async function deleteWip(id) {
@@ -15781,7 +15801,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       }
       await withLib(() => { if (view === mine) readLog(BallkourImport.blankCourse(out.text) ? null : out.text, null, null, "open"); });
       if (view !== mine) return;
-      view.course = out.course;
+      view.course = wipNamed(out.course);
       renderView();
       refresh();
     }
