@@ -1155,9 +1155,9 @@ rule "Checkpoints":
      marked with "courseDataVersion", one checkpoint a line. courseData writes it from what parseExport or parseCode gives,
      readCourseData reads it back into the same, and exportLines writes that as one export's lines, so the text goes
      anywhere a log does (latestExport reads it): the course maker, Submit your course, and a course's Edit form, whose
-     Worker keeps exports as lines. A checkpoint's keys past "at" and "abilities" are left out where they're the
-     course's own, and a key it doesn't know is an error, so a typo isn't lost without a word. Comments (// and slash-star)
-     are skipped, and courseData writes a few, for the numbers that don't say what they are. */
+     Worker keeps exports as lines. A checkpoint's keys past "at", "grapples", and "piledriver" are left out where they're
+     the course's own, or the usual, and a key it doesn't know is an error, so a typo isn't lost without a word. Comments
+     (// and slash-star) are skipped, and courseData writes a few, for what the words don't say. */
   const DATA_MARK = "courseDataVersion";
   const OLD_DATA_MARK = "ballkourCourse"; // its name until 2026-12-26, still read
   const HINTS_KEY = "hintEffects"; // the hints recorded in the game (the site's text hints are "hintTexts", apart from this)
@@ -1170,29 +1170,88 @@ rule "Checkpoints":
   // "bot" is a boop-practice bot's spot, gone from the game (2026-12-20): course data from before then can have it, and
   // it's left out, like its bounce pads and shield bounces
   // "cp" is only there to read: a checkpoint's place in the list is its number, whatever it says (see numberCps)
-  const CP_KEYS = ["cp", "at", "abilities", "ring", "endRing", "landing", "rules", "colors", "goalOrbs", "objects", "bot"];
-  // The game's numbers for what can't be told from them: ringColors and RING_NONE, abilities (ABILITY_COOLDOWN), and
-  // checkpoint rules (CP_FREEWALK, CP_BHOPS), all in its src/declarations.opy. Short lines, as the box doesn't wrap.
+  // "abilities" and "rules" are how its abilities, freewalk, and bhops were written until 2026-12-29, still read, like
+  // its and the course's colors, and its objects' kinds, as numbers
+  const CP_KEYS = ["cp", "at", "grapples", "cooldown", "piledriver", "ring", "endRing", "landing", "freewalk", "bhops", "colors", "goalOrbs", "objects", "abilities", "rules", "bot"];
+  const OLD_CP_KEYS = ["abilities", "rules", "bot"]; // not suggested when a key isn't one of them
+  /* A checkpoint's abilities and rules in words, as the game has each as one number (ABILITY_ANY, ABILITY_COOLDOWN,
+     CP_FREEWALK, CP_WALK, and CP_BHOPS in its src/declarations.opy): grapples + 8 for each second of cooldown, and
+     freewalk + 8 * ((bhops + 7) % 8), where 7 grapples or bhops is any number. Both give null for a number the words
+     can't say, which then stays a number. */
+  const UNLIMITED = "Unlimited";
+  const MOST_COUNT = 5, MOST_COOLDOWN = 5;
+  const FREEWALKS = { Off: 0, "Grapple/Fireball": 2, On: 4, Fireball: 6 };
+  const countWord = (n) => (n === 7 ? UNLIMITED : n <= MOST_COUNT ? n : null);
+  function abilityWords(grapples, piledriver) {
+    const count = countWord(grapples % 8), cooldown = Math.floor(grapples / 8);
+    if (!Number.isInteger(grapples) || grapples < 0 || count === null || cooldown > MOST_COOLDOWN || (piledriver !== 0 && piledriver !== 1)) return null;
+    return { grapples: count, ...(cooldown ? { cooldown } : {}), piledriver: piledriver === 1 };
+  }
+  // What's usual, no freewalk and 1 bhop, is left out
+  function ruleWords(rules) {
+    if (!Number.isInteger(rules) || rules < 0 || rules >= 64) return null;
+    const freewalk = Object.keys(FREEWALKS).find((k) => FREEWALKS[k] === rules % 8), bhops = countWord((Math.floor(rules / 8) + 1) % 8);
+    if (!freewalk || bhops === null) return null;
+    return { ...(freewalk !== "Off" ? { freewalk } : {}), ...(bhops !== 1 ? { bhops } : {}) };
+  }
+  // The game's colors by number (ringColors in its src/engine/checkpoints.opy). A light shaft has no Rainbow: that
+  // number is None for it (RING_NONE).
+  const COLOR_WORDS = ["White", "Yellow", "Lime Green", "Green", "Turquoise", "Aqua", "Sky Blue", "Blue", "Violet", "Purple", "Rose", "Red", "Orange", "Gray", "Black", "Rainbow", "Color Cycle"];
+  const colorWords = (part) => (part === "lightShaft" ? COLOR_WORDS.map((c) => (c === "Rainbow" ? "None" : c)) : COLOR_WORDS);
+  // A checkpoint's own colors (each one's number + 1, or 0 for the course's) as { ring: "Red" }, only the ones it has, or
+  // null when there's one with no name, or the finish has more than its ring's
+  function ownColorWords(colors) {
+    const own = colors.map((c, i) => [COLOR_KEYS[i], c && colorWords(COLOR_KEYS[i])[c - 1]]).filter(([, c]) => c !== 0);
+    return own.some(([k, c]) => !k || !c || (colors.length < 3 && k !== "ring")) ? null : Object.fromEntries(own);
+  }
+  // An object's kind by its number (OBJECT_* in the game's src/declarations.opy), the ones there still are
+  const KIND_WORDS = { 0: "Anti-Orb", 10: "Grapple Orb", 11: "Anti-Grapple Orb", 13: "Freewalk Cloud" };
+  // What the words can't say on their own. Short lines, as the box doesn't wrap. SITE_NOTES in cloudflare/course-log.js
+  // has all of these too.
   const COLOR_NOTES = [
-    "Colors: 0 White, 1 Yellow, 2 Lime Green, 3 Green, 4 Turquoise, 5 Aqua,",
-    "6 Sky Blue, 7 Blue, 8 Violet, 9 Purple, 10 Rose, 11 Red, 12 Orange,",
-    "13 Gray, 14 Black, 15 Rainbow (no light shaft for lightShaft), 16 Color Cycle",
+    "Colors: White, Yellow, Lime Green, Green, Turquoise, Aqua, Sky Blue, Blue,",
+    "Violet, Purple, Rose, Red, Orange, Gray, Black, Rainbow, or Color Cycle,",
+    "and None in place of Rainbow for lightShaft",
+  ];
+  const ABILITY_NOTES = [
+    "grapples: 0 to 5, or \"Unlimited\"",
+    "cooldown: seconds between grapples, 1 to 5, left out for none",
+    "piledriver: true for on, false for off",
+  ];
+  const RULE_NOTES = [
+    "freewalk: when touching the ground isn't a missed checkpoint, left out for never",
+    "  \"Grapple/Fireball\": while grappling or at fireball speed",
+    "  \"Fireball\": only at fireball speed",
+    "  \"On\": always",
+    "bhops: 0 to 5, or \"Unlimited\", left out for 1",
+  ];
+  const OWN_COLOR_NOTES = ["colors: its own ring, endRing, and lightShaft, each left out for the course's"];
+  const KIND_NOTES = ["objects' kind: \"Anti-Orb\", \"Grapple Orb\", \"Anti-Grapple Orb\", or \"Freewalk Cloud\""];
+  // What they said until 2026-12-29, and what they say now (see numberCps)
+  const OLD_NOTES = [
+    [["Colors: 0 White, 1 Yellow, 2 Lime Green, 3 Green, 4 Turquoise, 5 Aqua,",
+      "6 Sky Blue, 7 Blue, 8 Violet, 9 Purple, 10 Rose, 11 Red, 12 Orange,",
+      "13 Gray, 14 Black, 15 Rainbow (no light shaft for lightShaft), 16 Color Cycle"], COLOR_NOTES],
+    [["colors: [ring, endRing, lightShaft], each a color's number above + 1,",
+      "  or 0 for the course's (White is 1, Yellow is 2)"], OWN_COLOR_NOTES],
+    [["objects' kind: 0 Anti-Orb, 10 Grapple Orb, 11 Anti-Grapple Orb, 13 Freewalk Cloud"], KIND_NOTES],
+    [["abilities: [grapples, piledriver]",
+      "  grapples: 0 to 5, or 7 for unlimited, + 8 for each second of cooldown (up to 5)",
+      "  piledriver: 1 on, 0 off"], ABILITY_NOTES],
+    [["rules: freewalk + bhops, left out for no freewalk and 1 bhop",
+      "  freewalk, when touching the ground isn't a missed checkpoint: 0 never (Off),",
+      "    2 while grappling or at fireball speed (Grapple/Fireball), 4 always (On),",
+      "    6 only at fireball speed (Fireball)",
+      "  bhops: 0 for 1, 8 for 2, 16 for 3, 24 for 4, 32 for 5, 48 for unlimited, 56 for none",
+      "  So 2 is Grapple/Fireball with 1 bhop, and 10 (2 + 8) is the same with 2 bhops"], RULE_NOTES],
   ];
   const CP_NOTES = [
     "cp: the checkpoint's number, to find it by. Its place in the list is what counts,",
     "  so after adding, moving, or taking out a line, the numbers put themselves right",
-    "abilities: [grapples, piledriver]",
-    "  grapples: 0 to 5, or 7 for unlimited, + 8 for each second of cooldown (up to 5)",
-    "  piledriver: 1 on, 0 off",
-    "colors: [ring, endRing, lightShaft], each a color's number above + 1,",
-    "  or 0 for the course's (White is 1, Yellow is 2)",
-    "rules: freewalk + bhops, left out for no freewalk and 1 bhop",
-    "  freewalk, when touching the ground isn't a missed checkpoint: 0 never (Off),",
-    "    2 while grappling or at fireball speed (Grapple/Fireball), 4 always (On),",
-    "    6 only at fireball speed (Fireball)",
-    "  bhops: 0 for 1, 8 for 2, 16 for 3, 24 for 4, 32 for 5, 48 for unlimited, 56 for none",
-    "  So 2 is Grapple/Fireball with 1 bhop, and 10 (2 + 8) is the same with 2 bhops",
-    "objects' kind: 0 Anti-Orb, 10 Grapple Orb, 11 Anti-Grapple Orb, 13 Freewalk Cloud",
+    ...ABILITY_NOTES,
+    ...OWN_COLOR_NOTES,
+    ...RULE_NOTES,
+    ...KIND_NOTES,
   ];
   const notes = (lines) => lines.map((l) => `  // ${l}\n`).join("");
   // The text without its comments, each a space for every character, so JSON.parse's errors still say the right place.
@@ -1208,14 +1267,14 @@ rule "Checkpoints":
     const last = ex.cps.length - 1;
     const cps = ex.cps.map((cp, i) => {
       const row = { cp: i, at: cp.loc };
-      if (cp.abilities && (i < last || !sameVect(cp.abilities, LAST_ABILITIES))) row.abilities = [cp.abilities[0], cp.abilities[2]];
+      if (cp.abilities && (i < last || !sameVect(cp.abilities, LAST_ABILITIES))) Object.assign(row, abilityWords(cp.abilities[0], cp.abilities[2]) || { abilities: [cp.abilities[0], cp.abilities[2]] });
       if (cp.size !== null && cp.size !== undefined) row.ring = cp.size;
       if (cp.endSize !== null && cp.endSize !== undefined) row.endRing = cp.endSize;
       if (cp.landing) row.landing = cp.landing;
-      if (cp.rules) row.rules = cp.rules;
-      if ((cp.colors || []).some((c) => c)) row.colors = cp.colors;
+      if (cp.rules) Object.assign(row, ruleWords(cp.rules) || { rules: cp.rules });
+      if ((cp.colors || []).some((c) => c)) row.colors = ownColorWords(cp.colors) || cp.colors;
       if ((cp.orbs || []).length) row.goalOrbs = cp.orbs.map(([at, size]) => (size ? { at, size } : { at }));
-      if ((cp.objects || []).length) row.objects = cp.objects.map(([kind, size, at, value]) => ({ kind, size, at, value }));
+      if ((cp.objects || []).length) row.objects = cp.objects.map(([kind, size, at, value]) => ({ kind: KIND_WORDS[kind] || kind, size, at, value }));
       return row;
     });
     const head = {
@@ -1229,7 +1288,7 @@ rule "Checkpoints":
       ...(ex.courseId >= 0 ? { courseId: ex.courseId } : {}),
       lobby: ex.lobby || null,
       sizes: Object.fromEntries(SIZE_KEYS.map((k, i) => [k, d(i)])),
-      colors: Object.fromEntries(COLOR_KEYS.map((k, i) => [k, d(3 + i)])),
+      colors: Object.fromEntries(COLOR_KEYS.map((k, i) => [k, colorWords(k)[d(3 + i)] || d(3 + i)])),
     };
     const hints = ex.hints.map(([cp, points, times, actions, anchors]) => ({ cp, points, times, actions, anchors }));
     const list = (rows) => (rows.length ? `[\n${rows.map((r) => `    ${inline(r)}`).join(",\n")}\n  ]` : "[]");
@@ -1319,7 +1378,28 @@ rule "Checkpoints":
   const saysMakers = (text) => isDetails(text) && ["makers", "author"].some((k) => valueAt(text, k));
   // Course data, or a form's details with it in them, as it's shown: its checkpoints' numbers put right (numberCps), and
   // the names only once
-  const tidyText = (text) => { const once = saysMakers(text); return withData(text, (data) => numberCps(once ? withoutAuthor(data) : data)); };
+  const tidyText = (text) => { const once = saysMakers(text); return newDetails(withData(text, (data) => numberCps(once ? withoutAuthor(data) : data))); };
+  // A form's details with their mark by its name now, and whoever "author" said in their makers (see detailsAuthor)
+  function newDetails(text) {
+    if (!isDetails(text)) return text;
+    let d;
+    try { d = JSON.parse(withoutNotes(text)); } catch (e) { return text; }
+    const rename = (was, now) => { const at = withoutNotes(text).search(new RegExp(`"${was}"\\s*:`)); text = `${text.slice(0, at)}"${now}"${text.slice(at + was.length + 2)}`; };
+    if (d.ballkourDetails !== undefined && d.detailsVersion === undefined) rename("ballkourDetails", "detailsVersion");
+    if (typeof d.author !== "string") return text;
+    const tagged = (Array.isArray(d.makers) ? d.makers : []).filter((m) => m && typeof m === "object");
+    const makers = splitNames(detailsAuthor(d)).map((name) => tagged.find((m) => makerName(m).toLowerCase() === name.toLowerCase()) || name);
+    if (d.makers !== undefined) return dataWith(withoutAuthor(text), "makers", makers);
+    const at = valueAt(text, "author"), from = withoutNotes(text).lastIndexOf('"author"', at[0] - 1);
+    return `${text.slice(0, from)}"makers": ${inline(makers)}${text.slice(at[1])}`;
+  }
+  /* Whether the text is course data, or a form's details, written the way they were before: tidyText changes more in it
+     than its checkpoints' numbers, which are put right in new text too, after a line's added or moved */
+  function isOldFormat(text) {
+    if (!isDetails(text) && !isCourseData(text)) return false;
+    const unnumbered = (t) => t.replace(/("cp"\s*:\s*)[^\s,}]+/g, "$1");
+    return unnumbered(tidyText(text)) !== unnumbered(text);
+  }
   // The text with another "author" or "lobby", in a form's details too when they have their own. The author's names go
   // in their makers, where whoever was tagged still is, and only there.
   function textWith(text, key, value) {
@@ -1408,23 +1488,68 @@ rule "Checkpoints":
     if (map) data = dataWith(data, "map", map);
     return d.lobby ? dataWith(data, "lobby", d.lobby) : data;
   }
+  // A checkpoint's line (row: what's in it) with its abilities, rules, colors, and objects' kinds in words, where they're still
+  // numbers. One with a comment in the middle of them, or that has the words too, stays as it's written.
+  function wordedCp(text, row) {
+    const put = (key, words) => {
+      const at = words && valueAt(text, key);
+      if (!at || Object.keys(words).some((k) => k !== key && row[k] !== undefined)) return;
+      const clean = withoutNotes(text), from = clean.lastIndexOf(JSON.stringify(key), at[0] - 1);
+      if (text.slice(from, at[1]) === clean.slice(from, at[1])) text = text.slice(0, from) + inline(words).slice(2, -2) + text.slice(at[1]);
+    };
+    const list = Array.isArray(row.objects) && valueAt(text, "objects");
+    if (list) text = text.slice(0, list[0]) + wordedKinds(text.slice(...list), row.objects) + text.slice(list[1]);
+    const own = Array.isArray(row.colors) && ownColorWords(row.colors);
+    if (own) put("colors", { colors: own });
+    const a = row.abilities, usual = { freewalk: "Off" }; // for rules that say 0
+    if (Array.isArray(a) && (a.length === 2 || a.length === 3)) put("abilities", abilityWords(a[0], a[a.length - 1]));
+    if (row.rules !== undefined && !["freewalk", "bhops"].some((k) => row[k] !== undefined)) put("rules", row.rules === 0 ? usual : ruleWords(row.rules));
+    return text;
+  }
+  // A checkpoint's list of objects (rows: what's in it), the same way
+  function wordedKinds(text, rows) {
+    let out = "", done = 0, depth = 0, start = 0, i = 0;
+    for (const m of withoutNotes(text).matchAll(/"(?:\\.|[^"\\\n])*"|[{}[\]]/g)) {
+      if (m[0] === "{" || m[0] === "[") { if (++depth === 2) start = m.index; } else if ((m[0] === "}" || m[0] === "]") && --depth === 1) {
+        const o = rows[i++], word = o && typeof o.kind === "number" && KIND_WORDS[o.kind], at = word && valueAt(text.slice(start, m.index + 1), "kind");
+        if (at) { out += text.slice(done, start + at[0]) + JSON.stringify(word); done = start + at[1]; }
+      }
+    }
+    return out + text.slice(done);
+  }
+  // The course's own colors in words too
+  function wordedColors(text, colors) {
+    for (const k of COLOR_KEYS) {
+      const word = colors && typeof colors[k] === "number" && colorWords(k)[colors[k]], at = word && valueAt(text, "colors");
+      const part = at && valueAt(text.slice(...at), k);
+      if (part) text = text.slice(0, at[0] + part[0]) + JSON.stringify(word) + text.slice(at[0] + part[1]);
+    }
+    return text;
+  }
+  // courseData's own comments, where they still say what the numbers were
+  const wordedNotes = (text) => OLD_NOTES.reduce((out, [was, now]) => {
+    const lines = was.map((l) => `// ${l.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`);
+    return out.replace(new RegExp(`^([ \\t]*)${lines.join("(\\r?\\n)[ \\t]*")}(?=\\r?$)`, "m"), (m, gap, end) => now.map((l) => `${gap}// ${l}`).join(end));
+  }, text);
   // Course data with each checkpoint's "cp" as its place in the list, put in where it's missing (text from before
-  // 2026-12-26 has none), and its mark and hints by their names now, the rest as it's written. Text that can't be read stays as it is.
+  // 2026-12-26 has none), its abilities, rules, colors, and objects' kinds in words (numbers until 2026-12-29), and its mark, number, and hints
+  // by their names now, the rest as it's written. Text that can't be read stays as it is.
   function numberCps(text) {
     let data;
     try { data = JSON.parse(withoutNotes(text)); } catch (e) { return text; }
     const rows = data && data.checkpoints;
     if (!Array.isArray(rows) || !rows.every((r) => r && typeof r === "object" && !Array.isArray(r) && Object.keys(r).length)) return text;
-    for (const [was, now] of [[OLD_DATA_MARK, DATA_MARK], [OLD_HINTS_KEY, HINTS_KEY]]) {
+    for (const [was, now] of [[OLD_DATA_MARK, DATA_MARK], ["course", "courseId"], [OLD_HINTS_KEY, HINTS_KEY]]) {
       if (data[was] === undefined || data[now] !== undefined) continue;
       const old = JSON.stringify(was), at = withoutNotes(text).search(new RegExp(`${old}\\s*:`));
       if (at >= 0) text = text.slice(0, at) + JSON.stringify(now) + text.slice(at + old.length);
     }
+    text = wordedNotes(wordedColors(text, data.colors));
     const [from, to] = valueAt(text, "checkpoints");
     let out = text.slice(0, from), done = from, depth = 0, start = 0, i = 0;
     for (const m of withoutNotes(text).slice(from, to).matchAll(/"(?:\\.|[^"\\\n])*"|[{}[\]]/g)) {
       if (m[0] === "{" || m[0] === "[") { if (++depth === 2) start = from + m.index; } else if ((m[0] === "}" || m[0] === "]") && --depth === 1) {
-        const end = from + m.index + 1, row = text.slice(start, end), at = valueAt(row, "cp");
+        const end = from + m.index + 1, row = wordedCp(text.slice(start, end), rows[i]), at = valueAt(row, "cp");
         out += text.slice(done, start) + (at ? row.slice(0, at[0]) + i + row.slice(at[1]) : `{ "cp": ${i},${row.slice(1)}`);
         done = end;
         i++;
@@ -1461,11 +1586,49 @@ rule "Checkpoints":
     // data had it until 2026-12-26
     const abilitiesIn = (v, where) => (Array.isArray(v) && (v.length === 2 || v.length === 3) && v.every(isNum) ? abilitiesOf([v[0], 0, v[v.length - 1]])
       : wrong(`${where} should be 2 numbers, like [7, 1]`));
+    const orList = (words) => words.map((k) => `"${k}"`).join(", ").replace(/, (?=[^,]*$)/, ", or ");
+    // Words are read in any case, so "unlimited" is fine
+    const wordIs = (v, word) => typeof v === "string" && v.trim().toLowerCase() === word.toLowerCase();
+    const count = (v, where) => (wordIs(v, UNLIMITED) ? 7 : Number.isInteger(v) && v >= 0 && v <= MOST_COUNT ? v : wrong(`${where} should be a whole number from 0 to ${MOST_COUNT}, or "${UNLIMITED}"`));
+    // A checkpoint's abilities, in words or as numbers, or null for the finish's when it doesn't say
+    const abilitiesFrom = (row, at, isLast) => {
+      const said = ["grapples", "cooldown", "piledriver"].find((k) => row[k] !== undefined);
+      if (row.abilities !== undefined) return said ? wrong(`${at} has both "abilities" and "${said}", which say the same thing`) : abilitiesIn(row.abilities, `${at}'s "abilities"`);
+      if (!said && isLast) return null;
+      if (row.grapples === undefined) wrong(`${at} needs "grapples", from 0 to ${MOST_COUNT}, or "${UNLIMITED}"`);
+      if (row.piledriver === undefined) wrong(`${at} needs "piledriver", true or false`);
+      if (typeof row.piledriver !== "boolean") wrong(`${at}'s "piledriver" should be true or false`);
+      return [count(row.grapples, `${at}'s "grapples"`) + 8 * int(row.cooldown ?? 0, `${at}'s "cooldown"`, 0, MOST_COOLDOWN), 0, row.piledriver ? 1 : 0];
+    };
+    // A color's name, or its number, as they were written until 2026-12-29 (and one with no name still is)
+    const color = (part, v, where) => {
+      if (Number.isInteger(v) && v >= 0 && v <= 98) return v;
+      const n = colorWords(part).findIndex((c) => wordIs(v, c));
+      return n < 0 ? wrong(`${where} should be a color, like "White" or "${part === "lightShaft" ? "None" : "Rainbow"}"`) : n;
+    };
+    // A checkpoint's own, each its number + 1, or 0 for the course's. The finish has only its ring's.
+    const ownColors = (v, where, isLast) => {
+      if (Array.isArray(v)) wrong(`${where} should be like { "ring": "Red" }`);
+      obj(v, where, isLast ? ["ring"] : COLOR_KEYS);
+      return COLOR_KEYS.slice(0, isLast ? 2 : 3).map((k) => (v[k] === undefined ? 0 : color(k, v[k], `${where} "${k}"`) + 1));
+    };
+    // An object's kind by name, or its number, as they were written until 2026-12-29 (and one that's gone still is)
+    const kindOf = (v, where) => {
+      if (Number.isInteger(v) && v >= 0 && v < OBJECT_CODE_KINDS) return v;
+      const n = Object.keys(KIND_WORDS).find((k) => wordIs(v, KIND_WORDS[k]));
+      return n === undefined ? wrong(`${where} should be ${orList(Object.values(KIND_WORDS))}`) : Number(n);
+    };
+    const rulesFrom = (row, at) => {
+      const said = ["freewalk", "bhops"].find((k) => row[k] !== undefined);
+      if (row.rules !== undefined) return said ? wrong(`${at} has both "rules" and "${said}", which say the same thing`) : int(row.rules, `${at}'s "rules"`, 0, 9999);
+      const walk = row.freewalk === undefined ? "Off" : Object.keys(FREEWALKS).find((k) => wordIs(row.freewalk, k)) || wrong(`${at}'s "freewalk" should be ${orList(Object.keys(FREEWALKS))}`);
+      return FREEWALKS[walk] + 8 * ((count(row.bhops ?? 1, `${at}'s "bhops"`) + 7) % 8);
+    };
     const str = (v, where) => (typeof v === "string" ? v.replace(/[\r\n]+/g, " ").trim() : wrong(`${where} should be text in quotes`));
     const obj = (v, where, keys) => {
       if (!v || typeof v !== "object" || Array.isArray(v)) wrong(`${where} should be { … }`);
       const extra = Object.keys(v).find((k) => !keys.includes(k));
-      if (extra) wrong(`${where} has "${extra}", which isn't one of ${keys.map((k) => `"${k}"`).join(", ")}`);
+      if (extra) wrong(`${where} has "${extra}", which isn't one of ${keys.filter((k) => keys !== CP_KEYS || !OLD_CP_KEYS.includes(k)).map((k) => `"${k}"`).join(", ")}`);
       return v;
     };
     // Its number was "course" until 2026-12-26
@@ -1493,7 +1656,7 @@ rule "Checkpoints":
     }
     const sizes = obj(data.sizes ?? {}, '"sizes"', SIZE_KEYS), colors = obj(data.colors ?? {}, '"colors"', COLOR_KEYS);
     SIZE_KEYS.forEach((k, i) => { ex.defaults[i] = num(sizes[k] ?? TEMPLATE_DEFAULTS[i], `"sizes" "${k}"`, 0); });
-    COLOR_KEYS.forEach((k, i) => { ex.defaults[3 + i] = int(colors[k] ?? TEMPLATE_DEFAULTS[3 + i], `"colors" "${k}"`, 0, 99); });
+    COLOR_KEYS.forEach((k, i) => { ex.defaults[3 + i] = color(k, colors[k] ?? TEMPLATE_DEFAULTS[3 + i], `"colors" "${k}"`); });
     if (!Array.isArray(data.checkpoints) || data.checkpoints.length < 2) wrong('"checkpoints" should be a list of 2 or more, the start and the finish');
     const last = data.checkpoints.length - 1;
     ex.cps = data.checkpoints.map((row, i) => {
@@ -1502,10 +1665,10 @@ rule "Checkpoints":
       const isLast = i === last;
       if (isLast && row.landing !== undefined) wrong(`${at} is the finish, which has no "landing"`);
       if (isLast && row.endRing !== undefined) wrong(`${at} is the finish, which has no "endRing"`);
-      const abilities = row.abilities === undefined ? (isLast ? null : wrong(`${at} needs "abilities", like [7, 1]`)) : abilitiesIn(row.abilities, `${at}'s "abilities"`);
+      const abilities = abilitiesFrom(row, at, isLast);
       const list = (v, where) => (v === undefined ? [] : Array.isArray(v) ? v : wrong(`${at}'s "${where}" should be a list [ … ]`));
-      const colorsOf = row.colors === undefined ? Array(isLast ? 2 : 3).fill(0) : Array.isArray(row.colors) && row.colors.length === (isLast ? 2 : 3)
-        ? row.colors.map((c) => int(c, `${at}'s "colors"`, 0, 99)) : wrong(`${at}'s "colors" should be ${isLast ? 2 : 3} whole numbers`);
+      const colorsOf = Array.isArray(row.colors) && row.colors.length === (isLast ? 2 : 3)
+        ? row.colors.map((c) => int(c, `${at}'s "colors"`, 0, 99)) : ownColors(row.colors ?? {}, `${at}'s "colors"`, isLast);
       return {
         loc: vec(row.at, `${at}'s "at"`),
         abilities,
@@ -1513,11 +1676,11 @@ rule "Checkpoints":
         size: row.ring === undefined ? null : num(row.ring, `${at}'s "ring"`, 0),
         endSize: row.endRing === undefined ? null : num(row.endRing, `${at}'s "endRing"`, 0),
         landing: row.landing === undefined ? null : vec(row.landing, `${at}'s "landing"`),
-        rules: row.rules === undefined ? 0 : int(row.rules, `${at}'s "rules"`, 0, 9999),
+        rules: rulesFrom(row, at),
         objects: list(row.objects, "objects").map((o, k) => {
           const w = `${at}'s object ${k}`;
           obj(o, w, ["kind", "size", "at", "value"]);
-          return [int(o.kind, `${w}'s "kind"`, 0, OBJECT_CODE_KINDS - 1), num(o.size, `${w}'s "size"`, 0), vec(o.at, `${w}'s "at"`), num(o.value ?? o.size, `${w}'s "value"`)];
+          return [kindOf(o.kind, `${w}'s "kind"`), num(o.size, `${w}'s "size"`, 0), vec(o.at, `${w}'s "at"`), num(o.value ?? o.size, `${w}'s "value"`)];
         }).filter(([kind]) => kind !== OBJECT_BOUNCE_PAD),
         colors: colorsOf,
       };
@@ -1578,7 +1741,7 @@ rule "Checkpoints":
     return out;
   }
 
-  const api = { textWithFields, textWithSet, detailsFields, latestExport, clearedCps, latestLobby, loggedMakers, parseExport, parseCode, courseFiles, codeFiles, newCourseFiles, simplify, slug, gamemodeSetting, defaultMode, opyString, hintLines, withHintTexts, cpLocs, objectCounts, isCourseData, withoutNotes, courseData, readCourseData, exportLines, valueAt, dataWithLobby, dataWithTeam, withTeam, numberCps, layoutKey, isDetails, withData, dataWithAuthor, withoutAuthor, tidyText, textWith, detailsMakers, textWithMakers, plainData, inDetails, blankDetails, blankCourse };
+  const api = { isOldFormat, textWithFields, textWithSet, detailsFields, latestExport, clearedCps, latestLobby, loggedMakers, parseExport, parseCode, courseFiles, codeFiles, newCourseFiles, simplify, slug, gamemodeSetting, defaultMode, opyString, hintLines, withHintTexts, cpLocs, objectCounts, isCourseData, withoutNotes, courseData, readCourseData, exportLines, valueAt, dataWithLobby, dataWithTeam, withTeam, numberCps, layoutKey, isDetails, withData, dataWithAuthor, withoutAuthor, tidyText, textWith, detailsMakers, textWithMakers, plainData, inDetails, blankDetails, blankCourse };
   // Node (the tests) by its own process object, as the worker has a module stand-in of its own for OverPy
   if (typeof process === "object" && process.versions && process.versions.node) module.exports = api;
   else root.BallkourImport = api;

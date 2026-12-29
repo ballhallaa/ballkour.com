@@ -1093,7 +1093,7 @@
   "ed.paste": "Pégalo en el juego con <b>Ajustes → Pegar ajustes</b>.",
   "ed.pasteLog": "Elige o suelta el <b>archivo de registro</b> del juego, o pega aquí el registro",
   "ed.lobbyLog": "Luego elige o suelta el <b>archivo de registro</b> de esa partida, o pega aquí el registro",
-  "ed.pasteCode": "O, para actualizarlo, pega su código del Workshop",
+  "ed.pasteCode": "O, para actualizarlo, pega su código del Workshop o sus detalles",
   "ed.dropCode": "Log-….txt en Documents/Overwatch/Workshop, de la partida en la que editaste (o un archivo de código)",
   "ed.dropLinux": "En Linux (Steam): ~/.local/share/Steam/steamapps/compatdata/2357570/pfx/drive_c/users/steamuser/Documents/Overwatch/Workshop",
   "ed.found": "{name}: {cps} puntos de control, {hints} pistas y {objects} objetos, en {map}",

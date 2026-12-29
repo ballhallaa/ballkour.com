@@ -574,7 +574,7 @@ main:focus { outline: none; }
 /* A clip's seek bar isn't one of the form's fields */
 .sub-form.mc-part .sc-howto-seek { height: 16px; padding: 0; border: 0; border-radius: 8px; background: none; }
 @media (pointer: coarse) { .sub-form.mc-part .sc-howto-seek { height: 24px; } }
-:is(.mc-body, #sc-wip) .btn:disabled { opacity: .45; cursor: not-allowed; }
+:is(.mc-body, #sc-wip, .sc-update) .btn:disabled { opacity: .45; cursor: not-allowed; }
 .mc-build { min-width: 0; display: grid; gap: 10px; }
 .mc-build + .mc-build { padding-top: 14px; border-top: 1px solid var(--line); }
 .mc-build .cc-meta { flex: none; }
@@ -615,6 +615,15 @@ main:focus { outline: none; }
 .sc-warn-text b { color: var(--ink); }
 .sc-warn-text a { color: var(--volt-hi); text-underline-offset: 3px; }
 .sc-howto { margin: 0; display: flex; flex-direction: column; gap: 6px; }
+/* The same, in green, for old details put in the newest format (see "Older details") */
+.sc-update { margin: 0; padding: 12px 14px 14px; border: 1px solid rgba(0, 223, 176, .55); border-radius: 10px; background: rgba(0, 223, 176, .1); animation: pop .16s ease-out; }
+.sc-update[hidden], .sc-older[hidden] { display: none; }
+/* The line under where they were pasted, which leads down to it */
+.sc-found.sc-older { color: var(--volt-hi); }
+.sc-older .text-link { color: inherit; font-weight: 600; }
+.sc-older .text-link:focus-visible { outline: 2px solid var(--volt); outline-offset: 2px; border-radius: 3px; }
+.sc-update-title { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font: 600 16px/1.3 var(--body); color: var(--volt-hi); }
+.sc-update-title .icon { flex: none; width: 18px; height: 18px; }
 /* Understood, under the clip */
 .sc-warn-ok { display: flex; justify-content: flex-end; margin-top: 12px; }
 /* Understood waiting out its 3 seconds (see okAfterWait), with the seconds left after its word */
@@ -2685,7 +2694,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
             <!-- A log, or a course's Workshop code, read back into its course and compiled again with the newest engine
                  (BallkourImport.parseCode) -->
             <div class="field field-wide" id="mc-drop">
-              <label class="mc-ask" for="mc-pasted"><span data-i18n-html="ed.pasteLog">Pick or drop the game’s <b>log file</b>, or paste the log here</span><span data-i18n="ed.pasteCode">Or to update, paste its Workshop code instead</span></label>
+              <label class="mc-ask" for="mc-pasted"><span data-i18n-html="ed.pasteLog">Pick or drop the game’s <b>log file</b>, or paste the log here</span><span data-i18n="ed.pasteCode">Or to update, paste its Workshop code or details instead</span></label>
               <textarea id="mc-pasted" rows="3" spellcheck="false" autocomplete="off" aria-describedby="mc-drop-hint mc-drop-linux" placeholder="[00:00:00] Welcome to …&#10;[00:00:02] editor cleared …&#10;[00:00:02] editor export start …"></textarea>
               <span class="field-hint" id="mc-drop-hint" data-i18n="ed.dropCode">Log-….txt in Documents/Overwatch/Workshop, from the game you edited in (or a code file)</span>
               <span class="field-hint path-hint" id="mc-drop-linux" data-i18n="ed.dropLinux">On Linux (Steam): ~/.local/share/Steam/steamapps/compatdata/2357570/pfx/drive_c/users/steamuser/Documents/Overwatch/Workshop</span>
@@ -2695,6 +2704,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
               </div>
             </div>
             <p class="sc-found ok field-wide" id="mc-found" role="status" hidden></p>
+            <!-- Leads down to the box with Update in it (see "Older details") -->
+            <p class="sc-found sc-older field-wide" id="mc-older" role="status" hidden><svg class="icon" aria-hidden="true"><use href="#i-bulb"/></svg><span><span data-i18n="upd.older">These details are in an older format.</span> <button class="text-link" type="button" data-i18n="upd.go">Update them below.</button></span></p>
             <div class="field">
               <span class="sc-desc-head"><label class="field-label" for="mc-name" data-i18n="sc.name">Course name</label><span class="sc-count" id="mc-name-count" aria-hidden="true">0/25</span></span>
               <input id="mc-name" maxlength="25" autocomplete="off" spellcheck="false" placeholder="New Course" aria-describedby="mc-name-said">
@@ -2746,6 +2757,16 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
                 <button class="btn btn-sm" type="button" id="mc-data-paste"><svg class="icon" aria-hidden="true"><use href="#i-clipboard"/></svg><span data-i18n="sc.detailsPaste">Paste details</span></button>
                 <button class="btn btn-sm" type="button" id="mc-data-download"><span data-i18n="ed.download">Download</span></button>
                 <button class="btn btn-sm" type="button" data-mc-submit><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg><span data-i18n="ed.submit">Review and submit course</span></button>
+              </div>
+              <!-- Old details, put in the newest format as they're read (see "Older details") -->
+              <div class="sc-update" id="mc-update" role="status" hidden>
+                <p class="sc-update-title"><svg class="icon" aria-hidden="true"><use href="#i-bulb"/></svg><span data-i18n="upd.title">These details are in an older format</span></p>
+                <p class="sc-warn-text" data-i18n="upd.text">They still work, but the newest format is easier to read. Copy and Download give you the updated text: it’s the same course, with your comments in it.</p>
+                <div class="sc-file-row">
+                  <button class="btn btn-sm btn-primary" type="button" data-update><span data-i18n="upd.update">Update</span></button>
+                  <button class="btn btn-sm" type="button" data-update-copy><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span data-i18n="ed.copy">Copy</span></button>
+                  <button class="btn btn-sm" type="button" data-update-download><span data-i18n="ed.download">Download</span></button>
+                </div>
               </div>
               <!-- Where the browser doesn't let the page read the clipboard -->
               <textarea id="mc-data-box" rows="3" spellcheck="false" autocomplete="off" hidden data-i18n-aria="sc.detailsBox" aria-label="Paste the details here" data-i18n-placeholder="sc.detailsBox" placeholder="Paste the details here"></textarea>
@@ -2891,6 +2912,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
               <label class="btn btn-sm sc-file"><input type="file" id="sc-file" accept=".txt,.json,text/plain,application/json"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg><span data-i18n="sc.file">Pick the log file</span></label>
               <p class="sc-found" id="sc-found" role="status" hidden></p>
             </div>
+            <!-- Leads down to the box with Update in it (see "Older details") -->
+            <p class="sc-found sc-older" id="sc-older" role="status" hidden><svg class="icon" aria-hidden="true"><use href="#i-bulb"/></svg><span><span data-i18n="upd.older">These details are in an older format.</span> <button class="text-link" type="button" data-i18n="upd.go">Update them below.</button></span></p>
           </div>
           <!-- Changing a course: Move the lobby opens its Get code on To move the lobby, its lobby finder (see ccFor) -->
           <div class="field field-wide" id="sc-lobby-field" hidden>
@@ -2994,6 +3017,16 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
               <button class="btn btn-sm" type="button" id="sc-details-paste" aria-describedby="sc-details-hint"><svg class="icon" aria-hidden="true"><use href="#i-clipboard"/></svg><span data-i18n="sc.detailsPaste">Paste details</span></button>
               <button class="btn btn-sm" type="button" id="sc-details-unpaste" hidden><svg class="icon" aria-hidden="true"><use href="#i-undo"/></svg><span data-i18n="sc.pasteUndo">Undo paste</span></button>
               <p class="sc-found" id="sc-details-found" role="status" hidden></p>
+            </div>
+            <!-- Old details, put in the newest format as they're read (see "Older details") -->
+            <div class="sc-update" id="sc-update" role="status" hidden>
+              <p class="sc-update-title"><svg class="icon" aria-hidden="true"><use href="#i-bulb"/></svg><span data-i18n="upd.title">These details are in an older format</span></p>
+              <p class="sc-warn-text" data-i18n="upd.text">They still work, but the newest format is easier to read. Copy and Download give you the updated text: it’s the same course, with your comments in it.</p>
+              <div class="sc-file-row">
+                <button class="btn btn-sm btn-primary" type="button" data-update><span data-i18n="upd.update">Update</span></button>
+                <button class="btn btn-sm" type="button" data-update-copy><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span data-i18n="ed.copy">Copy</span></button>
+                <button class="btn btn-sm" type="button" data-update-download><span data-i18n="ed.download">Download</span></button>
+              </div>
             </div>
             <textarea id="sc-details-box" rows="3" spellcheck="false" autocomplete="off" hidden data-i18n-aria="sc.detailsBox" aria-label="Paste the details here" data-i18n-placeholder="sc.detailsBox" placeholder="Paste the details here"></textarea>
             <span class="field-hint" id="sc-details-hint" data-i18n="sc.detailsHint">The course details, map, hints, and course data (layout and settings) in this form, as text. Keep it to paste back later, in any browser, or into another course’s form.</span>
@@ -3847,6 +3880,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "sc.diffProg": "Progressive: gets harder as it goes",
   "sc.mapPick": "Pick its map",
   "sc.diffNone": "Not given",
+  "upd.done": "Updated to the newest format",
+  "upd.doneText": "Now copy or download them, to replace the old copy you have.",
   "sc.detailsCopied": "Copied. Save the text somewhere, and bring it back later with Paste details.",
   "sc.detailsPasted": "Pasted. Check them before you save.",
   "sc.detailsPart": "Pasted, without the map, lobby, and text hints, as they’re for another course’s layout.",
@@ -12513,8 +12548,69 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   }
   // The text in Export (typed, pasted, or a file's) into the form
   function scUseExport(text) {
-    const read = scLogRead = scUseLog(text).then(() => { if (scLogRead === read) scHintsWith(text); });
+    scUpdate.hide();
+    const read = scLogRead = scUseLog(text).then(() => {
+      if (scLogRead !== read) return;
+      scHintsWith(text);
+      if (scEx && !scEx.error) scUpdate.check(text, scf("log"));
+    });
   }
+  /* ---------- Older details ----------
+     Details, or course data, from before their format last changed are read as they always were, and put in the newest
+     one (BallkourImport.tidyText). Whoever has them doesn't know that, so a box under Copy details and Paste
+     details says so, here and in Make a course (user, 2026-12-29). Update puts the new text where the old was pasted.
+     Copy and Download are for replacing the copy it came from, and give the new text before that too (user). The form itself has read it by then either way, so
+     nothing waits on it. Pasted or picked at the top of the form, a line there (older) leads down to the box, which is
+     too far down to be seen from there. box and older: those elements, copy(said) and download(): that form's. */
+  function updateBox(box, older, copy, download) {
+    const update = $("[data-update]", box), copyBtn = $("[data-update-copy]", box), word = $("span", copyBtn), title = $(".sc-update-title", box);
+    let from = null; // the text, and the box it was pasted in, if any
+    // Whether it's updated yet
+    function show(done) {
+      update.disabled = done;
+      if (done) older.hidden = true;
+      update.classList.toggle("btn-primary", !done);
+      copyBtn.classList.toggle("btn-primary", done);
+      $("use", title).setAttribute("href", done ? "#i-check" : "#i-bulb");
+      for (const [el, key] of [[$("span", title), done ? "upd.done" : "upd.title"], [$(".sc-warn-text", box), done ? "upd.doneText" : "upd.text"]]) {
+        el.dataset.i18n = key; // for a change of language
+        el.textContent = t(key);
+      }
+    }
+    update.addEventListener("click", () => {
+      if (from.input && from.input.value === from.text) from.input.value = window.BallkourImport.tidyText(from.text);
+      show(true);
+      copyBtn.focus({ preventScroll: true });
+    });
+    $(".text-link", older).addEventListener("click", () => {
+      box.scrollIntoView({ block: "center", behavior: reduced ? "auto" : "smooth" });
+      update.focus({ preventScroll: true });
+    });
+    copyBtn.addEventListener("click", () => copy(() => {
+      word.textContent = t("ed.copied");
+      setTimeout(() => { word.textContent = t("ed.copy"); }, 1500);
+    }));
+    $("[data-update-download]", box).addEventListener("click", download);
+    return {
+      hide: () => { box.hidden = older.hidden = true; },
+      // Shown when the text is an older one's. input: the box at the top, when it came from there.
+      check(text, input = null) {
+        if (!window.BallkourImport || !window.BallkourImport.isOldFormat(text)) return;
+        from = { text, input };
+        show(false);
+        box.hidden = false;
+        older.hidden = !input;
+      },
+    };
+  }
+  function downloadText(text, name, type) {
+    const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([text], { type })), download: name });
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  }
+  const detailsFile = (name) => `${window.BallkourImport.slug(name || "course")} (course data).json`;
+  const scUpdate = updateBox(scf("update"), scf("older"), (said) => scCopyDetails(said),
+    async () => { await scOwnRead; downloadText(scDetailsText(), detailsFile(scLine(scf("name").value)), "application/json"); });
 
   /* ---------- Spawn ----------
      Which team players start on, while a course is changed: 1, or 2 for the map's other spawn. It's the "team" in its
@@ -12609,6 +12705,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     renderScPastes();
     scDetailsSay("");
     scDetailsSay("ok", "sc.pasteUndone");
+    scUpdate.hide();
     scf(scPastes.length ? "details-unpaste" : "details-paste").focus({ preventScroll: true });
   }
   scf("details-unpaste").addEventListener("click", scUnpaste);
@@ -13421,6 +13518,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scf("wip-said").hidden = true;
     scPastes = [];
     renderScPastes();
+    scUpdate.hide();
     scMap = "";
     scDiff = "";
     scEdit = null;
@@ -13698,18 +13796,21 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scDetailsSay("");
     scDetailsSay("ok", said);
     fillScDetails(true);
+    scUpdate.hide();
+    if (!scLogBad()) scUpdate.check(text);
   }
-  scf("details-copy").addEventListener("click", async () => {
+  async function scCopyDetails(copied) {
     await scOwnRead; // the course's own layout, when it's still on its way
     const text = scDetailsText();
-    navigator.clipboard.writeText(text).then(() => { scDetailsSay(""); scDetailsSay("ok", "sc.detailsCopied"); }).catch(() => {
+    navigator.clipboard.writeText(text).then(copied).catch(() => {
       // No clipboard: the text in the box, selected, to copy by hand
       scDetailsBox.hidden = false;
       scDetailsBox.value = text;
       scDetailsBox.focus();
       scDetailsBox.select();
     });
-  });
+  }
+  scf("details-copy").addEventListener("click", () => scCopyDetails(() => { scDetailsSay(""); scDetailsSay("ok", "sc.detailsCopied"); }));
   scf("details-paste").addEventListener("click", async () => {
     let text = null;
     try { text = await navigator.clipboard.readText(); } catch (e) { /* not allowed: the box */ }
@@ -13804,6 +13905,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       scPasted(before);
       scDetailsSay("");
       scDetailsSay("ok", said);
+      if (!scLogBad()) scUpdate.check(text);
       return fillScDetails(true);
     }
     const changed = (k) => (k === "courseData" ? layout !== was.courseData : !scSameJson(d[k], was[k]));
@@ -13862,6 +13964,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     }
     // Course data that can't be used is in the form too, and Save changes comes back here for it
     scDetailsWrong(layout && scLogBad() ? scLogBadText() : "", false);
+    if (!scLogBad()) scUpdate.check(text);
   }
   scf("details-toggle").addEventListener("click", () => {
     scDetailsOpen = !scDetailsOpen;
@@ -15005,6 +15108,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       if (whole) nameTyped = fieldsTyped = false;
       filledAuthor = null;
       sayData("");
+      const given = text;
+      if (from !== "typed" || !text) mcUpdate.hide(); // it stays while the text's changed
       const isText = !!text && (BallkourImport.isCourseData(text) || BallkourImport.isDetails(text));
       if (isText && from !== "typed") text = BallkourImport.tidyText(text);
       Object.assign(state, { error: error ? { key: error, detail: "" } : null, builds: null, step: "", course: null, ex: null, text: isText ? text : null, file: fileName, log: isText ? BallkourImport.plainData(text, mapNamed) : text, code: null, reading: 0, run: "import", sent: null, compiling: null });
@@ -15050,6 +15155,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       showData(from === "typed");
       // Names typed in Made by before the course was read are its makers, and the tags it got here go in its details
       if (from !== "typed" && (filledAuthor === null || importAuthor.tagged().length)) putAuthor();
+      // One that's opened is saved on the site, where there's no old copy to replace
+      if (isText && state.course && from !== "open") mcUpdate.check(given, from ? null : pasted);
       refresh();
     }
     // The compiler's read of the code (compile-worker.js readCode), if it's still the one in the box
@@ -15117,7 +15224,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       dataText.value = text;
       dataText.scrollTop = top;
     }));
-    const copyDetails = (said) => navigator.clipboard.writeText(dataText.value).then(said).catch(() => {
+    // Its text, in the newest format even before it's left
+    const newest = () => (window.BallkourImport ? BallkourImport.tidyText(dataText.value) : dataText.value);
+    const copyDetails = (said) => navigator.clipboard.writeText(newest()).then(said).catch(() => {
       // No clipboard: the text, selected, to copy by hand
       showDetails(true);
       dataText.focus();
@@ -15160,13 +15269,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       dataBox.focus();
     });
     dataBox.addEventListener("input", () => { if (dataBox.value.trim()) pasteDetails(dataBox.value); });
-    function download(text, name, type) {
-      const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([text], { type })), download: name });
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-    }
     const slugOf = () => (state.course && state.course.slug) || BallkourImport.slug((state.course && state.course.name) || "course");
-    mc("data-download").addEventListener("click", () => withLib(() => download(dataText.value, `${BallkourImport.slug((state.course && state.course.name) || "course")} (course data).json`, "application/json")));
+    const downloadDetails = () => withLib(() => downloadText(BallkourImport.tidyText(dataText.value), detailsFile(state.course && state.course.name), "application/json"));
+    mc("data-download").addEventListener("click", downloadDetails);
+    const mcUpdate = updateBox(mc("update"), mc("older"), copyDetails, downloadDetails);
 
     /* Review and submit course: its details into the Submit form, which opens in this one's place, with no copying (see scTake). Without a
        course yet, that form just opens; with something wrong in what's here, that's shown instead. */
@@ -15747,7 +15853,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       const builds = isNew ? fresh.builds : state.builds;
       if (!builds || !builds[kind]) return;
       if (btn.hasAttribute("data-mc-copy")) navigator.clipboard.writeText(builds[kind].text).then(() => sayCopied(btn, "ed.copy")).catch(() => {});
-      else download(builds[kind].text, `${isNew ? fresh.slug || "new-course" : slugOf()}${{ editor: " (editor)", lobby: " (lobby finder)" }[kind] || ""}.txt`, "text/plain");
+      else downloadText(builds[kind].text, `${isNew ? fresh.slug || "new-course" : slugOf()}${{ editor: " (editor)", lobby: " (lobby finder)" }[kind] || ""}.txt`, "text/plain");
     });
 
     // Its button opens it, and so does a link to /make-course (see goTo)

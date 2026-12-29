@@ -1093,7 +1093,7 @@
   "ed.paste": "Colle-le en jeu avec <b>Paramètres → Coller les paramètres</b>.",
   "ed.pasteLog": "Choisis ou dépose le <b>fichier journal</b> du jeu, ou colle le journal ici",
   "ed.lobbyLog": "Ensuite, choisis ou dépose le <b>fichier journal</b> de cette partie, ou colle le journal ici",
-  "ed.pasteCode": "Ou, pour le mettre à jour, colle son code Workshop",
+  "ed.pasteCode": "Ou, pour le mettre à jour, colle son code Workshop ou ses détails",
   "ed.dropCode": "Log-….txt dans Documents/Overwatch/Workshop, de la partie où tu l’as modifié (ou un fichier de code)",
   "ed.dropLinux": "Sous Linux (Steam) : ~/.local/share/Steam/steamapps/compatdata/2357570/pfx/drive_c/users/steamuser/Documents/Overwatch/Workshop",
   "ed.found": "{name} : {cps} points de contrôle, {hints} indices et {objects} objets, sur {map}",
