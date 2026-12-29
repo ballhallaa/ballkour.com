@@ -83,9 +83,9 @@ function readCp(row) {
   return keyed({
     at: vec(row.at), ...abilitiesOf(row), ring: num(row.ring, null), endRing: num(row.endRing, null), landing: vec(row.landing),
     rules: rulesOf(row), colors: ownColors(row.colors),
-    // Each { kind, at, size: its own, or null for a goal orb at the course's, value: a cloud's size }
+    // Each { kind, at, size: its own, or null for a goal orb at the course's }
     objects: [...rows(row.goalOrbs).map((o) => ({ kind: ORB, at: vec(o.at), size: num(o.size) || null })),
-      ...rows(row.objects).filter((o) => KINDS.includes(kindOf(o.kind))).map((o) => ({ kind: kindOf(o.kind), at: vec(o.at), size: num(o.size), value: num(o.value, num(o.size)) }))],
+      ...rows(row.objects).filter((o) => KINDS.includes(kindOf(o.kind))).map((o) => ({ kind: kindOf(o.kind), at: vec(o.at), size: num(o.size) }))],
   });
 }
 // A save's text → what's compared, or null when it can't be read
@@ -147,7 +147,7 @@ function readExport(raw) {
   const sizes = { ring: or(d[1], SIZES.ring), goalOrb: or(d[2], SIZES.goalOrb), endRing: or(d[3], SIZES.endRing) };
   const colors = { ring: or(d[4], COLORS.ring), endRing: or(d[5], COLORS.endRing), lightShaft: or(d[6], COLORS.lightShaft) };
   const own = (n, k) => (Math.abs(n - sizes[k]) <= SAME ? null : round(n));
-  const objectsOf = (i) => (objects.get(i) || []).map(([kind, size, value, ...at]) => ({ kind, at: at.map(round), ...(kind === ORB ? { size: own(size, "goalOrb") } : { size: round(size), value: round(value) }) }));
+  const objectsOf = (i) => (objects.get(i) || []).map(([kind, size, , ...at]) => ({ kind, at: at.map(round), size: kind === ORB ? own(size, "goalOrb") : round(size) }));
   const near = (x, y) => x.every((n, i) => Math.abs(n - y[i]) <= SAME);
   const all = cps.map((v, i) => {
     const next = (cps[i + 1] || last).slice(0, 3), landing = v.slice(8, 11);
@@ -206,9 +206,9 @@ function only(a, b) {
 // The objects of one kind at one checkpoint, x before and y after: which is which goes by where they are, the nearest
 // first, up to MOVED_FAR. sizeOf: [x's, y's], how big one is.
 function objectsChanged(kind, x, y, sizeOf) {
-  const sizes = (p, q) => { const s = [sizeOf[0](p), sizeOf[1](q)]; return s[0] === s[1] && p.value !== q.value ? [p.value, q.value] : s; };
+  const sizes = (p, q) => [sizeOf[0](p), sizeOf[1](q)];
   // One that has the course's size still does when the course's changed, which its settings say
-  const same = (p, q) => (p.size === q.size && p.value === q.value) || sizes(p, q)[0] === sizes(p, q)[1];
+  const same = (p, q) => p.size === q.size || sizes(p, q)[0] === sizes(p, q)[1];
   const spot = (o) => JSON.stringify(o.at), left = new Map(), said = new Map(), gone = [];
   const say = (...what) => { const k = JSON.stringify(what); said.set(k, (said.get(k) || 0) + 1); };
   for (const q of y) left.set(spot(q), [...(left.get(spot(q)) || []), q]);

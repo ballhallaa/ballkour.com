@@ -1292,7 +1292,7 @@ rule "Checkpoints":
       if (cp.rules) Object.assign(row, ruleWords(cp.rules) || { rules: cp.rules });
       if ((cp.colors || []).some((c) => c)) row.colors = ownColorWords(cp.colors) || cp.colors;
       if ((cp.orbs || []).length) row.goalOrbs = cp.orbs.map(([at, size]) => (size ? { at, size } : { at }));
-      if ((cp.objects || []).length) row.objects = cp.objects.map(([kind, size, at, value]) => ({ kind: KIND_WORDS[kind] || kind, size, at, value }));
+      if ((cp.objects || []).length) row.objects = cp.objects.map(([kind, size, at]) => ({ kind: KIND_WORDS[kind] || kind, size, at }));
       return row;
     });
     const head = {
@@ -1351,10 +1351,11 @@ rule "Checkpoints":
     const next = at[1] + gap[0].length, line = /(?:^|\n)([ \t]*)$/.exec(text.slice(0, next));
     return `${text.slice(0, next)}"author": ${JSON.stringify(author)},${line ? `\n${line[1]}` : " "}${text.slice(next)}`;
   }
-  function withoutAuthor(text) {
-    const at = valueAt(text, "author");
+  const withoutAuthor = (text) => withoutKey(text, "author");
+  function withoutKey(text, key) {
+    const at = valueAt(text, key);
     if (!at) return text;
-    const clean = withoutNotes(text), from = clean.lastIndexOf('"author"', at[0]), comma = /^\s*,/.exec(clean.slice(at[1]));
+    const clean = withoutNotes(text), from = clean.lastIndexOf(JSON.stringify(key), at[0]), comma = /^\s*,/.exec(clean.slice(at[1]));
     if (comma) {
       // A comment before its comma stays
       const to = at[1] + comma[0].length;
@@ -1515,8 +1516,7 @@ rule "Checkpoints":
       const clean = withoutNotes(text), from = clean.lastIndexOf(JSON.stringify(key), at[0] - 1);
       if (text.slice(from, at[1]) === clean.slice(from, at[1])) text = text.slice(0, from) + inline(words).slice(2, -2) + text.slice(at[1]);
     };
-    const list = Array.isArray(row.objects) && valueAt(text, "objects");
-    if (list) text = text.slice(0, list[0]) + wordedKinds(text.slice(...list), row.objects) + text.slice(list[1]);
+    if (isRows(row.objects)) text = withRows(text, "objects", (o, i) => wordedObject(o, row.objects[i]));
     const own = Array.isArray(row.colors) && ownColorWords(row.colors);
     if (own) put("colors", { colors: own });
     const a = row.abilities, usual = { freewalk: "Off" }; // for rules that say 0
@@ -1524,16 +1524,15 @@ rule "Checkpoints":
     if (row.rules !== undefined && !["freewalk", "bhops"].some((k) => row[k] !== undefined)) put("rules", row.rules === 0 ? usual : ruleWords(row.rules));
     return text;
   }
-  // A checkpoint's list of objects (rows: what's in it), the same way
-  function wordedKinds(text, rows) {
-    let out = "", done = 0, depth = 0, start = 0, i = 0;
-    for (const m of withoutNotes(text).matchAll(/"(?:\\.|[^"\\\n])*"|[{}[\]]/g)) {
-      if (m[0] === "{" || m[0] === "[") { if (++depth === 2) start = m.index; } else if ((m[0] === "}" || m[0] === "]") && --depth === 1) {
-        const o = rows[i++], word = o && typeof o.kind === "number" && KIND_WORDS[o.kind], at = word && valueAt(text.slice(start, m.index + 1), "kind");
-        if (at) { out += text.slice(done, start + at[0]) + JSON.stringify(word); done = start + at[1]; }
-      }
-    }
-    return out + text.slice(done);
+  // One of a checkpoint's objects (o: what's in it) with its kind in words, the same way, and without the "value" it had
+  // until 2026-12-29: its size again, once a bounce pad's strength
+  function wordedObject(text, o) {
+    const word = typeof o.kind === "number" && KIND_WORDS[o.kind], at = word && valueAt(text, "kind");
+    if (at) text = text.slice(0, at[0]) + JSON.stringify(word) + text.slice(at[1]);
+    const value = o.value !== undefined && valueAt(text, "value");
+    if (!value) return text;
+    const clean = withoutNotes(text), from = clean.lastIndexOf('"value"', value[0]);
+    return text.slice(from, value[1]) === clean.slice(from, value[1]) ? withoutKey(text, "value") : text;
   }
   // The course's own colors in words too
   function wordedColors(text, colors) {
@@ -1577,8 +1576,9 @@ rule "Checkpoints":
     });
   }
   // Course data with each checkpoint's "cp" as its place in the list, put in where it's missing (text from before
-  // 2026-12-26 has none), its abilities, rules, colors, and objects' kinds in words (numbers until 2026-12-29), its mark, number, and hints
-  // by their names now, and its checkpoints and hints over a few lines each, the rest as it's written. Text that can't be read stays as it is.
+  // 2026-12-26 has none), its abilities, rules, colors, and objects' kinds in words (numbers until 2026-12-29), its
+  // objects without a "value" (wordedObject), its mark, number, and hints by their names now, and its checkpoints and
+  // hints over a few lines each, the rest as it's written. Text that can't be read stays as it is.
   function numberCps(text) {
     let data;
     try { data = JSON.parse(withoutNotes(text)); } catch (e) { return text; }
@@ -1664,10 +1664,10 @@ rule "Checkpoints":
       return FREEWALKS[walk] + 8 * ((count(row.bhops ?? 1, `${at}'s "bhops"`) + 7) % 8);
     };
     const str = (v, where) => (typeof v === "string" ? v.replace(/[\r\n]+/g, " ").trim() : wrong(`${where} should be text in quotes`));
-    const obj = (v, where, keys) => {
+    const obj = (v, where, keys, old = []) => { // old: keys still read, but not suggested
       if (!v || typeof v !== "object" || Array.isArray(v)) wrong(`${where} should be { … }`);
       const extra = Object.keys(v).find((k) => !keys.includes(k));
-      if (extra) wrong(`${where} has "${extra}", which isn't one of ${keys.filter((k) => keys !== CP_KEYS || !OLD_CP_KEYS.includes(k)).map((k) => `"${k}"`).join(", ")}`);
+      if (extra) wrong(`${where} has "${extra}", which isn't one of ${keys.filter((k) => !old.includes(k)).map((k) => `"${k}"`).join(", ")}`);
       return v;
     };
     // Its number was "course" until 2026-12-26
@@ -1700,7 +1700,7 @@ rule "Checkpoints":
     const last = data.checkpoints.length - 1;
     ex.cps = data.checkpoints.map((row, i) => {
       const at = `Checkpoint ${i}`;
-      obj(row, at, CP_KEYS);
+      obj(row, at, CP_KEYS, OLD_CP_KEYS);
       const isLast = i === last;
       if (isLast && row.landing !== undefined) wrong(`${at} is the finish, which has no "landing"`);
       if (isLast && row.endRing !== undefined) wrong(`${at} is the finish, which has no "endRing"`);
@@ -1718,8 +1718,10 @@ rule "Checkpoints":
         rules: rulesFrom(row, at),
         objects: list(row.objects, "objects").map((o, k) => {
           const w = `${at}'s object ${k}`;
-          obj(o, w, ["kind", "size", "at", "value"]);
-          return [kindOf(o.kind, `${w}'s "kind"`), num(o.size, `${w}'s "size"`, 0), vec(o.at, `${w}'s "at"`), num(o.value ?? o.size, `${w}'s "value"`)];
+          // Older text has a "value" too (see wordedObject), which does nothing
+          obj(o, w, ["kind", "size", "at", "value"], ["value"]);
+          const size = num(o.size, `${w}'s "size"`, 0);
+          return [kindOf(o.kind, `${w}'s "kind"`), size, vec(o.at, `${w}'s "at"`), size];
         }).filter(([kind]) => kind !== OBJECT_BOUNCE_PAD),
         colors: colorsOf,
       };
