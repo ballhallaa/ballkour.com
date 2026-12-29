@@ -331,6 +331,34 @@ test("a big change is cut to what Discord takes, and odd text never stops a save
   }
 });
 
+test("why it changed is quoted at the top of the DM, only when they said, and saved nowhere", async () => {
+  const { site, dms, said } = await changes(made(line), made(line.slice(1)), { why: " Too *long*,\n @everyone said " });
+  assert.deepEqual(dms.map((d) => d.to).sort(), [PLAYER.id, OTHER.id]);
+  for (const d of dms) assert.equal(d.embeds[0].description, "**Why**\n>>> Too \\*long\\*, @everyone said");
+  assert.ok(said.Checkpoints);
+  assert.doesNotMatch(JSON.stringify([site.read("wip-courses.json", PRIVATE_REPO), await list(site, PLAYER)]), /everyone/);
+  for (const why of [undefined, "", " \n "]) assert.equal((await changes(made(line), made(line.slice(1)), { why })).dms[0].embeds[0].description, undefined);
+  // On its own too, but a new one has nothing to say it about
+  const alone = await changes(made(line), made(line), { why: "Forgot to say" });
+  assert.deepEqual([alone.dms.length, alone.dms[0].embeds[0].description, Object.keys(alone.said)], [2, "**Why**\n>>> Forgot to say", ["Changed by"]]);
+  const first = makeSite();
+  await save(first, PLAYER, { why: "Forgot to say" });
+  assert.doesNotMatch(JSON.stringify(first.dms), /Forgot/);
+});
+
+test("the longest why still fits in a DM, with everything changed", async () => {
+  const long = (c) => c.repeat(300), n = 60;
+  const text = (c, more, data) => JSON.stringify({ detailsVersion: 1, name: "Sky", description: long(c), video: `https://youtu.be/${long(c)}`, hintTexts: Array.from({ length: n }, (_, i) => ({ cp: i, text: long(c) })), ...more, courseData: "DATA" })
+    .replace('"DATA"', `${made(Array.from({ length: n }, (_, i) => cp(i * (c === "a" ? 60 : 70))), data)} /* ${long(c)} */`);
+  const { dms } = await changes(text("a", {}, { hintEffects: [hint(0)] }), text("b", { difficulty: "hard", lobby: { spot: [1, 2, 3], angle: 0, tilt: 0 } },
+    { team: 2, point: 1, mode: "Skirmish", sizes: { ring: 3, goalOrb: 2, endRing: 3 }, colors: { ring: 4, endRing: 4, lightShaft: 4 } }), { name: "*".repeat(60), map: "ilios", author: "@Other, Player, & Boo", why: "*".repeat(3000) });
+  assert.equal(dms.length, 2);
+  const [e] = dms[0].embeds;
+  assert.equal(e.description.length, "**Why**\n>>> ".length + 4000);
+  assert.ok(e.fields.length > 15);
+  assert.ok(e.title.length + e.description.length + e.fields.reduce((sum, f) => sum + f.name.length + f.value.length, 0) <= 6000);
+});
+
 test("when the text before can't be read, the DM still goes out with what the list knows", async () => {
   const site = makeSite(), c = await save(site, PLAYER, { ...tagged, text: made(line) });
   site.dms.length = 0;
