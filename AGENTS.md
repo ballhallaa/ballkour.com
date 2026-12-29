@@ -80,5 +80,7 @@ how those are worked out has to go in all three.
   Make the branch before the first edit.
 - Use Conventional Commits, with the part of the site as the scope: `feat(courses): ...`,
   `fix(home): ...`, `chore(l10n): ...`. Leave the scope out when a change spans several parts.
+- Changes to Ballkyrie, the Discord bot (its posts, DMs, and pings), take `discord` as the scope:
+  `feat(discord): ...`. Older commits have them under `courses` or `worker`, so don't copy those.
 - Rewording is `fix:`, and a new look is `feat:`. `style:` is only for code formatting.
 - Coding agents: don't push, open a pull request, or deploy without asking first.
