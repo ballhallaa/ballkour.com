@@ -4746,7 +4746,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // multi: options are turned on and off, and the menu stays open (select() takes a list then)
   /* find: once it's longer than FIND_FROM, there's a box over the list that searches it, for the maps and the lists that
      get longer with every course. It finds every word typed, in any order, in an option's number, its name, and its
-     data-find (other names it goes by). Capitals, accents, and apostrophes don't matter (kings row finds King's Row).
+     data-also (other names it goes by). Capitals, accents, and apostrophes don't matter (kings row finds King's Row).
      Names that start with what's typed come first, and Enter picks the one lit up. The keys go to the box, but not on a
      touch screen until it's tapped, as the keyboard would cover the list. */
   const FIND_FROM = 15;
@@ -4781,7 +4781,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       const first = [], rest = [];
       if (q) {
         all.forEach((o) => {
-          const names = [...$$(".opt-num, .opt-label", o).map((x) => x.textContent), o.dataset.find || ""].map(findFold);
+          const names = [...$$(".opt-num, .opt-label", o).map((x) => x.textContent), o.dataset.also || ""].map(findFold);
           if (names.some((x) => x.startsWith(q))) first.push(o);
           else if (words.every((w) => names.some((x) => x.includes(w)))) rest.push(o);
         });
@@ -14450,7 +14450,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     // Its flag (MAP_FLAGS), or a target for the Workshop's own maps. One not there yet gets none.
     const flagOf = (key) => (MAP_FLAGS[key] || MAP_FLAGS[key.replace(/Winter$/, "")] || [])[0] || (/^(workshop|practiceRange)/.test(key) ? "🎯" : "");
     // also: another name the menu's search box finds it by
-    const opt = (k, n, label, flag = "", tag = "", also = "") => `<li class="opt" role="option" id="mc-${k}-opt-${esc(n)}" data-value="${esc(n)}"${also ? ` data-find="${esc(also)}"` : ""} aria-selected="false">` +
+    const opt = (k, n, label, flag = "", tag = "", also = "") => `<li class="opt" role="option" id="mc-${k}-opt-${esc(n)}" data-value="${esc(n)}"${also ? ` data-also="${esc(also)}"` : ""} aria-selected="false">` +
       `${flag ? `<span class="opt-flag" aria-hidden="true">${flag}</span>` : ""}<span class="opt-label"${tag ? ` lang="${tag}"` : ""}>${esc(label)}</span>${CHECK}</li>`;
     const showPick = (k, label, flag = "", empty = false) => {
       const cur = mc(`${k}-current`);
