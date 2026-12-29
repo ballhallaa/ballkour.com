@@ -2,7 +2,7 @@
 // in cloudflare/worker.js).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ADMIN, BROKEN, COURSES, OTHER, PLAYER, REPO, course, makeSite } from "./harness.mjs";
+import { ADMIN, BROKEN, COURSES, MOD, OTHER, PLAYER, REPO, course, makeSite } from "./harness.mjs";
 
 const MAKERS = [{ id: OTHER.id, name: OTHER.name }];
 const tagged = () => makeSite({ files: { [COURSES]: { lastId: 1, courses: [course(1, "Remake", { author: "Other", makers: MAKERS })] } } });
@@ -47,6 +47,48 @@ test("taking the tag off takes it away again, and whoever sent it still can", as
   // Asking to be tagged isn't enough: it goes by the course as it's saved
   assert.deepEqual((await edit(site, OTHER, {})).body, { error: "mine" });
   assert.equal((await edit(site, PLAYER, { name: "Mine", author: "Someone", makers: [] })).status, 200);
+});
+
+const AS_IS = { author: "@Other, Spiz, & @Mod", makers: [...MAKERS, { id: MOD.id, name: "Mod" }] };
+const three = () => makeSite({ files: { [COURSES]: { lastId: 1, courses: [course(1, "Remake", { author: "Other, Spiz, & Mod", makers: AS_IS.makers })] } } });
+const others = (names) => ({ error: "makers", names });
+
+test("a tagged maker can add makers and take themselves out, but nobody else", async () => {
+  const site = three();
+  assert.deepEqual((await edit(site, OTHER, { author: "@Other & Spiz" })).body, others(["Mod"]));
+  assert.deepEqual((await edit(site, OTHER, { ...AS_IS, author: "@Other & @Mod" })).body, others(["Spiz"]));
+  assert.deepEqual((await edit(site, OTHER, { author: "", makers: [] })).body, others(["Mod", "Spiz"]));
+  // Leaving the tag off is taking it out too
+  assert.deepEqual((await edit(site, OTHER, { ...AS_IS, author: "@Other, Spiz, & Mod" })).body, others(["Mod"]));
+  assert.equal(line(site).edits, undefined);
+  assert.equal((await edit(site, OTHER, { ...AS_IS, name: "Theirs" })).status, 200);
+  // Nor can they change the name someone else goes by
+  assert.deepEqual((await edit(site, OTHER, { author: "@Other, Spiz, & @Moddy", makers: [...MAKERS, { id: MOD.id, name: "Moddy" }] })).body, others(["Mod"]));
+  // Another name for themselves, a tag for a name without one, and one more maker
+  const more = { author: "@Me, @Spiz, @Mod, & Boo", makers: [{ id: OTHER.id, name: "Me" }, { id: PLAYER.id, name: "Spiz" }, { id: MOD.id, name: "Mod" }] };
+  assert.equal((await edit(site, OTHER, more)).status, 200);
+  assert.equal(line(site).author, "Me, Spiz, Mod, & Boo");
+  assert.equal((await edit(site, OTHER, { author: "@Spiz, @Mod, & Boo", makers: more.makers.slice(1) })).status, 200);
+  assert.deepEqual(line(site).makers.map((m) => m.name), ["Spiz", "Mod"]);
+});
+
+test("its sender and admins can take makers out, an admin who's tagged too", async () => {
+  for (const who of [PLAYER, ADMIN]) assert.equal((await edit(three(), who, { author: "", makers: [] })).status, 200);
+  const site = three(), all = { author: `${AS_IS.author} & @Admin`, makers: [...AS_IS.makers, { id: ADMIN.id, name: "Admin" }] };
+  assert.equal((await edit(site, PLAYER, all)).status, 200);
+  assert.equal((await edit(site, ADMIN, { author: "@Admin", makers: [{ id: ADMIN.id, name: "Admin" }] })).status, 200);
+});
+
+test("a tagged maker can't take others out with undo or redo either", async () => {
+  const site = tagged(), step = (who, more = {}) => site.post("/api/courses/undo", who, { id: "1", reason: "Back", ...more });
+  assert.equal((await edit(site, PLAYER, { author: "@Other & Spiz" })).status, 200);
+  assert.deepEqual((await step(OTHER)).body, others(["Spiz"]));
+  assert.equal((await step(PLAYER)).status, 200);
+  // Redoing it puts Spiz back, which is fine, and so is undoing a change to anything else
+  assert.equal((await step(OTHER, { redo: true })).status, 200);
+  assert.equal((await edit(site, OTHER, { author: "@Other & Spiz", name: "Theirs" })).status, 200);
+  assert.equal((await step(OTHER)).status, 200);
+  assert.equal(line(site).author, "Other & Spiz");
 });
 
 test("an admin who isn't tagged still changes it as an admin", async () => {

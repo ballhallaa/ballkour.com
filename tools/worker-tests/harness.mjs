@@ -64,6 +64,7 @@ export function makeSite({ files = {}, env = {} } = {}) {
     [PRIVATE_REPO]: new Map([["courses.json", text({ courses: { 1: { sender: PLAYER.id }, 100: { sender: PLAYER.id } } })]]),
   };
   const site = {
+    files: (repo = REPO) => [...repos[repo].keys()],
     commits: [], posts: [], edits: [], dms: [], workflows: [], calls: [],
     // Called before each request goes out: return a Response to answer it instead (say, to have GitHub fail)
     intercept: null,
@@ -91,6 +92,14 @@ export function makeSite({ files = {}, env = {} } = {}) {
         return reply({ content: {} }, had === undefined ? 201 : 200);
       }
       if (had === undefined) return reply({ message: "Not Found" }, 404);
+      if (init.method === "DELETE") {
+        const body = JSON.parse(init.body);
+        if (body.sha !== shaOf(had)) return reply({ message: "does not match" }, 409);
+        files.delete(file);
+        head++;
+        site.commits.push({ repo: m[1], message: body.message, files: [file] });
+        return reply({ content: null });
+      }
       if (init.method === "HEAD") return reply(null, 200);
       if (/raw/.test(headers.get("Accept") || "")) return reply(had);
       return reply({ content: b64(had), sha: shaOf(had), size: had.length });
