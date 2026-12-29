@@ -1087,6 +1087,7 @@
   "ed.lobby": "로비를 옮기려면",
   "ed.lobbySub": "플레이어는 첫 체크포인트 위 하늘에 있는 로비에서 시작합니다. 다른 곳에 두고 싶다면 이 코드를 호스트하세요. 놓을 곳으로 날아가서 왼쪽 위의 조작을 따르면 됩니다.",
   "ed.language": "언어",
+  "ed.makeFinder": "로비 코드 만들기",
   "ed.lobbyDrop": "로비 코드를 호스트한 게임의 Log-….txt (Documents/Overwatch/Workshop)",
   "ed.lobbyDetails": "이제 코스의 세부 정보에 이 로비가 들어 있습니다.",
   "ed.makeLobby": "이 로비로 코드 만들기",

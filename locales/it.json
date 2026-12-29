@@ -1087,6 +1087,7 @@
   "ed.lobby": "Per spostare la lobby",
   "ed.lobbySub": "I giocatori partono nella lobby, in cielo sopra il primo checkpoint. Se la vuoi altrove, ospita questo codice: vola dove dovrebbe stare e segui i comandi in alto a sinistra.",
   "ed.language": "Lingua",
+  "ed.makeFinder": "Crea il codice della lobby",
   "ed.lobbyDrop": "Log-….txt in Documents/Overwatch/Workshop, della partita in cui hai ospitato il codice della lobby",
   "ed.lobbyDetails": "I dettagli del percorso ora hanno questa lobby.",
   "ed.makeLobby": "Crea il codice con questa lobby",

@@ -1087,6 +1087,7 @@
   "ed.lobby": "Lobiyi taşımak için",
   "ed.lobbySub": "Oyuncular lobide, ilk checkpoint'in üstünde gökyüzünde başlar. Başka bir yerde olmasını istersen bu kodu host et: olması gereken yere uç ve sol üstteki kontrolleri takip et.",
   "ed.language": "Dil",
+  "ed.makeFinder": "Lobi kodu oluştur",
   "ed.lobbyDrop": "Documents/Overwatch/Workshop içindeki Log-….txt, lobi kodunu host ettiğin oyundan",
   "ed.lobbyDetails": "Parkurun ayrıntılarında artık bu lobi var.",
   "ed.makeLobby": "Bu lobiyle kod oluştur",

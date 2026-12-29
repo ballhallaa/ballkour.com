@@ -1087,6 +1087,7 @@
   "ed.lobby": "Para mover el lobby",
   "ed.lobbySub": "Los jugadores empiezan en el lobby, en el cielo sobre el primer punto de control. Si lo quieres en otro sitio, aloja este código: vuela hasta donde debería ir y sigue los controles de arriba a la izquierda.",
   "ed.language": "Idioma",
+  "ed.makeFinder": "Crear código del lobby",
   "ed.lobbyDrop": "Log-….txt en Documents/Overwatch/Workshop, de la partida en la que alojaste el código del lobby",
   "ed.lobbyDetails": "Los detalles del recorrido ya tienen este lobby.",
   "ed.makeLobby": "Crear código con este lobby",
