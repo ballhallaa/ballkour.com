@@ -2866,6 +2866,7 @@ const MAP_FLAGS = {
   lijiangGardenLny: ["🇨🇳", "Lijiang Garden Lunar New Year"], lijiangNightMarket: ["🇨🇳", "Lijiang Night Market"],
   lijiangNightMarketLny: ["🇨🇳", "Lijiang Night Market Lunar New Year"], lijiangTower: ["🇨🇳", "Lijiang Tower"],
   lijiangTowerLny: ["🇨🇳", "Lijiang Tower Lunar New Year"], malevento: ["🇮🇹", "Malevento"],
+  midtown: ["🇺🇸", "Midtown"],
   necropolis: ["🇪🇬", "Necropolis"], neonJunction: ["🇯🇵", "Neon Junction"], nepal: ["🇳🇵", "Nepal"],
   nepalSanctum: ["🇳🇵", "Nepal Sanctum"], nepalShrine: ["🇳🇵", "Nepal Shrine"], nepalVillage: ["🇳🇵", "Nepal Village"],
   newJunkCity: ["🇦🇺", "New Junk City"], newQueenStreet: ["🇨🇦", "New Queen Street"], numbani: ["🇳🇬", "Numbani"],

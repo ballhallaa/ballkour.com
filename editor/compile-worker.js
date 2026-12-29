@@ -370,7 +370,8 @@ function postCompile(content, script) {
 // (Kanezaka, Petra, …), whose courses are made in Team Deathmatch (import.js defaultMode), and the Practice Range, each
 // with its name in every language OverPy has (mapKw). deathmatch: its course is in Team Deathmatch, where players
 // spawn all over the map, not in a team's spawn room. points: a Control map's, whose course is on one of them.
-const modesOf = (key) => (overpy.mapKw[key] && overpy.mapKw[key].gamemodes) || [];
+// Skirmish has Midtown too, but OverPy only lists it in Hybrid.
+const modesOf = (key) => [...((overpy.mapKw[key] && overpy.mapKw[key].gamemodes) || []), ...(key === "midtown" ? ["skirmish"] : [])];
 const isDeathmatch = (key) => !modesOf(key).includes("skirmish") && modesOf(key).includes("tdm");
 const hasPoints = (key) => modesOf(key).includes("skirmish") && modesOf(key).includes("control");
 async function mapList() {
