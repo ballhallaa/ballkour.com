@@ -948,7 +948,10 @@ main:focus { outline: none; }
 .who-link > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .who-link:focus-visible, .who-link:focus-visible > span { outline: none; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
 @media (hover: hover) { .who-link:hover > span { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; } }
-.course-meta .who-link .run-pfp { width: 14px; height: 14px; }
+.course-meta .who-link .run-pfp, #wip-courses .who-link .run-pfp { width: 14px; height: 14px; }
+/* Shared by, with their name in it: a long one gets a "…" */
+#wip-courses .tag { gap: 5px; max-width: 100%; white-space: nowrap; }
+#wip-courses :is(.rev-list, .rev-run) { grid-template-columns: minmax(0, 1fr); }
 .rec .chev { color: var(--ink-3); transition: transform .2s ease; }
 .rec[aria-expanded="true"] .chev { transform: rotate(180deg); }
 .course-board {
@@ -1768,6 +1771,7 @@ a.tag-tier:focus-visible { outline-offset: 2px; }
 .sc-makers:has([aria-invalid="true"]) { border-color: var(--coral); }
 .sc-chip { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; height: 30px; padding: 0 3px 0 10px; border: 1px solid var(--line-hi); border-radius: 8px; background: rgba(255, 255, 255, .05); color: var(--ink); font: 500 14.5px/1 var(--body); }
 .sc-chip .sc-tag-pic { width: 18px; height: 18px; margin-left: -5px; }
+.sc-chip.kept { padding-right: 10px; cursor: default; }
 .sc-chip-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Someone tagged with @, who gets Map Maker, in green */
 .sc-chip.tagged { border-color: rgba(0, 223, 176, .45); background: rgba(0, 223, 176, .08); color: var(--volt); }
@@ -2520,6 +2524,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         <div class="mc-body" id="mc-body" hidden>
           <div class="own-link"><button class="link-copy" type="button" data-copy="https://ballkour.com/make-course"><span class="sr-only" data-i18n="dc.copyLink">Copy link</span><span class="copy-val">ballkour.com/make-course</span><svg class="icon i-copy" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon i-check" aria-hidden="true"><use href="#i-check"/></svg></button></div>
           <p class="sc-how" data-i18n="ed.text">Make your own Ballkour course in Overwatch: build one on any map, alone or with friends in multiplayer, then get its Workshop code here to share.</p>
+          <!-- The courses they saved from here to come back to, and the ones that tag them (see "WIP courses") -->
+          <div class="sc-mine" id="wip-courses" hidden></div>
 
           <!-- A blank course on a map, to make it in the game's editor (tools/editor.py new) -->
           <section class="sub-form mc-part" id="mc-new" aria-labelledby="mc-new-title">
@@ -2578,7 +2584,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
           </section>
 
           <section class="sub-form mc-part" id="mc-import" aria-labelledby="mc-import-title">
-            <h4 class="mc-title field-wide" id="mc-import-title" data-i18n="ed.import">Import/Update a course</h4>
+            <h4 class="mc-title field-wide" id="mc-import-title" tabindex="-1" data-i18n="ed.import">Import/Update a course</h4>
             <!-- A log, or a course's Workshop code, read back into its course and compiled again with the newest engine
                  (BallkourImport.parseCode) -->
             <div class="field field-wide" id="mc-drop">
@@ -2622,6 +2628,15 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
               <!-- Where the browser doesn't let the page read the clipboard -->
               <textarea id="mc-data-box" rows="3" spellcheck="false" autocomplete="off" hidden data-i18n-aria="sc.detailsBox" aria-label="Paste the details here" data-i18n-placeholder="sc.detailsBox" placeholder="Paste the details here"></textarea>
               <p class="sc-found" id="mc-data-said" role="status" hidden></p>
+            </div>
+            <!-- Saved on the site, to come back to in any browser (see "WIP courses") -->
+            <div class="field field-wide" id="mc-wip" hidden>
+              <div class="sc-file-row">
+                <button class="btn btn-sm" type="button" data-wip-save="over" hidden></button>
+                <button class="btn btn-sm" type="button" data-wip-save="new" aria-describedby="mc-wip-hint"></button>
+              </div>
+              <span class="field-hint" id="mc-wip-hint" data-i18n="wip.hint">Keeps the course on your Discord account, to open again in any browser. On the site, only you and anyone you tag with @ in Made by can see it, open it, and save changes to it.</span>
+              <p class="sc-found" id="mc-wip-said" role="status" hidden></p>
             </div>
             <div class="mc-go field-wide"><button class="btn btn-sm btn-primary" id="mc-make" type="button" disabled data-i18n="ed.make">Make Workshop code</button></div>
             <p class="sub-status field-wide" id="mc-status" role="status"></p>
@@ -3826,6 +3841,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "sc.err.notes": "Not saved, as the comments in the course data couldn’t be kept. Try again in a minute, or take them out.",
   "sc.err.nothing": "Nothing’s changed yet.",
   "sc.err.mine": "Only whoever sent this course, a maker tagged in it, or an admin can change it.",
+  "sc.err.makers": "That would take {names} out of Made by, which only whoever submitted this course, or an admin, can do.",
   "sc.err.gone": "That course isn’t on the list anymore.",
   "sc.err.step": "There’s nothing to undo or redo anymore.",
   "sc.err.stepReason": "Say why, in up to 300 characters.",
@@ -4114,6 +4130,35 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "faq.loading.a": "Its Workshop script holds a lot of text: the HUD, the FAQ, and translations into 13 languages. Overwatch takes a while to read it all in before the match starts.",
   "faq.language.q": "Is something wrong in my language?",
   "faq.language.a": "The translations are drafts, so please report mistakes at ballkour.com/issues.",
+  "wip.title": "WIP courses",
+  "wip.save": "Save to WIP courses",
+  "wip.saveOver": "Save changes to {name}",
+  "wip.saveNew": "Save as a new WIP course",
+  "wip.signin": "Sign in with Discord to save it",
+  "wip.saving": "Saving…",
+  "wip.saved": "{name} is saved. It’s under WIP courses, right under Make a course.",
+  "wip.opened": "{name} is open. Get its editor code with Make Workshop code, or change it here, then save it again.",
+  "wip.back": "Your course is back. You can save it now.",
+  "wip.open": "Open",
+  "wip.openLabel": "Open {name}",
+  "wip.openAsk": "Open {name}? The course that’s in Make a course now has changes that aren’t saved, and they’ll be gone.",
+  "wip.delete": "Delete",
+  "wip.deleteLabel": "Delete {name}",
+  "wip.deleteAsk": "Delete {name} for good? Anyone tagged in it loses it too.",
+  "wip.from": "Shared by {name}",
+  "wip.with": "Shared with {names}",
+  "wip.at": "Saved {date}",
+  "wip.atBy": "Saved {date} by {name}",
+  "wip.err.changed": "{name} saved it after you opened it. Open it again to get their changes, or press Save changes again to replace them with yours.",
+  "wip.err.makers": "That would take {names} out of Made by, which only whoever first saved this course can do. Put them back, or save it as a new one.",
+  "wip.err.gone": "That WIP course isn’t there anymore, or you’re not tagged in it now. You can still save this as a new one.",
+  "wip.err.full": "You have {max} WIP courses, the most there can be. Delete one to save another.",
+  "wip.err.big": "This course is too big to save here. Use Download to keep it.",
+  "wip.err.login": "You’re signed out. Sign in with Discord again to save it.",
+  "wip.err.rate": "That’s a lot at once. Try again in a minute.",
+  "wip.err.save": "Couldn’t save it just now. Try again in a minute.",
+  "wip.err.open": "Couldn’t open it just now. Try again in a minute.",
+  "wip.err.delete": "Couldn’t delete it just now. Try again in a minute.",
   "ed.found": "{name}: {cps} checkpoints, {hints} hints, and {objects} objects, on {map}",
   "ed.foundSameMap": "{name}: {cps} checkpoints, {hints} hints, and {objects} objects",
   "ed.language.game": "My game’s language",
@@ -9294,6 +9339,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     renderSubmitCourse();
     openScWant();
     scTakeKept();
+    makeCourse.signedIn();
     fillName();
     loadReview();
     // A run's page that's open gets Approve and Turn down once a reviewer is known to be signed in
@@ -10197,6 +10243,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       const here = (statsBack !== null ? statsBack : playerBack !== null ? beforePlayer() : location.pathname).split(/[?#]/)[0];
       path = /^\/[\w/-]*$/.test(here) ? here : "/";
     } else if (kind === "run" && /^[\w-]+$/.test(runId)) path = `/runs/${runId}`;
+    else if (kind === "make") path = "/make-course";
     else if (kind === "course") path = scWant ? editUrl(scWant) : "/submit-course"; // or back to the Edit form's link
     else if (kind === "claim" && claimName) {
       back.set("claim", toB64(claimName));
@@ -12119,6 +12166,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
      it), itsMap, itsHints (what came) }, or null. Once that layout's taken out again, those go with it, or the course's
      own checkpoints would be on the other one's map. One that was changed since stays as it is. */
   let scOther = null;
+  // The WIP course in the form, from Make a course: { id, v, name }. Once it's published, it leaves the WIP courses.
+  let scWip = null;
+  // Not with another course's layout in the form since
+  const scWipDone = () => (scWip && (!scEx || !scEx.name || fold(scEx.name) === fold(scWip.name)) ? scWip : null);
   const scRowsKey = () => JSON.stringify(scHints.map((h) => JSON.stringify([h.cp0, h.text])).sort()); // in any order, as they're sorted
   function scOtherOut() {
     const was = scOther;
@@ -12545,7 +12596,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
      The Submit form has one (scMakers), and Make a course two (makerBox, by its field's id). There, a name typed without
      "@" has no spaces (asTyped): a space always makes its box, and an in-game name in the list is only picked once it's
      gone to with ↑ or ↓, or pressed. onDraw runs each time the boxes are drawn, and onChange(gone) once the visitor
-     changed them, gone being the maker they took out. */
+     changed them, gone being the maker they took out.
+     kept: the makers, as list() has them, that whoever's signed in can't take out or rename, as they're only tagged
+     (takenOut in cloudflare/worker.js): their boxes have nothing to press. */
   // A Discord name as a maker's: the same as makerName in cloudflare/worker.js (keep the two in step)
   const makerName = (s) => {
     const name = String(s || "").normalize("NFC").replace(/[^\p{L}\p{M}\p{N} .'’&()+-]+/gu, " ").replace(/\s+/g, " ").trim().slice(0, 32).trim();
@@ -12559,6 +12612,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   const joinMakers = (names) => (names.length < 3 ? names.join(" & ") : `${names.slice(0, -1).join(", ")}, & ${names[names.length - 1]}`);
   // And back into its names
   const splitMakers = (text) => String(text || "").split(/\s*,\s*(?:&\s*)?|\s+&\s+/).map((name) => scLine(name.replace(/^\s*@/, ""))).filter(Boolean);
+  // The same, as a makerBox's list() has them, with the ones it tags as theirs
+  const makersIn = (author, makers) => {
+    const tagged = Array.isArray(makers) ? makers : [];
+    return splitMakers(author).map((name) => tagged.find((x) => x && fold(x.name) === fold(name)) || name);
+  };
   const makersFound = new Map(); // a search's answers, by what was searched
   const makerDiscordNames = new Map(); // the Discord names of the ones picked, by their ID
   // Every in-game name, made as a box is first used (everyone() is slow-ish), and again while the boards aren't in
@@ -12578,7 +12636,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     return name && name !== c.name ? name : "";
   };
   const makerBoxes = []; // all of them, for the players' pictures and names once they're in (nameMakers)
-  function makerBox(id, { asTyped = false, onDraw = () => {}, onChange = () => {} } = {}) {
+  function makerBox(id, { asTyped = false, onDraw = () => {}, onChange = () => {}, kept = () => [] } = {}) {
     const input = $(`#${id}`), box = input.closest(".sc-makers"), chipsEl = $(".sc-chips", box), menu = $(`#${id}-menu`);
     let chips = []; // the makers so far: { name }, and id and avatar for someone tagged
     let tagList = []; // what the list shows: { name, id, user, avatar } (id, user, and avatar for someone on Discord;
@@ -12594,12 +12652,14 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     };
     // A maker's name in their box: a button for someone tagged, or a box to type in while it's being changed
     const nameInput = () => $(".sc-chip input", chipsEl);
-    function chipName(c, i) {
+    const isKept = (c) => kept().some((m) => (typeof m === "string" ? !c.id && fold(c.name) === fold(m) : c.id === m.id && !(me && m.id === me.id)));
+    function chipName(c, i, still) {
       if (!c.id) return `<span class="sc-chip-name" dir="auto">${esc(c.name)}</span>`;
       const discord = makerDiscordName(c), label = esc(t("sc.makerRename", { name: discord || c.name }));
+      const words = `<span class="sc-chip-name" dir="auto">${esc((discord ? "" : "@") + c.name)}</span>` + (discord ? `<span class="sc-tag-user" dir="auto">${esc("@" + discord)}</span>` : "");
+      if (still) return words;
       if (c === renaming) return `<input type="text" value="${esc(c.name)}" maxlength="${renameRoom(c)}" dir="auto" autocomplete="off" spellcheck="false" aria-label="${label}">`;
-      return `<button class="sc-chip-edit" type="button" data-chip-name="${i}" title="${label}"><span class="sc-chip-name" dir="auto">${esc((discord ? "" : "@") + c.name)}</span>` +
-        (discord ? `<span class="sc-tag-user" dir="auto">${esc("@" + discord)}</span>` : "") + `${icon("pencil")}</button>`;
+      return `<button class="sc-chip-edit" type="button" data-chip-name="${i}" title="${label}">${words}${icon("pencil")}</button>`;
     }
     // How long their name can be: 32 characters, like a Discord name, and Made by 100 in all
     const renameRoom = (c) => Math.max(c.name.length, Math.min(32, 100 - joinMakers(chips.map((x) => x.name)).length + c.name.length));
@@ -12638,10 +12698,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     function draw() {
       const n = chips.length;
       input.removeAttribute("aria-invalid");
-      chipsEl.innerHTML = chips.map((c, i) => `<span class="sc-chip${c.id ? " tagged" : ""}" role="listitem">` +
+      const still = chips.map(isKept);
+      chipsEl.innerHTML = chips.map((c, i) => `<span class="sc-chip${c.id ? " tagged" : ""}${still[i] ? " kept" : ""}" role="listitem">` +
         (c.id && c.avatar ? `<img class="sc-tag-pic" src="${esc(c.avatar)}" alt="" width="18" height="18" referrerpolicy="no-referrer">` : "") +
-        chipName(c, i) +
-        `<button class="sc-chip-x" type="button" data-chip="${i}" aria-label="${esc(t("sc.makerRemove", { name: c.name }))}">${icon("x")}</button></span>` +
+        chipName(c, i, still[i]) +
+        (still[i] ? "" : `<button class="sc-chip-x" type="button" data-chip="${i}" aria-label="${esc(t("sc.makerRemove", { name: c.name }))}">${icon("x")}</button>`) + `</span>` +
         (n > 1 && i < n - 1 ? `<span class="sc-sep" aria-hidden="true">${n === 2 ? " &" : i === n - 2 ? ", &" : ","}</span>` : "")).join("");
       onDraw();
     }
@@ -12757,7 +12818,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     input.addEventListener("blur", () => { addTyped(); showTags([]); });
     input.addEventListener("keydown", (e) => {
       if (e.isComposing) return;
-      if (e.key === "Backspace" && !input.value && chips.length) { e.preventDefault(); const gone = chips.pop(); draw(); onChange(gone); return; }
+      if (e.key === "Backspace" && !input.value && chips.length) { e.preventDefault(); if (isKept(chips[chips.length - 1])) return; const gone = chips.pop(); draw(); onChange(gone); return; }
       if (menu.hidden) {
         // Enter makes a box of what's typed, and only sends the form once there's nothing typed
         if (e.key === "Enter" && input.value.trim()) { e.preventDefault(); addTyped(); }
@@ -12810,10 +12871,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       isEmpty: () => !named().length,
       set,
       // A course's Made by in boxes, for changing it: split at its commas and &s, with the makers it tags as theirs
-      setAuthor(author, makers = []) {
-        const tagged = Array.isArray(makers) ? makers : [];
-        set(splitMakers(author).map((name) => tagged.find((x) => x && fold(x.name) === fold(name)) || name));
-      },
+      setAuthor(author, makers = []) { set(makersIn(author, makers)); },
       // The boxes as they are, to put back later
       chips: () => chips.map((c) => ({ ...c })),
       putBack(was) { chips = was; renaming = null; draw(); },
@@ -12830,7 +12888,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   }
   // The players came in after a course's makers were put in: their pictures and Discord names
   const nameMakers = () => makerBoxes.forEach((b) => b.namePlayers());
-  const scMakers = makerBox("sc-author", { onDraw: () => scCount() });
+  const scMakers = makerBox("sc-author", {
+    onDraw: () => scCount(),
+    kept: () => (scEdit && me && !me.admin && !sentByMe(scEdit) ? makersIn(scEdit.author, scEdit.makers).filter((m) => m.id || !isNobody([m])) : []),
+  });
 
   /* Changing a course that's published (see "Courses" in cloudflare/worker.js): whoever sent it, and admins,
      anyone's. Edit, on their own list under the form or under the course's name, fills the form in with it. The
@@ -13049,6 +13110,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scOwn = null;
     scPutLobby = null;
     scOther = null;
+    scWip = null;
     scPastes = [];
     renderScPastes();
     scMap = "";
@@ -13320,6 +13382,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     try { said = await scUseDetails(text); } catch (e) { detail = e.message; }
     if (scEdit !== editing) return;
     if (!said) return scDetailsSay("err", detail ? "sc.detailsBad" : "sc.detailsWrong", { detail });
+    scWip = null; // another course's, unless Make a course sent it (scTakeKept)
     scPasted(was);
     scDetailsSay("");
     scDetailsSay("ok", said);
@@ -13551,8 +13614,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   }
   // What the Worker's errors mean (see /api/courses/submit)
   const SC_ERRORS = { log: "sc.err.log", name: "sc.err.name", author: "sc.err.author", map: "sc.err.map", description: "sc.err.desc", video: "sc.err.video", big: "sc.err.big", rate: "sc.err.rate", login: "sc.err.login",
-    nothing: "sc.err.nothing", mine: "sc.err.mine", gone: "sc.err.gone", reason: "sc.err.reason", brokenReason: "brk.err.reason", hand: "brk.err.hand", hintTexts: "sc.err.hintTexts", notes: "sc.err.notes" };
-  const SC_FIELDS = { log: "log", name: "name", author: "author", map: "map", description: "desc", video: "video", reason: "reason", brokenReason: "broken-reason" };
+    nothing: "sc.err.nothing", mine: "sc.err.mine", gone: "sc.err.gone", reason: "sc.err.reason", brokenReason: "brk.err.reason", hand: "brk.err.hand", hintTexts: "sc.err.hintTexts", notes: "sc.err.notes", makers: "sc.err.makers" };
+  // Who a tagged maker's change would take out, which it can't (takenOut in cloudflare/worker.js)
+  const namesOut = (out) => ({ names: joinMakers(Array.isArray(out.names) ? out.names.map(String) : []) });
+  const SC_FIELDS = { log: "log", name: "name", author: "author", makers: "author", map: "map", description: "desc", video: "video", reason: "reason", brokenReason: "broken-reason" };
   /* Save changes asks first: a box in place of the button says which fields change (and that the runs move to a
      legacy board, when they do), with Save changes and Cancel. Its Save changes sends the form again, which goes on
      past here only if what changes is still what the box said. Nothing changed: "Nothing's changed yet" straight
@@ -13839,7 +13904,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     }
     if (out.error === "login") signedIn(null);
     const msg = out.error === "same" ? t("sc.err.sameApproved", { n: out.n || "" })
-      : t({ step: "sc.err.step", reason: "sc.err.stepReason", moved: "sc.err.moved", lost: "sc.err.lost" }[out.error] || SC_ERRORS[out.error] || "sc.err.off");
+      : t({ step: "sc.err.step", reason: "sc.err.stepReason", moved: "sc.err.moved", lost: "sc.err.lost" }[out.error] || SC_ERRORS[out.error] || "sc.err.off", namesOut(out));
     scShow("err", esc(msg));
   });
   scForm.addEventListener("submit", async (e) => {
@@ -13853,7 +13918,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (scBusy || !me || scDetailsStop()) return;
     const name = scLine(scf("name").value), typed = scMakers.author(), author = scMakers.author(false), desc = scLine(scf("desc").value);
     const rawVideo = scf("video").value.trim(), video = rawVideo ? cleanVideo(rawVideo) : "";
-    const editing = scEdit, reason = scLine(scf("reason").value);
+    const editing = scEdit, reason = scLine(scf("reason").value), wip = scWipDone();
     // Marked broken (true) or fixed (false) with the rest, or neither (null)
     const broken = editing ? scBrokenNow() : null, brokenReason = scLine(scf("broken-reason").value);
     // An export that can't be read stops a change too, so it isn't saved without its layout
@@ -13899,6 +13964,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       out = await res.json().catch(() => ({}));
     } catch (err) { out = {}; }
     done();
+    if (wip && res && res.ok && out.ok && out.course) makeCourse.published(wip);
     if (editing && res && res.ok && out.ok && out.course) {
       const c = out.course;
       scList = scList.filter((x) => x.id !== c.id).concat(c);
@@ -13941,7 +14007,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const msg = out.error === "wait" ? t("sc.err.wait", { minutes: Math.max(1, Math.ceil((out.seconds || 60) / 60)) })
       : out.error === "same" ? t(out.status === "approved" ? "sc.err.sameApproved" : "sc.err.same", { n: out.n || "" })
       : out.error === "big" ? t("sc.err.big", { count: build.elements.toLocaleString(htmlLang()), max: SC_LIMIT.toLocaleString(htmlLang()) })
-      : t(SC_ERRORS[out.error] || "sc.err.off");
+      : t(SC_ERRORS[out.error] || "sc.err.off", namesOut(out));
     scShow("err", esc(msg), SC_FIELDS[out.error]);
   });
 
@@ -14014,7 +14080,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const c = x.n >= 0 ? scList.find((y) => y && y.n === x.n && y.status === "approved") : null;
     if (c && scMayEdit(c)) {
       if (!scEdit || scEdit.id !== c.id) scStartEdit(c.id);
-      return scPasteDetails(x.text);
+      await scPasteDetails(x.text);
+      if (scEdit && scEdit.id === c.id) scWip = x.wip || null;
+      return;
     }
     if (scEdit) scClear();
     openSubmitCourse();
@@ -14026,6 +14094,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       scDiff = "";
     }
     await scPasteDetails(x.text, was);
+    if (!scEdit) scWip = x.wip || null;
   }
   // Back from signing in: what was kept before it, for an hour
   try {
@@ -14162,7 +14231,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     // go() with editor/import.js in, right away when it is
     function withLib(go) {
       if (window.BallkourImport) return go();
-      loadImport().then(go, () => { state.error = { key: "engine", detail: "" }; refresh(); });
+      return loadImport().then(go, () => { state.error = { key: "engine", detail: "" }; refresh(); });
     }
 
     /* ---------- The clips ----------
@@ -14283,7 +14352,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       return logged.length ? logged : keptTags();
     }
     const newAuthor = makerBox("mc-new-author", { asTyped: true, onChange: (gone) => keepTags(newAuthor, gone) });
-    const importAuthor = makerBox("mc-author", { asTyped: true, onChange: (gone) => { keepTags(importAuthor, gone); putAuthor(); } });
+    const importAuthor = makerBox("mc-author", { asTyped: true, onChange: (gone) => { keepTags(importAuthor, gone); putAuthor(); }, kept: () => wipMakers() });
 
     /* ---------- Drawing it ---------- */
     // A part's status line and builds
@@ -14339,6 +14408,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       const l = lobbyState.lobby;
       showFound(mc("lobby-found"), l ? (l.spot ? t("ed.lobbyFound", { spot: `(${l.spot.join(", ")})`, angle: l.angle }) : t("ed.lobbyUsual", { angle: l.angle })) : "");
       mc("lobby-details").hidden = !l;
+      renderWipSave();
       results.hidden = !state.builds;
       if (state.builds) $$("[data-mc-build]", results).forEach((el) => showBuild(el, state.builds[el.dataset.mcBuild]));
       showClips();
@@ -14608,8 +14678,230 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         mc("status").scrollIntoView({ block: "center", behavior: reduced ? "auto" : "smooth" });
         return;
       }
-      scTake(state.course ? { text: dataText.value, n: state.course.courseId, name: state.course.name } : null);
+      const to = wipTarget();
+      scTake(state.course ? { text: dataText.value, n: state.course.courseId, name: state.course.name,
+        ...(me && wip && to && to.same && to.x.id === wip.id && to.x.mine ? { wip: { id: wip.id, v: wip.v, name: state.course.name } } : {}) } : null);
     });
+
+    /* ---------- WIP courses ----------
+       A course saved on the site to come back to (see "WIP courses" in cloudflare/worker.js): its details as text, listed
+       at the top of Make a course for whoever saved it and the makers it tags, and nobody else. Open puts it in here like
+       Paste details does. It stays the one that's open (wip) as its new log comes in from the game, so Save changes goes
+       over it: a save from someone else since is never replaced without a second press. For a course that isn't open,
+       that's the one on the list with its name and map (but not New Course, which every course starts as). Signed out,
+       the course is kept in this tab (WIP_KEPT) until they're back from Discord. */
+    const WIP_KEPT = "ballkour-wip", WIP_MAX = 50;
+    const wipBox = $("#wip-courses"), wipSaid = mc("wip-said");
+    let wips = []; // the list, as /api/wip-courses gives it
+    let wip = null; // the one that's open, as it was opened or last saved: { id, v, text, makers }
+    let wipBusy = false;
+    let wipAsk = { id: "", act: "", err: "" }; // the one being asked about on the list: "open" or "delete"
+    let wipOver = ""; // the one someone else saved meanwhile, which the next press goes over
+    let wipKept = null; // the course from before signing in
+    function sayWip(kind, key, vars) {
+      wipSaid.hidden = !kind;
+      wipSaid.className = `sc-found ${kind}`;
+      wipSaid.innerHTML = kind ? `${icon(kind === "ok" ? "check" : "help")}<span>${esc(t(key, vars))}</span>` : "";
+    }
+    async function askWip(body, id) {
+      try {
+        const r = await fetch(`/api/wip-courses${id ? `?id=${encodeURIComponent(id)}` : ""}`, body
+          ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : { cache: "no-store" });
+        const out = await r.json();
+        return out && typeof out === "object" ? out : { error: "off" };
+      } catch (e) { return { error: "off" }; }
+    }
+    // The course's map by its settings key, from its name in any language, or "" for one the site doesn't know yet
+    function wipMap() {
+      const ex = state.ex || {}, name = String(ex.map || "").toLowerCase();
+      const m = ex.mapKey ? null : (maps || []).find((x) => Object.values(x.names).some((n) => String(n).replace(/<\/?en>/g, "").toLowerCase() === name));
+      const key = ex.mapKey || mapKeyOf(ex.map) || (m ? m.key : "");
+      return MAP_FLAGS[key] ? key : "";
+    }
+    // What Save changes goes over, and whether the course in here is still that one, going by its name and map
+    function wipTarget() {
+      const c = state.course;
+      if (!c) return null;
+      const same = (x) => fold(x.name) === fold(c.name) && x.map === wipMap();
+      const x = (wip && wips.find((y) => y.id === wip.id)) || (fold(c.name) !== "new course" && wips.find(same)) || null;
+      return x && { x, v: wip && wip.id === x.id ? wip.v : x.v, same: same(x) };
+    }
+    // The makers someone tagged in the open one can't take out: everyone it has, as only its owner can
+    let wipMakersSeen = "[]";
+    function wipMakers() {
+      const to = wip && me ? wipTarget() : null;
+      return to && to.x.id === wip.id && to.same && !to.x.mine ? wip.makers : [];
+    }
+    function renderWipSave() {
+      const makers = JSON.stringify(wipMakers());
+      if (makers !== wipMakersSeen) { wipMakersSeen = makers; importAuthor.draw(); }
+      mc("wip").hidden = !loginOn || !meKnown;
+      const to = me && wipTarget(), off = wipBusy || !state.course || !!state.reading;
+      $$("[data-wip-save]", mc("wip")).forEach((b) => {
+        const over = b.dataset.wipSave === "over";
+        b.hidden = over && !to;
+        b.disabled = off;
+        b.style.order = to && !to.same && !over ? "-1" : ""; // another course is in here now: a new one first
+        b.innerHTML = `${icon(me ? "notes" : "discord")}<span>${esc(wipBusy ? t("wip.saving") : !me ? t("wip.signin") : over ? t("wip.saveOver", { name: to ? to.x.name : "" }) : t(to ? "wip.saveNew" : "wip.save"))}</span>`;
+      });
+    }
+    // Someone's name there: a button to their profile with their Discord picture, as on the course list. Someone who's
+    // on no board isn't in the players list, so their picture and name come with the course.
+    function wipWho(p) {
+      if (!isRef(p.id)) return esc(p.name);
+      if (!PLAYERS.has(p.id)) PLAYERS.set(p.id, { name: p.name, avatar: p.avatar });
+      return whoLink(p.id, p.name);
+    }
+    function renderWips() {
+      wipBox.hidden = !me || !wips.length;
+      if (wipBox.hidden) { wipBox.innerHTML = ""; return; }
+      const row = (c) => {
+        const [flag, map] = MAP_FLAGS[c.map] || ["", ""], asked = wipAsk.id === c.id, name = c.name;
+        const at = new Date(c.at), day = isNaN(at) ? "" : formatDate(new Date(at - at.getTimezoneOffset() * 60000).toISOString().slice(0, 10)); // where they are
+        const what = [map && `${flag} ${map}`, t(c.cps === 1 ? "sc.cps.one" : "sc.cps.other", { count: c.cps.toLocaleString(htmlLang()) })].filter(Boolean).join(" · ");
+        const put = (key, vars, html) => esc(t(key, { ...vars, [key === "wip.with" ? "names" : "name"]: "\u0000" })).replace("\u0000", () => html);
+        const about = [c.by ? put("wip.atBy", { date: day }, wipWho(c.by)) : esc(t("wip.at", { date: day })), c.with.length ? put("wip.with", {}, c.with.map(wipWho).join(", ")) : ""].filter(Boolean).join(" · ");
+        const btn = (act, ic, key, label) => `<button class="btn btn-sm" type="button" data-wip-${act}="${esc(c.id)}"${label ? ` aria-label="${esc(t(label, { name }))}"` : ""}${wipBusy ? " disabled" : ""}>${icon(ic)}<span>${esc(t(key))}</span></button>`;
+        return `<li><div class="rev-run"><span class="rev-course">${esc(what)}</span><b class="rev-name" dir="auto">${esc(name)}</b>` +
+          (asked && wipAsk.act ? `<div class="rev-ask" role="group"><span class="rev-q">${esc(t(wipAsk.act === "open" ? "wip.openAsk" : "wip.deleteAsk", { name }))}</span>` +
+              btn("yes", wipAsk.act === "open" ? "pencil" : "x", wipAsk.act === "open" ? "wip.open" : "wip.delete") +
+              `<button class="btn btn-sm" type="button" data-wip-no="${esc(c.id)}"${wipBusy ? " disabled" : ""}><span>${esc(t("rev.cancel"))}</span></button></div>`
+            : `<span class="rev-line">${c.mine ? "" : `<span class="tag tag-run">${put("wip.from", {}, wipWho(c.from))}</span>`}` +
+              btn("open", "pencil", "wip.open", "wip.openLabel") + (c.mine ? btn("delete", "x", "wip.delete", "wip.deleteLabel") : "") + `</span>`) +
+          (asked && wipAsk.err ? `<p class="sc-found err" role="alert">${icon("help")}<span>${esc(t(wipAsk.err))}</span></p>` : "") +
+          `<span class="rev-meta">${about}</span></div></li>`;
+      };
+      wipBox.innerHTML = `<p class="rev-title">${icon("notes")}<span>${esc(t("wip.title"))}</span><span class="rev-count">${wips.length}</span></p><ul class="rev-list">${wips.map(row).join("")}</ul>`;
+    }
+    function drawWips(list) {
+      if (Array.isArray(list)) wips = list;
+      renderWips();
+      renderWipSave();
+    }
+    const wipFocus = (act, id) => { const b = $(`[data-wip-${act}="${id}"]`, wipBox); if (b) b.focus({ preventScroll: true }); };
+    // What's saved: the details as they are, with the difficulty, description, and video the open one had when these are
+    // from the game's log, which has none
+    function wipText() {
+      const lib = BallkourImport, to = wipTarget();
+      if (!wip || !to || to.x.id !== wip.id || !lib.isDetails(wip.text)) return dataText.value;
+      try {
+        const { difficulty, description, video } = JSON.parse(lib.withoutNotes(wip.text));
+        return lib.textWithFields(dataText.value, { difficulty, description, video }, importAuthor.credited(), state.course.courseId);
+      } catch (e) { return dataText.value; }
+    }
+    async function saveWip(over) {
+      if (wipBusy || !state.course || state.reading) return;
+      if (!me) {
+        try { sessionStorage.setItem(WIP_KEPT, JSON.stringify({ text: dataText.value, at: Date.now() })); } catch (e) { /* too big, or private mode */ }
+        location.href = loginFor("make");
+        return;
+      }
+      const makers = importAuthor.list(), to = over ? wipTarget() : null, had = dataText.value, c = state.course, text = to ? wipText() : had, name = c.name;
+      wipBusy = true;
+      sayWip("");
+      drawWips();
+      const out = await askWip({ action: "save", ...(to ? { id: to.x.id, v: to.v, over: wipOver === to.x.id } : {}), name, map: wipMap(), author: importAuthor.author(), makers: importAuthor.tagged(), cps: c.cps, text });
+      wipBusy = false;
+      wipOver = out.error === "changed" ? to.x.id : "";
+      if (out.course && !out.error) {
+        wip = { id: out.course.id, v: out.course.v, text, makers };
+        // What it kept from before shows here too
+        if (text !== had && dataText.value === had) { state.text = text; showData(); }
+        drawWips(out.courses);
+        return sayWip("ok", "wip.saved", { name });
+      }
+      if (out.error === "login") signedIn(null);
+      drawWips();
+      sayWip("err", { changed: "wip.err.changed", makers: "wip.err.makers", gone: "wip.err.gone", full: "wip.err.full", big: "wip.err.big", login: "wip.err.login", rate: "wip.err.rate" }[out.error] || "wip.err.save",
+        { max: WIP_MAX, ...namesOut(out), name: (out.course && out.course.by && out.course.by.name) || t("wip.title") });
+      if (out.error === "gone") loadWips();
+    }
+    async function openWip(id) {
+      wipBusy = true;
+      wipAsk = { id: "", act: "", err: "" };
+      drawWips();
+      const out = await askWip(null, id);
+      wipBusy = false;
+      if (typeof out.text !== "string") {
+        wipAsk = { id, act: "", err: out.error === "rate" ? "wip.err.rate" : "wip.err.open" };
+        drawWips();
+        if (out.error === "login") signedIn(null);
+        else if (out.error === "gone") loadWips();
+        return;
+      }
+      open();
+      showLink(formAddress("make-course"));
+      sayWip("");
+      wipOver = "";
+      fileInput.value = "";
+      pasted.value = "";
+      await useLog(out.text, null, null, "pasted");
+      // As it's shown, so a change since can be told
+      wip = { id, v: out.course.v, text: dataText.value, makers: importAuthor.list() };
+      drawWips();
+      sayWip("ok", "wip.opened", { name: out.course.name });
+      mc("import").scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+      mc("import-title").focus({ preventScroll: true });
+    }
+    async function deleteWip(id) {
+      wipBusy = true;
+      renderWips();
+      const out = await askWip({ action: "delete", id });
+      wipBusy = false;
+      if (Array.isArray(out.courses) || out.error === "gone") {
+        wipAsk = { id: "", act: "", err: "" };
+        if (wip && wip.id === id) { wip = null; sayWip(""); }
+        drawWips(out.courses || wips.filter((c) => c.id !== id));
+        return;
+      }
+      wipAsk = { id, act: "delete", err: out.error === "rate" ? "wip.err.rate" : "wip.err.delete" };
+      drawWips();
+      if (out.error === "login") signedIn(null);
+    }
+    // It's one of Ballkour's courses now, so it leaves its owner's list, unless someone saved it since it went in the
+    // Submit form (their changes aren't in what was published)
+    async function publishedWip({ id, v }) {
+      const out = await askWip({ action: "delete", id, v });
+      if (!Array.isArray(out.courses)) return loadWips();
+      if (wip && wip.id === id) { wip = null; sayWip(""); }
+      drawWips(out.courses);
+    }
+    async function loadWips() {
+      const who = me && me.id, out = who ? await askWip() : { courses: [] };
+      if ((me && me.id) !== who) return; // someone else since
+      drawWips(out.courses);
+    }
+    wipBox.addEventListener("click", (e) => {
+      const b = e.target.closest("button");
+      if (!b || wipBusy) return;
+      const { wipOpen, wipDelete, wipYes, wipNo } = b.dataset, unsaved = !!state.course && !(wip && wip.text === dataText.value);
+      if (!wipOpen && !wipDelete && !wipYes && !wipNo) return; // someone's name, which opens their profile
+      if (wipOpen && !unsaved) return openWip(wipOpen);
+      if (wipYes) return wipAsk.act === "open" ? openWip(wipYes) : deleteWip(wipYes);
+      const id = wipOpen || wipDelete || wipNo, was = wipAsk.act;
+      wipAsk = { id: wipNo ? "" : id, act: wipOpen ? "open" : wipDelete ? "delete" : "", err: "" };
+      renderWips();
+      if (wipNo) wipFocus(was, id); else wipFocus("no", id);
+    });
+    mc("wip").addEventListener("click", (e) => { const b = e.target.closest("[data-wip-save]"); if (b) saveWip(b.dataset.wipSave === "over"); });
+    // Back from signing in, or from cancelling it: the course from before it, for an hour
+    try {
+      const x = JSON.parse(sessionStorage.getItem(WIP_KEPT));
+      sessionStorage.removeItem(WIP_KEPT);
+      if (x && typeof x.text === "string" && Date.now() - x.at < 60 * 60 * 1000) wipKept = x.text;
+    } catch (e) { /* none */ }
+    async function wipSignedIn() {
+      if (!me) { wips = []; wip = null; wipOver = ""; wipAsk = { id: "", act: "", err: "" }; }
+      drawWips();
+      const text = wipKept;
+      wipKept = null;
+      if (text !== null) {
+        open();
+        await useLog(text, null, null, "pasted");
+        if (me) sayWip("ok", "wip.back");
+      }
+      if (me) loadWips();
+    }
 
     // The course compiled, with the lobby from the lobby finder's log if there is one. For that lobby (fromLobby), the
     // codes stay up as the new ones compile, as the lobby's box is with them.
@@ -14692,7 +14984,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     });
     return {
       open,
+      signedIn: wipSignedIn,
+      published: publishedWip,
       draw() {
+        renderWips();
         newAuthor.draw();
         importAuthor.draw();
         // The credit, with OverPy's name and license as links

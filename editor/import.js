@@ -1343,8 +1343,17 @@ rule "Checkpoints":
   // someone tagged it goes in a form's details (n: the course's number, or -1 for a new one).
   function textWithMakers(text, makers, n = -1) {
     if (isDetails(text)) return dataWith(withoutAuthor(withData(text, withoutAuthor)), "makers", makers);
-    if (!makers.some((m) => typeof m === "object")) return dataWithAuthor(text, joinNames(makers.map(makerName)));
-    return `{\n  "detailsVersion": 1,\n  "course": ${n >= 0 ? n : null},\n  "makers": ${inline(makers)},\n  "courseData": ${withoutAuthor(text).trim().replace(/\n(?=.)/g, "\n  ")}\n}\n`;
+    return makers.some((m) => typeof m === "object") ? inDetails(text, makers, n) : dataWithAuthor(text, joinNames(makers.map(makerName)));
+  }
+  // Course data in a form's details, with these makers
+  const inDetails = (text, makers, n) =>
+    `{\n  "detailsVersion": 1,\n  "course": ${n >= 0 ? n : null},\n  "makers": ${inline(makers)},\n  "courseData": ${withoutAuthor(text).trim().replace(/\n(?=.)/g, "\n  ")}\n}\n`;
+  // The text with these of a form's fields too ({ difficulty, description, video }), where it has none of its own. Course
+  // data on its own goes in a form's details for them, with these makers.
+  function textWithFields(text, fields, makers, n = -1) {
+    const more = Object.entries(fields).filter(([k, v]) => typeof v === "string" && v && !(isDetails(text) && valueAt(text, k)));
+    if (!more.length) return text;
+    return more.reverse().reduce((out, [k, v]) => dataWith(out, k, v), isDetails(text) ? text : inDetails(text, makers, n));
   }
   // Only the course data in the text, with the name, maker, map (mapNameOf: its settings key → its name), and lobby a
   // form's details have, as those are newer than its own
@@ -1530,7 +1539,7 @@ rule "Checkpoints":
     return out;
   }
 
-  const api = { latestExport, clearedCps, latestLobby, loggedMakers, parseExport, parseCode, courseFiles, codeFiles, newCourseFiles, simplify, slug, gamemodeSetting, defaultMode, opyString, hintLines, withHintTexts, cpLocs, objectCounts, isCourseData, withoutNotes, courseData, readCourseData, exportLines, valueAt, dataWithLobby, dataWithTeam, withTeam, numberCps, layoutKey, isDetails, withData, dataWithAuthor, withoutAuthor, tidyText, textWith, detailsMakers, textWithMakers, plainData };
+  const api = { textWithFields, latestExport, clearedCps, latestLobby, loggedMakers, parseExport, parseCode, courseFiles, codeFiles, newCourseFiles, simplify, slug, gamemodeSetting, defaultMode, opyString, hintLines, withHintTexts, cpLocs, objectCounts, isCourseData, withoutNotes, courseData, readCourseData, exportLines, valueAt, dataWithLobby, dataWithTeam, withTeam, numberCps, layoutKey, isDetails, withData, dataWithAuthor, withoutAuthor, tidyText, textWith, detailsMakers, textWithMakers, plainData };
   // Node (the tests) by its own process object, as the worker has a module stand-in of its own for OverPy
   if (typeof process === "object" && process.versions && process.versions.node) module.exports = api;
   else root.BallkourImport = api;

@@ -913,7 +913,7 @@ async function runsApi(env) {
 }
 // A file on the data branch as it is now, through GitHub's API: its text (null if there's none yet, with Discord IDs
 // for the refs in it, see "Discord IDs stay here") and its sha. where: another repo and branch ({ repo, branch }, see
-// privateWhere)
+// privateWhere), and asIs: the refs in it stay refs
 async function readData(env, headers, path, where = null) {
   const repo = (where && where.repo) || REPO, branch = (where && where.branch) || dataBranch(env);
   const got = await fetch(`https://api.github.com/repos/${repo}/contents/${path}?ref=${branch}`, { headers, signal: AbortSignal.timeout(5000) });
@@ -921,7 +921,8 @@ async function readData(env, headers, path, where = null) {
   const meta = got.ok ? await got.json() : null;
   // GitHub only hands over a file's text this way up to 1 MB
   if (meta && !meta.content && meta.size) throw new Error("it's over 1 MB, too big for GitHub's API to hand over");
-  return { raw: meta ? await openIds(env, text(unbase64(meta.content))) : null, sha: meta && meta.sha };
+  const raw = meta ? text(unbase64(meta.content)) : null;
+  return { raw: raw !== null && !(where && where.asIs) ? await openIds(env, raw) : raw, sha: meta && meta.sha };
 }
 // runs.json's text → its data, with every group in RUN_GROUPS always there
 function loadRuns(raw) {
@@ -988,7 +989,8 @@ const editRuns = (env, edit) => editData(env, RUNS_FILE, loadRuns, dumpRuns, edi
                       (the last 50) } } }
    Ballkour's first courses (1–15) weren't sent from the website: their sender is who can change them besides admins
    (Senimar on 8–15), and one without a line has nobody but admins.
-   Beside it, course-data/ has layouts' course data with their makers' comments (see "Comments in the course data").
+   Beside it, course-data/ has layouts' course data with their makers' comments (see "Comments in the course data"), and
+   wip-courses.json and wip-courses/ the courses people are still making (see "WIP courses").
    courses.json is kept here for a minute (privateCourses), as /api/me says which courses are theirs on every page load. A course
    line from before (in the test copy's data) has its sender in its own "discord", which a change moves here. */
 const PRIVATE_REPO = "ballhallaa/ballkour-private";
@@ -2613,7 +2615,8 @@ async function reviewClaim(request, env, ctx) {
                                 to mark it broken, with brokenReason, or false to mark it fixed, see "Marking a course
                                 broken"). A different map moves the course there, with a reason, like a new layout.
                                 → { ok, course } or { error }: login, gone (no such course), mine (not theirs, and
-                                they're not tagged in it or an admin), nothing (nothing changed), reason (a new layout or map needs one,
+                                they're not tagged in it or an admin), makers (with names: a tagged maker would take
+                                these others out, see takenOut), nothing (nothing changed), reason (a new layout or map needs one,
                                 up to MAX_WHY characters), brokenReason (marking it broken needs one, up to 300
                                 characters), hintTexts (one isn't for a CP of its layout, two are for one CP, or
                                 a text breaks the rules), hand (broken in courses.json), the same as /api/courses/submit's, rate,
@@ -2632,7 +2635,8 @@ async function reviewClaim(request, env, ctx) {
                                 makerName has it; or { error }: login, bad, rate or off. Each answer is kept 5 minutes,
                                 and MEMBERS_LIMIT (wrangler.toml) allows 30 new searches a minute from one account.
    Whoever sent a course can change anything about it (1–15: whoever the private data says sent it, see "Private
-   data"), and so can the makers it tags (see readMakers and editorOf; only its sender and admins can archive it), and
+   data"), and so can the makers it tags (see readMakers and editorOf; only its sender and admins can archive it, or take
+   other makers out of it, see takenOut), and
    admins (ADMIN_ROLES in wrangler.toml), anyone's:
    its name, maker, map (say once Overwatch drops the one it was on), difficulty, description, video and text hints,
    and its layout, with a new export (made on its map). A new layout or map needs a reason, which its post says. It keeps its number and folder (the name it was sent with), so its links and
@@ -2817,6 +2821,23 @@ const senderTagged = (c) => isTagged(c, c.discord);
 // or "" when they can't. Discord is asked about admins right then, so taking the role away takes this away too, and
 // so does taking the tag off. Archiving and deleting are only for its sender and admins (see deleteCourse).
 const editorOf = async (env, user, c, sender) => (sender === user.id ? "sender" : isTagged(c, user.id) ? "maker" : (await isAdmin(env, user)) ? "admin" : "");
+/* A tagged maker can add makers, and change their own name or take themselves out, but only a course's sender and admins
+   (a WIP course's owner) can rename or take out anyone else (user, 2026-12-28; their boxes in Made by can't be pressed). takenOut: who a change to a course (was →
+   now, each { author, makers }) would take out besides user, by name: everyone it tagged, by their ID and name, and every name
+   without a tag, which can be tagged now (it's still there, then). */
+const foldName = (s) => String(s || "").normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
+function takenOut(was, now, user) {
+  const tagged = (c) => (Array.isArray(c.makers) ? c.makers : []).filter((m) => m && m.name);
+  const had = tagged(was), have = tagged(now), said = foldName(now.author);
+  // The names without a tag: the author, less the tagged ones, split as the page does (splitMakers)
+  let rest = String(was.author || "");
+  for (const m of had) { const at = nameAt(rest, m.name); if (at >= 0) rest = `${rest.slice(0, at)},${rest.slice(at + m.name.length)}`; }
+  const names = rest.split(/\s*,\s*(?:&(?=\s|,|$)\s*)?|\s+&(?=\s|,|$)\s*/).map((n) => n.trim()).filter((n) => /[\p{L}\p{N}]/u.test(n) && foldName(n) !== "anonymous");
+  return [...had.filter((m) => m.id !== user.id && !have.some((x) => x.id === m.id && foldName(x.name) === foldName(m.name))).map((m) => m.name),
+    ...names.filter((n) => nameAt(said, foldName(n)) < 0)];
+}
+// Whether takenOut stops user, who can change the course as as (see editorOf): a tagged maker who isn't an admin too
+const keepsMakers = async (env, user, as) => as === "maker" && !(await isAdmin(env, user));
 // Them as the data branch, which anyone can read, names them: only an admin by name (see "Private data")
 const namedAs = (user, as) => (as === "admin" ? user : { ...user, name: as === "maker" ? "one of its makers" : "its sender" });
 const senderOf = (c) => (senderTagged(c) ? `<@${c.discord}>` : "Anonymous");
@@ -3024,6 +3045,200 @@ async function courseDataOf(request, env) {
     const [ex, notes] = await Promise.all([readData(env, headers, `${EXPORTS_DIR}/${hash}.txt`), readData(env, headers, notesFile(sender, hash), privateWhere(env))]);
     return answer(200, { ok: true, export: hash, log: ex.raw || "", notes: notes.raw || "" });
   } catch (e) { console.error(`course data: ${e.message}`); return answer(502, { error: "off" }); }
+}
+
+/* ---------- WIP courses ----------
+   Courses people are still making, saved from Make a course to come back to. Only whoever saved one first (its owner) and
+   the makers it tags (see readMakers) can see, open, or save it, not even admins; only its owner can delete it, and a
+   tag taken off takes that away. For anyone else it's "gone", the same as one that was never there. They're in the
+   private repo (see "Private data"):
+     wip-courses.json   { "courses": [{ id, v (its version, one more each save), owner and ownerName, name, map, author,
+                        makers: [{ id, name }], cps, at, by and byName (who saved it last), file }] }, one a line
+     wip-courses/<owner's Discord ID>/<file>.txt   its details as text, as Make a course has them, never compiled here
+   Each save is a new file, and its line then names that one, so a save never half happens and two at once can't mix. The
+   file before it is deleted after (it's still in the repo's history).
+     GET  /api/wip-courses           → { courses: [wipLine] }, newest first: theirs, and the ones that tag them
+     GET  /api/wip-courses?id=<id>   → { course, text }
+     POST /api/wip-courses   { action: "save", id and v (the one it was opened as; left out for a new one), over: true (over
+                             a newer one too), name, map, author, makers, cps, text } → { course, courses }
+                             { action: "delete", id, v (once it's published: only if nobody saved it since) } → { courses }
+     or { error }: login, gone, mine (only its owner can delete it), changed (with course: someone saved it since v),
+     makers (with names: someone tagged would take these other makers out, see takenOut),
+     full (MAX_WIP), big, rate, bad, or off */
+const WIP_FILE = "wip-courses.json";
+const MAX_WIP = 50; // that one person owns
+const WIP_NAME_MAX = 60;
+const wipPath = (owner, file) => `wip-courses/${owner}/${file}.txt`;
+const maySeeWip = (c, user) => c.owner === user.id || isTagged(c, user.id);
+function loadWip(raw) {
+  let data;
+  try { data = raw === null || raw === undefined ? {} : JSON.parse(raw); } catch (e) { throw new Error("it isn't valid JSON"); }
+  if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("it isn't a JSON object");
+  data.courses = Array.isArray(data.courses) ? data.courses.filter((c) => c && typeof c === "object") : [];
+  return data;
+}
+const dumpWip = (data) => `{\n  "courses": [${data.courses.length ? "\n" + data.courses.map((c) => "    " + JSON.stringify(c)).join(",\n") + "\n  " : ""}]\n}\n`;
+const putWip = (text) => caches.default.put(cacheKey("wip-courses"), new Response(text, { headers: { "Cache-Control": "public, max-age=60" } })).catch(() => {});
+// The list, from here when it's at most a minute old, as the page asks for it each time it opens (fresh: from GitHub)
+async function readWip(env, fresh = false) {
+  const hit = fresh ? null : await caches.default.match(cacheKey("wip-courses")).catch(() => null);
+  if (hit) return loadWip(await hit.text());
+  const { raw } = await readData(env, await runsApi(env), WIP_FILE, privateWhere(env));
+  const data = loadWip(raw);
+  await putWip(dumpWip(data));
+  return data;
+}
+async function editWip(env, edit) {
+  const saved = await editData(env, WIP_FILE, loadWip, dumpWip, edit, privateWhere(env));
+  if (saved.text) await putWip(saved.text);
+  return saved;
+}
+// One as user's page gets it. from (its owner), by (who saved it last), and with (the others it tags) are people:
+// { id, name, avatar }, whose IDs go out as refs, like everyone's (see "Discord IDs stay here"). from and by are null
+// when that's user.
+const wipLine = (c, user, pics = new Map()) => {
+  const who = (id, name) => ({ id, name, avatar: pics.get(id) || "" });
+  return {
+    id: c.id, v: c.v, name: c.name, map: c.map, cps: c.cps, at: c.at, mine: c.owner === user.id,
+    from: c.owner === user.id ? null : who(c.owner, c.ownerName), by: c.by === user.id ? null : who(c.by, c.byName),
+    with: (Array.isArray(c.makers) ? c.makers : []).filter((m) => m.id !== c.owner && m.id !== user.id).map((m) => who(m.id, m.name)),
+  };
+};
+// Their pictures on Discord. The players list has whoever's on a board or tagged in a published course. Discord is asked
+// about anyone else, a few at a time, and the answer is kept for an hour.
+const WIP_PICS = 8;
+async function wipPics(env, courses, user) {
+  const ids = new Set(courses.flatMap((c) => [c.owner, c.by, ...(Array.isArray(c.makers) ? c.makers : []).map((m) => m.id)]));
+  ids.delete(user.id);
+  const pics = new Map();
+  if (!ids.size) return pics;
+  let players = {};
+  try { players = JSON.parse(await latestCopy(env, "players")) || {}; } catch (e) { /* asked below */ }
+  let left = env.DISCORD_BOT_TOKEN ? WIP_PICS : 0;
+  await Promise.all([...ids].map(async (id) => {
+    if (players[id]) return pics.set(id, players[id].avatar);
+    const key = cacheKey(`wip-pic/${id}`), hit = await caches.default.match(key).catch(() => null);
+    if (hit) return pics.set(id, await hit.text());
+    if (left-- <= 0) return;
+    try {
+      const member = await memberOf(env, id, 60), pic = (member && member.avatar) || "";
+      pics.set(id, pic);
+      await caches.default.put(key, new Response(pic, { headers: { "Cache-Control": "public, max-age=3600" } }));
+    } catch (e) { console.error(`WIP courses: couldn't get ${id}'s picture: ${(e && e.message) || e}`); }
+  }));
+  return pics;
+}
+async function wipList(env, data, user) {
+  const theirs = data.courses.filter((c) => maySeeWip(c, user)).sort((a, b) => String(b.at).localeCompare(String(a.at)));
+  const pics = await wipPics(env, theirs, user);
+  return theirs.map((c) => wipLine(c, user, pics));
+}
+// Its text comes off the branch once nothing names it
+async function dropWipFile(env, owner, file) {
+  const headers = await runsApi(env), path = wipPath(owner, file), where = { ...privateWhere(env), asIs: true };
+  const { sha } = await readData(env, headers, path, where);
+  if (!sha) return;
+  const r = await fetch(`https://api.github.com/repos/${where.repo}/contents/${path}`, {
+    method: "DELETE",
+    headers: { ...headers, "Content-Type": "application/json" },
+    body: JSON.stringify({ message: "chore: take out a WIP course's old text", sha, branch: where.branch }),
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!r.ok) throw new Error(`GitHub said ${r.status}`);
+}
+async function wipCourses(request, env, ctx) {
+  if (request.method !== "GET" && request.method !== "POST") return answer(405, { error: "bad" });
+  const url = new URL(request.url);
+  if (request.method === "POST" && request.headers.get("Origin") !== url.origin) return answer(403, { error: "bad" });
+  if (!loginOn(env)) return answer(503, { error: "off" });
+  const user = await readSession(request, env);
+  if (!user) return answer(401, { error: "login" });
+  const off = (e) => { console.error(`WIP courses: ${(e && e.message) || e}`); return answer(502, { error: "off" }); };
+  const drop = (owner, file) => ctx.waitUntil(dropWipFile(env, owner, file).catch((e) => console.error(`WIP courses: couldn't take out ${file}: ${(e && e.message) || e}`)));
+
+  if (request.method === "GET") {
+    const id = url.searchParams.get("id");
+    if (id === null) {
+      try { return answer(200, { courses: await wipList(env, await readWip(env), user) }); } catch (e) { return off(e); }
+    }
+    if (env.MEMBERS_LIMIT && !(await env.MEMBERS_LIMIT.limit({ key: `wip:${user.id}` })).success) return answer(429, { error: "rate" });
+    try {
+      const c = (await readWip(env, true)).courses.find((x) => x.id === id);
+      if (!c || !maySeeWip(c, user)) return answer(404, { error: "gone" });
+      const { raw } = await readData(env, await runsApi(env), wipPath(c.owner, c.file), { ...privateWhere(env), asIs: true });
+      return raw === null ? off(new Error(`${c.file} isn't there`)) : answer(200, { course: wipLine(c, user), text: raw });
+    } catch (e) { return off(e); }
+  }
+
+  if (env.SUBMIT_LIMIT && !(await env.SUBMIT_LIMIT.limit({ key: `wip:${user.id}` })).success) return answer(429, { error: "rate" });
+  let body;
+  try {
+    const raw = await request.text();
+    body = raw.length <= 2 * MAX_NOTES + 8192 ? JSON.parse(raw) : { action: "big" };
+  } catch (e) { body = null; }
+  if (!body || typeof body !== "object") return answer(400, { error: "bad" });
+  if (body.action === "big") return answer(400, { error: "big" });
+  const id = body.id === undefined || body.id === null ? "" : String(body.id);
+
+  if (body.action === "delete") {
+    let gone = null;
+    const saved = await editWip(env, (data) => {
+      const c = data.courses.find((x) => x.id === id);
+      if (!c || !maySeeWip(c, user)) return { error: "gone", status: 404 };
+      if (c.owner !== user.id) return { error: "mine", status: 403 };
+      if (body.v !== undefined && c.v !== body.v) return { error: "changed", status: 409 };
+      gone = c;
+      data.courses = data.courses.filter((x) => x !== c);
+      return { message: `chore: delete the WIP course ${c.name}`, data };
+    });
+    if (saved.error) return answer(saved.status, { error: saved.error });
+    drop(gone.owner, gone.file);
+    return answer(200, { courses: await wipList(env, saved.data, user) });
+  }
+
+  if (body.action !== "save") return answer(400, { error: "bad" });
+  const text = cleanNotes(body.text), name = oneLine(body.name, WIP_NAME_MAX);
+  if (!text || !name || !/^\{/.test(text) || !/"(?:courseDataVersion|ballkourCourse)"/.test(text)) return answer(400, { error: "bad" });
+  if (utf8.encode(text).length > MAX_NOTES) return answer(400, { error: "big" });
+  // Whether it can be saved, asked again as it is
+  const refused = (data) => {
+    if (!id) return data.courses.filter((c) => c.owner === user.id).length >= MAX_WIP ? { error: "full", status: 409 } : null;
+    const c = data.courses.find((x) => x.id === id);
+    if (!c || !maySeeWip(c, user)) return { error: "gone", status: 404 };
+    return body.over !== true && c.v !== body.v ? { error: "changed", status: 409, course: wipLine(c, user) } : null;
+  };
+  const no = (r) => answer(r.status, { error: r.error, ...(r.course ? { course: r.course } : {}), ...(r.names ? { names: r.names } : {}) });
+  let was;
+  try {
+    const data = await readWip(env, true), first = refused(data);
+    if (first) return no(first);
+    was = data.courses.find((c) => id && c.id === id) || null;
+  } catch (e) { return off(e); }
+  const { makers, author } = await readMakers(env, oneLine(body.author, 101), body.makers, (was && was.makers) || []);
+  const lost = was && was.owner !== user.id ? takenOut(was, { author, makers }, user) : [];
+  if (lost.length) return answer(403, { error: "makers", names: lost });
+  const random = () => crypto.randomUUID().replace(/-/g, "").slice(0, 12);
+  const owner = was ? was.owner : user.id, file = random();
+  const put = await editData(env, wipPath(owner, file), () => ({}), () => text, () => ({ message: `chore: save the WIP course ${name}` }), { ...privateWhere(env), asIs: true });
+  if (put.error) return answer(put.status, { error: put.error });
+  let line = null, old = "";
+  const saved = await editWip(env, (data) => {
+    const r = refused(data);
+    if (r) return r;
+    const c = data.courses.find((x) => id && x.id === id), names = c && c.owner !== user.id ? takenOut(c, { author, makers }, user) : [];
+    if (names.length) return { error: "makers", status: 403, names };
+    old = c ? c.file : "";
+    line = {
+      id: c ? c.id : random(), v: c ? c.v + 1 : 1, owner, ownerName: owner === user.id ? user.name : c.ownerName, name,
+      map: Object.hasOwn(MAP_FLAGS, String(body.map)) ? String(body.map) : "", author, makers,
+      cps: Number.isInteger(body.cps) && body.cps >= 0 && body.cps < 10000 ? body.cps : 0, at: stamp(), by: user.id, byName: user.name, file,
+    };
+    if (c) data.courses[data.courses.indexOf(c)] = line; else data.courses.push(line);
+    return { message: `chore: list the WIP course ${name}`, data };
+  });
+  if (saved.error) { drop(owner, file); return no(saved); }
+  if (old) drop(owner, old);
+  return answer(200, { course: wipLine(line, user), courses: await wipList(env, saved.data, user) });
 }
 
 async function submitCourse(request, env, ctx) {
@@ -3243,6 +3458,8 @@ async function editCourse(request, env, ctx) {
     if (!hintTexts) return answer(400, { error: "hintTexts" });
   }
   const { makers, known } = await readMakers(env, rawAuthor, body.makers, Array.isArray(before.makers) ? before.makers : []);
+  const bound = await keepsMakers(env, user, as), lost = bound ? takenOut(before, { author, makers }, user) : [];
+  if (lost.length) return answer(403, { error: "makers", names: lost });
   // What it changes, against the course as it is now (asked again as it's saved). Tagging someone or not changes Made by.
   const wanted = { name, author, map, difficulty, description, video };
   const tagsOf = (list) => JSON.stringify((Array.isArray(list) ? list : []).map((m) => [m.id, m.name]));
@@ -3308,6 +3525,9 @@ async function editCourse(request, env, ctx) {
     if (!isApproved(c)) return { error: "gone", status: 404 };
     done = changesOf(c);
     if (!done.length) return { error: "nothing", status: 400 };
+    // Someone added since would go too
+    const names = bound ? takenOut(c, { author, makers }, user) : [];
+    if (names.length) return { error: "makers", status: 403, names };
     // Only tagging someone, or not, leaves the course's files as they are
     files = done.some((k) => FILE_FIELDS.includes(k) && (k !== "author" || c.author !== author));
     const edit = { at: stamp(), by: as, changed: done, ...((done.includes("layout") || done.includes("map")) ? { reason } : {}), ...(archived ? { archived: archived.i } : {}) };
@@ -3342,7 +3562,7 @@ async function editCourse(request, env, ctx) {
     await unarchiveRuns(env, headers, before, archived, who);
     archived = null;
   }
-  if (!edited && !(saved.error === "nothing" && (breaking || noted))) return answer(saved.status, { error: saved.error });
+  if (!edited && !(saved.error === "nothing" && (breaking || noted))) return answer(saved.status, { error: saved.error, ...(saved.names ? { names: saved.names } : {}) });
   if (edited) {
     await logPrivately(env, course, sender, user, editAt, "edit");
     await showList(env, saved.text, null).catch((e) => console.error(`course edit: couldn't update the cached copy: ${(e && e.message) || e}`));
@@ -3900,6 +4120,9 @@ async function undoStep(env, ctx, url, user, id, how, reason) {
   if (!step || !Array.isArray(step.changed)) return answer(400, { error: "step" });
   const target = putKept({ ...before }, step.changed, step.was);
   if (!Object.hasOwn(MAP_FLAGS, target.map) || !COURSE_NAME_OK.test(target.name || "")) { console.error(`course ${id}: its ${how} step doesn't make a course`); return answer(502, { error: "off" }); }
+  // An undone or redone change can take makers out too, which a tagged maker can't
+  const lost = (await keepsMakers(env, user, as)) ? takenOut(before, target, user) : [];
+  if (lost.length) return answer(403, { error: "makers", names: lost });
   if (target.export !== before.export && /^[0-9a-f]{32}$/.test(target.export || "")) {
     const same = list.find((c) => c && c.id !== id && target.shape && c.shape === target.shape && c.status !== "declined" && c.status !== "deleted");
     if (same) return answer(409, { error: "same", status: same.status, n: same.n });
@@ -6212,6 +6435,7 @@ async function handle(request, env, ctx) {
       if (path === "/api/courses/delete") return await deleteCourse(request, env, ctx);
       if (path === "/api/courses/undo") return await undoCourse(request, env, ctx);
       if (path === "/api/courses/data" && request.method === "GET") return await courseDataOf(request, env);
+      if (path === "/api/wip-courses") return await wipCourses(request, env, ctx);
       if (path === "/api/members" && request.method === "GET") return await memberSearch(request, env);
       if (path.startsWith("/api/join-roles/") && request.method === "GET") {
         const id = path.slice("/api/join-roles/".length);
