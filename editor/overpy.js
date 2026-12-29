@@ -32,10 +32,10 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
   mod
 ));
 
-// node_modules/.pnpm/@jitl+quickjs-ffi-types@0.31.0/node_modules/@jitl/quickjs-ffi-types/dist/index.mjs
+// ../repo/node_modules/.pnpm/@jitl+quickjs-ffi-types@0.31.0/node_modules/@jitl/quickjs-ffi-types/dist/index.mjs
 var EvalFlags, IntrinsicsFlags, JSPromiseStateEnum, GetOwnPropertyNamesFlags, IsEqualOp;
 var init_dist = __esm({
-  "node_modules/.pnpm/@jitl+quickjs-ffi-types@0.31.0/node_modules/@jitl/quickjs-ffi-types/dist/index.mjs"() {
+  "../repo/node_modules/.pnpm/@jitl+quickjs-ffi-types@0.31.0/node_modules/@jitl/quickjs-ffi-types/dist/index.mjs"() {
     EvalFlags = { JS_EVAL_TYPE_GLOBAL: 0, JS_EVAL_TYPE_MODULE: 1, JS_EVAL_TYPE_DIRECT: 2, JS_EVAL_TYPE_INDIRECT: 3, JS_EVAL_TYPE_MASK: 3, JS_EVAL_FLAG_STRICT: 8, JS_EVAL_FLAG_STRIP: 16, JS_EVAL_FLAG_COMPILE_ONLY: 32, JS_EVAL_FLAG_BACKTRACE_BARRIER: 64 };
     IntrinsicsFlags = { BaseObjects: 1, Date: 2, Eval: 4, StringNormalize: 8, RegExp: 16, RegExpCompiler: 32, JSON: 64, Proxy: 128, MapSet: 256, TypedArrays: 512, Promise: 1024, BigInt: 2048, BigFloat: 4096, BigDecimal: 8192, OperatorOverloading: 16384, BignumExt: 32768 };
     JSPromiseStateEnum = { Pending: 0, Fulfilled: 1, Rejected: 2 };
@@ -44,7 +44,7 @@ var init_dist = __esm({
   }
 });
 
-// node_modules/.pnpm/quickjs-emscripten-core@0.31.0/node_modules/quickjs-emscripten-core/dist/chunk-JTKJZQYV.mjs
+// ../repo/node_modules/.pnpm/quickjs-emscripten-core@0.31.0/node_modules/quickjs-emscripten-core/dist/chunk-JTKJZQYV.mjs
 function debugLog(...args) {
   QTS_DEBUG && console.log("quickjs-emscripten:", ...args);
 }
@@ -128,7 +128,7 @@ function applyModuleEvalRuntimeOptions(runtime, options) {
 }
 var __defProp2, __export2, QTS_DEBUG, errors_exports, QuickJSUnwrapError, QuickJSWrongOwner, QuickJSUseAfterFree, QuickJSNotImplemented, QuickJSAsyncifyError, QuickJSAsyncifySuspended, QuickJSMemoryLeakDetected, QuickJSEmscriptenModuleError, QuickJSUnknownIntrinsic, QuickJSPromisePending, QuickJSEmptyGetOwnPropertyNames, AwaitYield, UsingDisposable, SymbolDispose, prototypeAsAny, Lifetime, StaticLifetime, WeakLifetime, Scope, AbstractDisposableResult, DisposableSuccess, DisposableFail, DisposableResult, QuickJSDeferredPromise, ModuleMemory, UnstableSymbol, DefaultIntrinsics, QuickJSIterator, ContextMemory, QuickJSContext, QuickJSRuntime, QuickJSEmscriptenModuleCallbacks, QuickJSModuleCallbacks, QuickJSWASMModule;
 var init_chunk_JTKJZQYV = __esm({
-  "node_modules/.pnpm/quickjs-emscripten-core@0.31.0/node_modules/quickjs-emscripten-core/dist/chunk-JTKJZQYV.mjs"() {
+  "../repo/node_modules/.pnpm/quickjs-emscripten-core@0.31.0/node_modules/quickjs-emscripten-core/dist/chunk-JTKJZQYV.mjs"() {
     init_dist();
     init_dist();
     __defProp2 = Object.defineProperty;
@@ -1061,7 +1061,7 @@ Attempted to suspend at:`);
   }
 });
 
-// node_modules/.pnpm/quickjs-emscripten-core@0.31.0/node_modules/quickjs-emscripten-core/dist/module-6F3E5H7Y.mjs
+// ../repo/node_modules/.pnpm/quickjs-emscripten-core@0.31.0/node_modules/quickjs-emscripten-core/dist/module-6F3E5H7Y.mjs
 var module_6F3E5H7Y_exports = {};
 __export(module_6F3E5H7Y_exports, {
   QuickJSModuleCallbacks: () => QuickJSModuleCallbacks,
@@ -1070,14 +1070,14 @@ __export(module_6F3E5H7Y_exports, {
   applyModuleEvalRuntimeOptions: () => applyModuleEvalRuntimeOptions
 });
 var init_module_6F3E5H7Y = __esm({
-  "node_modules/.pnpm/quickjs-emscripten-core@0.31.0/node_modules/quickjs-emscripten-core/dist/module-6F3E5H7Y.mjs"() {
+  "../repo/node_modules/.pnpm/quickjs-emscripten-core@0.31.0/node_modules/quickjs-emscripten-core/dist/module-6F3E5H7Y.mjs"() {
     init_chunk_JTKJZQYV();
   }
 });
 
-// node_modules/.pnpm/@jitl+quickjs-ng-wasmfile-release-sync@0.31.0/node_modules/@jitl/quickjs-ng-wasmfile-release-sync/dist/ffi.js
+// ../repo/node_modules/.pnpm/@jitl+quickjs-ng-wasmfile-release-sync@0.31.0/node_modules/@jitl/quickjs-ng-wasmfile-release-sync/dist/ffi.js
 var require_ffi = __commonJS({
-  "node_modules/.pnpm/@jitl+quickjs-ng-wasmfile-release-sync@0.31.0/node_modules/@jitl/quickjs-ng-wasmfile-release-sync/dist/ffi.js"(exports2, module2) {
+  "../repo/node_modules/.pnpm/@jitl+quickjs-ng-wasmfile-release-sync@0.31.0/node_modules/@jitl/quickjs-ng-wasmfile-release-sync/dist/ffi.js"(exports2, module2) {
     "use strict";
     var __defProp3 = Object.defineProperty;
     var __getOwnPropDesc2 = Object.getOwnPropertyDescriptor;
@@ -1169,9 +1169,9 @@ var require_ffi = __commonJS({
   }
 });
 
-// node_modules/.pnpm/@jitl+quickjs-ng-wasmfile-release-sync@0.31.0/node_modules/@jitl/quickjs-ng-wasmfile-release-sync/dist/emscripten-module.cjs
+// ../repo/node_modules/.pnpm/@jitl+quickjs-ng-wasmfile-release-sync@0.31.0/node_modules/@jitl/quickjs-ng-wasmfile-release-sync/dist/emscripten-module.cjs
 var require_emscripten_module = __commonJS({
-  "node_modules/.pnpm/@jitl+quickjs-ng-wasmfile-release-sync@0.31.0/node_modules/@jitl/quickjs-ng-wasmfile-release-sync/dist/emscripten-module.cjs"(exports2, module2) {
+  "../repo/node_modules/.pnpm/@jitl+quickjs-ng-wasmfile-release-sync@0.31.0/node_modules/@jitl/quickjs-ng-wasmfile-release-sync/dist/emscripten-module.cjs"(exports2, module2) {
     var QuickJSRaw = (() => {
       var _scriptName = typeof document != "undefined" ? document.currentScript?.src : void 0;
       if (typeof __filename != "undefined") _scriptName ||= __filename;
@@ -1644,9 +1644,9 @@ var require_emscripten_module = __commonJS({
   }
 });
 
-// node_modules/.pnpm/pofile@1.1.4/node_modules/pofile/lib/po.js
+// ../repo/node_modules/.pnpm/pofile@1.1.4/node_modules/pofile/lib/po.js
 var require_po = __commonJS({
-  "node_modules/.pnpm/pofile@1.1.4/node_modules/pofile/lib/po.js"(exports2, module2) {
+  "../repo/node_modules/.pnpm/pofile@1.1.4/node_modules/pofile/lib/po.js"(exports2, module2) {
     function trim(string) {
       return string.replace(/^\s+|\s+$/g, "");
     }
@@ -2011,6 +2011,10 @@ var OverPyCompiler = class {
   globalVariables = [];
   playerVariables = [];
   subroutines = [];
+  /** Names of the declared variables/subroutines, for O(1) lookups (the arrays above are kept for ordering). Maintained by addVariable/addSubroutine. */
+  globalVariableNames = /* @__PURE__ */ new Set();
+  playerVariableNames = /* @__PURE__ */ new Set();
+  subroutineNames = /* @__PURE__ */ new Set();
   currentLanguage = "en-US";
   nbTabs = 0;
   mainFileName = "";
@@ -2091,6 +2095,10 @@ var OverPyCompiler = class {
   useTlErr = true;
   /** List of translated strings encountered during compilation */
   translatedStrings = [];
+  /** Parsed ASTs of user-content macros that are used several times in this compilation (eg the rule prefix template), keyed by macro text. See parseOpyMacro. */
+  compilationMacroAstCache = /* @__PURE__ */ new Map();
+  /** The .po files read by importFromPoFiles, keyed by language. Used by exportToPoFiles to keep the existing headers and to not rewrite unchanged files. */
+  existingPoFiles = {};
   /** The constant that will be used to determine the player's language */
   translationLanguageConstant = null;
   translationLanguageConstantOpy = "";
@@ -2115,6 +2123,10 @@ var OverPyDecompiler = class {
   globalVariables = [];
   playerVariables = [];
   subroutines = [];
+  /** Names of the declared variables/subroutines, for O(1) lookups. Maintained by addVariable/addSubroutine. */
+  globalVariableNames = /* @__PURE__ */ new Set();
+  playerVariableNames = /* @__PURE__ */ new Set();
+  subroutineNames = /* @__PURE__ */ new Set();
   currentLanguage = "en-US";
   /** Declare variables and subroutines that are used but not declared (index -1, left for the compiler to assign), instead of throwing. */
   declareUnknownNames = false;
@@ -2600,7 +2612,7 @@ var mapKw = (
         "morning": "972777519512068154"
       },
       "guid": "00000001777C",
-      "en-US": "Circuit Royal",
+      "en-US": "Circuit royal",
       "fr-FR": "Circuit royal",
       "ja-JP": "CIRCUIT ROYAL",
       "ko-KR": "\uC11C\uD0B7 \uB85C\uC584",
@@ -2610,8 +2622,8 @@ var mapKw = (
       "zh-CN": "\u7687\u5BB6\u8D5B\u9053",
       "zh-TW": "\u7687\u5BB6\u8CFD\u9053",
       "de-DE": "Circuit Royal",
-      "es-ES": "Circuit Royal",
-      "es-MX": "Circuit Royal",
+      "es-ES": "Circuit royal",
+      "es-MX": "Circuit royal",
       "it-IT": "Circuit Royal",
       "pt-BR": "Circuit Royal",
       "tr-TR": "<en>Circuit Royal<en>"
@@ -2692,7 +2704,7 @@ var mapKw = (
       "de-DE": "Ecopoint: Antarktis",
       "es-ES": "Ecobase: Ant\xE1rtida",
       "es-MX": "Ecopunto: Ant\xE1rtida",
-      "fr-FR": "\xC9colab : Antarctique",
+      "fr-FR": "\xC9colab\xA0: Antarctique",
       "it-IT": "Ecobase: Antartide",
       "ja-JP": "ECOPOINT: ANTARCTICA",
       "ko-KR": "\uD0D0\uC0AC \uAE30\uC9C0: \uB0A8\uADF9",
@@ -2727,7 +2739,7 @@ var mapKw = (
       "de-DE": "Ecopoint: Antarktis Winter",
       "es-ES": "Ecobase: Ant\xE1rtida invierno",
       "es-MX": "Ecopunto: Ant\xE1rtida Invierno",
-      "fr-FR": "\xC9colab : Antarctique hiver",
+      "fr-FR": "\xC9colab\xA0: Antarctique hiver",
       "it-IT": "Ecobase: Antartide inverno",
       "ja-JP": "ECOPOINT: ANTARCTICA \uFF08\u30A6\u30A3\u30F3\u30BF\u30FC\uFF09",
       "ko-KR": "\uD0D0\uC0AC \uAE30\uC9C0: \uB0A8\uADF9 \uACA8\uC6B8",
@@ -3310,13 +3322,13 @@ var mapKw = (
       "de-DE": "Lijiang Tower \u2013 Kontrollzentrum",
       "es-ES": "Centro de control de Torre Lijiang",
       "es-MX": "Centro de control de Lijiang",
-      "fr-FR": "Centre de contr\xF4le de Lijiang",
+      "fr-FR": "Lijiang - Centre de contr\xF4le",
       "it-IT": "Lijiang - Centro di Controllo",
       "ja-JP": "LIJIANG CONTROL CENTER",
       "ko-KR": "\uB9AC\uC7A5 \uAD00\uC81C \uC13C\uD130",
       "pl-PL": "Wie\u017Ca Lijiang: Centrum sterowania",
       "pt-BR": "Centro de Controle Lijiang",
-      "ru-RU": "\u041A\u043E\u043C\u0430\u043D\u0434\u043D\u044B\u0439 \u0446\u0435\u043D\u0442\u0440 \u041B\u0438\u0446\u0437\u044F\u043D",
+      "ru-RU": "\u041B\u0438\u0446\u0437\u044F\u043D: \u043A\u043E\u043C\u0430\u043D\u0434\u043D\u044B\u0439 \u0446\u0435\u043D\u0442\u0440",
       "th-TH": "\u0E28\u0E39\u0E19\u0E22\u0E4C\u0E04\u0E27\u0E1A\u0E04\u0E38\u0E21\u0E25\u0E35\u0E48\u0E40\u0E08\u0E35\u0E22\u0E07",
       "tr-TR": "Lijiang Kontrol Merkezi",
       "zh-CN": "\u6F13\u6C5F\u5854\u63A7\u5236\u4E2D\u5FC3",
@@ -3374,13 +3386,13 @@ var mapKw = (
       "de-DE": "Lijiang Tower \u2013 Garten",
       "es-ES": "Lijiang: Jard\xEDn",
       "es-MX": "Jard\xEDn Lijiang",
-      "fr-FR": "Jardin de Lijiang",
-      "it-IT": "Lijiang - Giardino",
+      "fr-FR": "Lijiang - Jardin",
+      "it-IT": "Giardino di Lijiang",
       "ja-JP": "LIJIANG GARDEN",
       "ko-KR": "\uB9AC\uC7A5 \uC815\uC6D0",
       "pl-PL": "Wie\u017Ca Lijiang: Ogr\xF3d",
       "pt-BR": "Jardim Lijiang",
-      "ru-RU": "\u0421\u0430\u0434 \u041B\u0438\u0446\u0437\u044F\u043D",
+      "ru-RU": "\u041B\u0438\u0446\u0437\u044F\u043D: \u0441\u0430\u0434",
       "th-TH": "\u0E2A\u0E27\u0E19\u0E25\u0E35\u0E48\u0E40\u0E08\u0E35\u0E22\u0E07",
       "tr-TR": "Lijiang Bah\xE7esi",
       "zh-CN": "\u6F13\u6C5F\u5854\u5EAD\u9662",
@@ -3435,16 +3447,16 @@ var mapKw = (
         "x": 1
       },
       "en-US": "Lijiang Night Market",
-      "de-DE": "Nachtmarkt von Lijiang",
+      "de-DE": "Lijiang Tower \u2013 Nachtmarkt",
       "es-ES": "Lijiang: Mercado nocturno",
       "es-MX": "Mercado nocturno de Lijiang",
-      "fr-FR": "March\xE9 de nuit de Lijiang",
+      "fr-FR": "Lijiang - March\xE9 de nuit",
       "it-IT": "Lijiang - Mercato Notturno",
       "ja-JP": "LIJIANG NIGHT MARKET",
       "ko-KR": "\uB9AC\uC7A5 \uC57C\uC2DC\uC7A5",
       "pl-PL": "Wie\u017Ca Lijiang: Nocny bazar",
       "pt-BR": "Mercado Noturno de Lijiang",
-      "ru-RU": "\u041D\u043E\u0447\u043D\u043E\u0439 \u0440\u044B\u043D\u043E\u043A \u041B\u0438\u0446\u0437\u044F\u043D",
+      "ru-RU": "\u041B\u0438\u0446\u0437\u044F\u043D: \u043D\u043E\u0447\u043D\u043E\u0439 \u0440\u044B\u043D\u043E\u043A",
       "th-TH": "\u0E15\u0E25\u0E32\u0E14\u0E01\u0E25\u0E32\u0E07\u0E04\u0E37\u0E19\u0E25\u0E35\u0E48\u0E40\u0E08\u0E35\u0E22\u0E07",
       "tr-TR": "Lijiang Gece Pazar\u0131",
       "zh-CN": "\u6F13\u6C5F\u5854\u591C\u5E02",
@@ -4362,7 +4374,7 @@ var mapKw = (
       "en-US": "Watchpoint: Gibraltar",
       "es-ES": "Observatorio: Gibraltar",
       "es-MX": "Observatorio: Gibraltar",
-      "fr-FR": "Observatoire : Gibraltar",
+      "fr-FR": "Observatoire\xA0: Gibraltar",
       "it-IT": "Osservatorio: Gibilterra",
       "ja-JP": "WATCHPOINT: GIBRALTAR",
       "ko-KR": "\uAC10\uC2DC \uAE30\uC9C0: \uC9C0\uBE0C\uB864\uD130",
@@ -4861,7 +4873,7 @@ function isNumber(x) {
   return typeof x === "number" || !isNaN(parseInt(x)) || !isNaN(parseFloat(x));
 }
 OverPyCompiler.prototype.getFileStackCopy = OverPyDecompiler.prototype.getFileStackCopy = function() {
-  return this.fileStack.map((x) => Object.assign({}, x));
+  return this.fileStack.map((x) => ({ ...x }));
 };
 function tabLevel(nbTabs, useTabs = false) {
   var result = "";
@@ -4880,30 +4892,29 @@ function startsWithParenthesis(content) {
   }
   return false;
 }
-function isVarChar(c) {
-  return c >= "A" && c <= "Z" || c >= "a" && c <= "z" || c >= "0" && c <= "9" || c === "_" || c === "@" || c === "$";
-}
 OverPyCompiler.prototype.getUniqueNumber = function() {
   this.uniqueNumber++;
   return this.uniqueNumber;
 };
+var ruleEventCategories = {
+  global: [],
+  eachPlayer: ["player"],
+  playerDealtDamage: ["player", "damage", "damageOrHealing"],
+  playerDealtFinalBlow: ["player", "damage", "damageOrHealing"],
+  playerDealtHealing: ["player", "healing", "damageOrHealing"],
+  playerDealtKnockback: ["player", "damageOrHealing", "damage", "healing"],
+  playerDied: ["player", "damage", "damageOrHealing"],
+  playerEarnedElimination: ["player", "damage", "damageOrHealing"],
+  playerJoined: ["player"],
+  playerLeft: ["player"],
+  playerTookDamage: ["player", "damage", "damageOrHealing"],
+  playerReceivedHealing: ["player", "healing", "damageOrHealing"],
+  playerReceivedKnockback: ["player", "damageOrHealing", "damage", "healing"],
+  __subroutine__: ["player", "damageOrHealing", "damage", "healing"]
+};
+var noRuleEventCategories = [];
 function getRuleEventCategories(ruleEvent) {
-  return {
-    global: [],
-    eachPlayer: ["player"],
-    playerDealtDamage: ["player", "damage", "damageOrHealing"],
-    playerDealtFinalBlow: ["player", "damage", "damageOrHealing"],
-    playerDealtHealing: ["player", "healing", "damageOrHealing"],
-    playerDealtKnockback: ["player", "damageOrHealing", "damage", "healing"],
-    playerDied: ["player", "damage", "damageOrHealing"],
-    playerEarnedElimination: ["player", "damage", "damageOrHealing"],
-    playerJoined: ["player"],
-    playerLeft: ["player"],
-    playerTookDamage: ["player", "damage", "damageOrHealing"],
-    playerReceivedHealing: ["player", "healing", "damageOrHealing"],
-    playerReceivedKnockback: ["player", "damageOrHealing", "damage", "healing"],
-    __subroutine__: ["player", "damageOrHealing", "damage", "healing"]
-  }[ruleEvent] || [];
+  return ruleEventCategories[ruleEvent] || noRuleEventCategories;
 }
 
 // src/data/constants.ts
@@ -5558,7 +5569,7 @@ var constantValues = (
       "MELEE": {
         "guid": "00000000FC8D",
         "en-US": "Melee",
-        "es-MX": "Mel\xE9",
+        "es-MX": "Cuerpo a cuerpo",
         "fr-FR": "M\xEAl\xE9e",
         "ja-JP": "\u8FD1\u63A5",
         "pt-BR": "Corpo a corpo",
@@ -5566,7 +5577,7 @@ var constantValues = (
         "tr-TR": "Yak\u0131n sald\u0131r\u0131",
         "zh-CN": "\u8FD1\u8EAB\u653B\u51FB",
         "de-DE": "Melee",
-        "es-ES": "Melee",
+        "es-ES": "Cuerpo a cuerpo",
         "it-IT": "Melee",
         "ko-KR": "Melee",
         "pl-PL": "Melee",
@@ -6414,7 +6425,7 @@ var constantValues = (
         "fr-FR": "Poursuivons l\u2019offensive",
         "ja-JP": "\u653B\u6483\u306E\u624B\u3092\u7DE9\u3081\u308B\u306A",
         "pt-BR": "Force o Ataque",
-        "th-TH": "\u0E40\u0E1E\u0E23\u0E2A\u0E40\u0E14\u0E2D\u0E30\u0E41\u0E2D\u0E17\u0E41\u0E17\u0E04",
+        "th-TH": "\u0E1A\u0E38\u0E01\u0E40\u0E02\u0E49\u0E32\u0E44\u0E1B",
         "tr-TR": "Sald\u0131r\u0131ya Devam",
         "zh-CN": "\u7EE7\u7EED\u653B\u51FB",
         "de-DE": "Press the Attack",
@@ -6452,7 +6463,7 @@ var constantValues = (
         "pt-BR": "Pronto",
         "th-TH": "\u0E1E\u0E23\u0E49\u0E2D\u0E21",
         "tr-TR": "Haz\u0131r",
-        "zh-CN": "\u505A\u597D\u51C6\u5907",
+        "zh-CN": "\u51C6\u5907\u5C31\u7EEA",
         "de-DE": "Ready",
         "es-ES": "Ready",
         "it-IT": "Ready",
@@ -6716,12 +6727,12 @@ var constantValues = (
     },
     "DamageReeval": {
       "NONE": {
-        "guid": "00000000C643",
+        "guid": "00000000B8C3",
         "en-US": "None",
         "es-MX": "Ninguno",
-        "fr-FR": "Aucun",
+        "fr-FR": "Aucune",
         "ja-JP": "\u306A\u3057",
-        "pt-BR": "Nenhuma",
+        "pt-BR": "Ningu\xE9m",
         "th-TH": "\u0E44\u0E21\u0E48\u0E21\u0E35",
         "tr-TR": "Yok",
         "zh-CN": "\u65E0",
@@ -7053,7 +7064,7 @@ var constantValues = (
         "de-DE": "Sound \u2013 Start des Sprints von Soldier: 76",
         "es-ES": "Sonido inicial de Sprint de Soldado: 76",
         "es-MX": "Sonido de inicio de Sprint de Soldado: 76",
-        "fr-FR": "Son de d\xE9but de Sprint de Soldat : 76",
+        "fr-FR": "Son de d\xE9but de Sprint de Soldat\xA0: 76",
         "ja-JP": "\u30BD\u30EB\u30B8\u30E3\u30FC76\u306E\u3008\u30B9\u30D7\u30EA\u30F3\u30C8\u3009\u306E\u958B\u59CB\u97F3",
         "pl-PL": "\u017Bo\u0142nierz-76 \u2013 Sprint \u2013 D\u017Awi\u0119k rozpocz\u0119cia",
         "pt-BR": "Som de In\xEDcio da Disparada do Soldado: 76",
@@ -9699,7 +9710,7 @@ var constantValues = (
         "de-DE": "Effekt \u2013 Sprint von Soldier: 76",
         "es-ES": "Efecto de esprint de Soldado: 76",
         "es-MX": "Efecto de Sprint de Soldado: 76",
-        "fr-FR": "Effet de Sprint de Soldat : 76",
+        "fr-FR": "Effet de Sprint de Soldat\xA0: 76",
         "ja-JP": "\u30BD\u30EB\u30B8\u30E3\u30FC76\u306E\u3008\u30B9\u30D7\u30EA\u30F3\u30C8\u3009\u306E\u30A8\u30D5\u30A7\u30AF\u30C8",
         "pl-PL": "\u017Bo\u0142nierz-76 \u2013 Efekt sprintu",
         "pt-BR": "Efeito Disparada do Soldado: 76",
@@ -9999,12 +10010,12 @@ var constantValues = (
     },
     "EffectReeval": {
       "COLOR": {
-        "guid": "000000011E4A",
+        "guid": "000000011D42",
         "en-US": "Color",
         "fr-FR": "Couleur",
         "ja-JP": "\u8272",
         "pt-BR": "Cor",
-        "th-TH": "\u0E2A\u0E35",
+        "th-TH": "Color",
         "tr-TR": "Renk",
         "zh-CN": "\u989C\u8272",
         "de-DE": "Color",
@@ -10183,15 +10194,15 @@ var constantValues = (
     },
     "HealingReeval": {
       "NONE": {
-        "guid": "00000000FD25",
+        "guid": "00000000B8C3",
         "en-US": "None",
         "es-MX": "Ninguno",
         "fr-FR": "Aucune",
         "ja-JP": "\u306A\u3057",
-        "pt-BR": "Nenhum",
+        "pt-BR": "Ningu\xE9m",
         "th-TH": "\u0E44\u0E21\u0E48\u0E21\u0E35",
         "tr-TR": "Yok",
-        "zh-CN": "\u5168\u90E8\u7981\u7528",
+        "zh-CN": "\u65E0",
         "de-DE": "None",
         "es-ES": "None",
         "it-IT": "None",
@@ -10320,7 +10331,7 @@ var constantValues = (
         "fr-FR": "D\xE9g\xE2ts inflig\xE9s aux \xE9crans",
         "ja-JP": "\u30D0\u30EA\u30A2\u4E0E\u30C0\u30E1\u30FC\u30B8",
         "pt-BR": "Dano causado a barreiras",
-        "th-TH": "\u0E04\u0E27\u0E32\u0E21\u0E40\u0E2A\u0E35\u0E22\u0E2B\u0E32\u0E22\u0E15\u0E48\u0E2D\u0E1A\u0E32\u0E40\u0E23\u0E35\u0E22\u0E17\u0E35\u0E48\u0E2A\u0E23\u0E49\u0E32\u0E07",
+        "th-TH": "\u0E04\u0E27\u0E32\u0E21\u0E40\u0E2A\u0E35\u0E22\u0E2B\u0E32\u0E22\u0E01\u0E31\u0E1A\u0E1A\u0E32\u0E40\u0E23\u0E35\u0E22",
         "tr-TR": "Verilen Bariyer Hasar\u0131",
         "zh-CN": "\u5BF9\u5C4F\u969C\u9020\u6210\u4F24\u5BB3\u91CF",
         "de-DE": "Barrier Damage Dealt",
@@ -10356,7 +10367,7 @@ var constantValues = (
         "fr-FR": "Coups critiques",
         "ja-JP": "\u30AF\u30EA\u30C6\u30A3\u30AB\u30EB\u30FB\u30D2\u30C3\u30C8",
         "pt-BR": "Golpes cr\xEDticos",
-        "th-TH": "\u0E01\u0E32\u0E23\u0E42\u0E08\u0E21\u0E15\u0E35\u0E04\u0E23\u0E34\u0E15\u0E34\u0E04\u0E2D\u0E25",
+        "th-TH": "\u0E42\u0E08\u0E21\u0E15\u0E35\u0E04\u0E23\u0E34\u0E15\u0E34\u0E04\u0E2D\u0E25",
         "tr-TR": "Kritik Vuru\u015F",
         "zh-CN": "\u66B4\u51FB",
         "de-DE": "Critical Hits",
@@ -10536,7 +10547,7 @@ var constantValues = (
         "fr-FR": "Soins re\xE7us",
         "ja-JP": "\u56DE\u5FA9\uFF08\u81EA\u5206\uFF09",
         "pt-BR": "Cura recebida",
-        "th-TH": "\u0E2E\u0E35\u0E25\u0E17\u0E35\u0E48\u0E44\u0E14\u0E49\u0E23\u0E31\u0E1A",
+        "th-TH": "\u0E01\u0E32\u0E23\u0E2E\u0E35\u0E25\u0E17\u0E35\u0E48\u0E44\u0E14\u0E49\u0E23\u0E31\u0E1A",
         "tr-TR": "Al\u0131nan \u0130yile\u015Ftirme",
         "zh-CN": "\u53D7\u5230\u6CBB\u7597\u91CF",
         "de-DE": "Healing Received",
@@ -10552,10 +10563,10 @@ var constantValues = (
         "description": { "en-US": "Specifies damage dealt to heroes, but not barriers or pets." },
         "en-US": "Hero Damage Dealt",
         "es-MX": "Da\xF1o infligido a h\xE9roes",
-        "fr-FR": "D\xE9g\xE2ts inflig\xE9s aux h\xE9ros",
+        "fr-FR": "D\xE9g\xE2ts inflig\xE9s aux personnages",
         "ja-JP": "\u30D2\u30FC\u30ED\u30FC\u4E0E\u30C0\u30E1\u30FC\u30B8",
         "pt-BR": "Dano causado a her\xF3is",
-        "th-TH": "\u0E04\u0E27\u0E32\u0E21\u0E40\u0E2A\u0E35\u0E22\u0E2B\u0E32\u0E22\u0E17\u0E35\u0E48\u0E2A\u0E23\u0E49\u0E32\u0E07\u0E15\u0E48\u0E2D\u0E2E\u0E35\u0E42\u0E23\u0E48",
+        "th-TH": "\u0E04\u0E27\u0E32\u0E21\u0E40\u0E2A\u0E35\u0E22\u0E2B\u0E32\u0E22\u0E01\u0E31\u0E1A\u0E2E\u0E35\u0E42\u0E23\u0E48",
         "tr-TR": "Verilen Kahraman Hasar\u0131",
         "zh-CN": "\u5BF9\u82F1\u96C4\u9020\u6210\u4F24\u5BB3\u91CF",
         "de-DE": "Hero Damage Dealt",
@@ -10645,7 +10656,7 @@ var constantValues = (
         "fr-FR": "Pr\xE9cision \xE0 la lunette",
         "ja-JP": "\u547D\u4E2D\u7387\uFF08\u30B9\u30B3\u30FC\u30D7\uFF09",
         "pt-BR": "Precis\xE3o com mira telesc\xF3pica",
-        "th-TH": "\u0E04\u0E27\u0E32\u0E21\u0E41\u0E21\u0E48\u0E19\u0E22\u0E33\u0E02\u0E13\u0E30\u0E2A\u0E48\u0E2D\u0E07\u0E01\u0E25\u0E49\u0E2D\u0E07",
+        "th-TH": "\u0E04\u0E27\u0E32\u0E21\u0E41\u0E21\u0E48\u0E19\u0E22\u0E33\u0E41\u0E1A\u0E1A\u0E40\u0E25\u0E47\u0E07\u0E1C\u0E48\u0E32\u0E19\u0E01\u0E25\u0E49\u0E2D\u0E07",
         "tr-TR": "D\xFCrb\xFCnl\xFC \u0130sabetlilik",
         "zh-CN": "\u5F00\u955C\u547D\u4E2D\u7387",
         "de-DE": "Scoped Accuracy",
@@ -10663,7 +10674,7 @@ var constantValues = (
         "fr-FR": "Pr\xE9cision des coups critiques \xE0 la lunette",
         "ja-JP": "\u30AF\u30EA\u30C6\u30A3\u30AB\u30EB\u30FB\u30D2\u30C3\u30C8\u547D\u4E2D\u7387\uFF08\u30B9\u30B3\u30FC\u30D7\uFF09",
         "pt-BR": "Precis\xE3o de golpes cr\xEDticos com mira",
-        "th-TH": "\u0E04\u0E27\u0E32\u0E21\u0E41\u0E21\u0E48\u0E19\u0E22\u0E33\u0E02\u0E2D\u0E07\u0E01\u0E32\u0E23\u0E42\u0E08\u0E21\u0E15\u0E35\u0E04\u0E23\u0E34\u0E15\u0E34\u0E04\u0E2D\u0E25\u0E02\u0E13\u0E30\u0E2A\u0E48\u0E2D\u0E07\u0E01\u0E25\u0E49\u0E2D\u0E07",
+        "th-TH": "\u0E04\u0E27\u0E32\u0E21\u0E41\u0E21\u0E48\u0E19\u0E22\u0E33\u0E02\u0E2D\u0E07\u0E01\u0E32\u0E23\u0E42\u0E08\u0E21\u0E15\u0E35\u0E04\u0E23\u0E34\u0E15\u0E34\u0E04\u0E2D\u0E25\u0E41\u0E1A\u0E1A\u0E40\u0E25\u0E47\u0E07\u0E1C\u0E48\u0E32\u0E19\u0E01\u0E25\u0E49\u0E2D\u0E07",
         "tr-TR": "D\xFCrb\xFCnl\xFC Kritik Vuru\u015F \u0130sabetlili\u011Fi",
         "zh-CN": "\u5F00\u955C\u66B4\u51FB\u7387",
         "de-DE": "Scoped Critical Hit Accuracy",
@@ -10682,7 +10693,7 @@ var constantValues = (
         "fr-FR": "Victimes de coups critiques \xE0 la lunette",
         "ja-JP": "\u30AF\u30EA\u30C6\u30A3\u30AB\u30EB\u30FB\u30D2\u30C3\u30C8\u30FB\u30AD\u30EB\uFF08\u30B9\u30B3\u30FC\u30D7\uFF09",
         "pt-BR": "Abates por golpes cr\xEDticos com mira telesc\xF3pica",
-        "th-TH": "\u0E06\u0E48\u0E32\u0E14\u0E49\u0E27\u0E22\u0E01\u0E32\u0E23\u0E42\u0E08\u0E21\u0E15\u0E35\u0E04\u0E23\u0E34\u0E15\u0E34\u0E04\u0E2D\u0E25\u0E02\u0E13\u0E30\u0E2A\u0E48\u0E2D\u0E07\u0E01\u0E25\u0E49\u0E2D\u0E07",
+        "th-TH": "\u0E06\u0E48\u0E32\u0E14\u0E49\u0E27\u0E22\u0E01\u0E32\u0E23\u0E42\u0E08\u0E21\u0E15\u0E35\u0E04\u0E23\u0E34\u0E15\u0E34\u0E04\u0E2D\u0E25\u0E41\u0E1A\u0E1A\u0E40\u0E25\u0E47\u0E07\u0E1C\u0E48\u0E32\u0E19\u0E01\u0E25\u0E49\u0E2D\u0E07",
         "tr-TR": "D\xFCrb\xFCnl\xFC Kritik Vuru\u015F \xD6ld\xFCr\xFC\u015F\xFC",
         "zh-CN": "\u5F00\u955C\u66B4\u51FB\u6D88\u706D",
         "es-ES": "Scoped Critical Hit Kills",
@@ -10700,7 +10711,7 @@ var constantValues = (
         "fr-FR": "Coups critiques \xE0 la lunette",
         "ja-JP": "\u30AF\u30EA\u30C6\u30A3\u30AB\u30EB\u30FB\u30D2\u30C3\u30C8\uFF08\u30B9\u30B3\u30FC\u30D7\uFF09",
         "pt-BR": "Golpes cr\xEDticos com mira telesc\xF3pica",
-        "th-TH": "\u0E42\u0E08\u0E21\u0E15\u0E35\u0E04\u0E23\u0E34\u0E15\u0E34\u0E04\u0E2D\u0E25\u0E02\u0E13\u0E30\u0E40\u0E25\u0E47\u0E07\u0E1B\u0E37\u0E19",
+        "th-TH": "\u0E42\u0E08\u0E21\u0E15\u0E35\u0E04\u0E23\u0E34\u0E15\u0E34\u0E04\u0E2D\u0E25\u0E41\u0E1A\u0E1A\u0E40\u0E25\u0E47\u0E07\u0E1C\u0E48\u0E32\u0E19\u0E01\u0E25\u0E49\u0E2D\u0E07",
         "tr-TR": "D\xFCrb\xFCnl\xFC Kritik Vuru\u015F",
         "zh-CN": "\u5F00\u955C\u66B4\u51FB",
         "es-ES": "Scoped Critical Hits",
@@ -10717,7 +10728,7 @@ var constantValues = (
         "fr-FR": "Tirs r\xE9ussis \xE0 la lunette",
         "ja-JP": "\u547D\u4E2D\uFF08\u30B9\u30B3\u30FC\u30D7\uFF09",
         "pt-BR": "Acertos com mira telesc\xF3pica",
-        "th-TH": "\u0E42\u0E08\u0E21\u0E15\u0E35\u0E02\u0E13\u0E30\u0E2A\u0E48\u0E2D\u0E07\u0E01\u0E25\u0E49\u0E2D\u0E07",
+        "th-TH": "\u0E42\u0E08\u0E21\u0E15\u0E35\u0E41\u0E1A\u0E1A\u0E40\u0E25\u0E47\u0E07\u0E1C\u0E48\u0E32\u0E19\u0E01\u0E25\u0E49\u0E2D\u0E07",
         "tr-TR": "D\xFCrb\xFCnl\xFC \u0130sabet",
         "zh-CN": "\u5F00\u955C\u547D\u4E2D",
         "de-DE": "Scoped Hits",
@@ -10735,7 +10746,7 @@ var constantValues = (
         "fr-FR": "Tirs \xE0 la lunette",
         "ja-JP": "\u30B7\u30E7\u30C3\u30C8\uFF08\u30B9\u30B3\u30FC\u30D7\uFF09",
         "pt-BR": "Tiros com mira telesc\xF3pica",
-        "th-TH": "\u0E22\u0E34\u0E07\u0E02\u0E13\u0E30\u0E2A\u0E48\u0E2D\u0E07\u0E01\u0E25\u0E49\u0E2D\u0E07",
+        "th-TH": "\u0E22\u0E34\u0E07\u0E41\u0E1A\u0E1A\u0E40\u0E25\u0E47\u0E07\u0E1C\u0E48\u0E32\u0E19\u0E01\u0E25\u0E49\u0E2D\u0E07",
         "tr-TR": "D\xFCrb\xFCnl\xFC At\u0131\u015F",
         "zh-CN": "\u5F00\u955C\u5C04\u51FB",
         "de-DE": "Scoped Shots",
@@ -10986,12 +10997,12 @@ var constantValues = (
         "zh-TW": "Visible To Sort Order and String"
       },
       "COLOR": {
-        "guid": "000000011E4A",
+        "guid": "000000011D42",
         "en-US": "Color",
         "fr-FR": "Couleur",
         "ja-JP": "\u8272",
         "pt-BR": "Cor",
-        "th-TH": "\u0E2A\u0E35",
+        "th-TH": "Color",
         "tr-TR": "Renk",
         "zh-CN": "\u989C\u8272",
         "de-DE": "Color",
@@ -11004,7 +11015,7 @@ var constantValues = (
         "zh-TW": "Color"
       },
       "NONE": {
-        "guid": "00000000B8C9",
+        "guid": "00000000B8C3",
         "en-US": "None",
         "es-MX": "Ninguno",
         "fr-FR": "Aucune",
@@ -11012,7 +11023,7 @@ var constantValues = (
         "pt-BR": "Ningu\xE9m",
         "th-TH": "\u0E44\u0E21\u0E48\u0E21\u0E35",
         "tr-TR": "Yok",
-        "zh-CN": "\u5168\u90E8\u7981\u7528",
+        "zh-CN": "\u65E0",
         "de-DE": "None",
         "es-ES": "None",
         "it-IT": "None",
@@ -11687,7 +11698,7 @@ var constantValues = (
         "zh-CN": "\u5267\u6BD22",
         "de-DE": "Poison 2",
         "es-ES": "Poison 2",
-        "fr-FR": "Poison 2",
+        "fr-FR": "Poison\xA02",
         "it-IT": "Poison 2",
         "ko-KR": "Poison 2",
         "pl-PL": "Poison 2",
@@ -12185,7 +12196,7 @@ var constantValues = (
         "zh-TW": "Enemies"
       },
       "NONE": {
-        "guid": "00000000B8C9",
+        "guid": "00000000B8C3",
         "en-US": "None",
         "es-MX": "Ninguno",
         "fr-FR": "Aucune",
@@ -12193,7 +12204,7 @@ var constantValues = (
         "pt-BR": "Ningu\xE9m",
         "th-TH": "\u0E44\u0E21\u0E48\u0E21\u0E35",
         "tr-TR": "Yok",
-        "zh-CN": "\u5168\u90E8\u7981\u7528",
+        "zh-CN": "\u65E0",
         "de-DE": "None",
         "es-ES": "None",
         "it-IT": "None",
@@ -12342,12 +12353,12 @@ var constantValues = (
     },
     "ProgressHudReeval": {
       "COLOR": {
-        "guid": "000000011E4A",
+        "guid": "000000011D42",
         "en-US": "Color",
         "fr-FR": "Couleur",
         "ja-JP": "\u8272",
         "pt-BR": "Cor",
-        "th-TH": "\u0E2A\u0E35",
+        "th-TH": "Color",
         "tr-TR": "Renk",
         "zh-CN": "\u989C\u8272",
         "de-DE": "Color",
@@ -12360,7 +12371,7 @@ var constantValues = (
         "zh-TW": "Color"
       },
       "NONE": {
-        "guid": "00000000B8C9",
+        "guid": "00000000B8C3",
         "en-US": "None",
         "es-MX": "Ninguno",
         "fr-FR": "Aucune",
@@ -12368,7 +12379,7 @@ var constantValues = (
         "pt-BR": "Ningu\xE9m",
         "th-TH": "\u0E44\u0E21\u0E48\u0E21\u0E35",
         "tr-TR": "Yok",
-        "zh-CN": "\u5168\u90E8\u7981\u7528",
+        "zh-CN": "\u65E0",
         "de-DE": "None",
         "es-ES": "None",
         "it-IT": "None",
@@ -12488,12 +12499,12 @@ var constantValues = (
     },
     "ProgressWorldTextReeval": {
       "COLOR": {
-        "guid": "000000011E4A",
+        "guid": "000000011D42",
         "en-US": "Color",
         "fr-FR": "Couleur",
         "ja-JP": "\u8272",
         "pt-BR": "Cor",
-        "th-TH": "\u0E2A\u0E35",
+        "th-TH": "Color",
         "tr-TR": "Renk",
         "zh-CN": "\u989C\u8272",
         "de-DE": "Color",
@@ -12506,7 +12517,7 @@ var constantValues = (
         "zh-TW": "Color"
       },
       "NONE": {
-        "guid": "00000000B8C9",
+        "guid": "00000000B8C3",
         "en-US": "None",
         "es-MX": "Ninguno",
         "fr-FR": "Aucune",
@@ -12514,7 +12525,7 @@ var constantValues = (
         "pt-BR": "Ningu\xE9m",
         "th-TH": "\u0E44\u0E21\u0E48\u0E21\u0E35",
         "tr-TR": "Yok",
-        "zh-CN": "\u5168\u90E8\u7981\u7528",
+        "zh-CN": "\u65E0",
         "de-DE": "None",
         "es-ES": "None",
         "it-IT": "None",
@@ -12902,7 +12913,7 @@ var constantValues = (
         "fr-FR": "D\xE9g\xE2ts inflig\xE9s aux \xE9crans",
         "ja-JP": "\u30D0\u30EA\u30A2\u4E0E\u30C0\u30E1\u30FC\u30B8",
         "pt-BR": "Dano causado a barreiras",
-        "th-TH": "\u0E04\u0E27\u0E32\u0E21\u0E40\u0E2A\u0E35\u0E22\u0E2B\u0E32\u0E22\u0E15\u0E48\u0E2D\u0E1A\u0E32\u0E40\u0E23\u0E35\u0E22\u0E17\u0E35\u0E48\u0E2A\u0E23\u0E49\u0E32\u0E07",
+        "th-TH": "\u0E04\u0E27\u0E32\u0E21\u0E40\u0E2A\u0E35\u0E22\u0E2B\u0E32\u0E22\u0E01\u0E31\u0E1A\u0E1A\u0E32\u0E40\u0E23\u0E35\u0E22",
         "tr-TR": "Verilen Bariyer Hasar\u0131",
         "zh-CN": "\u5BF9\u5C4F\u969C\u9020\u6210\u4F24\u5BB3\u91CF",
         "de-DE": "Barrier Damage Dealt",
@@ -13062,10 +13073,10 @@ var constantValues = (
         "description": { "en-US": "Specifies damage dealt to heroes, but not barriers or pets." },
         "en-US": "Hero Damage Dealt",
         "es-MX": "Da\xF1o infligido a h\xE9roes",
-        "fr-FR": "D\xE9g\xE2ts inflig\xE9s aux h\xE9ros",
+        "fr-FR": "D\xE9g\xE2ts inflig\xE9s aux personnages",
         "ja-JP": "\u30D2\u30FC\u30ED\u30FC\u4E0E\u30C0\u30E1\u30FC\u30B8",
         "pt-BR": "Dano causado a her\xF3is",
-        "th-TH": "\u0E04\u0E27\u0E32\u0E21\u0E40\u0E2A\u0E35\u0E22\u0E2B\u0E32\u0E22\u0E17\u0E35\u0E48\u0E2A\u0E23\u0E49\u0E32\u0E07\u0E15\u0E48\u0E2D\u0E2E\u0E35\u0E42\u0E23\u0E48",
+        "th-TH": "\u0E04\u0E27\u0E32\u0E21\u0E40\u0E2A\u0E35\u0E22\u0E2B\u0E32\u0E22\u0E01\u0E31\u0E1A\u0E2E\u0E35\u0E42\u0E23\u0E48",
         "tr-TR": "Verilen Kahraman Hasar\u0131",
         "zh-CN": "\u5BF9\u82F1\u96C4\u9020\u6210\u4F24\u5BB3\u91CF",
         "de-DE": "Hero Damage Dealt",
@@ -13545,12 +13556,12 @@ var constantValues = (
         "zh-TW": "Direction and Magnitude"
       },
       "NONE": {
-        "guid": "00000000CEB2",
+        "guid": "00000000B8C3",
         "en-US": "None",
         "es-MX": "Ninguno",
         "fr-FR": "Aucune",
         "ja-JP": "\u306A\u3057",
-        "pt-BR": "Nenhum",
+        "pt-BR": "Ningu\xE9m",
         "th-TH": "\u0E44\u0E21\u0E48\u0E21\u0E35",
         "tr-TR": "Yok",
         "zh-CN": "\u65E0",
@@ -13682,7 +13693,7 @@ var constantValues = (
         "zh-TW": "Color"
       },
       "NONE": {
-        "guid": "00000000B8C9",
+        "guid": "00000000B8C3",
         "en-US": "None",
         "es-MX": "Ninguno",
         "fr-FR": "Aucune",
@@ -13690,7 +13701,7 @@ var constantValues = (
         "pt-BR": "Ningu\xE9m",
         "th-TH": "\u0E44\u0E21\u0E48\u0E21\u0E35",
         "tr-TR": "Yok",
-        "zh-CN": "\u5168\u90E8\u7981\u7528",
+        "zh-CN": "\u65E0",
         "de-DE": "None",
         "es-ES": "None",
         "it-IT": "None",
@@ -13900,15 +13911,15 @@ var constantValues = (
         "zh-TW": "Destination and Rate"
       },
       "NONE": {
-        "guid": "00000000B8C9",
+        "guid": "00000000B8C3",
         "en-US": "None",
         "es-MX": "Ninguno",
         "fr-FR": "Aucune",
         "ja-JP": "\u306A\u3057",
-        "pt-BR": "Nenhuma",
+        "pt-BR": "Ningu\xE9m",
         "th-TH": "\u0E44\u0E21\u0E48\u0E21\u0E35",
         "tr-TR": "Yok",
-        "zh-CN": "\u5168\u90E8\u7981\u7528",
+        "zh-CN": "\u65E0",
         "de-DE": "None",
         "es-ES": "None",
         "it-IT": "None",
@@ -13938,15 +13949,15 @@ var constantValues = (
         "zh-TW": "Destination and Duration"
       },
       "NONE": {
-        "guid": "00000000B8C9",
+        "guid": "00000000B8C3",
         "en-US": "None",
         "es-MX": "Ninguno",
         "fr-FR": "Aucune",
         "ja-JP": "\u306A\u3057",
-        "pt-BR": "Nenhuma",
+        "pt-BR": "Ningu\xE9m",
         "th-TH": "\u0E44\u0E21\u0E48\u0E21\u0E35",
         "tr-TR": "Yok",
-        "zh-CN": "\u5168\u90E8\u7981\u7528",
+        "zh-CN": "\u65E0",
         "de-DE": "None",
         "es-ES": "None",
         "it-IT": "None",
@@ -14236,38 +14247,38 @@ var constantValues = (
       "DAMAGE": {
         "guid": "000000002A19",
         "en-US": "Damage",
-        "de-DE": "Schaden",
-        "es-ES": "Da\xF1o",
+        "de-DE": "Damage",
+        "es-ES": "Damage",
         "es-MX": "Da\xF1o",
         "fr-FR": "D\xE9g\xE2ts",
-        "it-IT": "Attacco",
+        "it-IT": "Damage",
         "ja-JP": "\u30C0\u30E1\u30FC\u30B8",
-        "ko-KR": "\uACF5\uACA9",
-        "pl-PL": "Natarcie",
+        "ko-KR": "Damage",
+        "pl-PL": "Obra\u017Cenia",
         "pt-BR": "Dano",
-        "ru-RU": "\u0423\u0440\u043E\u043D",
-        "th-TH": "\u0E2A\u0E23\u0E49\u0E32\u0E07\u0E04\u0E27\u0E32\u0E21\u0E40\u0E2A\u0E35\u0E22\u0E2B\u0E32\u0E22",
+        "ru-RU": "Damage",
+        "th-TH": "\u0E04\u0E27\u0E32\u0E21\u0E40\u0E2A\u0E35\u0E22\u0E2B\u0E32\u0E22",
         "tr-TR": "Hasar",
-        "zh-CN": "\u8F93\u51FA",
-        "zh-TW": "\u653B\u64CA"
+        "zh-CN": "\u4F24\u5BB3",
+        "zh-TW": "\u50B7\u5BB3"
       },
       "HEAL": {
         "guid": "000000007875",
         "en-US": "Heal",
         "es-MX": "Sanar",
-        "fr-FR": "Soigner",
+        "fr-FR": "Soins",
         "ja-JP": "\u56DE\u5FA9",
         "pt-BR": "Cura",
         "th-TH": "\u0E2E\u0E35\u0E25",
-        "tr-TR": "\u0130yile\u015Ftir",
+        "tr-TR": "\u0130yile\u015Ftirme",
         "zh-CN": "\u6CBB\u7597",
         "de-DE": "Heal",
         "es-ES": "Heal",
         "it-IT": "Heal",
-        "ko-KR": "Heal",
-        "pl-PL": "Heal",
+        "ko-KR": "\uCE58\uC720",
+        "pl-PL": "Leczenie",
         "ru-RU": "Heal",
-        "zh-TW": "Heal"
+        "zh-TW": "\u6CBB\u7642"
       }
     },
     "Projectile": {
@@ -14644,7 +14655,7 @@ var constantValues = (
         "ru-RU": "Visible To Position Direction Size",
         "th-TH": "\u0E21\u0E2D\u0E07\u0E40\u0E2B\u0E47\u0E19\u0E44\u0E14\u0E49\u0E15\u0E48\u0E2D \u0E15\u0E33\u0E41\u0E2B\u0E19\u0E48\u0E07 \u0E17\u0E34\u0E28\u0E17\u0E32\u0E07\u0E41\u0E25\u0E30\u0E02\u0E19\u0E32\u0E14",
         "tr-TR": "G\xF6renler Konum Y\xF6n ve Boyut",
-        "zh-CN": "\u53CB\u5584\uFF0C\u4F4D\u7F6E\uFF0C\u65B9\u5411\u548C\u5927\u5C0F",
+        "zh-CN": "\u53EF\u89C1\uFF0C\u4F4D\u7F6E\uFF0C\u65B9\u5411\u548C\u5927\u5C0F",
         "zh-TW": "\u986F\u793A\u3001\u4F4D\u7F6E\u3001\u65B9\u5411\u548C\u5C3A\u5BF8",
         "de-DE": "Visible To Position Direction and Size",
         "es-ES": "Visible To Position Direction and Size",
@@ -14670,16 +14681,16 @@ var constantValues = (
         "ko-KR": "Position Direction and Size"
       },
       "VISIBILITY": {
-        "guid": "00000000B5F1",
+        "guid": "00000000B8C4",
         "en-US": "Visible To",
-        "es-ES": "Visible para",
+        "es-ES": "Visible To",
         "es-MX": "Visible para",
         "fr-FR": "Visible pour",
-        "it-IT": "Visibile a",
+        "it-IT": "Visible To",
         "ja-JP": "\u76EE\u8996\u53EF\u80FD: ",
-        "pl-PL": "Widzialne dla",
+        "pl-PL": "Visible To",
         "pt-BR": "Vis\xEDvel para",
-        "ru-RU": "\u0412\u0438\u0434\u0438\u043C\u043E \u0434\u043B\u044F",
+        "ru-RU": "Visible To",
         "th-TH": "\u0E21\u0E2D\u0E07\u0E40\u0E2B\u0E47\u0E19\u0E44\u0E14\u0E49\u0E2A\u0E33\u0E2B\u0E23\u0E31\u0E1A",
         "tr-TR": "G\xF6renler",
         "zh-CN": "\u53EF\u89C1",
@@ -14688,22 +14699,22 @@ var constantValues = (
         "zh-TW": "Visible To"
       },
       "NONE": {
-        "guid": "000000002C62",
+        "guid": "00000000B8C3",
         "en-US": "None",
-        "de-DE": "Keine",
-        "es-ES": "Ninguno",
+        "de-DE": "None",
+        "es-ES": "None",
         "es-MX": "Ninguno",
         "fr-FR": "Aucune",
-        "it-IT": "Nessuno",
+        "it-IT": "None",
         "ja-JP": "\u306A\u3057",
-        "ko-KR": "\uC5C6\uC74C",
-        "pl-PL": "Brak",
-        "pt-BR": "Nenhum",
-        "ru-RU": "\u041D\u0435\u0442",
+        "ko-KR": "None",
+        "pl-PL": "None",
+        "pt-BR": "Ningu\xE9m",
+        "ru-RU": "None",
         "th-TH": "\u0E44\u0E21\u0E48\u0E21\u0E35",
         "tr-TR": "Yok",
         "zh-CN": "\u65E0",
-        "zh-TW": "\u7121"
+        "zh-TW": "None"
       },
       "VISIBILITY_FRIENDLINESS_POSITION_DIRECTION_AND_SIZE": {
         "guid": "00000001AABF",
@@ -14765,11 +14776,11 @@ var constantValues = (
         "es-ES": "Aliado para",
         "es-MX": "Amistoso para",
         "fr-FR": "Amical envers",
-        "it-IT": "Amichevole per",
+        "it-IT": "Friendly To",
         "ja-JP": "\u5473\u65B9\u5224\u5B9A\u306E\u76F8\u624B",
         "pl-PL": "Przyjazny dla",
         "pt-BR": "Aliado de",
-        "ru-RU": "\u0414\u0440\u0443\u0436\u0435\u0441\u0442\u0432\u0435\u043D\u043D\u043E",
+        "ru-RU": "Friendly To",
         "th-TH": "\u0E40\u0E1B\u0E47\u0E19\u0E21\u0E34\u0E15\u0E23\u0E01\u0E31\u0E1A",
         "tr-TR": "Dost G\xF6renler",
         "zh-CN": "\u53CB\u5584",
@@ -15078,14 +15089,14 @@ var heroKw = (
       "ultimate": {
         "guid": "0000000003C1",
         "en-US": "Configuration: Artillery",
-        "de-DE": "Konfiguration: Panzer",
+        "de-DE": "Konfiguration: Artillerie",
         "es-ES": "Modo artiller\xEDa",
         "es-MX": "Configuraci\xF3n: tanque",
-        "fr-FR": "Configuration : artillerie",
+        "fr-FR": "Configuration\xA0: artillerie",
         "it-IT": "Assetto: Artiglieria",
         "ja-JP": "\u7832\u53F0\u30E2\u30FC\u30C9",
         "ko-KR": "\uC124\uC815: \uD3EC\uACA9",
-        "pl-PL": "Konfiguracja: Czo\u0142g",
+        "pl-PL": "Konfiguracja: Artyleria",
         "pt-BR": "Configura\xE7\xE3o: Artilharia",
         "ru-RU": "\u0420\u0435\u0436\u0438\u043C \u0430\u0440\u0442\u0438\u043B\u043B\u0435\u0440\u0438\u0438",
         "th-TH": "\u0E04\u0E2D\u0E19\u0E1F\u0E34\u0E40\u0E01\u0E2D\u0E40\u0E23\u0E0A\u0E31\u0E19: \u0E2D\u0E32\u0E23\u0E4C\u0E17\u0E34\u0E25\u0E40\u0E25\u0E2D\u0E23\u0E35",
@@ -15642,7 +15653,7 @@ var heroKw = (
         "de-DE": "Gleitflug",
         "es-ES": "Planeo",
         "es-MX": "Planeo",
-        "fr-FR": "Planeur",
+        "fr-FR": "Hydroglisseur",
         "it-IT": "Planata",
         "ja-JP": "\u30B0\u30E9\u30A4\u30C9",
         "ko-KR": "\uD65C\uACF5",
@@ -16087,20 +16098,20 @@ var heroKw = (
       "secondaryFire": {
         "guid": "00000000D3A4",
         "en-US": "Jagged Blade Gracie",
-        "de-DE": "Gezackte Klinge",
-        "es-ES": "Cuchilla dentada",
-        "es-MX": "Hoja dentada",
-        "fr-FR": "Lame crant\xE9e",
-        "it-IT": "Lama Dentata",
-        "ja-JP": "\u30AE\u30B6\u30AE\u30B6\u30D6\u30EC\u30FC\u30C9",
-        "ko-KR": "\uD1B1\uB2C8\uCE7C",
-        "pl-PL": "Postrz\u0119pione Ostrze",
-        "pt-BR": "L\xE2mina Serrilhada",
-        "ru-RU": "\u0417\u0430\u0437\u0443\u0431\u0440\u0435\u043D\u043D\u044B\u0439 \u043A\u043B\u0438\u043D\u043E\u043A",
-        "th-TH": "\u0E41\u0E08\u0E47\u0E01\u0E14\u0E4C\u0E40\u0E1A\u0E25\u0E14",
-        "tr-TR": "Di\u015Fli B\u0131\xE7ak",
-        "zh-CN": "\u952F\u9F7F\u5229\u5203",
-        "zh-TW": "\u92F8\u5203"
+        "de-DE": "Gezackte Klinge Gracie",
+        "es-ES": "Cuchilla dentada Gracie",
+        "es-MX": "Hoja dentada Gracie",
+        "fr-FR": "Lame crant\xE9e Gracie",
+        "it-IT": "Lama Dentata Gracie",
+        "ja-JP": "\u30AE\u30B6\u30AE\u30B6\u30D6\u30EC\u30FC\u30C9\uFF08\u30B0\u30EC\u30FC\u30B7\u30FC\uFF09",
+        "ko-KR": "\uD1B1\uB2C8\uCE7C\uADF8\uB808\uC774\uC2DC",
+        "pl-PL": "Postrz\u0119pione Ostrze Gracie",
+        "pt-BR": "L\xE2mina Serrilhada Gracie",
+        "ru-RU": "\u0417\u0430\u0437\u0443\u0431\u0440\u0435\u043D\u043D\u044B\u0439 \u043A\u043B\u0438\u043D\u043E\u043A \u0413\u0440\u0435\u0439\u0441\u0438",
+        "th-TH": "\u0E41\u0E08\u0E47\u0E01\u0E14\u0E4C\u0E40\u0E1A\u0E25\u0E14 \u0E40\u0E01\u0E23\u0E0B\u0E35\u0E48",
+        "tr-TR": "Di\u015Fli B\u0131\xE7ak Gracie",
+        "zh-CN": "\u952F\u9F7F\u5229\u5203\uFF08\u683C\u96F7\u897F\uFF09",
+        "zh-TW": "\u92F8\u5203\uFF08\u683C\u96F7\u897F\uFF09"
       },
       "ability2": {
         "guid": "00000000EB9B",
@@ -16162,7 +16173,7 @@ var heroKw = (
       "it-IT": "Regina dei Junker",
       "ja-JP": "\u30B8\u30E3\u30F3\u30AB\u30FC\u30FB\u30AF\u30A4\u30FC\u30F3",
       "ko-KR": "\uC815\uCEE4\uD038",
-      "pl-PL": "Kr\xF3lowa Junkertown",
+      "pl-PL": "Kr\xF3lowa",
       "pt-BR": "Rainha Junker",
       "ru-RU": "\u041A\u043E\u0440\u043E\u043B\u0435\u0432\u0430 \u0421\u0442\u0435\u0440\u0432\u044F\u0442\u043D\u0438\u043A\u043E\u0432",
       "th-TH": "\u0E08\u0E31\u0E07\u0E40\u0E01\u0E2D\u0E23\u0E4C\u0E04\u0E27\u0E35\u0E19",
@@ -16216,7 +16227,7 @@ var heroKw = (
         "en-US": "RIP-Tire",
         "de-DE": "Kamikazereifen",
         "es-ES": "Rueda explosiva",
-        "es-MX": "Neum\xE1tico <br>desgarrador",
+        "es-MX": "Neum\xE1tico desgarrador",
         "fr-FR": "Pneumastic",
         "it-IT": "Rotobomba",
         "ja-JP": "RIP\u30BF\u30A4\u30E4",
@@ -17338,7 +17349,21 @@ var heroKw = (
     },
     "sojourn": {
       "secondaryFire": {
-        "en-US": "Charged Shot"
+        "en-US": "Charged Shot",
+        "de-DE": "Aufgeladener Schuss",
+        "es-ES": "Disparo cargado",
+        "es-MX": "Disparo cargado",
+        "fr-FR": "Tir charg\xE9",
+        "it-IT": "Colpo caricato",
+        "ja-JP": "\u30C1\u30E3\u30FC\u30B8\u30FB\u30B7\u30E7\u30C3\u30C8",
+        "ko-KR": "\uCDA9\uC804\uB41C \uC0AC\uACA9",
+        "pl-PL": "Na\u0142adowany strza\u0142",
+        "pt-BR": "Tiro Carregado",
+        "ru-RU": "\u0417\u0430\u0440\u044F\u0436\u0435\u043D\u043D\u044B\u0439 \u0432\u044B\u0441\u0442\u0440\u0435\u043B",
+        "th-TH": "\u0E01\u0E23\u0E30\u0E2A\u0E38\u0E19\u0E0A\u0E32\u0E23\u0E4C\u0E08",
+        "tr-TR": "I\u015F\u0131n Darbesi",
+        "zh-CN": "\u5145\u80FD\u5C04\u51FB",
+        "zh-TW": "\u5145\u80FD\u5C04\u64CA"
       },
       "ability1": {
         "guid": "000000007964",
@@ -17488,7 +17513,7 @@ var heroKw = (
       "en-US": "Soldier: 76",
       "es-ES": "Soldado: 76",
       "es-MX": "Soldado: 76",
-      "fr-FR": "Soldat : 76",
+      "fr-FR": "Soldat\xA0: 76",
       "it-IT": "Soldato-76",
       "ja-JP": "\u30BD\u30EB\u30B8\u30E3\u30FC76",
       "ko-KR": "\uC194\uC800: 76",
@@ -18110,7 +18135,7 @@ var heroKw = (
         "pt-BR": "Barreira do Vazio Forma \xD4mnica",
         "ru-RU": "\u0411\u0430\u0440\u044C\u0435\u0440 \u043F\u0443\u0441\u0442\u043E\u0442\u044B \u0444\u043E\u0440\u043C\u0430 \u043E\u043C\u043D\u0438\u043A\u0430",
         "th-TH": "\u0E27\u0E2D\u0E22\u0E14\u0E4C\u0E1A\u0E32\u0E40\u0E23\u0E35\u0E22 \u0E2D\u0E2D\u0E21\u0E19\u0E34\u0E04\u0E1F\u0E2D\u0E23\u0E4C\u0E21",
-        "tr-TR": "Hi\xE7lik Duvar\u0131 Omnik Form",
+        "tr-TR": "Hi\xE7lik Duvar\u0131 Omnik\xA0Formu",
         "zh-CN": "\u865A\u7A7A\u5C4F\u969C\uFF08\u667A\u68B0\u5F62\u6001\uFF09",
         "zh-TW": "\u865B\u7A7A\u5C4F\u969C\uFF08\u667A\u68B0\u5F62\u614B\uFF09"
       },
@@ -18665,6 +18690,18 @@ var heroKw = (
       "ultimate": {
         "en-US": "Deliverance"
       }
+    },
+    "hudson": {
+      "en-US": "Hudson",
+      "ability1": {
+        "en-US": "High Line"
+      },
+      "ability2": {
+        "en-US": "Roughhouse"
+      },
+      "ultimate": {
+        "en-US": "Lights Out"
+      }
     }
   }
 );
@@ -18688,7 +18725,7 @@ var gamemodeKw = (
       "pl-PL": "Szturm",
       "pt-BR": "Ataque",
       "ru-RU": "\u0417\u0430\u0445\u0432\u0430\u0442 \u0442\u043E\u0447\u0435\u043A",
-      "th-TH": "\u0E08\u0E39\u0E48\u0E42\u0E08\u0E21",
+      "th-TH": "\u0E22\u0E36\u0E14\u0E40\u0E1B\u0E49\u0E32\u0E2B\u0E21\u0E32\u0E22",
       "tr-TR": "Taarruz",
       "zh-CN": "\u653B\u9632\u4F5C\u6218",
       "zh-TW": "\u4F54\u9818"
@@ -18701,10 +18738,10 @@ var gamemodeKw = (
       "es-ES": "Cazarrecompensas",
       "es-MX": "Cazarrecompensas",
       "fr-FR": "Chasseur de primes",
-      "it-IT": "Cacciatori di Taglie",
+      "it-IT": "Cacciatore di Taglie",
       "ja-JP": "\u30D0\u30A6\u30F3\u30C6\u30A3\u30FB\u30CF\u30F3\u30BF\u30FC",
       "ko-KR": "\uD604\uC0C1\uAE08 \uC0AC\uB0E5\uAFBC",
-      "pl-PL": "\u0141owca nagr\xF3d",
+      "pl-PL": "\u0141owca Nagr\xF3d",
       "pt-BR": "Ca\xE7ador de Recompensas",
       "ru-RU": "\u041E\u0445\u043E\u0442\u0430 \u0437\u0430 \u0433\u043E\u043B\u043E\u0432\u0430\u043C\u0438",
       "th-TH": "\u0E19\u0E31\u0E01\u0E25\u0E48\u0E32\u0E04\u0E48\u0E32\u0E2B\u0E31\u0E27",
@@ -18767,12 +18804,12 @@ var gamemodeKw = (
       "defaultTeam1Players": 5,
       "defaultTeam2Players": 5,
       "guid": "000000005A56",
-      "en-US": "Capture The Flag",
+      "en-US": "Capture the Flag",
       "de-DE": "Flaggeneroberung",
       "es-ES": "Captura la bandera",
       "es-MX": "Captura la bandera",
       "fr-FR": "Capture du drapeau",
-      "it-IT": "Cattura la Bandiera",
+      "it-IT": "Cattura la bandiera",
       "ja-JP": "\u30AD\u30E3\u30D7\u30C1\u30E3\u30FC\u30FB\u30B6\u30FB\u30D5\u30E9\u30C3\u30B0",
       "ko-KR": "\uAE43\uBC1C \uBE8F\uAE30",
       "pl-PL": "Zdobywanie flagi",
@@ -18940,7 +18977,7 @@ var gamemodeKw = (
       "ja-JP": "\u30B8\u30E3\u30F3\u30B1\u30F3<br>\u30B7\u30E5\u30BF\u30A4\u30F3\u306E<br>\u5FA9\u8B90",
       "ko-KR": "\uC815\uCF04\uC288\uD0C0\uC778\uC758 \uBCF5\uC218",
       "pl-PL": "Zemsta dr. Z\u0142omensteina",
-      "pt-BR": "A vingan\xE7a de Junkenstein",
+      "pt-BR": "A Vingan\xE7a de Junkenstein",
       "ru-RU": "\u041C\u0435\u0441\u0442\u044C \u041A\u0440\u044B\u0441\u0435\u043D\u0448\u0442\u0435\u0439\u043D\u0430",
       "th-TH": "\u0E01\u0E32\u0E23\u0E41\u0E01\u0E49\u0E41\u0E04\u0E49\u0E19\u0E02\u0E2D\u0E07\u0E08\u0E31\u0E07\u0E04\u0E4C\u0E40\u0E04\u0E47\u0E19\u0E2A\u0E44\u0E15\u0E19\u0E4C",
       "tr-TR": "Junkenstein'\u0131n \u0130ntikam\u0131",
@@ -18968,7 +19005,7 @@ var gamemodeKw = (
       "defaultTeam2Players": 5,
       "guid": "00000000525A",
       "en-US": "Mei's Snowball Offensive",
-      "de-DE": "Meis Schneeball<hy>schlacht",
+      "de-DE": "Meis Schneeballschlacht",
       "es-ES": "Mei: Operaci\xF3n Bola de Nieve",
       "es-MX": "Mei: Operaci\xF3n Bola de Nieve",
       "fr-FR": "Op\xE9ration Boule de neige",
@@ -18997,7 +19034,7 @@ var gamemodeKw = (
       "ko-KR": "\uD6C8\uB828\uC7A5",
       "pl-PL": "Obszar treningowy",
       "pt-BR": "Campo de Treinamento",
-      "ru-RU": "\u0423\u0427\u0415\u0411\u041D\u042B\u0419 \u041F\u041E\u041B\u0418\u0413\u041E\u041D",
+      "ru-RU": "\u0423\u0447\u0435\u0431\u043D\u044B\u0439 \u043F\u043E\u043B\u0438\u0433\u043E\u043D",
       "th-TH": "\u0E2A\u0E19\u0E32\u0E21\u0E1D\u0E36\u0E01\u0E0B\u0E49\u0E2D\u0E21",
       "tr-TR": "Poligon",
       "zh-CN": "\u8BAD\u7EC3\u9776\u573A",
@@ -19721,7 +19758,7 @@ var valueFuncKw = (
       "guid": "000000012505",
       "en-US": "Player Hero Stat",
       "es-MX": "Estad\xEDstica de h\xE9roe del jugador",
-      "fr-FR": "Stats de h\xE9ros de joueur",
+      "fr-FR": "Statistiques du personnage",
       "ja-JP": "\u30D7\u30EC\u30A4\u30E4\u30FC\u30FB\u30D2\u30FC\u30ED\u30FC\u7D71\u8A08",
       "pt-BR": "Estat\xEDstica de Her\xF3i do Jogador",
       "tr-TR": "Oyuncu Kahraman \u0130statisti\u011Fi",
@@ -20308,7 +20345,7 @@ var valueFuncKw = (
       "es-MX": "Porcentaje de carga de la habilidad m\xE1xima",
       "fr-FR": "Pourcentage de charge de la capacit\xE9 ultime",
       "ja-JP": "\u30A2\u30EB\u30C6\u30A3\u30E1\u30C3\u30C8\u30FB\u30C1\u30E3\u30FC\u30B8\u306E\u30D1\u30FC\u30BB\u30F3\u30C6\u30FC\u30B8",
-      "pt-BR": "Percentual de Carga da Suprema",
+      "pt-BR": "Percentual de carga da habilidade suprema",
       "tr-TR": "Ulti Dolum Oran\u0131 Y\xFCzdesi",
       "zh-CN": "\u7EC8\u6781\u6280\u80FD\u5145\u80FD\u767E\u5206\u6BD4",
       "de-DE": "Ultimate Charge Percent",
@@ -20979,10 +21016,10 @@ var valueFuncKw = (
       "return": "bool",
       "guid": "00000001059A",
       "en-US": "Is Meleeing",
-      "es-MX": "Est\xE1 usando un ataque mel\xE9",
+      "es-MX": "Est\xE1 usando un ataque cuerpo a cuerpo",
       "fr-FR": "Utilise M\xEAl\xE9e",
       "ja-JP": "\u8FD1\u63A5\u653B\u6483\u4E2D",
-      "pt-BR": "Est\xE1 Usando Corpo a Corpo",
+      "pt-BR": "Est\xE1 usando corpo a corpo",
       "tr-TR": "Yak\u0131n Sald\u0131r\u0131 Kullan\u0131yor",
       "zh-CN": "\u6B63\u5728\u8FD1\u6218\u653B\u51FB",
       "de-DE": "Is Meleeing",
@@ -21034,7 +21071,7 @@ var valueFuncKw = (
       "guid": "00000000B3B3",
       "en-US": "Is Portrait On Fire",
       "es-MX": "Retrato en llamas",
-      "fr-FR": "Portrait \xAB en feu \xBB",
+      "fr-FR": "Portrait \xAB\xA0en feu\xA0\xBB",
       "ja-JP": "\u30DD\u30FC\u30C8\u30EC\u30FC\u30C8\u306B\u708E\u30A8\u30D5\u30A7\u30AF\u30C8\u304C\u3064\u3044\u3066\u3044\u308B",
       "pt-BR": "\xC9 Retrato Em Chamas",
       "tr-TR": "Alevli Portre",
@@ -29598,10 +29635,10 @@ var actionKw = (
       "return": "void",
       "guid": "000000010596",
       "en-US": "Set Melee Enabled",
-      "es-MX": "Establecer ataques mel\xE9 activado",
+      "es-MX": "Establecer ataques cuerpo a cuerpo activado",
       "fr-FR": "D\xE9finir l\u2019activation de M\xEAl\xE9e",
       "ja-JP": "\u8FD1\u63A5\u653B\u6483\u3092\u6709\u52B9\u5316",
-      "pt-BR": "Definir Corpo a Corpo Ativado",
+      "pt-BR": "Definir corpo a corpo ativado",
       "th-TH": "\u0E15\u0E31\u0E49\u0E07\u0E04\u0E48\u0E32\u0E01\u0E32\u0E23\u0E42\u0E08\u0E21\u0E15\u0E35\u0E23\u0E30\u0E22\u0E30\u0E1B\u0E23\u0E30\u0E0A\u0E34\u0E14\u0E40\u0E1B\u0E47\u0E19\u0E40\u0E1B\u0E34\u0E14\u0E43\u0E0A\u0E49\u0E07\u0E32\u0E19",
       "tr-TR": "Yak\u0131n Sald\u0131r\u0131'y\u0131 Etkinle\u015Ftir",
       "zh-CN": "\u8BBE\u7F6E\u542F\u7528\u8FD1\u6218\u653B\u51FB",
@@ -29995,7 +30032,7 @@ var actionKw = (
       "es-MX": "Establecer carga de habilidad m\xE1xima",
       "fr-FR": "D\xE9finir la charge de la capacit\xE9 ultime",
       "ja-JP": "\u30A2\u30EB\u30C6\u30A3\u30E1\u30C3\u30C8\u30FB\u30C1\u30E3\u30FC\u30B8\u3092\u8A2D\u5B9A",
-      "pt-BR": "Definir Carga da Suprema",
+      "pt-BR": "Definir carga da habilidade suprema",
       "th-TH": "\u0E15\u0E31\u0E49\u0E07\u0E04\u0E48\u0E32\u0E01\u0E32\u0E23\u0E0A\u0E32\u0E23\u0E4C\u0E08\u0E2D\u0E31\u0E25\u0E15\u0E34\u0E40\u0E21\u0E17",
       "tr-TR": "Ulti Dolum Oran\u0131'n\u0131 Ayarla",
       "zh-CN": "\u8BBE\u7F6E\u7EC8\u6781\u6280\u80FD\u5145\u80FD",
@@ -34401,21 +34438,21 @@ var actionKw = (
       "args": [],
       "return": "void",
       "guid": "000000002C4C",
-      "en-US": "Return To Lobby",
-      "de-DE": "Zur\xFCck zur Lobby",
-      "es-ES": "Volver a sala",
+      "en-US": "Return to Lobby",
+      "de-DE": "Return to Lobby",
+      "es-ES": "Return to Lobby",
       "es-MX": "Ir a sala de espera",
       "fr-FR": "Retour au salon",
-      "it-IT": "Torna alla lobby",
+      "it-IT": "Return to Lobby",
       "ja-JP": "\u30ED\u30D3\u30FC\u306B\u623B\u308B",
-      "ko-KR": "\uB300\uAE30\uC2E4\uB85C \uB3CC\uC544\uAC00\uAE30",
-      "pl-PL": "Powr\xF3t do poczekalni",
-      "pt-BR": "Voltar ao lobby",
-      "ru-RU": "\u0412\u043E\u0437\u0432\u0440\u0430\u0442 \u0432 \u043B\u043E\u0431\u0431\u0438",
+      "ko-KR": "Return to Lobby",
+      "pl-PL": "Return to Lobby",
+      "pt-BR": "Voltar ao Lobby",
+      "ru-RU": "Return to Lobby",
       "th-TH": "\u0E01\u0E25\u0E31\u0E1A\u0E44\u0E1B\u0E17\u0E35\u0E48\u0E25\u0E47\u0E2D\u0E1A\u0E1A\u0E35\u0E49",
       "tr-TR": "Lobiye D\xF6n",
       "zh-CN": "\u8FD4\u56DE\u5927\u5385",
-      "zh-TW": "\u8FD4\u56DE\u5927\u5EF3"
+      "zh-TW": "Return to Lobby"
     },
     "setMatchTime": {
       "description": { "en-US": "Sets the current match time (which is visible at the top of the screen). This can be used to shorten or extend the duration of a match or to change the duration of assemble heroes or setup." },
@@ -35959,7 +35996,7 @@ var customGameSettingsKw = (
       "en-US": "Team 1",
       "es-ES": "Equipo 1",
       "es-MX": "Equipo 1",
-      "fr-FR": "\xC9quipe 1",
+      "fr-FR": "\xC9quipe\xA01",
       "it-IT": "Squadra 1",
       "ja-JP": "\u30C1\u30FC\u30E01",
       "ko-KR": "1\uD300",
@@ -35977,7 +36014,7 @@ var customGameSettingsKw = (
       "en-US": "Team 2",
       "es-ES": "Equipo 2",
       "es-MX": "Equipo 2",
-      "fr-FR": "\xC9quipe 2",
+      "fr-FR": "\xC9quipe\xA02",
       "it-IT": "Squadra 2",
       "ja-JP": "\u30C1\u30FC\u30E02",
       "ko-KR": "2\uD300",
@@ -38209,7 +38246,7 @@ var customGameSettingsSchema = (
               "pl-PL": "Skalowanie czasu od\u015Bwie\u017Cania apteczek",
               "pt-BR": "Tempo escalar de ressurgimento dos implementos de vida",
               "ru-RU": "\u0412\u0440\u0435\u043C\u044F \u0432\u043E\u0441\u0441\u0442\u0430\u043D\u043E\u0432\u043B\u0435\u043D\u0438\u044F \u0430\u043F\u0442\u0435\u0447\u0435\u043A",
-              "th-TH": "\u0E1B\u0E23\u0E31\u0E1A\u0E40\u0E27\u0E25\u0E32\u0E40\u0E01\u0E34\u0E14\u0E43\u0E2B\u0E21\u0E48\u0E40\u0E01\u0E34\u0E14\u0E02\u0E2D\u0E07\u0E41\u0E1E\u0E47\u0E04\u0E1E\u0E25\u0E31\u0E07\u0E0A\u0E35\u0E27\u0E34\u0E15",
+              "th-TH": "\u0E1B\u0E23\u0E31\u0E1A\u0E40\u0E27\u0E25\u0E32\u0E40\u0E01\u0E34\u0E14\u0E43\u0E2B\u0E21\u0E48\u0E02\u0E2D\u0E07\u0E41\u0E1E\u0E47\u0E04\u0E1E\u0E25\u0E31\u0E07\u0E0A\u0E35\u0E27\u0E34\u0E15",
               "tr-TR": "Sa\u011Fl\u0131k Kiti T\xFCreme S\xFCresi Skaleri",
               "zh-CN": "\u6025\u6551\u5305\u5237\u65B0\u65F6\u95F4",
               "zh-TW": "\u6CBB\u7642\u5305\u91CD\u751F\u6642\u9593"
@@ -38477,11 +38514,11 @@ var customGameSettingsSchema = (
             "roleLimit": {
               "values": {
                 "off": {
-                  "guid": "000000002C52",
+                  "guid": "000000005891",
                   "en-US": "Off",
                   "de-DE": "Aus",
                   "es-ES": "Desactivado",
-                  "es-MX": "Desactivado",
+                  "es-MX": "No",
                   "fr-FR": "D\xE9sactiv\xE9",
                   "ja-JP": "OFF",
                   "ko-KR": "\uBE44\uD65C\uC131\uD654",
@@ -38600,7 +38637,7 @@ var customGameSettingsSchema = (
               "pl-PL": "Wsp\xF3\u0142czynnik skalowania czasu oczekiwania na odrodzenie",
               "pt-BR": "Tempo escalar de ressurgimento",
               "ru-RU": "\u0412\u0440\u0435\u043C\u044F \u0432\u043E\u0437\u0440\u043E\u0436\u0434\u0435\u043D\u0438\u044F",
-              "th-TH": "\u0E1B\u0E23\u0E31\u0E1A\u0E40\u0E27\u0E25\u0E32\u0E40\u0E01\u0E34\u0E14\u0E43\u0E2B\u0E21\u0E48\u0E40\u0E01\u0E34\u0E14\u0E43\u0E2B\u0E21\u0E48",
+              "th-TH": "\u0E1B\u0E23\u0E31\u0E1A\u0E40\u0E27\u0E25\u0E32\u0E40\u0E01\u0E34\u0E14\u0E43\u0E2B\u0E21\u0E48",
               "tr-TR": "Yeniden Do\u011Fma S\xFCre Skaleri",
               "zh-CN": "\u590D\u751F\u65F6\u95F4",
               "zh-TW": "\u91CD\u751F\u6642\u9593"
@@ -40244,7 +40281,7 @@ var customGameSettingsSchema = (
               "pl-PL": "Ograniczona pula wyboru",
               "pt-BR": "Elenco de escolha limitada",
               "ru-RU": "\u041E\u0433\u0440\u0430\u043D\u0438\u0447\u0435\u043D\u043D\u044B\u0439 \u0432\u044B\u0431\u043E\u0440 \u0433\u0435\u0440\u043E\u0435\u0432",
-              "th-TH": "\u0E40\u0E09\u0E1E\u0E32\u0E30\u0E15\u0E31\u0E27\u0E40\u0E25\u0E37\u0E2D\u0E01\u0E17\u0E35\u0E48\u0E08\u0E33\u0E01\u0E31\u0E14",
+              "th-TH": "\u0E23\u0E32\u0E22\u0E01\u0E32\u0E23\u0E15\u0E31\u0E27\u0E40\u0E25\u0E37\u0E2D\u0E01\u0E17\u0E35\u0E48\u0E08\u0E33\u0E01\u0E31\u0E14",
               "tr-TR": "S\u0131n\u0131rl\u0131 Se\xE7im Havuzu",
               "zh-CN": "\u82F1\u96C4\u6C60\u4E0A\u9650",
               "zh-TW": "\u9650\u5B9A\u9078\u64C7\u4EBA\u6578"
@@ -40975,7 +41012,7 @@ var customGameSettingsSchema = (
               "de-DE": "Kontrollpunkt A",
               "es-ES": "Punto de control A",
               "es-MX": "Punto de control A",
-              "fr-FR": "Point de contr\xF4le A",
+              "fr-FR": "Point de contr\xF4le\xA0A",
               "it-IT": "Punto di controllo A",
               "ja-JP": "\u30B3\u30F3\u30C8\u30ED\u30FC\u30EB\u30FB\u30DD\u30A4\u30F3\u30C8A",
               "ko-KR": "A \uAC70\uC810",
@@ -40994,7 +41031,7 @@ var customGameSettingsSchema = (
               "de-DE": "Kontrollpunkt B",
               "es-ES": "Punto de control B",
               "es-MX": "Punto de control B",
-              "fr-FR": "Point de contr\xF4le B",
+              "fr-FR": "Point de contr\xF4le\xA0B",
               "it-IT": "Punto di controllo B",
               "ja-JP": "\u30B3\u30F3\u30C8\u30ED\u30FC\u30EB\u30FB\u30DD\u30A4\u30F3\u30C8B",
               "ko-KR": "B \uAC70\uC810",
@@ -41013,7 +41050,7 @@ var customGameSettingsSchema = (
               "de-DE": "Kontrollpunkt C",
               "es-ES": "Punto de control C",
               "es-MX": "Punto de control C",
-              "fr-FR": "Point de contr\xF4le C",
+              "fr-FR": "Point de contr\xF4le\xA0C",
               "it-IT": "Punto di controllo C",
               "ja-JP": "\u30B3\u30F3\u30C8\u30ED\u30FC\u30EB\u30FB\u30DD\u30A4\u30F3\u30C8C",
               "ko-KR": "C \uAC70\uC810",
@@ -41032,7 +41069,7 @@ var customGameSettingsSchema = (
               "de-DE": "Kontrollpunkt D",
               "es-ES": "Punto de control D",
               "es-MX": "Punto de control D",
-              "fr-FR": "Point de contr\xF4le D",
+              "fr-FR": "Point de contr\xF4le\xA0D",
               "it-IT": "Punto di controllo D",
               "ja-JP": "\u30B3\u30F3\u30C8\u30ED\u30FC\u30EB\u30FB\u30DD\u30A4\u30F3\u30C8D",
               "ko-KR": "D \uAC70\uC810",
@@ -41051,7 +41088,7 @@ var customGameSettingsSchema = (
               "de-DE": "Kontrollpunkt E",
               "es-ES": "Punto de control E",
               "es-MX": "Punto de control E",
-              "fr-FR": "Point de contr\xF4le E",
+              "fr-FR": "Point de contr\xF4le\xA0E",
               "it-IT": "Punto di controllo E",
               "ja-JP": "\u30B3\u30F3\u30C8\u30ED\u30FC\u30EB\u30FB\u30DD\u30A4\u30F3\u30C8E",
               "ko-KR": "E \uAC70\uC810",
@@ -41106,7 +41143,7 @@ var customGameSettingsSchema = (
                 "a": {
                   "guid": "00000000025C",
                   "en-US": "A",
-                  "fr-FR": "Q",
+                  "fr-FR": "A",
                   "de-DE": "A",
                   "es-ES": "A",
                   "es-MX": "A",
@@ -41203,12 +41240,12 @@ var customGameSettingsSchema = (
                   "it-IT": "Casuale",
                   "ja-JP": "\u30E9\u30F3\u30C0\u30E0",
                   "ko-KR": "\uBB34\uC791\uC704",
-                  "pl-PL": "Losowo",
+                  "pl-PL": "Losowy",
                   "pt-BR": "Aleat\xF3rio",
                   "ru-RU": "\u0421\u043B\u0443\u0447\u0430\u0439\u043D\u043E",
                   "th-TH": "\u0E2A\u0E38\u0E48\u0E21",
                   "tr-TR": "Rastgele",
-                  "zh-CN": "\u968F\u673A\u987A\u5E8F",
+                  "zh-CN": "\u968F\u673A",
                   "zh-TW": "\u96A8\u6A5F"
                 }
               },
@@ -41297,7 +41334,7 @@ var customGameSettingsSchema = (
               "de-DE": "Kontrollpunkt A",
               "es-ES": "Punto de control A",
               "es-MX": "Punto de control A",
-              "fr-FR": "Point de contr\xF4le A",
+              "fr-FR": "Point de contr\xF4le\xA0A",
               "it-IT": "Punto di controllo A",
               "ja-JP": "\u30B3\u30F3\u30C8\u30ED\u30FC\u30EB\u30FB\u30DD\u30A4\u30F3\u30C8A",
               "ko-KR": "A \uAC70\uC810",
@@ -41316,7 +41353,7 @@ var customGameSettingsSchema = (
               "de-DE": "Kontrollpunkt B",
               "es-ES": "Punto de control B",
               "es-MX": "Punto de control B",
-              "fr-FR": "Point de contr\xF4le B",
+              "fr-FR": "Point de contr\xF4le\xA0B",
               "it-IT": "Punto di controllo B",
               "ja-JP": "\u30B3\u30F3\u30C8\u30ED\u30FC\u30EB\u30FB\u30DD\u30A4\u30F3\u30C8B",
               "ko-KR": "B \uAC70\uC810",
@@ -41335,7 +41372,7 @@ var customGameSettingsSchema = (
               "de-DE": "Kontrollpunkt C",
               "es-ES": "Punto de control C",
               "es-MX": "Punto de control C",
-              "fr-FR": "Point de contr\xF4le C",
+              "fr-FR": "Point de contr\xF4le\xA0C",
               "it-IT": "Punto di controllo C",
               "ja-JP": "\u30B3\u30F3\u30C8\u30ED\u30FC\u30EB\u30FB\u30DD\u30A4\u30F3\u30C8C",
               "ko-KR": "C \uAC70\uC810",
@@ -41354,7 +41391,7 @@ var customGameSettingsSchema = (
               "de-DE": "Kontrollpunkt D",
               "es-ES": "Punto de control D",
               "es-MX": "Punto de control D",
-              "fr-FR": "Point de contr\xF4le D",
+              "fr-FR": "Point de contr\xF4le\xA0D",
               "it-IT": "Punto di controllo D",
               "ja-JP": "\u30B3\u30F3\u30C8\u30ED\u30FC\u30EB\u30FB\u30DD\u30A4\u30F3\u30C8D",
               "ko-KR": "D \uAC70\uC810",
@@ -41373,7 +41410,7 @@ var customGameSettingsSchema = (
               "de-DE": "Kontrollpunkt E",
               "es-ES": "Punto de control E",
               "es-MX": "Punto de control E",
-              "fr-FR": "Point de contr\xF4le E",
+              "fr-FR": "Point de contr\xF4le\xA0E",
               "it-IT": "Punto di controllo E",
               "ja-JP": "\u30B3\u30F3\u30C8\u30ED\u30FC\u30EB\u30FB\u30DD\u30A4\u30F3\u30C8E",
               "ko-KR": "E \uAC70\uC810",
@@ -41428,7 +41465,7 @@ var customGameSettingsSchema = (
                 "a": {
                   "guid": "00000000025C",
                   "en-US": "A",
-                  "fr-FR": "Q",
+                  "fr-FR": "A",
                   "de-DE": "A",
                   "es-ES": "A",
                   "es-MX": "A",
@@ -41525,12 +41562,12 @@ var customGameSettingsSchema = (
                   "it-IT": "Casuale",
                   "ja-JP": "\u30E9\u30F3\u30C0\u30E0",
                   "ko-KR": "\uBB34\uC791\uC704",
-                  "pl-PL": "Losowo",
+                  "pl-PL": "Losowy",
                   "pt-BR": "Aleat\xF3rio",
                   "ru-RU": "\u0421\u043B\u0443\u0447\u0430\u0439\u043D\u043E",
                   "th-TH": "\u0E2A\u0E38\u0E48\u0E21",
                   "tr-TR": "Rastgele",
-                  "zh-CN": "\u968F\u673A\u987A\u5E8F",
+                  "zh-CN": "\u968F\u673A",
                   "zh-TW": "\u96A8\u6A5F"
                 }
               },
@@ -41858,12 +41895,12 @@ var customGameSettingsSchema = (
               "en-US": "Competitive Rules",
               "de-DE": "Ranglistenregeln",
               "es-ES": "Reglas competitivas",
-              "es-MX": "Reglas de Modo Competitivo",
+              "es-MX": "Reglas de Juego Competitivo",
               "fr-FR": "R\xE8gles des parties comp\xE9titives",
               "it-IT": "Regole competitive",
               "ja-JP": "\u30E9\u30A4\u30D0\u30EB\u30FB\u30DE\u30C3\u30C1 \u30EB\u30FC\u30EB",
               "ko-KR": "\uACBD\uC7C1\uC804 \uADDC\uCE59",
-              "pl-PL": "Zasady trybu rywalizacji",
+              "pl-PL": "Zasady trybu Rywalizacji",
               "pt-BR": "Regras competitivas",
               "ru-RU": "\u0421\u043E\u0440\u0435\u0432\u043D\u043E\u0432\u0430\u0442\u0435\u043B\u044C\u043D\u044B\u0435 \u043F\u0440\u0430\u0432\u0438\u043B\u0430",
               "th-TH": "\u0E01\u0E0E\u0E01\u0E32\u0E23\u0E41\u0E02\u0E48\u0E07\u0E02\u0E31\u0E19",
@@ -41935,7 +41972,7 @@ var customGameSettingsSchema = (
           "en-US": "Team 1",
           "es-ES": "Equipo 1",
           "es-MX": "Equipo 1",
-          "fr-FR": "\xC9quipe 1",
+          "fr-FR": "\xC9quipe\xA01",
           "it-IT": "Squadra 1",
           "ja-JP": "\u30C1\u30FC\u30E01",
           "ko-KR": "1\uD300",
@@ -41953,7 +41990,7 @@ var customGameSettingsSchema = (
           "en-US": "Team 2",
           "es-ES": "Equipo 2",
           "es-MX": "Equipo 2",
-          "fr-FR": "\xC9quipe 2",
+          "fr-FR": "\xC9quipe\xA02",
           "it-IT": "Squadra 2",
           "ja-JP": "\u30C1\u30FC\u30E02",
           "ko-KR": "2\uD300",
@@ -42100,7 +42137,7 @@ var customGameSettingsSchema = (
             "ru-RU": "\u0411\u044B\u0441\u0442\u0440\u0430\u044F \u0430\u0442\u0430\u043A\u0430 \u0431\u043B\u0438\u0436\u043D\u0435\u0433\u043E \u0431\u043E\u044F",
             "th-TH": "\u0E01\u0E32\u0E23\u0E42\u0E08\u0E21\u0E15\u0E35\u0E23\u0E30\u0E22\u0E30\u0E1B\u0E23\u0E30\u0E0A\u0E34\u0E14\u0E41\u0E1A\u0E1A\u0E23\u0E27\u0E14\u0E40\u0E23\u0E47\u0E27",
             "tr-TR": "Yak\u0131n Darbe",
-            "zh-CN": "\u8FD1\u8EAB\u653B\u51FB",
+            "zh-CN": "\u5FEB\u901F\u8FD1\u8EAB\u653B\u51FB",
             "zh-TW": "\u5FEB\u901F\u8FD1\u6230\u653B\u64CA"
           },
           "enableSpawningWithUlt": {
@@ -42267,7 +42304,7 @@ var customGameSettingsSchema = (
             "pl-PL": "Otrzymane leczenie",
             "pt-BR": "Cura recebida",
             "ru-RU": "\u041F\u043E\u043B\u0443\u0447\u0430\u0435\u043C\u043E\u0435 \u0438\u0441\u0446\u0435\u043B\u0435\u043D\u0438\u0435",
-            "th-TH": "\u0E2E\u0E35\u0E25\u0E17\u0E35\u0E48\u0E44\u0E14\u0E49\u0E23\u0E31\u0E1A",
+            "th-TH": "\u0E01\u0E32\u0E23\u0E2E\u0E35\u0E25\u0E17\u0E35\u0E48\u0E44\u0E14\u0E49\u0E23\u0E31\u0E1A",
             "tr-TR": "Al\u0131nan \u0130yile\u015Ftirme",
             "zh-CN": "\u53D7\u5230\u6CBB\u7597\u91CF",
             "zh-TW": "\u53D7\u5230\u7684\u6CBB\u7642\u6548\u679C"
@@ -42533,7 +42570,7 @@ var customGameSettingsSchema = (
             "ja-JP": "\u81EA\u5DF1\u56DE\u5FA9\u30D1\u30C3\u30B7\u30D6",
             "ko-KR": "\uC0DD\uBA85\uB825 \uC9C0\uC18D \uC7AC\uC0DD",
             "pl-PL": "Pasywna regeneracja zdrowia",
-            "pt-BR": "Regenera\xE7\xE3o de Vida Passiva",
+            "pt-BR": "Regenera\xE7\xE3o Passiva de Vida",
             "ru-RU": "\u041F\u0430\u0441\u0441\u0438\u0432\u043D\u043E\u0435 \u0432\u043E\u0441\u0441\u0442\u0430\u043D\u043E\u0432\u043B\u0435\u043D\u0438\u0435 \u0437\u0434\u043E\u0440\u043E\u0432\u044C\u044F",
             "th-TH": "\u0E01\u0E32\u0E23\u0E1F\u0E37\u0E49\u0E19\u0E1F\u0E39\u0E1E\u0E25\u0E31\u0E07\u0E0A\u0E35\u0E27\u0E34\u0E15\u0E17\u0E35\u0E48\u0E40\u0E1B\u0E47\u0E19\u0E04\u0E27\u0E32\u0E21\u0E2A\u0E32\u0E21\u0E32\u0E23\u0E16\u0E15\u0E34\u0E14\u0E15\u0E31\u0E27",
             "tr-TR": "Pasif Can Yenileme",
@@ -42557,7 +42594,7 @@ var customGameSettingsSchema = (
             "fr-FR": "%1$s",
             "it-IT": "%1$s",
             "ja-JP": "%1$s",
-            "ko-KR": "%1$s\uD68C",
+            "ko-KR": "%1$s",
             "pl-PL": "%1$s",
             "pt-BR": "%1$s",
             "ru-RU": "%1$s",
@@ -42573,15 +42610,16 @@ var customGameSettingsSchema = (
               "lucio",
               "soldier",
               "wreckingBall",
-              "zenyatta"
+              "zenyatta",
+              "lifeweaver"
             ],
             "en-US": "%1$s Cooldown Time",
             "de-DE": "%1$s \u2013 Abklingzeit",
             "es-ES": "Tiempo de reutilizaci\xF3n: %1$s",
             "es-MX": "Tiempo de reutilizaci\xF3n de %1$s",
-            "fr-FR": "Temps de recharge : %1$s",
+            "fr-FR": "Temps de recharge\xA0: %1$s",
             "it-IT": "%1$s - Tempo di recupero",
-            "ja-JP": "%1$s \u30AF\u30FC\u30EB\u30C0\u30A6\u30F3\u6642\u9593",
+            "ja-JP": "\u3008%1$s\u3009\u30AF\u30FC\u30EB\u30C0\u30A6\u30F3\u6642\u9593",
             "ko-KR": "%1$s \uC7AC\uC0AC\uC6A9 \uB300\uAE30\uC2DC\uAC04",
             "pl-PL": "Czas odnowienia: %1$s",
             "pt-BR": "Tempo de recarga de %1$s",
@@ -42605,7 +42643,7 @@ var customGameSettingsSchema = (
             "fr-FR": "%1$s",
             "it-IT": "%1$s",
             "ja-JP": "%1$s",
-            "ko-KR": "%1$s\uD68C",
+            "ko-KR": "%1$s",
             "pl-PL": "%1$s",
             "pt-BR": "%1$s",
             "ru-RU": "%1$s",
@@ -42626,9 +42664,9 @@ var customGameSettingsSchema = (
             "de-DE": "%1$s \u2013 Abklingzeit",
             "es-ES": "Tiempo de reutilizaci\xF3n: %1$s",
             "es-MX": "Tiempo de reutilizaci\xF3n de %1$s",
-            "fr-FR": "Temps de recharge : %1$s",
+            "fr-FR": "Temps de recharge\xA0: %1$s",
             "it-IT": "%1$s - Tempo di recupero",
-            "ja-JP": "%1$s \u30AF\u30FC\u30EB\u30C0\u30A6\u30F3\u6642\u9593",
+            "ja-JP": "\u3008%1$s\u3009\u30AF\u30FC\u30EB\u30C0\u30A6\u30F3\u6642\u9593",
             "ko-KR": "%1$s \uC7AC\uC0AC\uC6A9 \uB300\uAE30\uC2DC\uAC04",
             "pl-PL": "Czas odnowienia: %1$s",
             "pt-BR": "Tempo de recarga de %1$s",
@@ -42653,7 +42691,7 @@ var customGameSettingsSchema = (
             "fr-FR": "%1$s",
             "it-IT": "%1$s",
             "ja-JP": "%1$s",
-            "ko-KR": "%1$s\uD68C",
+            "ko-KR": "%1$s",
             "pl-PL": "%1$s",
             "pt-BR": "%1$s",
             "ru-RU": "%1$s",
@@ -42672,9 +42710,9 @@ var customGameSettingsSchema = (
             "de-DE": "%1$s \u2013 Abklingzeit",
             "es-ES": "Tiempo de reutilizaci\xF3n: %1$s",
             "es-MX": "Tiempo de reutilizaci\xF3n de %1$s",
-            "fr-FR": "Temps de recharge : %1$s",
+            "fr-FR": "Temps de recharge\xA0: %1$s",
             "it-IT": "%1$s - Tempo di recupero",
-            "ja-JP": "%1$s \u30AF\u30FC\u30EB\u30C0\u30A6\u30F3\u6642\u9593",
+            "ja-JP": "\u3008%1$s\u3009\u30AF\u30FC\u30EB\u30C0\u30A6\u30F3\u6642\u9593",
             "ko-KR": "%1$s \uC7AC\uC0AC\uC6A9 \uB300\uAE30\uC2DC\uAC04",
             "pl-PL": "Czas odnowienia: %1$s",
             "pt-BR": "Tempo de recarga de %1$s",
@@ -42776,7 +42814,7 @@ var customGameSettingsSchema = (
             "fr-FR": "%1$s",
             "it-IT": "%1$s",
             "ja-JP": "%1$s",
-            "ko-KR": "%1$s\uD68C",
+            "ko-KR": "%1$s",
             "pl-PL": "%1$s",
             "pt-BR": "%1$s",
             "ru-RU": "%1$s",
@@ -42824,7 +42862,7 @@ var customGameSettingsSchema = (
             "fr-FR": "%1$s",
             "it-IT": "%1$s",
             "ja-JP": "%1$s",
-            "ko-KR": "%1$s\uD68C",
+            "ko-KR": "%1$s",
             "pl-PL": "%1$s",
             "pt-BR": "%1$s",
             "ru-RU": "%1$s",
@@ -42837,7 +42875,6 @@ var customGameSettingsSchema = (
             "guid": "000000005B84",
             "values": "__percent__",
             "include": [
-              "bastion",
               "brigitte",
               "doomfist",
               "domina",
@@ -42863,9 +42900,9 @@ var customGameSettingsSchema = (
             "de-DE": "%1$s \u2013 Abklingzeit",
             "es-ES": "Tiempo de reutilizaci\xF3n: %1$s",
             "es-MX": "Tiempo de reutilizaci\xF3n de %1$s",
-            "fr-FR": "Temps de recharge : %1$s",
+            "fr-FR": "Temps de recharge\xA0: %1$s",
             "it-IT": "%1$s - Tempo di recupero",
-            "ja-JP": "%1$s \u30AF\u30FC\u30EB\u30C0\u30A6\u30F3\u6642\u9593",
+            "ja-JP": "\u3008%1$s\u3009\u30AF\u30FC\u30EB\u30C0\u30A6\u30F3\u6642\u9593",
             "ko-KR": "%1$s \uC7AC\uC0AC\uC6A9 \uB300\uAE30\uC2DC\uAC04",
             "pl-PL": "Czas odnowienia: %1$s",
             "pt-BR": "Tempo de recarga de %1$s",
@@ -42887,7 +42924,7 @@ var customGameSettingsSchema = (
             "es-MX": "%1$s Tiempo m\xE1ximo",
             "fr-FR": "Dur\xE9e maximale de %1$s",
             "it-IT": "%1$s - Tempo massimo",
-            "ja-JP": "%1$s \u6700\u5927\u6642\u9593",
+            "ja-JP": "\u3008%1$s\u3009\u6700\u5927\u6642\u9593",
             "ko-KR": "%1$s \uCD5C\uB300 \uC2DC\uAC04",
             "pl-PL": "Maksymalny czas %1$s",
             "pt-BR": "Tempo m\xE1ximo de %1$s",
@@ -42900,7 +42937,6 @@ var customGameSettingsSchema = (
           "secondaryFireRechargeRate%": {
             "values": "__percent__",
             "include": [
-              "brigitte",
               "dva",
               "jetpackCat",
               "reinhardt",
@@ -42914,7 +42950,7 @@ var customGameSettingsSchema = (
             "es-MX": "%1$s Velocidad de recarga",
             "fr-FR": "Vitesse de rechargement de %1$s",
             "it-IT": "%1$s - Velocit\xE0 di ricarica",
-            "ja-JP": "%1$s \u30EA\u30C1\u30E3\u30FC\u30B8\u30FB\u30EC\u30FC\u30C8",
+            "ja-JP": "\u3008%1$s\u3009\u30EA\u30C1\u30E3\u30FC\u30B8\u30FB\u30EC\u30FC\u30C8",
             "ko-KR": "%1$s \uCDA9\uC804\uC728",
             "pl-PL": "Tempo do\u0142adowania %1$s",
             "pt-BR": "Taxa de recarga de %1$s ",
@@ -42932,7 +42968,6 @@ var customGameSettingsSchema = (
               "baptiste",
               "genji",
               "illari",
-              "kiriko",
               "cassidy",
               "mei",
               "mercy",
@@ -42965,7 +43000,6 @@ var customGameSettingsSchema = (
             "values": "__boolReverseOnOff__",
             "include": [
               "ana",
-              "ashe",
               "widowmaker"
             ],
             "en-US": "No Automatic Fire",
@@ -43018,7 +43052,7 @@ var customGameSettingsSchema = (
             "de-DE": "%1$s Energieaufladungsrate",
             "es-ES": "%1$s de \xEDndice de carga de energ\xEDa",
             "es-MX": "%1$s de tasa de carga de energ\xEDa",
-            "fr-FR": "Vitesse de rechargement de l\u2019\xE9nergie : %1$s",
+            "fr-FR": "Vitesse de rechargement de l\u2019\xE9nergie\xA0: %1$s",
             "it-IT": "%1$s Velocit\xE0 di ricarica energia",
             "ja-JP": "%1$s \u30A8\u30CD\u30EB\u30AE\u30FC \u30C1\u30E3\u30FC\u30B8\u7387",
             "ko-KR": "%1$s \uC5D0\uB108\uC9C0 \uCDA9\uC804\uB960",
@@ -43078,7 +43112,7 @@ var customGameSettingsSchema = (
               "es-MX": "Escala de derribo de Escopeta de dos ca\xF1ones enemigo",
               "fr-FR": "Recul du canon sci\xE9 ennemi",
               "it-IT": "Doppietta - Intensit\xE0 di respinta nemici",
-              "ja-JP": "\u30B3\u30FC\u30C1\u30FB\u30AC\u30F3 \u30CE\u30C3\u30AF\u30D0\u30C3\u30AF\u30FB\u30B9\u30AB\u30E9\u30FC \uFF08\u6575\uFF09",
+              "ja-JP": "\u3008\u30B3\u30FC\u30C1\u30FB\u30AC\u30F3\u3009\u30CE\u30C3\u30AF\u30D0\u30C3\u30AF\u30FB\u30B9\u30AB\u30E9\u30FC\uFF08\u6575\uFF09",
               "ko-KR": "\uCDA9\uACA9 \uC0F7\uAC74\uC73C\uB85C \uC801 \uBC00\uCCD0\uB0B4\uAE30 \uC218\uC900 \uC870\uC815",
               "pl-PL": "Skalowanie odrzucenia przez Obrzyn Wr\xF3g",
               "pt-BR": "Repuls\xE3o Escalar da Arma de T\xE9cnico inimigo",
@@ -43097,7 +43131,7 @@ var customGameSettingsSchema = (
               "es-MX": "Escala de derribo de Escopeta de dos ca\xF1ones uno mismo",
               "fr-FR": "Recul du canon sci\xE9 Ashe",
               "it-IT": "Doppietta - Intensit\xE0 di respinta Ashe",
-              "ja-JP": "\u30B3\u30FC\u30C1\u30FB\u30AC\u30F3 \u30CE\u30C3\u30AF\u30D0\u30C3\u30AF\u30FB\u30B9\u30AB\u30E9\u30FC \uFF08\u81EA\u8EAB\uFF09",
+              "ja-JP": "\u3008\u30B3\u30FC\u30C1\u30FB\u30AC\u30F3\u3009\u30CE\u30C3\u30AF\u30D0\u30C3\u30AF\u30FB\u30B9\u30AB\u30E9\u30FC\uFF08\u81EA\u8EAB\uFF09",
               "ko-KR": "\uCDA9\uACA9 \uC0F7\uAC74\uC73C\uB85C \uC790\uC2E0 \uBC00\uCCD0\uB0B4\uAE30 \uC218\uC900 \uC870\uC815",
               "pl-PL": "Skalowanie odrzucenia przez Obrzyn W\u0142asne",
               "pt-BR": "Repuls\xE3o Escalar da Arma de T\xE9cnico este her\xF3i",
@@ -43116,7 +43150,7 @@ var customGameSettingsSchema = (
               "es-MX": "Escala de derribo de Mecha de dinamita",
               "fr-FR": "Dur\xE9e avant explosion de la dynamite",
               "it-IT": "Dinamite - Durata miccia",
-              "ja-JP": "\u30C0\u30A4\u30CA\u30DE\u30A4\u30C8 \u6642\u9650\u30B9\u30AB\u30E9\u30FC",
+              "ja-JP": "\u3008\u30C0\u30A4\u30CA\u30DE\u30A4\u30C8\u3009\u6642\u9650\u30B9\u30AB\u30E9\u30FC",
               "ko-KR": "\uB2E4\uC774\uB108\uB9C8\uC774\uD2B8 \uD3ED\uBC1C \uC2DC\uAC04 \uC870\uC815",
               "pl-PL": "Skalowanie czasu spalania lontu Dynamitu",
               "pt-BR": "Tempo Escalar do Pavio de Dinamite",
@@ -43125,6 +43159,24 @@ var customGameSettingsSchema = (
               "tr-TR": "Dinamit F\xFCnyesi S\xFCre Skaleri",
               "zh-CN": "\u5EF6\u65F6\u96F7\u7BA1\u5F15\u7206\u65F6\u95F4",
               "zh-TW": "\u70B8\u85E5\u5F15\u7206\u6642\u9593"
+            },
+            "enableAutomaticFire": {
+              "values": "__boolReverseOnOff__",
+              "en-US": "No Automatic Fire",
+              "de-DE": "Kein Automatikmodus",
+              "es-ES": "Sin disparo autom\xE1tico",
+              "es-MX": "Sin disparo autom\xE1tico",
+              "fr-FR": "Pas de tir automatique",
+              "it-IT": "Niente fuoco automatico",
+              "ja-JP": "\u6B66\u5668\u306E\u30AA\u30FC\u30C8\u30DE\u30C1\u30C3\u30AF\u30FB\u30E2\u30FC\u30C9\u306A\u3057",
+              "ko-KR": "\uC790\uB3D9 \uC0AC\uACA9 \uBD88\uAC00",
+              "pl-PL": "Brak automatycznego ataku",
+              "pt-BR": "Sem disparos autom\xE1ticos",
+              "ru-RU": "\u0411\u0435\u0437 \u0430\u0432\u0442\u043E\u043C\u0430\u0442\u0438\u0447\u0435\u0441\u043A\u043E\u0433\u043E \u0440\u0435\u0436\u0438\u043C\u0430 \u0441\u0442\u0440\u0435\u043B\u044C\u0431\u044B",
+              "th-TH": "\u0E44\u0E21\u0E48\u0E21\u0E35\u0E22\u0E34\u0E07\u0E2D\u0E31\u0E15\u0E42\u0E19\u0E21\u0E31\u0E15\u0E34",
+              "tr-TR": "Otomatik At\u0131\u015Fs\u0131z",
+              "zh-CN": "\u201C\u6BD2\u86C7\u201D\u65E0\u6CD5\u8FDB\u884C\u666E\u901A\u653B\u51FB",
+              "zh-TW": "\u7121\u6CD5\u9032\u884C\u4E00\u822C\u5C04\u64CA"
             }
           }
         },
@@ -43139,7 +43191,7 @@ var customGameSettingsSchema = (
               "es-MX": "Escala de repulsi\xF3n de Granada t\xE1ctica A-36",
               "fr-FR": "Recul de Grenade tactique A-36",
               "it-IT": "Granata Tattica A-36 - Intensit\xE0 di respinta",
-              "ja-JP": "A-36\u30BF\u30AF\u30C6\u30A3\u30AB\u30EB\u30FB\u30B0\u30EC\u30CD\u30FC\u30C9 \u30CE\u30C3\u30AF\u30D0\u30C3\u30AF\u30FB\u30B9\u30AB\u30E9\u30FC",
+              "ja-JP": "\u3008A-36\u30BF\u30AF\u30C6\u30A3\u30AB\u30EB\u30FB\u30B0\u30EC\u30CD\u30FC\u30C9\u3009\u30CE\u30C3\u30AF\u30D0\u30C3\u30AF\u30FB\u30B9\u30AB\u30E9\u30FC",
               "ko-KR": "A-36 \uC804\uC220 \uC218\uB958\uD0C4 \uBC00\uCCD0\uB0B4\uAE30 \uC218\uC900 \uC870\uC815",
               "pl-PL": "Granat Taktyczny A-36 \u2013 skalowanie odrzucenia",
               "pt-BR": "Repuls\xE3o Escalar da Granada T\xE1tica A-36",
@@ -43148,6 +43200,24 @@ var customGameSettingsSchema = (
               "tr-TR": "A-36 Taktiksel Bomba Geri \u0130tme Skaleri",
               "zh-CN": "A-36\u6218\u672F\u69B4\u5F39\u51FB\u9000\u500D\u7387",
               "zh-TW": "A-36\u6230\u8853\u69B4\u5F48\u64CA\u9000\u8DDD\u96E2"
+            },
+            "secondaryFireCooldown%": {
+              "values": "__percent__",
+              "en-US": "A-36 Tactical Grenade Cooldown Time",
+              "de-DE": "Taktische Granate A-36 \u2013 Abklingzeit",
+              "es-ES": "Tiempo de reutilizaci\xF3n de Granada t\xE1ctica A-36",
+              "es-MX": "Tiempo de reutilizaci\xF3n de Granada t\xE1ctica A-36",
+              "fr-FR": "Temps de recharge de Grenade tactique A-36",
+              "it-IT": "Granata Tattica A-36 - Tempo di recupero",
+              "ja-JP": "\u3008A-36\u30BF\u30AF\u30C6\u30A3\u30AB\u30EB\u30FB\u30B0\u30EC\u30CD\u30FC\u30C9\u3009\u30AF\u30FC\u30EB\u30C0\u30A6\u30F3\u6642\u9593",
+              "ko-KR": "A-36 \uC804\uC220 \uC218\uB958\uD0C4 \uC7AC\uC0AC\uC6A9 \uB300\uAE30\uC2DC\uAC04",
+              "pl-PL": "Granat Taktyczny A-36 \u2013 czas odnowienia",
+              "pt-BR": "Tempo de Recarga da Granada T\xE1tica A-36",
+              "ru-RU": "\u0412\u0440\u0435\u043C\u044F \u0432\u043E\u0441\u0441\u0442\u0430\u043D\u043E\u0432\u043B\u0435\u043D\u0438\u044F \xAB\u0422\u0430\u043A\u0442\u0438\u0447\u0435\u0441\u043A\u043E\u0439 \u0433\u0440\u0430\u043D\u0430\u0442\u044B A-36\xBB",
+              "th-TH": "\u0E40\u0E27\u0E25\u0E32\u0E04\u0E39\u0E25\u0E14\u0E32\u0E27\u0E19\u0E4C A-36 \u0E41\u0E17\u0E04\u0E15\u0E34\u0E04\u0E2D\u0E25\u0E40\u0E01\u0E23\u0E40\u0E19\u0E14",
+              "tr-TR": "A-36 Taktiksel Bomba Dolum S\xFCresi",
+              "zh-CN": "A-36\u6218\u672F\u69B4\u5F39\u51B7\u5374\u65F6\u95F4",
+              "zh-TW": "A-36\u6230\u8853\u69B4\u5F48\u51B7\u537B\u6642\u9593"
             }
           }
         },
@@ -43162,7 +43232,7 @@ var customGameSettingsSchema = (
               "es-MX": "Tiempo de reutilizaci\xF3n de Azote de escudo",
               "fr-FR": "Temps de recharge de Charge de bouclier",
               "it-IT": "Colpo di Scudo - Tempo di recupero",
-              "ja-JP": "\u30B7\u30FC\u30EB\u30C9\u30FB\u30D0\u30C3\u30B7\u30E5 \u30AF\u30FC\u30EB\u30C0\u30A6\u30F3\u6642\u9593",
+              "ja-JP": "\u3008\u30B7\u30FC\u30EB\u30C9\u30FB\u30D0\u30C3\u30B7\u30E5\u3009\u30AF\u30FC\u30EB\u30C0\u30A6\u30F3\u6642\u9593",
               "ko-KR": "\uBC29\uD328 \uBC00\uCCD0\uB0B4\uAE30 \uC7AC\uC0AC\uC6A9 \uB300\uAE30\uC2DC\uAC04",
               "pl-PL": "Czas odnowienia R\u0105bni\u0119cia Tarcz\u0105",
               "pt-BR": "Tempo de Recarga do Golpe de Escudo",
@@ -43181,7 +43251,7 @@ var customGameSettingsSchema = (
               "es-MX": "Escala de derribo de Azote de escudo",
               "fr-FR": "Recul de Charge de bouclier",
               "it-IT": "Colpo di Scudo - Intensit\xE0 di respinta",
-              "ja-JP": "\u30B7\u30FC\u30EB\u30C9\u30FB\u30D0\u30C3\u30B7\u30E5 \u30CE\u30C3\u30AF\u30D0\u30C3\u30AF\u30FB\u30B9\u30AB\u30E9\u30FC",
+              "ja-JP": "\u3008\u30B7\u30FC\u30EB\u30C9\u30FB\u30D0\u30C3\u30B7\u30E5\u3009\u30CE\u30C3\u30AF\u30D0\u30C3\u30AF\u30FB\u30B9\u30AB\u30E9\u30FC",
               "ko-KR": "\uBC29\uD328 \uBC00\uCCD0\uB0B4\uAE30 \uBC00\uCCD0\uB0B4\uAE30 \uC218\uC900 \uC870\uC815",
               "pl-PL": "Skalowanie odrzucenia R\u0105bni\u0119cie Tarcz\u0105",
               "pt-BR": "Escalar de Repuls\xE3o do Golpe de Escudo",
@@ -43200,7 +43270,7 @@ var customGameSettingsSchema = (
               "es-MX": "Escala de derribo de Azote de mangual",
               "fr-FR": "Recul de Fl\xE9au cinglant",
               "it-IT": "Frustata - Intensit\xE0 di respinta",
-              "ja-JP": "\u30A6\u30A3\u30C3\u30D7\u30FB\u30B7\u30E7\u30C3\u30C8 \u30CE\u30C3\u30AF\u30D0\u30C3\u30AF\u30FB\u30B9\u30AB\u30E9\u30FC",
+              "ja-JP": "\u3008\u30A6\u30A3\u30C3\u30D7\u30FB\u30B7\u30E7\u30C3\u30C8\u3009\u30CE\u30C3\u30AF\u30D0\u30C3\u30AF\u30FB\u30B9\u30AB\u30E9\u30FC",
               "ko-KR": "\uB3C4\uB9AC\uAE68 \uD22C\uCC99 \uBC00\uCCD0\uB0B4\uAE30 \uC218\uC900 \uC870\uC815",
               "pl-PL": "Skalowanie odrzucenia Trza\u015Bni\u0119cie",
               "pt-BR": "Escalar de Repuls\xE3o do Disparo A\xE7oitador",
@@ -43209,6 +43279,24 @@ var customGameSettingsSchema = (
               "tr-TR": "G\xFCrz K\u0131rba\xE7 Geri \u0130tme Skaleri",
               "zh-CN": "\u6D41\u661F\u98DE\u9524\u51FB\u9000\u8DDD\u79BB",
               "zh-TW": "\u61F2\u64CA\u64CA\u9000\u8DDD\u96E2"
+            },
+            "secondaryFireRechargeRate%": {
+              "values": "__percent__",
+              "en-US": "Barrier Shield Recharge Rate",
+              "de-DE": "Barrierenschild \u2013 Aufladungsrate",
+              "es-ES": "Ritmo de recarga de Escudo barrera",
+              "es-MX": "Velocidad de recarga de Escudo barrera",
+              "fr-FR": "Vitesse de recharge de Bouclier-\xE9cran",
+              "it-IT": "Scudo Protettivo - Velocit\xE0 di ricarica",
+              "ja-JP": "\u3008\u30D0\u30EA\u30A2\u30FB\u30B7\u30FC\u30EB\u30C9\u3009\u30EA\u30C1\u30E3\u30FC\u30B8\u30FB\u30EC\u30FC\u30C8",
+              "ko-KR": "\uBC29\uBCBD \uBC29\uD328 \uCDA9\uC804\uC728",
+              "pl-PL": "Tempo do\u0142adowania Tarczy Os\u0142onowej",
+              "pt-BR": "Taxa de Recarga da Barreira de Escudo",
+              "ru-RU": "\u0421\u043A\u043E\u0440\u043E\u0441\u0442\u044C \u043F\u0435\u0440\u0435\u0437\u0430\u0440\u044F\u0434\u043A\u0438 \u0449\u0438\u0442\u0430",
+              "th-TH": "\u0E2D\u0E31\u0E15\u0E23\u0E32\u0E01\u0E32\u0E23\u0E23\u0E35\u0E0A\u0E32\u0E23\u0E4C\u0E08\u0E1A\u0E32\u0E40\u0E23\u0E35\u0E22\u0E0A\u0E34\u0E25\u0E14\u0E4C",
+              "tr-TR": "Bariyer Kalkan Dolma Oran\u0131",
+              "zh-CN": "\u5C4F\u969C\u62A4\u76FE\u5145\u80FD\u901F\u5EA6",
+              "zh-TW": "\u5C4F\u969C\u9632\u76FE\u6062\u5FA9\u901F\u5EA6"
             }
           }
         },
@@ -43266,7 +43354,7 @@ var customGameSettingsSchema = (
               "es-MX": "Escala de derribo de Propulsores",
               "fr-FR": "Recul des turbor\xE9acteurs",
               "it-IT": "Retrorazzi - Intensit\xE0 di respinta",
-              "ja-JP": "\u30D6\u30FC\u30B9\u30BF\u30FC \u30CE\u30C3\u30AF\u30D0\u30C3\u30AF\u30FB\u30B9\u30AB\u30E9\u30FC",
+              "ja-JP": "\u3008\u30D6\u30FC\u30B9\u30BF\u30FC\u3009\u30CE\u30C3\u30AF\u30D0\u30C3\u30AF\u30FB\u30B9\u30AB\u30E9\u30FC",
               "ko-KR": "\uBD80\uC2A4\uD130\uB85C \uBC00\uCCD0\uB0B4\uAE30 \uC218\uC900 \uC870\uC815",
               "pl-PL": "Skalowanie odrzucenia Dopalacze",
               "pt-BR": "Repuls\xE3o escalar dos Propulsores",
@@ -43285,7 +43373,7 @@ var customGameSettingsSchema = (
               "es-MX": "Escala de derribos de Llamar armadura rob\xF3tica",
               "fr-FR": "Recul d\u2019Appel du m\xE9ca",
               "it-IT": "Richiama Mech - Intensit\xE0 di respinta",
-              "ja-JP": "\u30E1\u30C3\u30AF\u53EC\u559A \u30CE\u30C3\u30AF\u30D0\u30C3\u30AF\u30FB\u30B9\u30AB\u30E9\u30FC",
+              "ja-JP": "\u3008\u30E1\u30C3\u30AF\u53EC\u559A\u3009\u30CE\u30C3\u30AF\u30D0\u30C3\u30AF\u30FB\u30B9\u30AB\u30E9\u30FC",
               "ko-KR": "\uBA54\uCE74 \uD638\uCD9C \uBC00\uCCD0\uB0B4\uAE30 \uC218\uC900 \uC870\uC815",
               "pl-PL": "Skalowanie odrzucenia Wezwanie Mecha",
               "pt-BR": "Repuls\xE3o escalar do Chamar Mecha",
@@ -43304,7 +43392,7 @@ var customGameSettingsSchema = (
               "es-MX": "Escala de derribo de Autodestrucci\xF3n",
               "fr-FR": "Recul d\u2019Autodestruction",
               "it-IT": "Autodistruzione - Intensit\xE0 di respinta",
-              "ja-JP": "\u81EA\u7206 \u30CE\u30C3\u30AF\u30D0\u30C3\u30AF\u30FB\u30B9\u30AB\u30E9\u30FC",
+              "ja-JP": "\u3008\u81EA\u7206\u3009\u30CE\u30C3\u30AF\u30D0\u30C3\u30AF\u30FB\u30B9\u30AB\u30E9\u30FC",
               "ko-KR": "\uC790\uD3ED \uBC00\uCCD0\uB0B4\uAE30 \uC218\uC900 \uC870\uC815",
               "pl-PL": "Skalowanie odrzucenia Autodestrukcja",
               "pt-BR": "Repuls\xE3o escalar do Autodestrui\xE7\xE3o",
@@ -43346,7 +43434,7 @@ var customGameSettingsSchema = (
               "es-MX": "Tasa de carga de Bloqueo de poder",
               "fr-FR": "Vitesse de rechargement de Parade puissante",
               "it-IT": "Baluardo - Velocit\xE0 di ricarica",
-              "ja-JP": "\u30D1\u30EF\u30FC\u30FB\u30D6\u30ED\u30C3\u30AF \u30C1\u30E3\u30FC\u30B8\u7387",
+              "ja-JP": "\u3008\u30D1\u30EF\u30FC\u30FB\u30D6\u30ED\u30C3\u30AF\u3009\u30C1\u30E3\u30FC\u30B8\u7387",
               "ko-KR": "\uD30C\uC6CC \uBE14\uB77D \uCDA9\uC804\uC728",
               "pl-PL": "Tempo \u0142adowania Mocarnego Bloku",
               "pt-BR": "Taxa de carga do Bloqueio Energ\xE9tico",
@@ -43365,7 +43453,7 @@ var customGameSettingsSchema = (
               "es-MX": "Escala de derribos con Pu\xF1o cohete",
               "fr-FR": "Recul de Direct d\u2019enfer",
               "it-IT": "Pugno a Reazione - Intensit\xE0 di respinta",
-              "ja-JP": "\u30ED\u30B1\u30C3\u30C8\u30FB\u30D1\u30F3\u30C1 \u30CE\u30C3\u30AF\u30D0\u30C3\u30AF\u30FB\u30B9\u30AB\u30E9\u30FC",
+              "ja-JP": "\u3008\u30ED\u30B1\u30C3\u30C8\u30FB\u30D1\u30F3\u30C1\u3009\u30CE\u30C3\u30AF\u30D0\u30C3\u30AF\u30FB\u30B9\u30AB\u30E9\u30FC",
               "ko-KR": "\uB85C\uCF13 \uD380\uCE58 \uBC00\uCCD0\uB0B4\uAE30 \uC218\uC900 \uC870\uC815",
               "pl-PL": "Skalowanie odrzucenia Rakietowy Cios",
               "pt-BR": "Repuls\xE3o escalar do Soco Foguete",
@@ -43384,7 +43472,7 @@ var customGameSettingsSchema = (
               "es-MX": "Escala de derribos con Golpe de meteoro",
               "fr-FR": "Recul de Frappe m\xE9t\xE9ore",
               "it-IT": "Impatto Devastante - Intensit\xE0 di respinta",
-              "ja-JP": "\u30E1\u30C6\u30AA\u30FB\u30B9\u30C8\u30E9\u30A4\u30AF \u30CE\u30C3\u30AF\u30D0\u30C3\u30AF\u30FB\u30B9\u30AB\u30E9\u30FC",
+              "ja-JP": "\u3008\u30E1\u30C6\u30AA\u30FB\u30B9\u30C8\u30E9\u30A4\u30AF\u3009\u30CE\u30C3\u30AF\u30D0\u30C3\u30AF\u30FB\u30B9\u30AB\u30E9\u30FC",
               "ko-KR": "\uD30C\uBA78\uC758 \uC77C\uACA9 \uBC00\uCCD0\uB0B4\uAE30 \uC218\uC900 \uC870\uC815",
               "pl-PL": "Skalowanie odrzucenia Meteor",
               "pt-BR": "Repuls\xE3o escalar do Impacto Meteoro",
@@ -43490,7 +43578,7 @@ var customGameSettingsSchema = (
               "es-MX": "Tiempo de reutilizaci\xF3n de Zancada",
               "fr-FR": "Temps de recharge d\u2019Impulsion",
               "it-IT": "Balzo - Tempo di recupero",
-              "ja-JP": "\u4F53\u8853 \u30AF\u30FC\u30EB\u30C0\u30A6\u30F3\u6642\u9593",
+              "ja-JP": "\u3008\u4F53\u8853\u3009\u30AF\u30FC\u30EB\u30C0\u30A6\u30F3\u6642\u9593",
               "ko-KR": "\uC774\uB2E8\uB6F0\uAE30 \uC7AC\uC0AC\uC6A9 \uB300\uAE30\uC2DC\uAC04",
               "pl-PL": "Czas odnowienia Wypadu",
               "pt-BR": "Tempo de recarga do Salto",
@@ -43509,7 +43597,7 @@ var customGameSettingsSchema = (
               "es-MX": "Escala de distancia de Zancada",
               "fr-FR": "Distance d\u2019Impulsion",
               "it-IT": "Balzo - Distanza percorsa",
-              "ja-JP": "\u4F53\u8853 \u8DDD\u96E2\u30B9\u30AB\u30E9\u30FC",
+              "ja-JP": "\u3008\u4F53\u8853\u3009\u8DDD\u96E2\u30B9\u30AB\u30E9\u30FC",
               "ko-KR": "\uC774\uB2E8\uB6F0\uAE30 \uAC70\uB9AC \uC870\uC815",
               "pl-PL": "Skalowanie odleg\u0142o\u015Bci Wypadu",
               "pt-BR": "Dist\xE2ncia Escalar do Salto",
@@ -43528,7 +43616,7 @@ var customGameSettingsSchema = (
               "es-MX": "Flechas de tormenta - Cantidad",
               "fr-FR": "Rafales utilis\xE9es",
               "it-IT": "Tempesta di Frecce - Numero",
-              "ja-JP": "\u96FB\u5149\u77F3\u706B \u6570\u91CF",
+              "ja-JP": "\u3008\u96FB\u5149\u77F3\u706B\u3009\u6570\u91CF",
               "ko-KR": "\uD3ED\uD48D \uD654\uC0B4 \uAC2F\uC218",
               "pl-PL": "Ilo\u015B\u0107 Strza\u0142 Burzowych",
               "pt-BR": "Quantidade de Flechas da Tempestade",
@@ -43619,7 +43707,7 @@ var customGameSettingsSchema = (
               "es-MX": "Escala de repulsi\xF3n de Hoja dentada",
               "fr-FR": "Recul de Lame crant\xE9e",
               "it-IT": "Lama Dentata - Intensit\xE0 di respinta",
-              "ja-JP": "\u30AE\u30B6\u30AE\u30B6\u30D6\u30EC\u30FC\u30C9 \u30CE\u30C3\u30AF\u30D0\u30C3\u30AF\u30FB\u30B9\u30AB\u30E9\u30FC",
+              "ja-JP": "\u3008\u30AE\u30B6\u30AE\u30B6\u30D6\u30EC\u30FC\u30C9\u3009\u30CE\u30C3\u30AF\u30D0\u30C3\u30AF\u30FB\u30B9\u30AB\u30E9\u30FC",
               "pl-PL": "Postrz\u0119pione Ostrze \u2013 Skalowanie odrzucenia",
               "pt-BR": "Repuls\xE3o escalar da L\xE2mina Serrilhada",
               "ru-RU": "\u041C\u043D\u043E\u0436\u0438\u0442\u0435\u043B\u044C \u043E\u0442\u0431\u0440\u0430\u0441\u044B\u0432\u0430\u043D\u0438\u044F \xAB\u0417\u0430\u0437\u0443\u0431\u0440\u0435\u043D\u043D\u043E\u0433\u043E \u043A\u043B\u0438\u043D\u043A\u0430\xBB",
@@ -43638,7 +43726,7 @@ var customGameSettingsSchema = (
               "es-MX": "Retraso de Hoja dentada antes de la recuperaci\xF3n autom\xE1tica",
               "fr-FR": "D\xE9lai de Lame crant\xE9e avant le rappel automatique",
               "it-IT": "Lama Dentata - Ritardo prima del richiamo automatico",
-              "ja-JP": "\u30AE\u30B6\u30AE\u30B6\u30D6\u30EC\u30FC\u30C9 \u81EA\u52D5\u547C\u3073\u623B\u3057\u30C7\u30A3\u30EC\u30A4",
+              "ja-JP": "\u3008\u30AE\u30B6\u30AE\u30B6\u30D6\u30EC\u30FC\u30C9\u3009\u81EA\u52D5\u547C\u3073\u623B\u3057\u30C7\u30A3\u30EC\u30A4",
               "pl-PL": "Postrz\u0119pione Ostrze \u2013 Op\xF3\u017Anienie przed automatycznym przywo\u0142aniem",
               "pt-BR": "Atraso da L\xE2mina Serrilhada antes do Chamado autom\xE1tico",
               "ru-RU": "\u0417\u0430\u0434\u0435\u0440\u0436\u043A\u0430 \xAB\u0417\u0430\u0437\u0443\u0431\u0440\u0435\u043D\u043D\u043E\u0433\u043E \u043A\u043B\u0438\u043D\u043A\u0430\xBB \u043F\u0435\u0440\u0435\u0434 \u0430\u0432\u0442\u043E\u043C\u0430\u0442\u0438\u0447\u0435\u0441\u043A\u0438\u043C \u0432\u043E\u0437\u0432\u0440\u0430\u0442\u043E\u043C",
@@ -43661,7 +43749,7 @@ var customGameSettingsSchema = (
               "es-MX": "Escala de derribo de Mina de conmoci\xF3n",
               "fr-FR": "Recul de Mine incapacitante",
               "it-IT": "Mina Dirompente - Intensit\xE0 di respinta",
-              "ja-JP": "\u30B3\u30F3\u30AB\u30C3\u30B7\u30E7\u30F3\u30FB\u30DE\u30A4\u30F3 \u30CE\u30C3\u30AF\u30D0\u30C3\u30AF\u30FB\u30B9\u30AB\u30E9\u30FC",
+              "ja-JP": "\u3008\u30B3\u30F3\u30AB\u30C3\u30B7\u30E7\u30F3\u30FB\u30DE\u30A4\u30F3\u3009\u30CE\u30C3\u30AF\u30D0\u30C3\u30AF\u30FB\u30B9\u30AB\u30E9\u30FC",
               "ko-KR": "\uCDA9\uACA9 \uC9C0\uB8B0 \uBC00\uCCD0\uB0B4\uAE30 \uC218\uC900 \uC870\uC815",
               "pl-PL": "Skalowanie odrzucenia Mina Og\u0142uszaj\u0105ca",
               "pt-BR": "Repuls\xE3o escalar da Mina de Concuss\xE3o",
@@ -43680,7 +43768,7 @@ var customGameSettingsSchema = (
               "es-MX": "Escala de derribo de Lanzagranadas de fragmentaci\xF3n",
               "fr-FR": "Recul de Lance-grenades",
               "it-IT": "Lanciagranate - Intensit\xE0 di respinta",
-              "ja-JP": "\u30D5\u30E9\u30B0\u30FB\u30E9\u30F3\u30C1\u30E3\u30FC \u30CE\u30C3\u30AF\u30D0\u30C3\u30AF\u30FB\u30B9\u30AB\u30E9\u30FC",
+              "ja-JP": "\u3008\u30D5\u30E9\u30B0\u30FB\u30E9\u30F3\u30C1\u30E3\u30FC\u3009\u30CE\u30C3\u30AF\u30D0\u30C3\u30AF\u30FB\u30B9\u30AB\u30E9\u30FC",
               "ko-KR": "\uD3ED\uD0C4 \uBC1C\uC0AC\uAE30 \uBC00\uCCD0\uB0B4\uAE30 \uC218\uC900 \uC870\uC815",
               "pl-PL": "Skalowanie odrzucenia Granatnik",
               "pt-BR": "Repuls\xE3o escalar do Lan\xE7ador de Granadas",
@@ -43703,7 +43791,7 @@ var customGameSettingsSchema = (
               "es-MX": "Escala de distancia de Paso \xE1gil",
               "fr-FR": "Distance de Pas v\xE9loce",
               "it-IT": "Passo Rapido - Distanza percorsa",
-              "ja-JP": "\u795E\u51FA\u9B3C\u6CA1 \u8DDD\u96E2\u30B9\u30AB\u30E9\u30FC",
+              "ja-JP": "\u3008\u795E\u51FA\u9B3C\u6CA1\u3009\u8DDD\u96E2\u30B9\u30AB\u30E9\u30FC",
               "ko-KR": "\uC21C\uBCF4 \uAC70\uB9AC \uC870\uC815",
               "pl-PL": "Skalowanie odleg\u0142o\u015Bci Ra\u017Anego Ruchu",
               "pt-BR": "Dist\xE2ncia Escalar do Passo R\xE1pido",
@@ -43712,6 +43800,24 @@ var customGameSettingsSchema = (
               "tr-TR": "Tek Ad\u0131m Mesafe Skaleri",
               "zh-CN": "\u201C\u77AC\u201D\u8DDD\u79BB\u500D\u7387",
               "zh-TW": "\u77AC\u5F71\u6B65\u8DDD\u96E2"
+            },
+            "enableSecondaryFire": {
+              "values": "__boolOnOff__",
+              "en-US": "Secondary Fire",
+              "de-DE": "Sekund\xE4rer Feuermodus",
+              "es-ES": "Disparo secundario",
+              "es-MX": "Disparo secundario",
+              "fr-FR": "Tir secondaire",
+              "it-IT": "Fuoco secondario",
+              "ja-JP": "\u30B5\u30D6\u653B\u6483",
+              "ko-KR": "\uBCF4\uC870 \uBC1C\uC0AC",
+              "pl-PL": "Atak alternatywny",
+              "pt-BR": "Disparo secund\xE1rio",
+              "ru-RU": "\u0414\u043E\u043F. \u0440\u0435\u0436\u0438\u043C \u043E\u0433\u043D\u044F",
+              "th-TH": "\u0E01\u0E32\u0E23\u0E22\u0E34\u0E07\u0E23\u0E39\u0E1B\u0E41\u0E1A\u0E1A\u0E23\u0E2D\u0E07",
+              "tr-TR": "\u0130kincil Sald\u0131r\u0131",
+              "zh-CN": "\u8F85\u52A9\u653B\u51FB\u6A21\u5F0F",
+              "zh-TW": "\u6B21\u8981\u653B\u64CA"
             }
           }
         },
@@ -43726,7 +43832,7 @@ var customGameSettingsSchema = (
               "es-MX": "Escala de derribo de Onda sonora",
               "fr-FR": "Recul d\u2019Onde sonore",
               "it-IT": "Onda d'Urto - Intensit\xE0 di respinta",
-              "ja-JP": "\u30B5\u30A6\u30F3\u30C9\u30A6\u30A7\u30FC\u30D6 \u30CE\u30C3\u30AF\u30D0\u30C3\u30AF\u30FB\u30B9\u30AB\u30E9\u30FC",
+              "ja-JP": "\u3008\u30B5\u30A6\u30F3\u30C9\u30A6\u30A7\u30FC\u30D6\u3009\u30CE\u30C3\u30AF\u30D0\u30C3\u30AF\u30FB\u30B9\u30AB\u30E9\u30FC",
               "ko-KR": "\uC18C\uB9AC \uD30C\uB3D9 \uBC00\uCCD0\uB0B4\uAE30 \uC218\uC900 \uC870\uC815",
               "pl-PL": "Skalowanie odrzucenia Fala D\u017Awi\u0119kowa",
               "pt-BR": "Repuls\xE3o escalar da Onda Sonora",
@@ -44072,7 +44178,7 @@ var customGameSettingsSchema = (
               "es-MX": "Escala de da\xF1o m\xE1ximo de Orbe bi\xF3tico",
               "fr-FR": "Maximum de d\xE9g\xE2ts d\u2019Orbe biotique",
               "it-IT": "Globo Biotico - Intensit\xE0 danni massimi",
-              "ja-JP": "\u30D0\u30A4\u30AA\u30C6\u30A3\u30C3\u30AF\u30FB\u30AA\u30FC\u30D6 \u6700\u5927\u30C0\u30E1\u30FC\u30B8 \u30B9\u30AB\u30E9\u30FC",
+              "ja-JP": "\u3008\u30D0\u30A4\u30AA\u30C6\u30A3\u30C3\u30AF\u30FB\u30AA\u30FC\u30D6\u3009\u6700\u5927\u30C0\u30E1\u30FC\u30B8\u3009\u30B9\u30AB\u30E9\u30FC",
               "ko-KR": "\uC0DD\uCCB4 \uAD6C\uC2AC \uCD5C\uB300 \uD53C\uD574\uB7C9 \uC870\uC815",
               "pl-PL": "Skalowanie maksimum obra\u017Ce\u0144 od Kuli Biotycznej",
               "pt-BR": "Escalar do dano m\xE1x. do Orbe Bi\xF3tico",
@@ -44091,7 +44197,7 @@ var customGameSettingsSchema = (
               "es-MX": "Escala de sanaci\xF3n m\xE1xima de Orbe bi\xF3tico",
               "fr-FR": "Maximum de soins d\u2019Orbe biotique",
               "it-IT": "Globo Biotico - Intensit\xE0 cure massime",
-              "ja-JP": "\u30D0\u30A4\u30AA\u30C6\u30A3\u30C3\u30AF\u30FB\u30AA\u30FC\u30D6 \u6700\u5927\u56DE\u5FA9 \u30B9\u30AB\u30E9\u30FC",
+              "ja-JP": "\u3008\u30D0\u30A4\u30AA\u30C6\u30A3\u30C3\u30AF\u30FB\u30AA\u30FC\u30D6\u3009\u6700\u5927\u56DE\u5FA9\u3009\u30B9\u30AB\u30E9\u30FC",
               "ko-KR": "\uC0DD\uCCB4 \uAD6C\uC2AC \uCD5C\uB300 \uCE58\uC720\uB7C9 \uC870\uC815",
               "pl-PL": "Skalowanie maksimum leczenia przez Kul\u0119 Biotyczn\u0105",
               "pt-BR": "Escalar da cura m\xE1x. do Orbe Bi\xF3tico",
@@ -44152,7 +44258,7 @@ var customGameSettingsSchema = (
               "es-MX": "Escala de derribo de Explosi\xF3n conmocionante",
               "fr-FR": "Recul de Conflagration",
               "it-IT": "Scarica Esplosiva - Intensit\xE0 di respinta",
-              "ja-JP": "\u30B3\u30F3\u30AB\u30C3\u30B7\u30D6\u30FB\u30D6\u30E9\u30B9\u30C8 \u30CE\u30C3\u30AF\u30D0\u30C3\u30AF\u30FB\u30B9\u30AB\u30E9\u30FC",
+              "ja-JP": "\u3008\u30B3\u30F3\u30AB\u30C3\u30B7\u30D6\u30FB\u30D6\u30E9\u30B9\u30C8\u3009\u30CE\u30C3\u30AF\u30D0\u30C3\u30AF\u30FB\u30B9\u30AB\u30E9\u30FC",
               "ko-KR": "\uCDA9\uACA9\uD0C4 \uBC00\uCCD0\uB0B4\uAE30 \uC218\uC900 \uC870\uC815",
               "pl-PL": "Skalowanie odrzucenia Przyt\u0142aczaj\u0105cy Strza\u0142",
               "pt-BR": "Repuls\xE3o escalar da Explos\xE3o Concussiva",
@@ -44171,7 +44277,7 @@ var customGameSettingsSchema = (
               "es-MX": "Combustible ilimitado para los Propulsores levitantes",
               "fr-FR": "Carburant des stabilisateurs illimit\xE9",
               "it-IT": "Propulsori - Carburante illimitato",
-              "ja-JP": "\u30DB\u30D0\u30FC\u30FB\u30B8\u30A7\u30C3\u30C8 \u71C3\u6599\u7121\u9650",
+              "ja-JP": "\u30DB\u30D0\u30FC\u30FB\u30B8\u30A7\u30C3\u30C8\u3009\u71C3\u6599\u7121\u9650",
               "ko-KR": "\uD638\uBC84 \uCD94\uC9C4\uAE30 \uBB34\uD55C \uC5F0\uB8CC",
               "pl-PL": "Niesko\u0144czone paliwo Zawi\u015Bni\u0119cia",
               "pt-BR": "Combust\xEDvel ilimitado para a Suspens\xE3o a Jato",
@@ -44190,7 +44296,7 @@ var customGameSettingsSchema = (
               "es-MX": "Escala de velocidad vertical de Propulsores levitantes",
               "fr-FR": "Vitesse verticale des stabilisateurs",
               "it-IT": "Propulsori - Intensit\xE0 di accelerazione verticale",
-              "ja-JP": "\u30DB\u30D0\u30FC\u30FB\u30B8\u30A7\u30C3\u30C8 \u5782\u76F4\u901F\u5EA6\u30B9\u30AB\u30E9\u30FC",
+              "ja-JP": "\u3008\u30DB\u30D0\u30FC\u30FB\u30B8\u30A7\u30C3\u30C8\u3009\u5782\u76F4\u901F\u5EA6\u30B9\u30AB\u30E9\u30FC",
               "ko-KR": "\uD638\uBC84 \uCD94\uC9C4\uAE30 \uC218\uC9C1 \uC18D\uB3C4 \uC870\uC815",
               "pl-PL": "Skalowanie szybko\u015Bci wzlotu przy Zawi\u015Bni\u0119ciu",
               "pt-BR": "Acelera\xE7\xE3o escalar vertical da Suspens\xE3o a Jato",
@@ -44209,7 +44315,7 @@ var customGameSettingsSchema = (
               "es-MX": "Escala de aceleraci\xF3n de Propulsor a\xE9reo",
               "fr-FR": "Acc\xE9l\xE9ration des r\xE9acteurs",
               "it-IT": "Propulsori - Intensit\xE0 di accelerazione",
-              "ja-JP": "\u30B8\u30E3\u30F3\u30D7\u30FB\u30B8\u30A7\u30C3\u30C8 \u52A0\u901F\u30B9\u30AB\u30E9\u30FC",
+              "ja-JP": "\u3008\u30B8\u30E3\u30F3\u30D7\u30FB\u30B8\u30A7\u30C3\u30C8\u3009\u52A0\u901F\u30B9\u30AB\u30E9\u30FC",
               "ko-KR": "\uC810\uD504 \uCD94\uC9C4\uAE30 \uAC00\uC18D \uC870\uC815",
               "pl-PL": "Skalowanie przyspieszenia Skok Odrzutowy",
               "pt-BR": "Acelera\xE7\xE3o escalar do Salto Foguete",
@@ -44228,7 +44334,7 @@ var customGameSettingsSchema = (
               "es-MX": "Escalar de combustible adicional de Propulsores levitantes",
               "fr-FR": "Carburant suppl\xE9mentaire des stabilisateurs",
               "it-IT": "Propulsori - Intensit\xE0 carburante extra",
-              "ja-JP": "\u30DB\u30D0\u30FC\u30FB\u30B8\u30A7\u30C3\u30C8 \u8FFD\u52A0\u71C3\u6599\u30B9\u30AB\u30E9\u30FC",
+              "ja-JP": "\u3008\u30DB\u30D0\u30FC\u30FB\u30B8\u30A7\u30C3\u30C8\u3009\u8FFD\u52A0\u71C3\u6599\u30B9\u30AB\u30E9\u30FC",
               "ko-KR": "\uD638\uBC84 \uCD94\uC9C4\uAE30 \uCD94\uAC00 \uC5F0\uB8CC \uC870\uC815",
               "pl-PL": "Skalowanie dodatkowego paliwa Zawi\u015Bni\u0119cia",
               "pt-BR": "Escalar do Combust\xEDvel Adicional da Suspens\xE3o a Jato",
@@ -44247,7 +44353,7 @@ var customGameSettingsSchema = (
               "es-MX": "Velocidad de recarga de los Propulsores levitantes",
               "fr-FR": "Vitesse de rechargement des stabilisateurs",
               "it-IT": "Propulsori - Velocit\xE0 di ricarica",
-              "ja-JP": "\u30DB\u30D0\u30FC\u30FB\u30B8\u30A7\u30C3\u30C8 \u30EA\u30C1\u30E3\u30FC\u30B8\u30FB\u30EC\u30FC\u30C8",
+              "ja-JP": "\u3008\u30DB\u30D0\u30FC\u30FB\u30B8\u30A7\u30C3\u30C8\u3009\u30EA\u30C1\u30E3\u30FC\u30B8\u30FB\u30EC\u30FC\u30C8",
               "ko-KR": "\uD638\uBC84 \uCD94\uC9C4\uAE30 \uCDA9\uC804\uC728",
               "pl-PL": "Tempo do\u0142adowania Zawi\u015Bni\u0119cia",
               "pt-BR": "Taxa de recarga da Suspens\xE3o a Jato",
@@ -44304,7 +44410,7 @@ var customGameSettingsSchema = (
               "es-MX": "Escalar de reabastecimiento de combustible de Propulsor a\xE9reo",
               "fr-FR": "Plein des r\xE9acteurs",
               "it-IT": "Propulsori - Intensit\xE0 di rifornimento",
-              "ja-JP": "\u30B8\u30E3\u30F3\u30D7\u30FB\u30B8\u30A7\u30C3\u30C8 \u88DC\u7D66\u30B9\u30AB\u30E9\u30FC",
+              "ja-JP": "\u3008\u30B8\u30E3\u30F3\u30D7\u30FB\u30B8\u30A7\u30C3\u30C8\u3009\u88DC\u7D66\u30B9\u30AB\u30E9\u30FC",
               "ko-KR": "\uC810\uD504 \uCD94\uC9C4\uAE30 \uC5F0\uB8CC \uCDA9\uC804 \uC870\uC815",
               "pl-PL": "Skalowanie uzupe\u0142niania paliwa Skoku Odrzutowego",
               "pt-BR": "Escalar da Recarga do Salto Foguete",
@@ -44323,7 +44429,7 @@ var customGameSettingsSchema = (
               "es-MX": "Escala de derribo de Lanzacohetes",
               "fr-FR": "Recul de Lance-roquettes",
               "it-IT": "Lanciarazzi - Intensit\xE0 di respinta",
-              "ja-JP": "\u30ED\u30B1\u30C3\u30C8\u30FB\u30E9\u30F3\u30C1\u30E3\u30FC \u30CE\u30C3\u30AF\u30D0\u30C3\u30AF\u30FB\u30B9\u30AB\u30E9\u30FC",
+              "ja-JP": "\u3008\u30ED\u30B1\u30C3\u30C8\u30FB\u30E9\u30F3\u30C1\u30E3\u30FC\u3009\u30CE\u30C3\u30AF\u30D0\u30C3\u30AF\u30FB\u30B9\u30AB\u30E9\u30FC",
               "ko-KR": "\uB85C\uCF13 \uB7F0\uCC98 \uBC00\uCCD0\uB0B4\uAE30 \uC218\uC900 \uC870\uC815",
               "pl-PL": "Skalowanie odrzucenia Wyrzutnia Rakiet",
               "pt-BR": "Repuls\xE3o escalar do Lan\xE7ador de Foguetes",
@@ -44348,13 +44454,13 @@ var customGameSettingsSchema = (
               "it-IT": "Blocco Forma Nemesi",
               "ja-JP": "\u30D6\u30ED\u30C3\u30AF\uFF08\u30CD\u30E1\u30B7\u30B9\u30FB\u30D5\u30A9\u30FC\u30E0\uFF09",
               "ko-KR": "\uB9C9\uAE30 \uB124\uBA54\uC2DC\uC2A4 \uD615\uD0DC",
-              "pl-PL": "Blok Posta\u0107 Nemezis",
+              "pl-PL": "Blok posta\u0107 Nemezis",
               "pt-BR": "Bloqueio Forma N\xEAmesis",
               "ru-RU": "\u0411\u043B\u043E\u043A \u0444\u043E\u0440\u043C\u0430 \u041D\u0435\u043C\u0435\u0437\u0438\u0434\u044B",
               "th-TH": "\u0E1A\u0E25\u0E47\u0E2D\u0E04 \u0E40\u0E19\u0E40\u0E21\u0E0B\u0E34\u0E2A\u0E1F\u0E2D\u0E23\u0E4C\u0E21",
               "tr-TR": "Engelle Nemesis Formu",
               "zh-CN": "\u94C1\u81C2\uFF08\u5929\u7F5A\u5F62\u6001\uFF09",
-              "zh-TW": "\u683C\u64CB\uFF08\u5FA9\u4EC7\u5F62\u614B\uFF09"
+              "zh-TW": "\u683C\u64CB\u5FA9\u4EC7\u5F62\u614B"
             }
           }
         },
@@ -44369,7 +44475,7 @@ var customGameSettingsSchema = (
               "es-MX": "Escala de derribo de Carga",
               "fr-FR": "Recul de Charge",
               "it-IT": "Carica - Intensit\xE0 di respinta",
-              "ja-JP": "\u30C1\u30E3\u30FC\u30B8 \u30CE\u30C3\u30AF\u30D0\u30C3\u30AF\u30FB\u30B9\u30AB\u30E9\u30FC",
+              "ja-JP": "\u3008\u30C1\u30E3\u30FC\u30B8\u3009\u30CE\u30C3\u30AF\u30D0\u30C3\u30AF\u30FB\u30B9\u30AB\u30E9\u30FC",
               "ko-KR": "\uB3CC\uC9C4 \uBC00\uCCD0\uB0B4\uAE30 \uC218\uC900 \uC870\uC815",
               "pl-PL": "Skalowanie odrzucenia Szar\u017Ca",
               "pt-BR": "Repuls\xE3o escalar da Investida",
@@ -44388,13 +44494,13 @@ var customGameSettingsSchema = (
               "es-MX": "Escala de derribos de Martillo propulsado",
               "fr-FR": "Recul de Marteau \xE0 r\xE9action",
               "it-IT": "Martello a Reazione - Intensit\xE0 di respinta",
-              "ja-JP": "\u30ED\u30B1\u30C3\u30C8\u30FB\u30CF\u30F3\u30DE\u30FC \u30CE\u30C3\u30AF\u30D0\u30C3\u30AF\u30FB\u30B9\u30AB\u30E9\u30FC",
+              "ja-JP": "\u3008\u30ED\u30B1\u30C3\u30C8\u30FB\u30CF\u30F3\u30DE\u30FC\u3009\u30CE\u30C3\u30AF\u30D0\u30C3\u30AF\u30FB\u30B9\u30AB\u30E9\u30FC",
               "ko-KR": "\uB85C\uCF13 \uD574\uBA38 \uBC00\uCCD0\uB0B4\uAE30 \uC218\uC900 \uC870\uC815",
               "pl-PL": "Skalowanie odrzucenia M\u0142ot Rakietowy",
               "pt-BR": "Repuls\xE3o escalar do Martelo Propulsor",
               "ru-RU": "\u0420\u0430\u043A\u0435\u0442\u043D\u044B\u0439 \u043C\u043E\u043B\u043E\u0442: \u0441\u0438\u043B\u0430 \u043E\u0442\u0431\u0440\u0430\u0441\u044B\u0432\u0430\u043D\u0438\u044F",
               "th-TH": "\u0E1B\u0E23\u0E31\u0E1A\u0E01\u0E32\u0E23\u0E01\u0E23\u0E30\u0E40\u0E14\u0E47\u0E19\u0E16\u0E2D\u0E22\u0E2B\u0E25\u0E31\u0E07\u0E02\u0E2D\u0E07\u0E23\u0E47\u0E2D\u0E01\u0E40\u0E01\u0E15\u0E41\u0E2E\u0E21\u0E40\u0E21\u0E2D\u0E23\u0E4C",
-              "tr-TR": "Roket \xC7eki\xE7 Geri \u0130tme Skaleri",
+              "tr-TR": "Roket Balyoz Geri \u0130tme Skaleri",
               "zh-CN": "\u706B\u7BAD\u91CD\u9524\u51FB\u9000\u500D\u7387",
               "zh-TW": "\u706B\u7BAD\u939A\u64CA\u9000\u8DDD\u96E2"
             }
@@ -44411,7 +44517,7 @@ var customGameSettingsSchema = (
               "es-MX": "Escala de derribo de A todo jabal\xED",
               "fr-FR": "Recul d\u2019\xC9quarrisseur",
               "it-IT": "Porcata - Intensit\xE0 di respinta",
-              "ja-JP": "\u30DB\u30FC\u30EB\u30FB\u30DB\u30C3\u30B0 \u30CE\u30C3\u30AF\u30D0\u30C3\u30AF\u30FB\u30B9\u30AB\u30E9\u30FC",
+              "ja-JP": "\u3008\u30DB\u30FC\u30EB\u30FB\u30DB\u30C3\u30B0\u3009\u30CE\u30C3\u30AF\u30D0\u30C3\u30AF\u30FB\u30B9\u30AB\u30E9\u30FC",
               "ko-KR": "\uB3FC\uC7AC\uC559 \uBC00\uCCD0\uB0B4\uAE30 \uC218\uC900 \uC870\uC815",
               "pl-PL": "Skalowanie odrzucenia Wieprzni\u0119cie",
               "pt-BR": "Repuls\xE3o escalar do Cair Matando",
@@ -44467,7 +44573,7 @@ var customGameSettingsSchema = (
               "es-MX": "Escala de derribo de Acreci\xF3n",
               "fr-FR": "Recul de Concr\xE9tion",
               "it-IT": "Accrescimento - Intensit\xE0 di respinta",
-              "ja-JP": "\u30A2\u30AF\u30EA\u30FC\u30B7\u30E7\u30F3\u306B\u3088\u308B\u30CE\u30C3\u30AF\u30D0\u30C3\u30AF\u306E\u30B9\u30AB\u30E9\u30FC",
+              "ja-JP": "\u3008\u30A2\u30AF\u30EA\u30FC\u30B7\u30E7\u30F3\u3009\u30CE\u30C3\u30AF\u30D0\u30C3\u30AF\u306E\u30B9\u30AB\u30E9\u30FC",
               "ko-KR": "\uAC15\uCC29 \uB118\uC5B4\uB728\uB9BC \uC218\uC900 \uC870\uC815",
               "pl-PL": "Skalowanie odrzucenia Akrecja",
               "pt-BR": "Repuls\xE3o escalar de Acre\xE7\xE3o",
@@ -44490,7 +44596,7 @@ var customGameSettingsSchema = (
               "es-MX": "Escala de derribo de Cohetes Helix",
               "fr-FR": "Recul de Roquettes LX",
               "it-IT": "Razzi Helix - Intensit\xE0 di respinta",
-              "ja-JP": "\u30D8\u30EA\u30C3\u30AF\u30B9\u30FB\u30ED\u30B1\u30C3\u30C8 \u30CE\u30C3\u30AF\u30D0\u30C3\u30AF\u30FB\u30B9\u30AB\u30E9\u30FC",
+              "ja-JP": "\u3008\u30D8\u30EA\u30C3\u30AF\u30B9\u30FB\u30ED\u30B1\u30C3\u30C8\u3009\u30CE\u30C3\u30AF\u30D0\u30C3\u30AF\u30FB\u30B9\u30AB\u30E9\u30FC",
               "ko-KR": "\uB098\uC120 \uB85C\uCF13 \uBC00\uCCD0\uB0B4\uAE30 \uC218\uC900 \uC870\uC815",
               "pl-PL": "Skalowanie odrzucenia Rakiety Helix",
               "pt-BR": "Repuls\xE3o escalar dos Foguetes H\xE9lix",
@@ -44513,7 +44619,7 @@ var customGameSettingsSchema = (
               "es-MX": "Escala de duraci\xF3n de Sobrecarga",
               "fr-FR": "Dur\xE9e de Surcharge",
               "it-IT": "Sovraccarico - Durata",
-              "ja-JP": "\u30AA\u30FC\u30D0\u30FC\u30ED\u30FC\u30C9 \u52B9\u679C\u6642\u9593\u30B9\u30AB\u30E9\u30FC",
+              "ja-JP": "\u3008\u30AA\u30FC\u30D0\u30FC\u30ED\u30FC\u30C9\u3009\u52B9\u679C\u6642\u9593\u30B9\u30AB\u30E9\u30FC",
               "ko-KR": "\uACFC\uBD80\uD558 \uC9C0\uC18D\uC2DC\uAC04 \uC870\uC815",
               "pl-PL": "Skalowanie czasu dzia\u0142ania Przeci\u0105\u017Cenia",
               "pt-BR": "Escalar da dura\xE7\xE3o da Sobrecarga",
@@ -44610,7 +44716,7 @@ var customGameSettingsSchema = (
               "es-MX": "Escala de aceleraci\xF3n de Propulsores",
               "fr-FR": "Acc\xE9l\xE9ration des propulseurs",
               "it-IT": "Ipersalto - Intensit\xE0 di accelerazione",
-              "ja-JP": "\u30B8\u30E3\u30F3\u30D7\u30FB\u30D1\u30C3\u30AF \u52A0\u901F\u30B9\u30AB\u30E9\u30FC",
+              "ja-JP": "\u3008\u30B8\u30E3\u30F3\u30D7\u30FB\u30D1\u30C3\u30AF\u3009\u52A0\u901F\u30B9\u30AB\u30E9\u30FC",
               "ko-KR": "\uC810\uD504 \uD329 \uAC00\uC18D \uC870\uC815",
               "pl-PL": "Skalowanie przyspieszenia Plecak Odrzutowy",
               "pt-BR": "Acelera\xE7\xE3o escalar do Salto a Jato",
@@ -44629,7 +44735,7 @@ var customGameSettingsSchema = (
               "es-MX": "Escala de derribo de Propulsores",
               "fr-FR": "Recul des propulseurs",
               "it-IT": "Ipersalto - Intensit\xE0 di respinta",
-              "ja-JP": "\u30B8\u30E3\u30F3\u30D7\u30FB\u30D1\u30C3\u30AF \u30CE\u30C3\u30AF\u30D0\u30C3\u30AF\u30FB\u30B9\u30AB\u30E9\u30FC",
+              "ja-JP": "\u3008\u30B8\u30E3\u30F3\u30D7\u30FB\u30D1\u30C3\u30AF\u3009\u30CE\u30C3\u30AF\u30D0\u30C3\u30AF\u30FB\u30B9\u30AB\u30E9\u30FC",
               "ko-KR": "\uC810\uD504 \uD329 \uBC00\uCCD0\uB0B4\uAE30 \uC218\uC900 \uC870\uC815",
               "pl-PL": "Skalowanie odrzucenia Plecak Odrzutowy",
               "pt-BR": "Repuls\xE3o escalar do Salto a Jato",
@@ -44648,7 +44754,7 @@ var customGameSettingsSchema = (
               "es-MX": "Escala de derribo cuerpo a cuerpo de Ira primigenia",
               "fr-FR": "Recul en m\xEAl\xE9e de Rage primordiale",
               "it-IT": "Rabbia Primordiale corpo a corpo - Intensit\xE0 di respinta",
-              "ja-JP": "\u30D7\u30E9\u30A4\u30DE\u30EB\u30FB\u30EC\u30A4\u30B8\uFF08\u683C\u95D8\uFF09 \u30CE\u30C3\u30AF\u30D0\u30C3\u30AF\u30FB\u30B9\u30AB\u30E9\u30FC",
+              "ja-JP": "\u3008\u30D7\u30E9\u30A4\u30DE\u30EB\u30FB\u30EC\u30A4\u30B8\u3009\uFF08\u8FD1\u63A5\uFF09\u30CE\u30C3\u30AF\u30D0\u30C3\u30AF\u30FB\u30B9\u30AB\u30E9\u30FC",
               "ko-KR": "\uC6D0\uC2DC\uC758 \uBD84\uB178 \uBC00\uCCD0\uB0B4\uAE30 \uC218\uC900 \uC870\uC815",
               "pl-PL": "Skalowanie odrzucenia Pierwotny Sza\u0142",
               "pt-BR": "Repuls\xE3o escalar da F\xFAria Primata corpo a corpo",
@@ -44690,7 +44796,7 @@ var customGameSettingsSchema = (
               "es-MX": "Escala de derribo de Garra mec\xE1nica",
               "fr-FR": "Recul de Griffe-crampon",
               "it-IT": "Rampone - Intensit\xE0 di respinta",
-              "ja-JP": "\u30B0\u30E9\u30C3\u30D7\u30EA\u30F3\u30B0\u30FB\u30AF\u30ED\u30FC \u30CE\u30C3\u30AF\u30D0\u30C3\u30AF\u30FB\u30B9\u30AB\u30E9\u30FC",
+              "ja-JP": "\u3008\u30B0\u30E9\u30C3\u30D7\u30EA\u30F3\u30B0\u30FB\u30AF\u30ED\u30FC\u3009\u30CE\u30C3\u30AF\u30D0\u30C3\u30AF\u30FB\u30B9\u30AB\u30E9\u30FC",
               "ko-KR": "\uAC08\uACE0\uB9AC \uACE0\uC815 \uBC00\uCCD0\uB0B4\uAE30 \uC218\uC900 \uC870\uC815",
               "pl-PL": "Skalowanie odrzucenia Pazur",
               "pt-BR": "Repuls\xE3o escalar da Garra",
@@ -44709,7 +44815,7 @@ var customGameSettingsSchema = (
               "es-MX": "Escala de derribo de Campo minado",
               "fr-FR": "Recul de Champ de mines",
               "it-IT": "Campo Minato - Intensit\xE0 di respinta",
-              "ja-JP": "\u30DE\u30A4\u30F3\u30D5\u30A3\u30FC\u30EB\u30C9 \u30CE\u30C3\u30AF\u30D0\u30C3\u30AF\u30FB\u30B9\u30AB\u30E9\u30FC",
+              "ja-JP": "\u3008\u30DE\u30A4\u30F3\u30D5\u30A3\u30FC\u30EB\u30C9\u3009\u30CE\u30C3\u30AF\u30D0\u30C3\u30AF\u30FB\u30B9\u30AB\u30E9\u30FC",
               "ko-KR": "\uC9C0\uB8B0\uBC2D \uBC00\uCCD0\uB0B4\uAE30 \uC218\uC900 \uC870\uC815",
               "pl-PL": "Skalowanie odrzucenia Pole Minowe",
               "pt-BR": "Repuls\xE3o escalar do Campo Minado",
@@ -44732,7 +44838,7 @@ var customGameSettingsSchema = (
               "es-MX": "Escala de derribo secundario de Ca\xF1\xF3n de part\xEDculas",
               "fr-FR": "Recul secondaire de Canon \xE0 particules",
               "it-IT": "Cannone a Particelle - Intensit\xE0 di respinta",
-              "ja-JP": "\u30D1\u30FC\u30C6\u30A3\u30AF\u30EB\u30FB\u30AD\u30E3\u30CE\u30F3\uFF08\u30B5\u30D6\uFF09 \u30CE\u30C3\u30AF\u30D0\u30C3\u30AF\u30FB\u30B9\u30AB\u30E9\u30FC",
+              "ja-JP": "\u3008\u30D1\u30FC\u30C6\u30A3\u30AF\u30EB\u30FB\u30AD\u30E3\u30CE\u30F3\u3009\uFF08\u30B5\u30D6\u653B\u6483\uFF09\u30CE\u30C3\u30AF\u30D0\u30C3\u30AF\u30FB\u30B9\u30AB\u30E9\u30FC",
               "ko-KR": "\uC785\uC790\uD0C4 \uBC00\uCCD0\uB0B4\uAE30 \uC218\uC900 \uC870\uC815",
               "pl-PL": "Skalowanie odrzucenia Dzia\u0142o Cz\u0105steczkowe",
               "pt-BR": "Repuls\xE3o escalar do Canh\xE3o de Part\xEDculas secund\xE1rio",
@@ -44755,7 +44861,7 @@ var customGameSettingsSchema = (
               "es-MX": "Salud del \xC1rbol de la vida",
               "fr-FR": "Points de vie d\u2019Arbre de vie",
               "it-IT": "Salute Albero della Vita",
-              "ja-JP": "\u547D\u306E\u6A39 \u30E9\u30A4\u30D5\u91CF",
+              "ja-JP": "\u3008\u547D\u306E\u6A39\u3009\u30E9\u30A4\u30D5\u91CF",
               "ko-KR": "\uC0DD\uBA85\uC758 \uB098\uBB34 \uC0DD\uBA85\uB825",
               "pl-PL": "Wytrzyma\u0142o\u015B\u0107 Drzewa \u017Bycia",
               "pt-BR": "Vida da \xC1rvore da Vida",
@@ -44774,7 +44880,7 @@ var customGameSettingsSchema = (
               "es-MX": "Sanaci\xF3n de Carrera revitalizante",
               "fr-FR": "Soins d\u2019\xC9lan r\xE9g\xE9n\xE9rant",
               "it-IT": "Cure con Scatto Rinvigorente",
-              "ja-JP": "\u82E5\u8FD4\u308A\u306E\u98A8 \u56DE\u5FA9\u91CF",
+              "ja-JP": "\u3008\u82E5\u8FD4\u308A\u306E\u98A8\u3009\u56DE\u5FA9\u91CF",
               "ko-KR": "\uC0B0\uB4E4 \uAC78\uC74C\uC73C\uB85C \uCE58\uC720",
               "pl-PL": "Leczenie O\u017Cywczym P\u0119dem",
               "pt-BR": "Cura da Investida Rejuvenescedora",
@@ -44793,7 +44899,7 @@ var customGameSettingsSchema = (
               "es-MX": "Salud de Plataforma de p\xE9talos",
               "fr-FR": "Points de vie de Plateforme de p\xE9tales",
               "it-IT": "Salute Piattaforma di Petali",
-              "ja-JP": "\u30DA\u30BF\u30EB\u30FB\u30D7\u30E9\u30C3\u30C8\u30D5\u30A9\u30FC\u30E0 \u30E9\u30A4\u30D5\u91CF",
+              "ja-JP": "\u3008\u30DA\u30BF\u30EB\u30FB\u30D7\u30E9\u30C3\u30C8\u30D5\u30A9\u30FC\u30E0\u3009\u30E9\u30A4\u30D5\u91CF",
               "ko-KR": "\uC5F0\uAF43 \uB2E8\uC0C1 \uC0DD\uBA85\uB825",
               "pl-PL": "Platforma P\u0142atkowa \u2013 Leczenie",
               "pt-BR": "Vida da Plataforma de P\xE9talas",
@@ -44812,7 +44918,7 @@ var customGameSettingsSchema = (
               "es-MX": "Alcance de Agarre salvavidas y Flor sanadora",
               "fr-FR": "Port\xE9e d\u2019Emprise salvatrice et de Fleur de soins",
               "it-IT": "Portata Presa Vitale e Bocciolo Curativo",
-              "ja-JP": "\u30E9\u30A4\u30D5\u30B0\u30EA\u30C3\u30D7\u3068\u30D2\u30FC\u30EA\u30F3\u30B0\u30FB\u30D6\u30ED\u30C3\u30B5\u30E0 \u7BC4\u56F2",
+              "ja-JP": "\u3008\u30E9\u30A4\u30D5\u30B0\u30EA\u30C3\u30D7\u3068\u30D2\u30FC\u30EA\u30F3\u30B0\u30FB\u30D6\u30ED\u30C3\u30B5\u30E0\u3009\u7BC4\u56F2",
               "ko-KR": "\uAD6C\uC6D0\uC758 \uC190\uAE38\uC640 \uCE58\uC720\uC758 \uAF43 \uC0AC\uAC70\uB9AC",
               "pl-PL": "Zasi\u0119g Pomocnej D\u0142oni i Lecz\u0105cego Rozkwitu",
               "pt-BR": "Alcance do Abra\xE7o Vital e do Desabrochar Curativo",
@@ -44895,6 +45001,24 @@ var customGameSettingsSchema = (
               "tr-TR": "Silahlar Etkinle\u015Ftirildi",
               "zh-CN": "\u53EF\u7528\u6B66\u5668",
               "zh-TW": "\u53EF\u4F7F\u7528\u6B66\u5668"
+            },
+            "ability1Cooldown%": {
+              "values": "__percent__",
+              "en-US": "Rejuvenating Dash Cooldown Time",
+              "de-DE": "Regenerativer Spurt \u2013 Abklingzeit",
+              "es-ES": "Tiempo de reutilizaci\xF3n de Paso regenerador",
+              "es-MX": "Tiempo de reutilizaci\xF3n de Carrera revitalizante",
+              "fr-FR": "Temps de recharge\xA0: \xC9lan r\xE9g\xE9n\xE9rant",
+              "it-IT": "Tempo di recupero di Scatto Rinvigorente",
+              "ja-JP": "\u82E5\u8FD4\u308A\u306E\u98A8 \u30AF\u30FC\u30EB\u30C0\u30A6\u30F3\u6642\u9593",
+              "ko-KR": "\uC0B0\uB4E4 \uAC78\uC74C \uC7AC\uC0AC\uC6A9 \uB300\uAE30 \uC2DC\uAC04",
+              "pl-PL": "Czas odnowienia O\u017Cywczego P\u0119du",
+              "pt-BR": "Tempo de Recarga da Investida Rejuvenescedora",
+              "ru-RU": "\u0412\u0440\u0435\u043C\u044F \u0432\u043E\u0441\u0441\u0442\u0430\u043D\u043E\u0432\u043B\u0435\u043D\u0438\u044F \xAB\u0420\u044B\u0432\u043A\u0430 \u0432\u043E\u0441\u0441\u0442\u0430\u043D\u043E\u0432\u043B\u0435\u043D\u0438\u044F\xBB",
+              "th-TH": "\u0E40\u0E27\u0E25\u0E32\u0E04\u0E39\u0E25\u0E14\u0E32\u0E27\u0E19\u0E4C\u0E02\u0E2D\u0E07\u0E23\u0E35\u0E08\u0E39\u0E27\u0E35\u0E40\u0E19\u0E15\u0E34\u0E49\u0E07\u0E41\u0E14\u0E0A",
+              "tr-TR": "Gen\xE7le\u015Ftiren Ko\u015Fu Dolum S\xFCresi",
+              "zh-CN": "\u56DE\u6625\u75BE\u884C\u51B7\u5374\u65F6\u95F4",
+              "zh-TW": "\u6062\u5FA9\u885D\u523A\u51B7\u537B\u6642\u9593"
             }
           }
         },
@@ -44971,17 +45095,17 @@ var customGameSettingsSchema = (
               "guid": "00000002356E",
               "de-DE": "Zackenwall \u2013 R\xFCcksto\xDF",
               "es-ES": "Repulsi\xF3n de Muro afilado",
-              "es-MX": "Escala de derribos de Muro de p\xFAas",
+              "es-MX": "Repulsi\xF3n de Muro de p\xFAas",
               "fr-FR": "Recul de Mur dentel\xE9",
-              "it-IT": "Muro Spinato - Intensit\xE0 di respinta",
-              "ja-JP": "\u30B8\u30E3\u30AE\u30FC\u30FB\u30A6\u30A9\u30FC\u30EB\u30FB\u30CE\u30C3\u30AF\u30D0\u30C3\u30AF\u30FB\u30B9\u30AB\u30E9\u30FC",
-              "ko-KR": "\uAC00\uC2DC\uBCBD \uBC00\uCCD0\uB0B4\uAE30 \uC218\uC900 \uC870\uC815",
-              "pl-PL": "Skalowanie odrzucenia przez Kolczast\u0105 \u015Acian\u0119",
-              "pt-BR": "Repuls\xE3o Escalar da Barreira Espinhosa",
-              "ru-RU": "\u0417\u0443\u0431\u0447\u0430\u0442\u0430\u044F \u0441\u0442\u0435\u043D\u0430: \u0441\u0438\u043B\u0430 \u043E\u0442\u0431\u0440\u0430\u0441\u044B\u0432\u0430\u043D\u0438\u044F",
-              "th-TH": "\u0E1B\u0E23\u0E31\u0E1A\u0E01\u0E32\u0E23\u0E01\u0E23\u0E30\u0E40\u0E14\u0E47\u0E19\u0E16\u0E2D\u0E22\u0E2B\u0E25\u0E31\u0E07\u0E02\u0E2D\u0E07\u0E41\u0E08\u0E47\u0E01\u0E14\u0E4C\u0E27\u0E2D\u0E25\u0E25\u0E4C",
-              "tr-TR": "Di\u015Fli Duvar Geri \u0130tme Skaleri",
-              "zh-CN": "\u5C16\u523A\u5899\u51FB\u9000\u500D\u7387",
+              "it-IT": "Muro Spinato - Respinta",
+              "ja-JP": "\u3008\u30B8\u30E3\u30AE\u30FC\u30FB\u30A6\u30A9\u30FC\u30EB\u3009\u30CE\u30C3\u30AF\u30D0\u30C3\u30AF",
+              "ko-KR": "\uAC00\uC2DC\uBCBD \uBC00\uCCD0\uB0B4\uAE30 \uC218\uC900",
+              "pl-PL": "Odrzucenie przez Kolczast\u0105 \u015Acian\u0119",
+              "pt-BR": "Repuls\xE3o da Barreira Espinhosa",
+              "ru-RU": "\u0417\u0443\u0431\u0447\u0430\u0442\u0430\u044F \u0441\u0442\u0435\u043D\u0430: \u043E\u0442\u0431\u0440\u0430\u0441\u044B\u0432\u0430\u043D\u0438\u0435",
+              "th-TH": "\u0E01\u0E32\u0E23\u0E01\u0E23\u0E30\u0E40\u0E14\u0E47\u0E19\u0E16\u0E2D\u0E22\u0E2B\u0E25\u0E31\u0E07\u0E02\u0E2D\u0E07\u0E41\u0E08\u0E47\u0E01\u0E14\u0E4C\u0E27\u0E2D\u0E25\u0E25\u0E4C",
+              "tr-TR": "Di\u015Fli Duvar Geri \u0130tmesi",
+              "zh-CN": "\u5C16\u523A\u5899\u51FB\u9000",
               "zh-TW": "\u92F8\u9F52\u7246\u64CA\u9000\u8DDD\u96E2"
             },
             "ability2Health%": {
@@ -44990,17 +45114,17 @@ var customGameSettingsSchema = (
               "guid": "00000002356D",
               "de-DE": "Zackenwall \u2013 Trefferpunkte",
               "es-ES": "Salud de Muro afilado",
-              "es-MX": "Escala de salud de Muro de p\xFAas",
+              "es-MX": "Salud de Muro de p\xFAas",
               "fr-FR": "Points de vie de Mur dentel\xE9",
-              "it-IT": "Muro Spinato - Quantit\xE0 di salute",
-              "ja-JP": "\u30B8\u30E3\u30AE\u30FC\u30FB\u30A6\u30A9\u30FC\u30EB\u30FB\u30E9\u30A4\u30D5\u30FB\u30B9\u30AB\u30E9\u30FC",
-              "ko-KR": "\uAC00\uC2DC\uBCBD \uB0B4\uAD6C\uB3C4 \uC870\uC815",
-              "pl-PL": "Skalowanie wytrzyma\u0142o\u015Bci Kolczastej \u015Aciany",
-              "pt-BR": "Vida Escalar da Barreira Espinhosa",
-              "ru-RU": "\u0417\u0443\u0431\u0447\u0430\u0442\u0430\u044F \u0441\u0442\u0435\u043D\u0430: \u043C\u043D\u043E\u0436\u0438\u0442\u0435\u043B\u044C \u043F\u0440\u043E\u0447\u043D\u043E\u0441\u0442\u0438",
-              "th-TH": "\u0E1B\u0E23\u0E31\u0E1A\u0E1E\u0E25\u0E31\u0E07\u0E0A\u0E35\u0E27\u0E34\u0E15\u0E02\u0E2D\u0E07\u0E41\u0E08\u0E47\u0E01\u0E14\u0E4C\u0E27\u0E2D\u0E25\u0E25\u0E4C",
-              "tr-TR": "Di\u015Fli Duvar Can Skaleri",
-              "zh-CN": "\u5C16\u523A\u5899\u751F\u547D\u503C\u500D\u7387",
+              "it-IT": "Muro Spinato - Salute",
+              "ja-JP": "\u3008\u30B8\u30E3\u30AE\u30FC\u30FB\u30A6\u30A9\u30FC\u30EB\u3009\u30E9\u30A4\u30D5",
+              "ko-KR": "\uAC00\uC2DC\uBCBD \uB0B4\uAD6C\uB3C4",
+              "pl-PL": "Wytrzyma\u0142o\u015B\u0107 Kolczastej \u015Aciany",
+              "pt-BR": "Vida da Barreira Espinhosa",
+              "ru-RU": "\u0417\u0443\u0431\u0447\u0430\u0442\u0430\u044F \u0441\u0442\u0435\u043D\u0430: \u043F\u0440\u043E\u0447\u043D\u043E\u0441\u0442\u044C",
+              "th-TH": "\u0E1E\u0E25\u0E31\u0E07\u0E0A\u0E35\u0E27\u0E34\u0E15\u0E02\u0E2D\u0E07\u0E41\u0E08\u0E47\u0E01\u0E14\u0E4C\u0E27\u0E2D\u0E25\u0E25\u0E4C",
+              "tr-TR": "Di\u015Fli Duvar Can\u0131",
+              "zh-CN": "\u5C16\u523A\u5899\u751F\u547D\u503C",
               "zh-TW": "\u92F8\u9F52\u7246\u751F\u547D\u503C"
             },
             "secondaryFireMovementSpeedPenalty%": {
@@ -45013,17 +45137,17 @@ var customGameSettingsSchema = (
               "guid": "000000023571",
               "de-DE": "Stachelschutz \u2013 Ressourcenkosten",
               "es-ES": "Coste de recursos de Protecci\xF3n de p\xFAas",
-              "es-MX": "Escala de costo de recursos de Protecci\xF3n de p\xFAas",
+              "es-MX": "Costo de recursos de Protecci\xF3n de p\xFAas",
               "fr-FR": "Co\xFBt en ressources de Garde h\xE9riss\xE9e",
-              "it-IT": "Guardia Affilata - Costo delle risorse",
-              "ja-JP": "\u30B9\u30D1\u30A4\u30AF\u30FB\u30AC\u30FC\u30C9\u30FB\u30EA\u30BD\u30FC\u30B9\u30B3\u30B9\u30C8\u30FB\u30B9\u30AB\u30E9\u30FC",
-              "ko-KR": "\uB0A0\uCE74\uB85C\uC6B4 \uC800\uD56D \uC790\uC6D0 \uC18C\uBAA8\uB7C9 \uC870\uC815",
-              "pl-PL": "Skalowanie kosztu Kolcoobrony",
-              "pt-BR": "Custo Escalar de Recurso da Defesa Ouri\xE7ada",
-              "ru-RU": "\u0428\u0438\u043F\u0430\u0441\u0442\u0430\u044F \u043E\u0431\u043E\u0440\u043E\u043D\u0430: \u043C\u043D\u043E\u0436\u0438\u0442\u0435\u043B\u044C \u0437\u0430\u0442\u0440\u0430\u0442 \u0440\u0435\u0441\u0443\u0440\u0441\u043E\u0432",
-              "th-TH": "\u0E1B\u0E23\u0E31\u0E1A\u0E04\u0E48\u0E32\u0E17\u0E23\u0E31\u0E1E\u0E22\u0E32\u0E01\u0E23\u0E02\u0E2D\u0E07\u0E2A\u0E44\u0E1B\u0E04\u0E4C\u0E01\u0E32\u0E23\u0E4C\u0E14",
-              "tr-TR": "Emniyet Dikeni Kaynak Maliyeti Skaleri",
-              "zh-CN": "\u5C16\u523A\u62A4\u4F53\u8D44\u6E90\u6D88\u8017\u500D\u7387",
+              "it-IT": "Guardia Affilata - Costo in risorse",
+              "ja-JP": "\u3008\u30B9\u30D1\u30A4\u30AF\u30FB\u30AC\u30FC\u30C9\u3009\u30EA\u30BD\u30FC\u30B9\u30FB\u30B3\u30B9\u30C8",
+              "ko-KR": "\uB0A0\uCE74\uB85C\uC6B4 \uC800\uD56D \uC790\uC6D0 \uC18C\uBAA8\uB7C9",
+              "pl-PL": "Koszt Kolcoobrony",
+              "pt-BR": "Custo de Recurso da Defesa Ouri\xE7ada",
+              "ru-RU": "\u0428\u0438\u043F\u0430\u0441\u0442\u0430\u044F \u043E\u0431\u043E\u0440\u043E\u043D\u0430: \u0437\u0430\u0442\u0440\u0430\u0442\u0430 \u0440\u0435\u0441\u0443\u0440\u0441\u043E\u0432",
+              "th-TH": "\u0E04\u0E48\u0E32\u0E17\u0E23\u0E31\u0E1E\u0E22\u0E32\u0E01\u0E23\u0E02\u0E2D\u0E07\u0E2A\u0E44\u0E1B\u0E04\u0E4C\u0E01\u0E32\u0E23\u0E4C\u0E14",
+              "tr-TR": "Emniyet Dikeni Kaynak Maliyeti",
+              "zh-CN": "\u5C16\u523A\u62A4\u4F53\u8D44\u6E90\u6D88\u8017",
               "zh-TW": "\u5C16\u523A\u9632\u79A6\u8CC7\u6E90\u6D88\u8017\u91CF"
             },
             "secondaryFireRegen%": {
@@ -45032,17 +45156,17 @@ var customGameSettingsSchema = (
               "guid": "000000023574",
               "de-DE": "Stachelschutz \u2013 Regenerierte Ressourcen",
               "es-ES": "Regeneraci\xF3n de recursos de Protecci\xF3n de p\xFAas",
-              "es-MX": "Escala de regeneraci\xF3n de recursos de Protecci\xF3n de p\xFAas",
+              "es-MX": "Regeneraci\xF3n de recursos de Protecci\xF3n de p\xFAas",
               "fr-FR": "R\xE9g\xE9n\xE9ration de ressources de Garde h\xE9riss\xE9e",
-              "it-IT": "Guardia Affilata - Tempo di rigenerazione delle risorse",
-              "ja-JP": "\u30B9\u30D1\u30A4\u30AF\u30FB\u30AC\u30FC\u30C9\u30FB\u30EA\u30BD\u30FC\u30B9\u56DE\u5FA9\u30B9\u30AB\u30E9\u30FC",
-              "ko-KR": "\uB0A0\uCE74\uB85C\uC6B4 \uC800\uD56D \uC790\uC6D0 \uC7AC\uC0DD \uC870\uC815",
-              "pl-PL": "Skalowanie regeneracji zasob\xF3w Kolcoobrony",
-              "pt-BR": "Regenera\xE7\xE3o Escalar de Recurso da Defesa Ouri\xE7ada",
-              "ru-RU": "\u0428\u0438\u043F\u0430\u0441\u0442\u0430\u044F \u043E\u0431\u043E\u0440\u043E\u043D\u0430: \u043C\u043D\u043E\u0436\u0438\u0442\u0435\u043B\u044C \u0440\u0435\u0433\u0435\u043D\u0435\u0440\u0430\u0446\u0438\u0438 \u0440\u0435\u0441\u0443\u0440\u0441\u043E\u0432",
-              "th-TH": "\u0E1B\u0E23\u0E31\u0E1A\u0E01\u0E32\u0E23\u0E1F\u0E37\u0E49\u0E19\u0E1F\u0E39\u0E17\u0E23\u0E31\u0E1E\u0E22\u0E32\u0E01\u0E23\u0E02\u0E2D\u0E07\u0E2A\u0E44\u0E1B\u0E04\u0E4C\u0E01\u0E32\u0E23\u0E4C\u0E14",
-              "tr-TR": "Emniyet Dikeni Kaynak Yenileme Skaleri",
-              "zh-CN": "\u5C16\u523A\u62A4\u4F53\u8D44\u6E90\u6062\u590D\u500D\u7387",
+              "it-IT": "Guardia Affilata - Rigenerazione delle risorse",
+              "ja-JP": "\u3008\u30B9\u30D1\u30A4\u30AF\u30FB\u30AC\u30FC\u30C9\u3009\u30EA\u30BD\u30FC\u30B9\u56DE\u5FA9",
+              "ko-KR": "\uB0A0\uCE74\uB85C\uC6B4 \uC800\uD56D \uC790\uC6D0 \uC7AC\uC0DD\uB7C9",
+              "pl-PL": "Regeneracja zasob\xF3w Kolcoobrony",
+              "pt-BR": "Regenera\xE7\xE3o de Recurso da Defesa Ouri\xE7ada",
+              "ru-RU": "\u0428\u0438\u043F\u0430\u0441\u0442\u0430\u044F \u043E\u0431\u043E\u0440\u043E\u043D\u0430: \u0440\u0435\u0433\u0435\u043D\u0435\u0440\u0430\u0446\u0438\u044F \u0440\u0435\u0441\u0443\u0440\u0441\u043E\u0432",
+              "th-TH": "\u0E01\u0E32\u0E23\u0E1F\u0E37\u0E49\u0E19\u0E1F\u0E39\u0E17\u0E23\u0E31\u0E1E\u0E22\u0E32\u0E01\u0E23\u0E02\u0E2D\u0E07\u0E2A\u0E44\u0E1B\u0E04\u0E4C\u0E01\u0E32\u0E23\u0E4C\u0E14",
+              "tr-TR": "Emniyet Dikeni Kaynak Yenileme",
+              "zh-CN": "\u5C16\u523A\u62A4\u4F53\u8D44\u6E90\u6062\u590D",
               "zh-TW": "\u5C16\u523A\u9632\u79A6\u8CC7\u6E90\u6062\u5FA9\u91CF"
             },
             "ability1Distance%": {
@@ -45051,17 +45175,17 @@ var customGameSettingsSchema = (
               "guid": "00000002356B",
               "de-DE": "Sturzsprung \u2013 Distanz",
               "es-ES": "Distancia de Salto violento",
-              "es-MX": "Escala de distancia de Salto violento",
+              "es-MX": "Distancia de Salto violento",
               "fr-FR": "Distance de Saut violent",
-              "it-IT": "Balzo Furioso - Distanza percorsa",
-              "ja-JP": "\u30D0\u30A4\u30AA\u30EC\u30F3\u30C8\u30FB\u30EA\u30FC\u30D7\u8DDD\u96E2\u30B9\u30AB\u30E9\u30FC",
-              "ko-KR": "\uB364\uBCBC\uB4E4\uAE30 \uAC70\uB9AC \uC870\uC815",
-              "pl-PL": "Skalowanie odleg\u0142o\u015Bci Gwa\u0142townego Skoku",
-              "pt-BR": "Dist\xE2ncia Escalar do Salto Brutal",
-              "ru-RU": "\u0416\u0435\u0441\u0442\u043E\u043A\u0438\u0439 \u043D\u0430\u0441\u043A\u043E\u043A: \u043C\u043D\u043E\u0436\u0438\u0442\u0435\u043B\u044C \u0434\u0438\u0441\u0442\u0430\u043D\u0446\u0438\u0438",
-              "th-TH": "\u0E1B\u0E23\u0E31\u0E1A\u0E23\u0E30\u0E22\u0E30\u0E44\u0E27\u0E42\u0E2D\u0E40\u0E25\u0E19\u0E17\u0E4C\u0E25\u0E35\u0E1E",
-              "tr-TR": "Ha\u015Fin Atlay\u0131\u015F Mesafe Skaleri",
-              "zh-CN": "\u72C2\u8DC3\u8DDD\u79BB\u500D\u7387",
+              "it-IT": "Balzo Furioso - Distanza",
+              "ja-JP": "\u3008\u30D0\u30A4\u30AA\u30EC\u30F3\u30C8\u30FB\u30EA\u30FC\u30D7\u3009\u8DDD\u96E2",
+              "ko-KR": "\uB364\uBCBC\uB4E4\uAE30 \uAC70\uB9AC",
+              "pl-PL": "Odleg\u0142o\u015B\u0107 Gwa\u0142townego Skoku",
+              "pt-BR": "Dist\xE2ncia do Salto Brutal",
+              "ru-RU": "\u0416\u0435\u0441\u0442\u043E\u043A\u0438\u0439 \u043D\u0430\u0441\u043A\u043E\u043A: \u0434\u0430\u043B\u044C\u043D\u043E\u0441\u0442\u044C",
+              "th-TH": "\u0E23\u0E30\u0E22\u0E30\u0E02\u0E2D\u0E07\u0E44\u0E27\u0E42\u0E2D\u0E40\u0E25\u0E19\u0E17\u0E4C\u0E25\u0E35\u0E1E",
+              "tr-TR": "Ha\u015Fin Atlay\u0131\u015F Mesafesi",
+              "zh-CN": "\u72C2\u8DC3\u8DDD\u79BB",
               "zh-TW": "\u731B\u8E8D\u8DDD\u96E2"
             }
           }
@@ -45278,7 +45402,7 @@ var customGameSettingsSchema = (
               "it-IT": "Off"
             },
             "afterMirrorMatch": {
-              "guid": "000000002C54",
+              "guid": "000000004123",
               "en-US": "After A Mirror Match",
               "de-DE": "Nach Hin- und R\xFCckmatch",
               "es-ES": "Despu\xE9s de una revancha",
@@ -45291,7 +45415,7 @@ var customGameSettingsSchema = (
               "pt-BR": "Depois de uma partida espelhada",
               "ru-RU": "\u041F\u043E\u0441\u043B\u0435 \u0437\u0435\u0440\u043A\u0430\u043B\u044C\u043D\u043E\u0433\u043E \u043C\u0430\u0442\u0447\u0430",
               "th-TH": "\u0E2B\u0E25\u0E31\u0E07\u0E08\u0E1A\u0E21\u0E34\u0E40\u0E23\u0E2D\u0E23\u0E4C\u0E41\u0E21\u0E15\u0E0A\u0E4C",
-              "tr-TR": "Aynaya Kar\u015F\u0131 Ma\xE7tan Sonra",
+              "tr-TR": "Yans\u0131tma Ma\xE7\u0131ndan Sonra\n\n",
               "zh-CN": "\u653B\u9632\u8F6E\u6362\u540E",
               "zh-TW": "\u5728\u5730\u5716\u8F2A\u6D41\u653B\u9632\u4E00\u6B21\u4E4B\u5F8C"
             },
@@ -45345,7 +45469,7 @@ var customGameSettingsSchema = (
           "pl-PL": "Zmie\u0144 dru\u017Cyn\u0119 po meczu",
           "pt-BR": "Mudar de equipe ap\xF3s partida",
           "ru-RU": "\u0421\u043C\u0435\u043D\u0430 \u043A\u043E\u043C\u0430\u043D\u0434 \u043F\u043E\u0441\u043B\u0435 \u043C\u0430\u0442\u0447\u0430",
-          "th-TH": "\u0E2A\u0E25\u0E31\u0E1A\u0E17\u0E35\u0E21\u0E2B\u0E25\u0E31\u0E07\u0E08\u0E32\u0E01\u0E41\u0E21\u0E15\u0E0A\u0E4C",
+          "th-TH": "\u0E2A\u0E25\u0E31\u0E1A\u0E17\u0E35\u0E21\u0E2B\u0E25\u0E31\u0E07\u0E08\u0E1A\u0E41\u0E21\u0E15\u0E0A\u0E4C",
           "tr-TR": "Ma\xE7tan Sonra Tak\u0131mlar\u0131 De\u011Fi\u015Ftir",
           "zh-CN": "\u6BD4\u8D5B\u7ED3\u675F\u540E\u8F6C\u6362\u961F\u4F0D",
           "zh-TW": "\u5C0D\u6230\u7D50\u675F\u5F8C\u653B\u5B88\u4E92\u63DB"
@@ -46677,15 +46801,11 @@ function escapeString(content, tows) {
   var result = '"' + content.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\n/g, "\\n").replace(/\r/g, "\\r") + '"';
   if (!tows) {
     result = result.replace(/\u00AD/g, "\\z");
-    result = result.split("").map((c) => {
-      if ("\xA0\u0E00\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200A\u200B\u200C\u200D\u200E\u200F\u2028\u2029\u202A\u202B\u202C\u202D\u202E\u202F\u205F\u206A\u206B\u206C\u206D\u206E\u206F\u3000\u3164".includes(c) || c.match(/\p{Other}/gu)) {
-        return "\\u" + c.codePointAt(0)?.toString(16).padStart(4, "0");
-      }
-      return c;
-    }).join("");
+    result = result.replace(invisibleCharsRegex, (c) => "\\u" + c.codePointAt(0)?.toString(16).padStart(4, "0"));
   }
   return result;
 }
+var invisibleCharsRegex = /[\u00A0\u0E00\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200A\u200B\u200C\u200D\u200E\u200F\u2028\u2029\u202A\u202B\u202C\u202D\u202E\u202F\u205F\u206A\u206B\u206C\u206D\u206E\u206F\u3000\u3164]|\p{Other}/gu;
 function getUtf8Length(str) {
   var result = 0;
   for (var i = 0; i < str.length; i++) {
@@ -46738,7 +46858,7 @@ OverPyCompiler.prototype.warn = OverPyDecompiler.prototype.warn = function(warnT
   let fileStack_ = fileStackOverride || this.fileStack;
   warning += displayFileStack(fileStack_);
   if (this instanceof OverPyCompiler) {
-    if (this.suppressedWarningTypes.includes(warnType) || this.globallySuppressedWarningTypes.includes(warnType) || warnType === "w_type_check") {
+    if (this.suppressedWarningTypes.includes(warnType) || this.globallySuppressedWarningTypes.includes(warnType)) {
       this.hiddenWarnings.push(warning);
       return;
     }
@@ -46870,14 +46990,19 @@ function astToString(ast, nbTabs = 0) {
   }
   return result;
 }
-OverPyCompiler.prototype.getFileStackRange = function(tokens) {
-  if (tokens.length === 0) {
+OverPyCompiler.prototype.getFileStackRange = function(tokens, start = 0, end = tokens.length) {
+  if (end - start <= 0) {
     this.error("Cannot get file stack range from an empty array of tokens, please report to Zezombye");
   }
-  let result = structuredClone(tokens[0].fileStack);
-  let lastTokenFilestack = tokens[tokens.length - 1].fileStack[tokens[tokens.length - 1].fileStack.length - 1];
-  result[result.length - 1].endLine = lastTokenFilestack.endLine;
-  result[result.length - 1].endCol = lastTokenFilestack.endCol;
+  let firstTokenFilestack = tokens[start].fileStack;
+  let lastIndex = firstTokenFilestack.length - 1;
+  let result = firstTokenFilestack.slice();
+  let lastTokenFilestack = tokens[end - 1].fileStack[tokens[end - 1].fileStack.length - 1];
+  result[lastIndex] = {
+    ...firstTokenFilestack[lastIndex],
+    endLine: lastTokenFilestack.endLine,
+    endCol: lastTokenFilestack.endCol
+  };
   return result;
 };
 function displayFileStack(fileStack) {
@@ -46911,7 +47036,7 @@ function getInternalFileStack2() {
   ];
 }
 
-// node_modules/.pnpm/quickjs-emscripten-core@0.31.0/node_modules/quickjs-emscripten-core/dist/index.mjs
+// ../repo/node_modules/.pnpm/quickjs-emscripten-core@0.31.0/node_modules/quickjs-emscripten-core/dist/index.mjs
 init_chunk_JTKJZQYV();
 init_dist();
 async function newQuickJSWASMModuleFromVariant(variantOrPromise) {
@@ -47235,31 +47360,85 @@ var Token = class {
   constructor(text, fileStack) {
     this.text = text;
     this.fileStack = fileStack;
-    this.fileStack[this.fileStack.length - 1].endCol = this.fileStack[this.fileStack.length - 1].startCol + this.text.split("\n")[this.text.split("\n").length - 1].length;
-    this.fileStack[this.fileStack.length - 1].endLine = this.fileStack[this.fileStack.length - 1].startLine + this.text.split("\n").length - 1;
+    let lastMember = fileStack[fileStack.length - 1];
+    let nbNewlines = 0;
+    let lastNewlineIndex = -1;
+    for (let i = text.indexOf("\n"); i !== -1; i = text.indexOf("\n", i + 1)) {
+      nbNewlines++;
+      lastNewlineIndex = i;
+    }
+    lastMember.endCol = lastMember.startCol + (text.length - lastNewlineIndex - 1);
+    lastMember.endLine = lastMember.startLine + nbNewlines;
   }
   toString() {
     return this.text;
   }
 };
+var operatorTokens = ["==", "!=", "<=", ">=", "+=", "-=", "*=", "/=", "%=", "**=", "<", ">", "=", "+", "-", ",", "/", "%", "**", "*", ".", ":", ";", "\\"];
+var operatorTokensByFirstChar = /* @__PURE__ */ new Map();
+for (let operatorToken of operatorTokens) {
+  let firstChar = operatorToken.charCodeAt(0);
+  if (!operatorTokensByFirstChar.has(firstChar)) {
+    operatorTokensByFirstChar.set(firstChar, []);
+  }
+  operatorTokensByFirstChar.get(firstChar).push(operatorToken);
+}
+var CHAR_TAB = 9;
+var CHAR_NEWLINE = 10;
+var CHAR_CR = 13;
+var CHAR_SPACE = 32;
+var CHAR_EXCLAMATION = 33;
+var CHAR_DOUBLE_QUOTE = 34;
+var CHAR_HASH = 35;
+var CHAR_SINGLE_QUOTE = 39;
+var CHAR_OPEN_PAREN = 40;
+var CHAR_CLOSE_PAREN = 41;
+var CHAR_STAR = 42;
+var CHAR_SLASH = 47;
+var CHAR_OPEN_BRACKET = 91;
+var CHAR_BACKSLASH = 92;
+var CHAR_CLOSE_BRACKET = 93;
+var CHAR_OPEN_BRACE = 123;
+var CHAR_CLOSE_BRACE = 125;
+function isVarCharCode(c) {
+  return c >= 65 && c <= 90 || c >= 97 && c <= 122 || c >= 48 && c <= 57 || c === 95 || c === 64 || c === 36;
+}
 OverPyCompiler.prototype.tokenize = function(content) {
   if (!content.endsWith("\n")) {
     content += "\n";
   }
-  let tokens = ["==", "!=", "<=", ">=", "+=", "-=", "*=", "/=", "%=", "**=", "<", ">", "=", "+", "-", ",", "/", "%", "**", "*", ".", ":", ";", "\\"];
   let result = [];
   let bracketsLevel = 0;
   let currentLine = new LogicalLine();
   let i = 0;
   let unclosedBracketFileStack = void 0;
+  let fileStackVersion = 0;
+  let outerMembersSnapshot = null;
+  let outerMembersSnapshotVersion = -1;
+  let outerMembersSnapshotStack = null;
+  const getTokenFileStack = () => {
+    let stack = this.fileStack;
+    if (outerMembersSnapshot === null || outerMembersSnapshotVersion !== fileStackVersion || outerMembersSnapshotStack !== stack || outerMembersSnapshot.length !== stack.length - 1) {
+      outerMembersSnapshot = [];
+      for (let k2 = 0; k2 < stack.length - 1; k2++) {
+        outerMembersSnapshot.push({ ...stack[k2] });
+      }
+      outerMembersSnapshotVersion = fileStackVersion;
+      outerMembersSnapshotStack = stack;
+    }
+    let result2 = outerMembersSnapshot.slice();
+    result2.push({ ...stack[stack.length - 1] });
+    return result2;
+  };
   const addToken = (text) => {
     if (text.length === 0) {
       this.error("Token is empty, lexer broke");
     }
-    currentLine.tokens.push(new Token(text, this.getFileStackCopy()));
+    currentLine.tokens.push(new Token(text, getTokenFileStack()));
     moveCursor(text.length - 1);
   };
   const addFile = (length, callNbChars, callCols, callLines, name, startingCol, startingLine) => {
+    fileStackVersion++;
     this.fileStack.push({
       name,
       remainingChars: length,
@@ -47293,6 +47472,7 @@ OverPyCompiler.prototype.tokenize = function(content) {
             nextFile.remainingChars -= currentFile.callNbChars;
           }
           this.fileStack.pop();
+          fileStackVersion++;
         }
       }
       currentFile.startCol++;
@@ -47527,28 +47707,79 @@ ${scriptText}`, {
     this.error("Unknown preprocessor directive '" + content2 + "'");
   };
   for (i = 0; i < content.length; moveCursor(1)) {
-    if (content[i] === "\n") {
+    const c = content.charCodeAt(i);
+    if (isVarCharCode(c)) {
+      let j2 = i + 1;
+      for (; j2 < content.length && isVarCharCode(content.charCodeAt(j2)); j2++) {
+      }
+      let macroWasFound = false;
+      let word = content.substring(i, j2);
+      for (var k = 0; k < this.macros.length; k++) {
+        if (word === this.macros[k].name) {
+          let text;
+          let replacement;
+          let macroCols = 0;
+          let macroLines = 0;
+          if (this.macros[k].isFunction) {
+            let bracketPos = this.getBracketPositions(content.substring(i), true, true);
+            text = content.substring(i, i + bracketPos[1] + 1);
+            let macroArgs = this.getArgs(content.substring(i + bracketPos[0] + 1, i + bracketPos[1]));
+            replacement = this.resolveMacro(this.macros[k], macroArgs, currentLine.indentLevel);
+          } else {
+            text = this.macros[k].name;
+            replacement = this.resolveMacro(this.macros[k], [], currentLine.indentLevel);
+          }
+          content = content.substring(0, i) + replacement + content.substring(i + text.length);
+          if (text.indexOf("\n") >= 0) {
+            macroCols = text.length - text.lastIndexOf("\n");
+            macroLines = text.split("\n").length - 1;
+          } else {
+            macroCols = text.length;
+          }
+          if (replacement === void 0) {
+            this.error("Replacement is undefined");
+          }
+          addFile(replacement.length, text.length, macroCols, macroLines, this.macros[k].name, this.macros[k].startingCol, this.macros[k].fileStack[this.macros[k].fileStack.length - 1].startLine);
+          i--;
+          let currentFile = this.fileStack[this.fileStack.length - 1];
+          if (currentFile.staticMember === false) {
+            currentFile.remainingChars++;
+          }
+          macroWasFound = true;
+          break;
+        }
+      }
+      if (!macroWasFound) {
+        if ((word === "min" || word === "max") && content[i + "min".length] === "=") {
+          j2++;
+          word = content.substring(i, j2);
+        }
+        addToken(word);
+      }
+      continue;
+    }
+    if (c === CHAR_NEWLINE) {
       if (bracketsLevel === 0) {
         newLogicalLine();
       }
       continue;
     }
-    if (content[i] === "	") {
+    if (c === CHAR_TAB) {
       if (currentLine.tokens.length === 0) {
         currentLine.indentLevel += 4;
       }
       continue;
     }
-    if (content[i] === " ") {
+    if (c === CHAR_SPACE) {
       if (currentLine.tokens.length === 0) {
         currentLine.indentLevel++;
       }
       continue;
     }
-    if (content[i] === "\r") {
+    if (c === CHAR_CR) {
       continue;
     }
-    if (content[i] === "\\") {
+    if (c === CHAR_BACKSLASH) {
       let j2 = i + 1;
       for (; j2 < content.length; j2++) {
         if (content[j2] === "\n") {
@@ -47560,7 +47791,7 @@ ${scriptText}`, {
       moveCursor(j2 - i - 1 + "\n".length);
       continue;
     }
-    if (content[i] === "(" || content[i] === "[" || content[i] === "{") {
+    if (c === CHAR_OPEN_PAREN || c === CHAR_OPEN_BRACKET || c === CHAR_OPEN_BRACE) {
       bracketsLevel++;
       if (bracketsLevel === 1) {
         unclosedBracketFileStack = this.getFileStackCopy();
@@ -47568,7 +47799,7 @@ ${scriptText}`, {
       addToken(content[i]);
       continue;
     }
-    if (content[i] === ")" || content[i] === "]" || content[i] === "}") {
+    if (c === CHAR_CLOSE_PAREN || c === CHAR_CLOSE_BRACKET || c === CHAR_CLOSE_BRACE) {
       bracketsLevel--;
       if (bracketsLevel < 0) {
         this.error("Brackets level below 0 (extraneous closing bracket)");
@@ -47576,7 +47807,7 @@ ${scriptText}`, {
       addToken(content[i]);
       continue;
     }
-    if (content.startsWith("#!", i)) {
+    if (c === CHAR_HASH && content.charCodeAt(i + 1) === CHAR_EXCLAMATION) {
       let j2 = i;
       let isBackslashed2 = false;
       let preprocessingDirectiveContent = "";
@@ -47619,12 +47850,16 @@ ${scriptText}`, {
             staticMember: true,
             fileStackMemberType: "normal"
           });
+          fileStackVersion++;
           let pushLine = new LogicalLine(0, [new Token("__pushRulePrefixStack__", this.getFileStackCopy())]);
           let popLine = new LogicalLine(0, [new Token("__popRulePrefixStack__", this.getFileStackCopy())]);
           result.push(pushLine);
-          result.push(...this.tokenize(importedFileContent));
+          for (let line of this.tokenize(importedFileContent)) {
+            result.push(line);
+          }
           result.push(popLine);
           this.fileStack.pop();
+          fileStackVersion++;
           moveCursor(j2 - i - 1);
         }
       } else {
@@ -47633,7 +47868,7 @@ ${scriptText}`, {
       }
       continue;
     }
-    if (content[i] === "#") {
+    if (c === CHAR_HASH) {
       let j2 = i + 1;
       for (; j2 < content.length && content[j2] !== "\n"; j2++) {
       }
@@ -47643,7 +47878,7 @@ ${scriptText}`, {
         addToken(content.substring(i, j2));
       }
       continue;
-    } else if (content.startsWith("/*", i)) {
+    } else if (c === CHAR_SLASH && content.charCodeAt(i + 1) === CHAR_STAR) {
       let j2 = i + "/*".length;
       let foundEndOfComment = false;
       for (; j2 < content.length; j2++) {
@@ -47657,9 +47892,9 @@ ${scriptText}`, {
       }
       j2 += "*/".length;
       moveCursor(j2 - i - 1);
-    } else if (content.startsWith("*/", i)) {
+    } else if (c === CHAR_STAR && content.charCodeAt(i + 1) === CHAR_SLASH) {
       this.error("Found end of multiline comment, but no matching beginning");
-    } else if (content[i] === '"' || content[i] === "'") {
+    } else if (c === CHAR_DOUBLE_QUOTE || c === CHAR_SINGLE_QUOTE) {
       var strDelimiter = content[i];
       var foundEndOfString = false;
       var isBackslashed = false;
@@ -47681,64 +47916,19 @@ ${scriptText}`, {
       j += strDelimiter.length;
       addToken(content.substring(i, j));
     } else {
-      var j = i;
-      for (; j < content.length && isVarChar(content[j]); j++) {
-      }
-      if (j > i) {
-        let macroWasFound = false;
-        for (var k = 0; k < this.macros.length; k++) {
-          if (content.substring(i, j) === this.macros[k].name) {
-            let text;
-            let replacement;
-            let macroCols = 0;
-            let macroLines = 0;
-            if (this.macros[k].isFunction) {
-              let bracketPos = this.getBracketPositions(content.substring(i), true, true);
-              text = content.substring(i, i + bracketPos[1] + 1);
-              let macroArgs = this.getArgs(content.substring(i + bracketPos[0] + 1, i + bracketPos[1]));
-              replacement = this.resolveMacro(this.macros[k], macroArgs, currentLine.indentLevel);
-            } else {
-              text = this.macros[k].name;
-              replacement = this.resolveMacro(this.macros[k], [], currentLine.indentLevel);
-            }
-            content = content.substring(0, i) + replacement + content.substring(i + text.length);
-            if (text.indexOf("\n") >= 0) {
-              macroCols = text.length - text.lastIndexOf("\n");
-              macroLines = text.split("\n").length - 1;
-            } else {
-              macroCols = text.length;
-            }
-            if (replacement === void 0) {
-              this.error("Replacement is undefined");
-            }
-            addFile(replacement.length, text.length, macroCols, macroLines, this.macros[k].name, this.macros[k].startingCol, this.macros[k].fileStack[this.macros[k].fileStack.length - 1].startLine);
-            k = 0;
-            i--;
-            let currentFile = this.fileStack[this.fileStack.length - 1];
-            if (currentFile.staticMember === false) {
-              currentFile.remainingChars++;
-            }
-            macroWasFound = true;
-          }
-        }
-        if (!macroWasFound) {
-          if ((content.substring(i, j) === "min" || content.substring(i, j) === "max") && content[i + "min".length] === "=") {
-            j++;
-          }
-          addToken(content.substring(i, j));
-        }
-      } else {
-        let hasTokenBeenFound = false;
-        for (var h = 0; h < tokens.length; h++) {
-          if (content.startsWith(tokens[h], i)) {
-            addToken(content.substring(i, i + tokens[h].length));
+      let hasTokenBeenFound = false;
+      let candidateTokens = operatorTokensByFirstChar.get(c);
+      if (candidateTokens !== void 0) {
+        for (var h = 0; h < candidateTokens.length; h++) {
+          if (content.startsWith(candidateTokens[h], i)) {
+            addToken(candidateTokens[h]);
             hasTokenBeenFound = true;
             break;
           }
         }
-        if (!hasTokenBeenFound) {
-          this.error("Unknown token '" + content[i] + "'");
-        }
+      }
+      if (!hasTokenBeenFound) {
+        this.error("Unknown token '" + content[i] + "'");
       }
     }
   }
@@ -47997,6 +48187,78 @@ var builtInEnumNameToAstInfo = {
     type: "ColorLiteral"
   }
 };
+var operatorPrecedenceKeys;
+var operatorPrecedenceMap;
+var maxOperatorPrecedence;
+var ifPrecedence;
+var unaryPlusMinusPrecedence;
+var noOperatorPositions;
+function initOperatorTables() {
+  if (operatorPrecedenceKeys !== void 0) {
+    return;
+  }
+  operatorPrecedenceKeys = new Set(Object.keys(operatorPrecedence));
+  operatorPrecedenceMap = new Map(Object.entries(operatorPrecedence));
+  maxOperatorPrecedence = operatorPrecedence["**"];
+  noOperatorPositions = [];
+  for (let precedence = 0; precedence <= maxOperatorPrecedence; precedence++) {
+    noOperatorPositions.push(-1);
+  }
+  ifPrecedence = operatorPrecedence["if"];
+  unaryPlusMinusPrecedence = operatorPrecedence["%"] + 1;
+  if (unaryPlusMinusPrecedence >= maxOperatorPrecedence) {
+    throw new Error("Expected a free precedence level between '%' and '**' for unary plus/minus");
+  }
+}
+var tokenToFuncMapping = {
+  rule: "__rule__",
+  enum: "__enum__",
+  if: "__if__",
+  elif: "__elif__",
+  else: "__else__",
+  do: "__doWhile__",
+  for: "__for__",
+  def: "__def__",
+  while: "__while__",
+  switch: "__switch__",
+  case: "__case__",
+  default: "__default__",
+  macro: "__macro__"
+};
+var functionAliases = {
+  "destroyAllInWorldText": "destroyAllInWorldTexts",
+  "disableEnvironmentCollision": ".disableEnvironmentCollision",
+  "enableEnvironmentCollision": ".enableEnvironmentCollision",
+  "enablePlayerCollision": ".enablePlayerCollision",
+  "horizontalAngleFromDirection": "horizontalAngleOfDirection",
+  "getLastAssistID": "getLastAssistId",
+  "getLastDoT": "getLastDamageOverTimeId",
+  "getLastHoT": "getLastHealingOverTimeId",
+  "getNumberOfDoTIds": "getNumberOfDamageOverTimeIds",
+  "getNumberOfHoTIds": "getNumberOfHealingOverTimeIds",
+  "moveToTeam": ".moveToTeam",
+  "printLog": "logToInspector",
+  "rgba": "rgb",
+  "hsla": "hsl",
+  "updateEveryTick": "updateEveryFrame",
+  "angleToDirection": "directionFromAngles",
+  "buttonString": "inputBindingString",
+  "teamHasHero": "isHeroBeingPlayed",
+  "removeFromGame": ".removeFromGame",
+  "stopChasingVariable": "stopChasing",
+  "stopDoT": "stopDamageOverTime",
+  "stopHoT": "stopHealingOverTime"
+};
+var memberFunctionAliases = {
+  "setCamera": "startCamera",
+  "disableHeroHUD": "disableHeroHud",
+  "startDoT": "startDamageOverTime",
+  "startHoT": "startHealingOverTime",
+  "getCurrentHero": "getHero",
+  "hasStatusEffect": "hasStatus",
+  "stopAllDoT": "stopAllDamageOverTime",
+  "stopAllHoT": "stopAllHealingOverTime"
+};
 OverPyCompiler.prototype.parseLines = function(lines) {
   var result = [];
   let currentComments = [];
@@ -48131,22 +48393,7 @@ OverPyCompiler.prototype.parseLines = function(lines) {
         currentLineAst.comment = commentArrayToString(currentComments);
       }
       result.push(currentLineAst);
-    } else if (["rule", "enum", "if", "elif", "else", "do", "for", "def", "while", "switch", "case", "default", "macro"].includes(currentLine.tokens[0].text)) {
-      var tokenToFuncMapping = {
-        rule: "__rule__",
-        enum: "__enum__",
-        if: "__if__",
-        elif: "__elif__",
-        else: "__else__",
-        do: "__doWhile__",
-        for: "__for__",
-        def: "__def__",
-        while: "__while__",
-        switch: "__switch__",
-        case: "__case__",
-        default: "__default__",
-        macro: "__macro__"
-      };
+    } else if (currentLine.tokens[0].text in tokenToFuncMapping) {
       var funcName = tokenToFuncMapping[currentLine.tokens[0].text];
       var args = [];
       var children = [];
@@ -48408,6 +48655,7 @@ function commentArrayToString(comments) {
   return result;
 }
 OverPyCompiler.prototype.getOperator = function(tokens, operators, rtlPrecedence = false, allowUnaryPlusOrMinus = false) {
+  initOperatorTables();
   var operatorFound = null;
   var operatorPosition = -1;
   var bracketsLevel = 0;
@@ -48426,7 +48674,7 @@ OverPyCompiler.prototype.getOperator = function(tokens, operators, rtlPrecedence
     } else if (tokens[i].text === ")" || tokens[i].text === "]" || tokens[i].text === "}") {
       bracketsLevel -= step;
     } else if (bracketsLevel === 0 && operators.includes(tokens[i].text)) {
-      if (allowUnaryPlusOrMinus || i !== 0 && (!Object.keys(operatorPrecedence).includes(tokens[i - 1].text) || tokens[i - 1].text === "not" && tokens[i].text === "in") || i === 0 && tokens[i].text === "not") {
+      if (allowUnaryPlusOrMinus || i !== 0 && (!operatorPrecedenceKeys.has(tokens[i - 1].text) || tokens[i - 1].text === "not" && tokens[i].text === "in") || i === 0 && tokens[i].text === "not") {
         if (tokens[i].text === "not" && i < tokens.length - 1 && tokens[i + 1].text === "in") {
           continue;
         }
@@ -48460,18 +48708,28 @@ OverPyCompiler.prototype.parseArgs = function(funcName, args) {
     return [];
   }
   if ([".format", "__customString__", "__localizedString__", "__array__", "__dict__", "__enumType__", "range"].includes(funcName)) {
-    return args.map((x) => this.parse(x));
+    let result2 = [];
+    for (let arg of args) {
+      result2.push(this.parse(arg));
+    }
+    return result2;
   }
-  let funcArgsDict = Object.fromEntries(funcInfo.args.map((x, i) => [x.name, { index: i, ...x }]));
-  let positionalArgs = Array(funcInfo.args.length).fill(null);
+  let funcArgsDict = null;
+  let positionalArgs = [];
+  for (let i = 0; i < funcInfo.args.length; i++) {
+    positionalArgs.push(null);
+  }
   let hasKwArg = false;
   for (let [i, arg] of args.entries()) {
     if (arg.length > 2 && arg[1].text === "=") {
+      if (funcArgsDict === null) {
+        funcArgsDict = Object.fromEntries(funcInfo.args.map((x, i2) => [x.name, i2]));
+      }
       if (!(arg[0].text in funcArgsDict)) {
         this.error("Unknown keyword argument '" + arg[0].text + "' for function '" + funcName + "'", arg[0].fileStack);
       }
       hasKwArg = true;
-      let argIndex = funcArgsDict[arg[0].text].index;
+      let argIndex = funcArgsDict[arg[0].text];
       if (positionalArgs[argIndex] !== null) {
         this.error("Argument '" + arg[0].text + "' of function '" + funcName + "' is defined twice", arg[0].fileStack);
       }
@@ -48492,201 +48750,283 @@ OverPyCompiler.prototype.parseArgs = function(funcName, args) {
       }
     }
   }
-  return positionalArgs.map((x) => x instanceof Ast ? x : this.parse(x));
+  let result = [];
+  for (let positionalArg of positionalArgs) {
+    result.push(positionalArg instanceof Ast ? positionalArg : this.parse(positionalArg));
+  }
+  return result;
+};
+var comparisonOpToFuncMapping = {
+  "==": "__equals__",
+  "!=": "__inequals__",
+  "<=": "__lessThanOrEquals__",
+  ">=": "__greaterThanOrEquals__",
+  "<": "__lessThan__",
+  ">": "__greaterThan__"
+};
+var modifyOpToFuncMapping = {
+  "+=": "__add__",
+  "-=": "__subtract__",
+  "*=": "__multiply__",
+  "/=": "__divide__",
+  "%=": "__modulo__",
+  "**=": "__raiseToPower__",
+  "min=": "min",
+  "max=": "max"
+};
+var arithmeticOpToFuncMapping = {
+  "/": "__divide__",
+  "*": "__multiply__",
+  "%": "__modulo__",
+  "**": "__raiseToPower__"
 };
 OverPyCompiler.prototype.parse = function(content, kwargs = {}) {
   if (content === void 0) {
     this.error("Content is undefined");
-  } else if (content.length === 0) {
+  }
+  return this.parseRange(content, 0, content.length, kwargs);
+};
+OverPyCompiler.prototype.parseRange = function(tokens, start, end, kwargs = {}) {
+  if (end - start <= 0) {
     this.error("Content is empty (missing operand or argument?)");
   }
-  this.fileStack = content[0].fileStack;
-  debug("Parsing '" + dispTokens(content) + "'");
-  if (content[0].text === "del") {
-    let result2 = this.Ast("__del__", [this.parse(content.slice(1))]);
-    result2.fileStack = this.getFileStackRange(content);
+  this.fileStack = tokens[start].fileStack;
+  if (DEBUG_MODE) {
+    debug("Parsing '" + dispTokens(tokens.slice(start, end)) + "'");
+  }
+  let firstText = tokens[start].text;
+  if (firstText === "del") {
+    let result2 = this.Ast("__del__", [this.parseRange(tokens, start + 1, end)]);
+    result2.fileStack = this.getFileStackRange(tokens, start, end);
     return result2;
   }
-  if (content[0].text === "goto") {
-    if (content.length < 2) {
+  if (firstText === "goto") {
+    if (end - start < 2) {
       this.error("Expected a label or a formula after 'goto'");
     }
-    if (content.length === 2) {
-      if (content[1].text === "RULE_START") {
+    if (end - start === 2) {
+      if (tokens[start + 1].text === "RULE_START") {
         return this.Ast("loop");
       }
-      return this.Ast("__skip__", [this.Ast("__distanceTo__", [this.Ast(content[1].text, [], [], "Label")])]);
+      return this.Ast("__skip__", [this.Ast("__distanceTo__", [this.Ast(tokens[start + 1].text, [], [], "Label")])]);
     } else {
-      if (content[1].text !== "loc" || content[2].text !== "+") {
+      if (tokens[start + 1].text !== "loc" || tokens[start + 2].text !== "+") {
         this.error("Expected a label or 'loc+XXX' after 'goto'");
       }
-      let result2 = this.Ast("__skip__", [this.parse(content.slice(3))]);
-      result2.fileStack = this.getFileStackRange(content);
+      let result2 = this.Ast("__skip__", [this.parseRange(tokens, start + 3, end)]);
+      result2.fileStack = this.getFileStackRange(tokens, start, end);
       return result2;
     }
   }
-  if (content.length === 2 && content[1].text === ":") {
-    return this.Ast(content[0].text, [], [], "Label");
+  if (end - start === 2 && tokens[start + 1].text === ":") {
+    return this.Ast(firstText, [], [], "Label");
   }
-  if (content.length > 2 && content[content.length - 1].text === "+" && content[content.length - 2].text === "+") {
-    var op1 = this.parse(content.slice(0, content.length - 2));
-    this.fileStack = this.getFileStackRange(content);
+  if (end - start > 2 && tokens[end - 1].text === "+" && tokens[end - 2].text === "+") {
+    var op1 = this.parseRange(tokens, start, end - 2);
+    this.fileStack = this.getFileStackRange(tokens, start, end);
     return this.Ast("__assignTo__", [op1, this.Ast("__add__", [op1, this.getAstFor1()])]);
   }
-  if (content.length > 2 && content[content.length - 1].text === "-" && content[content.length - 2].text === "-") {
-    var op1 = this.parse(content.slice(0, content.length - 2));
-    this.fileStack = this.getFileStackRange(content);
+  if (end - start > 2 && tokens[end - 1].text === "-" && tokens[end - 2].text === "-") {
+    var op1 = this.parseRange(tokens, start, end - 2);
+    this.fileStack = this.getFileStackRange(tokens, start, end);
     return this.Ast("__assignTo__", [op1, this.Ast("__subtract__", [op1, this.getAstFor1()])]);
   }
   if (kwargs.minOperatorPrecedence === void 0) {
     kwargs.minOperatorPrecedence = 1;
   }
-  for (var precedence = kwargs.minOperatorPrecedence; precedence <= operatorPrecedence["**"]; precedence++) {
-    var operatorsToCheck = Object.keys(operatorPrecedence).filter((x) => operatorPrecedence[x] === precedence);
-    let allowUnary = false;
-    if (precedence > operatorPrecedence["%"] && precedence < operatorPrecedence["**"]) {
-      operatorsToCheck = ["+", "-"];
-      allowUnary = true;
+  initOperatorTables();
+  let operatorPositions = noOperatorPositions.slice();
+  let lastTopLevelDotIndex = -1;
+  let nbTopLevelBracketPairs = 0;
+  let firstTopLevelOpenBracket = -1;
+  let lastTopLevelOpenBracket = -1;
+  let firstTopLevelCloseBracket = -1;
+  {
+    let bracketsLevel = 0;
+    for (let i = start; i < end; i++) {
+      let text = tokens[i].text;
+      if (text === "(" || text === "[" || text === "{") {
+        if (bracketsLevel === 0) {
+          nbTopLevelBracketPairs++;
+          if (firstTopLevelOpenBracket === -1) {
+            firstTopLevelOpenBracket = i;
+          }
+          lastTopLevelOpenBracket = i;
+        }
+        bracketsLevel++;
+      } else if (text === ")" || text === "]" || text === "}") {
+        bracketsLevel--;
+        if (bracketsLevel === 0) {
+          if (firstTopLevelCloseBracket === -1) {
+            firstTopLevelCloseBracket = i;
+          }
+        } else if (bracketsLevel < 0) {
+          this.error("Lexer broke (bracket level is " + bracketsLevel + ")");
+        }
+      } else if (bracketsLevel === 0) {
+        if (text === ".") {
+          lastTopLevelDotIndex = i;
+          continue;
+        }
+        let precedence2 = operatorPrecedenceMap.get(text);
+        if (precedence2 === void 0) {
+          continue;
+        }
+        let isPrecededByOperator = i > start && operatorPrecedenceKeys.has(tokens[i - 1].text);
+        if (text === "+" || text === "-") {
+          if (operatorPositions[unaryPlusMinusPrecedence] === -1) {
+            operatorPositions[unaryPlusMinusPrecedence] = i;
+          }
+          if (i > start && !isPrecededByOperator) {
+            operatorPositions[precedence2] = i;
+          }
+        } else if (text === "not") {
+          if (i + 1 < end && tokens[i + 1].text === "in") {
+            continue;
+          }
+          if (i === start || !isPrecededByOperator) {
+            operatorPositions[precedence2] = i;
+          }
+        } else if (i > start && (!isPrecededByOperator || text === "in" && tokens[i - 1].text === "not")) {
+          if (precedence2 === maxOperatorPrecedence || precedence2 === ifPrecedence) {
+            if (operatorPositions[precedence2] === -1) {
+              operatorPositions[precedence2] = i;
+            }
+          } else {
+            operatorPositions[precedence2] = i;
+          }
+        }
+      }
     }
-    var rtlPrecedence = precedence === operatorPrecedence["**"] || precedence === operatorPrecedence["if"] || allowUnary === true;
-    var operatorCheck = this.getOperator(content, operatorsToCheck, rtlPrecedence, allowUnary);
-    if (operatorCheck.operatorFound === null) {
+    if (bracketsLevel !== 0) {
+      this.error("Lexer broke (bracket level is " + bracketsLevel + ")");
+    }
+  }
+  for (var precedence = kwargs.minOperatorPrecedence; precedence <= maxOperatorPrecedence; precedence++) {
+    let operatorPosition = operatorPositions[precedence];
+    if (operatorPosition === -1) {
       continue;
     }
-    var operator = operatorCheck.operatorFound;
-    var operands = [content.slice(0, operatorCheck.operatorPosition), content.slice(operatorCheck.operatorPosition + 1, content.length)];
+    var operator = tokens[operatorPosition].text;
     if (operator === "=") {
-      let result2 = this.Ast("__assignTo__", [this.parse(operands[0]), this.parse(operands[1])]);
-      result2.fileStack = this.getFileStackRange(content);
+      let result2 = this.Ast("__assignTo__", [this.parseRange(tokens, start, operatorPosition), this.parseRange(tokens, operatorPosition + 1, end)]);
+      result2.fileStack = this.getFileStackRange(tokens, start, end);
       return result2;
     } else if (operator === "if") {
-      var trueExpr = this.parse(operands[0]);
-      var elseOperands = this.splitTokens(operands[1], "else", false, false);
-      if (elseOperands.length !== 2) {
+      var trueExpr = this.parseRange(tokens, start, operatorPosition);
+      let elsePosition = -1;
+      let bracketsLevel = 0;
+      for (let i = operatorPosition + 1; i < end; i++) {
+        let text = tokens[i].text;
+        if (text === "(" || text === "[" || text === "{") {
+          bracketsLevel++;
+        } else if (text === ")" || text === "]" || text === "}") {
+          bracketsLevel--;
+        } else if (text === "else" && bracketsLevel === 0) {
+          elsePosition = i;
+          break;
+        }
+      }
+      if (elsePosition === -1) {
         this.error("Found 'if', but no 'else'");
       }
-      var falseExpr = this.parse(elseOperands[1]);
-      var condition = this.parse(elseOperands[0]);
-      this.fileStack = this.getFileStackRange(content);
+      var falseExpr = this.parseRange(tokens, elsePosition + 1, end);
+      var condition = this.parseRange(tokens, operatorPosition + 1, elsePosition);
+      this.fileStack = this.getFileStackRange(tokens, start, end);
       return this.Ast("__ifThenElse__", [condition, trueExpr, falseExpr]);
-    } else if (["or", "and"].includes(operator)) {
-      var op1 = this.parse(operands[0]);
-      var op2 = this.parse(operands[1]);
-      this.fileStack = this.getFileStackRange(content);
+    } else if (operator === "or" || operator === "and") {
+      var op1 = this.parseRange(tokens, start, operatorPosition);
+      var op2 = this.parseRange(tokens, operatorPosition + 1, end);
+      this.fileStack = this.getFileStackRange(tokens, start, end);
       return this.Ast("__" + operator + "__", [op1, op2]);
     } else if (operator === "not") {
-      var op1 = this.parse(operands[1]);
-      this.fileStack = this.getFileStackRange(content);
+      var op1 = this.parseRange(tokens, operatorPosition + 1, end);
+      this.fileStack = this.getFileStackRange(tokens, start, end);
       return this.Ast("__not__", [op1]);
     } else if (operator === "in") {
       var isNotInOperator = false;
-      if (operands[0].length > 1 && operands[0][operands[0].length - 1].text === "not") {
+      let valueEnd = operatorPosition;
+      if (operatorPosition - start > 1 && tokens[operatorPosition - 1].text === "not") {
         isNotInOperator = true;
-        operands[0].pop();
+        valueEnd--;
       }
-      var value = this.parse(operands[0]);
-      var array = this.parse(operands[1]);
-      this.fileStack = this.getFileStackRange(content);
+      var value = this.parseRange(tokens, start, valueEnd);
+      var array = this.parseRange(tokens, operatorPosition + 1, end);
+      this.fileStack = this.getFileStackRange(tokens, start, end);
       if (isNotInOperator) {
         return this.Ast("__not__", [this.Ast("__arrayContains__", [array, value])]);
       } else {
         return this.Ast("__arrayContains__", [array, value]);
       }
-    } else if (["==", "!=", "<=", ">=", "<", ">"].includes(operator)) {
-      var op1 = this.parse(operands[0]);
-      var op2 = this.parse(operands[1]);
-      let opToFuncMapping = {
-        "==": "__equals__",
-        "!=": "__inequals__",
-        "<=": "__lessThanOrEquals__",
-        ">=": "__greaterThanOrEquals__",
-        "<": "__lessThan__",
-        ">": "__greaterThan__"
-      };
-      this.fileStack = this.getFileStackRange(content);
-      return this.Ast(opToFuncMapping[operator], [op1, op2]);
-    } else if (["+=", "-=", "*=", "/=", "%=", "**=", "min=", "max="].includes(operator)) {
-      let opToFuncMapping = {
-        "+=": "__add__",
-        "-=": "__subtract__",
-        "*=": "__multiply__",
-        "/=": "__divide__",
-        "%=": "__modulo__",
-        "**=": "__raiseToPower__",
-        "min=": "min",
-        "max=": "max"
-      };
-      const variable = this.parse(operands[0]);
-      const opName = opToFuncMapping[operator];
-      const value2 = this.parse(operands[1]);
-      this.fileStack = this.getFileStackRange(content);
+    } else if (operator in comparisonOpToFuncMapping) {
+      var op1 = this.parseRange(tokens, start, operatorPosition);
+      var op2 = this.parseRange(tokens, operatorPosition + 1, end);
+      this.fileStack = this.getFileStackRange(tokens, start, end);
+      return this.Ast(comparisonOpToFuncMapping[operator], [op1, op2]);
+    } else if (operator in modifyOpToFuncMapping) {
+      const variable = this.parseRange(tokens, start, operatorPosition);
+      const opName = modifyOpToFuncMapping[operator];
+      const value2 = this.parseRange(tokens, operatorPosition + 1, end);
+      this.fileStack = this.getFileStackRange(tokens, start, end);
       if (!areAstsAlwaysEqual(variable, variable)) {
         return this.Ast("__modifyVar__", [variable, this.Ast(opName, [], [], "__Operation__"), value2]);
       }
       return this.Ast("__assignTo__", [variable, this.Ast(opName, [variable, value2])]);
-    } else if (["+", "-"].includes(operator)) {
-      if (precedence > operatorPrecedence["%"] && precedence < operatorPrecedence["**"]) {
-        if (operands[0].length > 1 && operands[0][operands[0].length - 1].text === "**") {
+    } else if (operator === "+" || operator === "-") {
+      if (precedence === unaryPlusMinusPrecedence) {
+        if (operatorPosition - start > 1 && tokens[operatorPosition - 1].text === "**") {
           continue;
         }
         if (operator === "+") {
-          return this.parse(operands[1]);
+          return this.parseRange(tokens, operatorPosition + 1, end);
         } else {
-          let result2 = this.Ast("__negate__", [this.parse(operands[1])]);
-          result2.fileStack = this.getFileStackRange(content);
+          let result2 = this.Ast("__negate__", [this.parseRange(tokens, operatorPosition + 1, end)]);
+          result2.fileStack = this.getFileStackRange(tokens, start, end);
           return result2;
         }
       } else {
         if (operator === "+") {
-          let result2 = this.Ast("__add__", [this.parse(operands[0]), this.parse(operands[1])]);
-          result2.fileStack = this.getFileStackRange(content);
+          let result2 = this.Ast("__add__", [this.parseRange(tokens, start, operatorPosition), this.parseRange(tokens, operatorPosition + 1, end)]);
+          result2.fileStack = this.getFileStackRange(tokens, start, end);
           return result2;
         } else {
-          let result2 = this.Ast("__subtract__", [this.parse(operands[0]), this.parse(operands[1])]);
-          result2.fileStack = this.getFileStackRange(content);
+          let result2 = this.Ast("__subtract__", [this.parseRange(tokens, start, operatorPosition), this.parseRange(tokens, operatorPosition + 1, end)]);
+          result2.fileStack = this.getFileStackRange(tokens, start, end);
           return result2;
         }
       }
-    } else if (["/", "*", "%", "**"].includes(operator)) {
-      let opToFuncMapping = {
-        "/": "__divide__",
-        "*": "__multiply__",
-        "%": "__modulo__",
-        "**": "__raiseToPower__"
-      };
-      var op1 = this.parse(operands[0]);
-      var op2 = this.parse(operands[1]);
-      this.fileStack = this.getFileStackRange(content);
-      return this.Ast(opToFuncMapping[operator], [op1, op2]);
+    } else if (operator in arithmeticOpToFuncMapping) {
+      var op1 = this.parseRange(tokens, start, operatorPosition);
+      var op2 = this.parseRange(tokens, operatorPosition + 1, end);
+      this.fileStack = this.getFileStackRange(tokens, start, end);
+      return this.Ast(arithmeticOpToFuncMapping[operator], [op1, op2]);
     }
     this.error("Unhandled operator " + operator);
   }
-  if (content[content.length - 1].text === "]") {
-    var bracketPos = this.getTokenBracketPos(content);
-    if (bracketPos.length === 2 && bracketPos[0] === 0) {
-      return this.parseLiteralArray(content);
+  if (tokens[end - 1].text === "]") {
+    if (nbTopLevelBracketPairs === 1 && firstTopLevelOpenBracket === start) {
+      return this.parseLiteralArray(tokens.slice(start, end));
     } else {
-      var array = this.parse(content.slice(0, bracketPos[bracketPos.length - 2]));
-      var value = this.parse(content.slice(bracketPos[bracketPos.length - 2] + 1, content.length - 1));
-      this.fileStack = this.getFileStackRange(content);
+      var array = this.parseRange(tokens, start, lastTopLevelOpenBracket);
+      var value = this.parseRange(tokens, lastTopLevelOpenBracket + 1, end - 1);
+      this.fileStack = this.getFileStackRange(tokens, start, end);
       return this.Ast("__valueInArray__", [array, value]);
     }
   }
-  if (content[0].text === "{") {
-    return this.parseDictionary(content);
+  if (firstText === "{") {
+    return this.parseDictionary(tokens.slice(start, end));
   }
-  var operands = this.splitTokens(content, ".", false, true);
-  if (operands.length === 2) {
-    return this.parseMember(operands[0], operands[1]);
+  if (lastTopLevelDotIndex !== -1) {
+    return this.parseMember(tokens.slice(start, lastTopLevelDotIndex), tokens.slice(lastTopLevelDotIndex + 1, end));
   }
-  if (content[0].text === "(") {
-    var bracketPos = this.getTokenBracketPos(content);
-    if (bracketPos.length === 2 && bracketPos[1] === content.length - 1) {
-      return this.parse(content.slice(1, content.length - 1));
+  if (firstText === "(") {
+    if (nbTopLevelBracketPairs === 1 && firstTopLevelCloseBracket === end - 1) {
+      return this.parseRange(tokens, start + 1, end - 1);
     } else {
       this.error("Malformatted parentheses");
     }
   }
+  let content = start === 0 && end === tokens.length ? tokens : tokens.slice(start, end);
   if (content[content.length - 1].text.startsWith('"') || content[content.length - 1].text.startsWith("'")) {
     return this.parseString(content, kwargs);
   }
@@ -48733,7 +49073,8 @@ OverPyCompiler.prototype.parse = function(content, kwargs = {}) {
       result2.fileStack = this.getFileStackRange(content);
       return result2;
     }
-    if (isNumber(name)) {
+    let firstCharCode = name.charCodeAt(0);
+    if ((firstCharCode >= 48 && firstCharCode <= 57 || name === "Infinity") && isNumber(name)) {
       if (name.startsWith("0x")) {
         name = parseInt(name, 16).toString();
       }
@@ -48756,7 +49097,9 @@ OverPyCompiler.prototype.parse = function(content, kwargs = {}) {
     }
   }
   this.fileStack = this.getFileStackRange(content);
-  debug("args: " + args.map((x) => "'" + dispTokens(x) + "'").join(", "));
+  if (DEBUG_MODE) {
+    debug("args: " + args.map((x) => "'" + dispTokens(x) + "'").join(", "));
+  }
   if (name === "_" || name === "__" || name === "___") {
     if (args.length !== 1 && args.length !== 2) {
       this.error("Function '" + name + "' takes 2 arguments, received " + args.length);
@@ -48855,7 +49198,7 @@ OverPyCompiler.prototype.parse = function(content, kwargs = {}) {
   }
   if (name === "sorted") {
     if (args.length === 3) {
-      args[1].push({ text: ",", fileStack: [] });
+      args[1].push(new Token(",", getInternalFileStack2()));
       args[1].push(...args[2]);
       args = args.slice(0, 2);
     }
@@ -48906,7 +49249,7 @@ OverPyCompiler.prototype.parse = function(content, kwargs = {}) {
       this.error("Function 'createWorkshopSetting' takes 4 or 5 arguments, received " + args.length);
     }
     if (args.length === 4) {
-      args.push([{ text: "0", fileStack: [] }]);
+      args.push([new Token("0", getInternalFileStack2())]);
     }
     let result2 = this.Ast("__createWorkshopSetting__", [this.parseType(args[0]), ...args.slice(1).map((x) => this.parse(x))]);
     result2.fileStack = this.getFileStackRange(content);
@@ -48917,30 +49260,6 @@ OverPyCompiler.prototype.parse = function(content, kwargs = {}) {
       return this.Ast("__callSubroutine__", [this.Ast(name, [], [], "Subroutine")]);
     }
   }
-  let functionAliases = {
-    "destroyAllInWorldText": "destroyAllInWorldTexts",
-    "disableEnvironmentCollision": ".disableEnvironmentCollision",
-    "enableEnvironmentCollision": ".enableEnvironmentCollision",
-    "enablePlayerCollision": ".enablePlayerCollision",
-    "horizontalAngleFromDirection": "horizontalAngleOfDirection",
-    "getLastAssistID": "getLastAssistId",
-    "getLastDoT": "getLastDamageOverTimeId",
-    "getLastHoT": "getLastHealingOverTimeId",
-    "getNumberOfDoTIds": "getNumberOfDamageOverTimeIds",
-    "getNumberOfHoTIds": "getNumberOfHealingOverTimeIds",
-    "moveToTeam": ".moveToTeam",
-    "printLog": "logToInspector",
-    "rgba": "rgb",
-    "hsla": "hsl",
-    "updateEveryTick": "updateEveryFrame",
-    "angleToDirection": "directionFromAngles",
-    "buttonString": "inputBindingString",
-    "teamHasHero": "isHeroBeingPlayed",
-    "removeFromGame": ".removeFromGame",
-    "stopChasingVariable": "stopChasing",
-    "stopDoT": "stopDamageOverTime",
-    "stopHoT": "stopHealingOverTime"
-  };
   if (name in functionAliases) {
     name = functionAliases[name];
   }
@@ -48955,7 +49274,9 @@ OverPyCompiler.prototype.parse = function(content, kwargs = {}) {
   return astResult;
 };
 OverPyCompiler.prototype.parseMember = function(object, member) {
-  debug("Parsing member '" + dispTokens(member) + "' of object '" + dispTokens(object) + "'");
+  if (DEBUG_MODE) {
+    debug("Parsing member '" + dispTokens(member) + "' of object '" + dispTokens(object) + "'");
+  }
   if (member.length === 0) {
     this.error("Expected tokens after '.'");
   }
@@ -49101,7 +49422,7 @@ OverPyCompiler.prototype.parseMember = function(object, member) {
     } else {
       if (["map", "filter", "all", "any"].includes(name) && args !== null) {
         if (args.length === 2) {
-          args[0].push({ text: ",", fileStack: [] });
+          args[0].push(new Token(",", getInternalFileStack2()));
           args[0].push(...args[1]);
           args = args.slice(0, 1);
         }
@@ -49147,18 +49468,8 @@ OverPyCompiler.prototype.parseMember = function(object, member) {
         result2.fileStack = this.getFileStackRange(object.concat(...member));
         return result2;
       }
-      let functionAliases = {
-        "setCamera": "startCamera",
-        "disableHeroHUD": "disableHeroHud",
-        "startDoT": "startDamageOverTime",
-        "startHoT": "startHealingOverTime",
-        "getCurrentHero": "getHero",
-        "hasStatusEffect": "hasStatus",
-        "stopAllDoT": "stopAllDamageOverTime",
-        "stopAllHoT": "stopAllHealingOverTime"
-      };
-      if (name in functionAliases) {
-        name = functionAliases[name];
+      if (name in memberFunctionAliases) {
+        name = memberFunctionAliases[name];
       }
       let result = this.Ast("." + name, this.parseArgs("." + name, [object].concat(args)));
       result.fileStack = this.getFileStackRange(object.concat(...member));
@@ -49265,20 +49576,36 @@ OverPyCompiler.prototype.parseDictionary = function(content) {
 OverPyCompiler.prototype.parseStringTokens = function(string, isFormattedString = false) {
   let stringTokens = [];
   let formatterPattern = isFormattedString ? "\\{([^}]*)\\}" : "\\{(\\d*)\\}";
-  let formatterRegex = new RegExp("^" + formatterPattern);
-  let tagRegex = new RegExp("^((<(tx\\s*|fg\\s*#?)([0-9a-fA-F]|(?<!\\{)" + formatterPattern + ")+>)|(</fg>))", "i");
-  for (let i = 0; i < string.length; i++) {
-    let formatterEscapeMatch = string.substring(i).match(new RegExp("^\\{" + formatterPattern + "\\}"));
-    if (formatterEscapeMatch) {
+  let formatterEscapeRegex = new RegExp("\\{" + formatterPattern + "\\}", "y");
+  let formatterRegex = new RegExp(formatterPattern, "y");
+  let tagRegex2 = new RegExp("(<(tx\\s*|fg\\s*#?)([0-9a-fA-F]|(?<!\\{)" + formatterPattern + ")+>)|(</fg>)", "iy");
+  let currentText = "";
+  const flushText = () => {
+    if (currentText !== "") {
       stringTokens.push({
-        text: formatterEscapeMatch[0],
+        text: currentText,
         type: "text"
       });
+      currentText = "";
+    }
+  };
+  for (let i = 0; i < string.length; i++) {
+    let char = string[i];
+    if (char !== "{" && char !== "<") {
+      currentText += char;
+      continue;
+    }
+    formatterEscapeRegex.lastIndex = i;
+    let formatterEscapeMatch = formatterEscapeRegex.exec(string);
+    if (formatterEscapeMatch) {
+      currentText += formatterEscapeMatch[0];
       i += formatterEscapeMatch[0].length - 1;
       continue;
     }
-    let formatterMatch = string.substring(i).match(formatterRegex);
+    formatterRegex.lastIndex = i;
+    let formatterMatch = formatterRegex.exec(string);
     if (formatterMatch) {
+      flushText();
       stringTokens.push({
         text: formatterMatch[0],
         type: "arg",
@@ -49287,10 +49614,13 @@ OverPyCompiler.prototype.parseStringTokens = function(string, isFormattedString 
       i += formatterMatch[0].length - 1;
       continue;
     }
-    let tagMatch = string.substring(i).match(tagRegex);
-    if (tagMatch && this.enableTagsSetup) {
+    tagRegex2.lastIndex = i;
+    let tagMatch = this.enableTagsSetup ? tagRegex2.exec(string) : null;
+    if (tagMatch) {
+      flushText();
       for (let j = 0; j < tagMatch[0].length; j++) {
-        let formatterMatch2 = tagMatch[0].substring(j).match(formatterRegex);
+        formatterRegex.lastIndex = j;
+        let formatterMatch2 = formatterRegex.exec(tagMatch[0]);
         if (formatterMatch2) {
           stringTokens.push({
             text: formatterMatch2[0],
@@ -49315,11 +49645,9 @@ OverPyCompiler.prototype.parseStringTokens = function(string, isFormattedString 
       i += tagMatch[0].length - 1;
       continue;
     }
-    stringTokens.push({
-      text: string[i],
-      type: "text"
-    });
+    currentText += char;
   }
+  flushText();
   stringTokens = stringTokens.reduce((acc, token) => {
     if ((token.type === "text" || token.type === "tag") && acc.length > 0 && acc[acc.length - 1].type === token.type) {
       acc[acc.length - 1].text += token.text;
@@ -49381,7 +49709,9 @@ OverPyCompiler.prototype.parseString = function(content, kwargs = {}) {
   }
   this.fileStack = this.getFileStackRange(content);
   let stringTokens = this.parseStringTokens(string, isFormattedString);
-  debug("String tokens for '" + string + "': " + JSON.stringify(stringTokens));
+  if (DEBUG_MODE) {
+    debug("String tokens for '" + string + "': " + JSON.stringify(stringTokens));
+  }
   let formatArgs = [];
   if (isFormattedString) {
     for (let token of stringTokens) {
@@ -49524,6 +49854,7 @@ OverPyCompiler.prototype.customGameSettingsAstToObject = function(customGameSett
 
 // src/utils/ast.ts
 var astParsingFunctions = {};
+var noClientSideReevaluatedArgIndexes = Object.freeze([]);
 var Ast = class _Ast {
   compiler;
   name;
@@ -49548,19 +49879,30 @@ var Ast = class _Ast {
   argIndex = 0;
   childIndex = 0;
   wasParsed = false;
-  ruleAttributes = {
-    isDelimiter: false,
-    isDisabled: false,
-    name: "",
-    event: ""
-  };
+  //Only rules have attributes, so the object is created on first access rather than for every node (see the ruleAttributes accessors)
+  _ruleAttributes;
   doNotReparse = false;
   originalName;
   parent;
   expectedType;
   comment;
   isDisabled = false;
-  clientSideReevaluatedArgIndexes = [];
+  //Only ever reassigned (never pushed to), so all nodes share the same empty array by default
+  clientSideReevaluatedArgIndexes = noClientSideReevaluatedArgIndexes;
+  get ruleAttributes() {
+    if (this._ruleAttributes === void 0) {
+      this._ruleAttributes = {
+        isDelimiter: false,
+        isDisabled: false,
+        name: "",
+        event: ""
+      };
+    }
+    return this._ruleAttributes;
+  }
+  set ruleAttributes(value) {
+    this._ruleAttributes = value;
+  }
   constructor(compiler, name, args, children, type) {
     if (name === null || name === void 0) {
       compiler.error("Got no name for AST");
@@ -49582,16 +49924,18 @@ var Ast = class _Ast {
     } else {
       this.type = type;
     }
-    if (this.compiler.isTypeSuitable("FloatLiteral", this.type, false)) {
+    if (typeof this.type === "string" ? typeMatrixSets["FloatLiteral"].has(this.type) : this.compiler.isTypeSuitable("FloatLiteral", this.type, false)) {
       this.numValue = Number(name);
     }
-    for (var arg of this.args) {
+    for (let i = 0; i < this.args.length; i++) {
+      let arg = this.args[i];
       if (!(arg instanceof _Ast)) {
         compiler.error("Arg '" + arg + "' of '" + name + "' is not an AST");
       }
       arg.parent = this;
     }
-    for (var child of this.children) {
+    for (let i = 0; i < this.children.length; i++) {
+      let child = this.children[i];
       if (!(child instanceof _Ast)) {
         compiler.error("Child '" + child + "' of '" + name + "' is not an AST");
       }
@@ -49600,17 +49944,21 @@ var Ast = class _Ast {
     this.fileStack = compiler.fileStack;
   }
   clone() {
-    var clone = new _Ast(
-      this.compiler,
-      this.name,
-      this.args.map((x) => x.clone()),
-      this.children.map((x) => x.clone()),
-      this.type
-    );
+    let clonedArgs = [];
+    for (let i = 0; i < this.args.length; i++) {
+      clonedArgs.push(this.args[i].clone());
+    }
+    let clonedChildren = [];
+    for (let i = 0; i < this.children.length; i++) {
+      clonedChildren.push(this.children[i].clone());
+    }
+    var clone = new _Ast(this.compiler, this.name, clonedArgs, clonedChildren, this.type);
     clone.argIndex = this.argIndex;
     clone.childIndex = this.childIndex;
     clone.wasParsed = this.wasParsed;
-    clone.ruleAttributes = structuredClone(this.ruleAttributes);
+    if (this._ruleAttributes !== void 0) {
+      clone._ruleAttributes = cloneRuleAttributes(this._ruleAttributes);
+    }
     clone.doNotReparse = this.doNotReparse;
     clone.originalName = this.originalName;
     clone.parent = this.parent;
@@ -49620,13 +49968,21 @@ var Ast = class _Ast {
     clone.tokenArgsStr = this.tokenArgsStr;
     clone.fileStack = this.fileStack;
     clone.numValue = this.numValue;
-    clone.stringTokens = structuredClone(this.stringTokens);
+    clone.stringTokens = this.stringTokens === void 0 ? void 0 : this.stringTokens.map((t) => ({ ...t }));
     clone.isSpectatorTranslation = this.isSpectatorTranslation;
     clone.isGotoInSameScope = this.isGotoInSameScope;
     clone.isSwitchIf = this.isSwitchIf;
     return clone;
   }
 };
+function cloneRuleAttributes(ruleAttributes) {
+  let result = {};
+  for (let key in ruleAttributes) {
+    let value = ruleAttributes[key];
+    result[key] = Array.isArray(value) ? value.slice() : value;
+  }
+  return result;
+}
 OverPyCompiler.prototype.Ast = OverPyDecompiler.prototype.Ast = function(name, args, children, type) {
   return new Ast(this, name, args, children, type);
 };
@@ -49701,11 +50057,12 @@ function isDefinitelyTruthy(content) {
   }
   return false;
 }
+var randomFunctions = /* @__PURE__ */ new Set(["random.randint", "random.uniform", "random.choice", "random.shuffle"]);
 function areAstsAlwaysEqual(a, b) {
   if (a.name !== b.name) {
     return false;
   }
-  if (["random.randint", "random.uniform", "random.choice", "random.shuffle"].includes(a.name)) {
+  if (randomFunctions.has(a.name)) {
     return false;
   }
   if (a.args.length !== b.args.length) {
@@ -49762,13 +50119,21 @@ function astIsInLambdaFunction(ast) {
   }
   return astIsInLambdaFunction(ast.parent);
 }
-function astIsLiteral(ast) {
-  if (typeof ast.type === "string" && !["Hero", "Map", "Gamemode", "Team", "Button", "Color"].includes(ast.type)) {
-    if (["IntLiteral", "UnsignedIntLiteral", "SignedIntLiteral", "FloatLiteral", "UnsignedFloatLiteral", "SignedFloatLiteral", "GlobalVariable", "PlayerVariable", "Subroutine", "HeroLiteral", "MapLiteral", "GamemodeLiteral", "TeamLiteral", "ButtonLiteral", "StringLiteral", "LocalizedStringLiteral", "CustomStringLiteral"].concat(Object.keys(constantValues)).includes(ast.type)) {
-      return true;
+var literalTypes = null;
+function getLiteralTypes() {
+  if (literalTypes === null) {
+    literalTypes = new Set(["IntLiteral", "UnsignedIntLiteral", "SignedIntLiteral", "FloatLiteral", "UnsignedFloatLiteral", "SignedFloatLiteral", "GlobalVariable", "PlayerVariable", "Subroutine", "HeroLiteral", "MapLiteral", "GamemodeLiteral", "TeamLiteral", "ButtonLiteral", "StringLiteral", "LocalizedStringLiteral", "CustomStringLiteral"].concat(Object.keys(constantValues)));
+    for (let builtInEnum of ["Hero", "Map", "Gamemode", "Team", "Button", "Color"]) {
+      literalTypes.delete(builtInEnum);
     }
   }
-  if (["Type", "Label", "DictKey"].includes(ast.type)) {
+  return literalTypes;
+}
+function astIsLiteral(ast) {
+  if (typeof ast.type === "string" && getLiteralTypes().has(ast.type)) {
+    return true;
+  }
+  if (ast.type === "Type" || ast.type === "Label" || ast.type === "DictKey") {
     return false;
   }
   if (!(ast.name in funcKw)) {
@@ -49920,7 +50285,7 @@ OverPyCompiler.prototype.getAstForArgDefault = OverPyDecompiler.prototype.getAst
   } else if (arg.default instanceof Ast) {
     defaultAst = arg.default.clone();
   } else {
-    defaultAst = new OverPyCompiler().parseOpyMacro(arg.default, [], []);
+    defaultAst = new OverPyCompiler().parseOpyMacro(arg.default, [], [], true);
   }
   return defaultAst;
 };
@@ -50015,15 +50380,45 @@ OverPyCompiler.prototype.parseOpyMacroAst = function(content) {
     }
   }
   let macro = opyMacros[content.name].macro;
-  return this.parseOpyMacro(macro, (opyMacros[content.name].args || []).map((arg) => "$" + arg.name), content.args);
+  return this.parseOpyMacro(macro, (opyMacros[content.name].args || []).map((arg) => "$" + arg.name), content.args, true);
 };
-OverPyCompiler.prototype.parseOpyMacro = function(macro, argNames, args) {
-  let lines = this.tokenize(macro);
-  let astLines = this.parseLines(lines);
-  if (astLines.length !== 1) {
-    this.error("Macro '" + macro + "' should only have one line");
+var internalMacroAstCache = /* @__PURE__ */ new Map();
+function setAstCompilerAndFileStack(ast, compiler, fileStack) {
+  ast.compiler = compiler;
+  ast.fileStack = fileStack;
+  for (let arg of ast.args) {
+    setAstCompilerAndFileStack(arg, compiler, fileStack);
   }
-  let result = astLines[0];
+  for (let child of ast.children) {
+    setAstCompilerAndFileStack(child, compiler, fileStack);
+  }
+}
+OverPyCompiler.prototype.parseOpyMacro = function(macro, argNames, args, cacheScope = false) {
+  let result;
+  if (cacheScope === true) {
+    let cachedAst = internalMacroAstCache.get(macro);
+    if (cachedAst === void 0) {
+      cachedAst = new OverPyCompiler().parseOpyMacro(macro, [], [], false);
+      internalMacroAstCache.set(macro, cachedAst);
+    }
+    result = cachedAst.clone();
+    setAstCompilerAndFileStack(result, this, this.fileStack);
+  } else if (cacheScope === "compilation") {
+    let cachedAst = this.compilationMacroAstCache.get(macro);
+    if (cachedAst === void 0) {
+      cachedAst = this.parseOpyMacro(macro, [], [], false);
+      this.compilationMacroAstCache.set(macro, cachedAst);
+    }
+    result = cachedAst.clone();
+    setAstCompilerAndFileStack(result, this, this.fileStack);
+  } else {
+    let lines = this.tokenize(macro);
+    let astLines = this.parseLines(lines);
+    if (astLines.length !== 1) {
+      this.error("Macro '" + macro + "' should only have one line");
+    }
+    result = astLines[0];
+  }
   for (let [i, arg] of argNames.entries()) {
     result = replaceFunctionInAst(result, arg, args[i]);
   }
@@ -50295,7 +50690,7 @@ OverPyCompiler.prototype.getBracketPositions = OverPyDecompiler.prototype.getBra
   var currentPositionIsString = false;
   var currentStrDelimiter = "";
   for (var i = 0; i < content.length; i++) {
-    if (!currentPositionIsString && startsWithParenthesis(content.substring(i))) {
+    if (!currentPositionIsString && startsWithParenthesis(content.charAt(i))) {
       bracketsLevel++;
       if (bracketsLevel === 1) {
         bracketsPos.push(i);
@@ -50367,8 +50762,7 @@ OverPyCompiler.prototype.getFilePaths = function(pathStr, basePath) {
   }
   let matchingFiles = [];
   if (fs.lstatSync(pathStr).isDirectory()) {
-    matchingFiles = fs.readdirSync(pathStr).map((f) => pathStr + f);
-    matchingFiles = matchingFiles.filter((f) => f.toLowerCase().endsWith(".opy") && fs.lstatSync(f).isFile());
+    matchingFiles = fs.readdirSync(pathStr, { withFileTypes: true }).filter((f) => f.name.toLowerCase().endsWith(".opy") && f.isFile()).map((f) => pathStr + f.name);
     if (matchingFiles.length === 0) {
       this.error("The directory '" + pathStr + "' does not have any .opy files.");
     }
@@ -51577,8 +51971,8 @@ var normalStrKw = (
       "zh-CN": "\u68C0\u67E5\u70B9",
       "zh-TW": "\u6AA2\u67E5\u9EDE",
       "de-DE": "Checkpoint",
-      "it-IT": "Checkpoint",
-      "ko-KR": "Checkpoint"
+      "it-IT": "Traguardo",
+      "ko-KR": "\uCCB4\uD06C\uD3EC\uC778\uD2B8"
     },
     "Checkpoints": {
       "guid": "00000000C007",
@@ -59476,7 +59870,7 @@ var normalStrKw = (
       "pl-PL": "Ujawniono",
       "pt-BR": "Revelado",
       "ru-RU": "\u041E\u0431\u043D\u0430\u0440\u0443\u0436\u0438\u043B",
-      "th-TH": "\u0E40\u0E1B\u0E34\u0E14\u0E40\u0E1C\u0E22\u0E41\u0E25\u0E49\u0E27",
+      "th-TH": "\u0E16\u0E39\u0E01\u0E40\u0E1C\u0E22\u0E15\u0E31\u0E27",
       "tr-TR": "G\xF6sterilen",
       "zh-CN": "\u5DF2\u63ED\u793A",
       "zh-TW": "\u5DF2\u73FE\u8EAB",
@@ -60116,13 +60510,13 @@ var normalStrKw = (
       "guid": "00000000CAB3",
       "en-US": "Shuffle",
       "de-DE": "Mischen",
-      "es-ES": "Barajar",
+      "es-ES": "Shuffle",
       "es-MX": "Mezclar",
       "fr-FR": "M\xE9langer",
       "it-IT": "Mescola",
       "ja-JP": "\u30B7\u30E3\u30C3\u30D5\u30EB\u3059\u308B",
       "pl-PL": "Przetasuj",
-      "pt-BR": "Embaralhar",
+      "pt-BR": "Passinho",
       "ru-RU": "\u0417\u0430\u043C\u0435\u0448\u0430\u0442\u044C",
       "th-TH": "\u0E2A\u0E31\u0E1A\u0E40\u0E1B\u0E25\u0E35\u0E48\u0E22\u0E19",
       "tr-TR": "Kar\u0131\u015Ft\u0131r",
@@ -61954,7 +62348,7 @@ var normalStrKw = (
       "de-DE": "F\xE4higkeit 1 einsetzen",
       "es-ES": "Usar habilidad 1",
       "es-MX": "Usar habilidad 1",
-      "fr-FR": "Utilisation de la capacit\xE9 1",
+      "fr-FR": "Utilisation de la capacit\xE9\xA01",
       "it-IT": "Usa Abilit\xE0 1",
       "ja-JP": "\u30A2\u30D3\u30EA\u30C6\u30A31\u3092\u4F7F\u3046",
       "pl-PL": "U\u017Cyj Zdolno\u015Bci 1",
@@ -61972,7 +62366,7 @@ var normalStrKw = (
       "de-DE": "F\xE4higkeit 2 einsetzen",
       "es-ES": "Usar habilidad 2",
       "es-MX": "Usar habilidad 2",
-      "fr-FR": "Utilisation de la capacit\xE9 2",
+      "fr-FR": "Utilisation de la capacit\xE9\xA02",
       "it-IT": "Usa Abilit\xE0 2",
       "ja-JP": "\u30A2\u30D3\u30EA\u30C6\u30A32\u3092\u4F7F\u3046",
       "pl-PL": "U\u017Cyj Zdolno\u015Bci 2",
@@ -62736,7 +63130,7 @@ var postfixStrKw = (
       "guid": "00000000BFA5",
       "en-US": "{0}!",
       "es-ES": "\xA1{0}!",
-      "fr-FR": "{0} !",
+      "fr-FR": "{0}\xA0!",
       "ja-JP": "{0}\uFF01",
       "zh-CN": "{0}\uFF01",
       "de-DE": "{0}!",
@@ -62754,7 +63148,7 @@ var postfixStrKw = (
       "guid": "00000000BF98",
       "en-US": "{0}!!",
       "es-ES": "\xA1\xA1{0}!!",
-      "fr-FR": "{0} !!",
+      "fr-FR": "{0}\xA0!!",
       "ja-JP": "{0}\uFF01\uFF01",
       "zh-CN": "{0}\uFF01\uFF01",
       "de-DE": "{0}!!",
@@ -62772,7 +63166,7 @@ var postfixStrKw = (
       "guid": "00000000BF97",
       "en-US": "{0}!!!",
       "es-ES": "\xA1\xA1\xA1{0}!!!",
-      "fr-FR": "{0} !!!",
+      "fr-FR": "{0}\xA0!!!",
       "ja-JP": "{0}\uFF01\uFF01\uFF01",
       "zh-CN": "{0}\uFF01\uFF01\uFF01",
       "de-DE": "{0}!!!",
@@ -62789,7 +63183,7 @@ var postfixStrKw = (
     "{0}%": {
       "guid": "00000000BFBC",
       "en-US": "{0}%",
-      "fr-FR": "{0} %",
+      "fr-FR": "{0}\xA0%",
       "tr-TR": "%{0}",
       "de-DE": "{0}%",
       "es-ES": "{0}%",
@@ -62807,7 +63201,7 @@ var postfixStrKw = (
     "{0}:": {
       "guid": "00000000BA64",
       "en-US": "{0}:",
-      "fr-FR": "{0} :",
+      "fr-FR": "{0}\xA0:",
       "ja-JP": "{0}: ",
       "de-DE": "{0}:",
       "es-ES": "{0}:",
@@ -62826,7 +63220,7 @@ var postfixStrKw = (
       "guid": "00000000BFAA",
       "en-US": "{0}?",
       "es-ES": "\xBF{0}?",
-      "fr-FR": "{0} ?",
+      "fr-FR": "{0}\xA0?",
       "ja-JP": "{0}\uFF1F",
       "zh-CN": "{0}\uFF1F",
       "de-DE": "{0}?",
@@ -62844,7 +63238,7 @@ var postfixStrKw = (
       "guid": "00000000BFA8",
       "en-US": "{0}??",
       "es-ES": "\xBF\xBF{0}??",
-      "fr-FR": "{0} ??",
+      "fr-FR": "{0}\xA0??",
       "ja-JP": "{0}\uFF1F\uFF1F",
       "zh-CN": "{0}\uFF1F\uFF1F",
       "de-DE": "{0}??",
@@ -62862,7 +63256,7 @@ var postfixStrKw = (
       "guid": "00000000BFA7",
       "en-US": "{0}???",
       "es-ES": "\xBF\xBF\xBF{0}???",
-      "fr-FR": "{0} ???",
+      "fr-FR": "{0}\xA0???",
       "ja-JP": "{0}\uFF1F\uFF1F\uFF1F",
       "zh-CN": "{0}\uFF1F\uFF1F\uFF1F",
       "de-DE": "{0}???",
@@ -63208,7 +63602,7 @@ var binaryStrKw = (
     "{0}: {1}": {
       "guid": "00000000BFB3",
       "en-US": "{0}: {1}",
-      "fr-FR": "{0} : {1}",
+      "fr-FR": "{0}\xA0: {1}",
       "zh-CN": "{0}\uFF1A{1}",
       "de-DE": "{0}: {1}",
       "es-ES": "{0}: {1}",
@@ -63324,7 +63718,7 @@ var ternaryStrKw = (
       "de-DE": "{0}: {1} und {2}",
       "es-ES": "{0}: {1} y {2}",
       "es-MX": "{0}: {1} y {2}",
-      "fr-FR": "{0} : {1} et {2}",
+      "fr-FR": "{0}\xA0: {1} et {2}",
       "it-IT": "{0}: {1} e {2}",
       "ja-JP": "{0}: {1}\u3068{2}",
       "pl-PL": "{0}: {1} i {2}",
@@ -63416,7 +63810,9 @@ OverPyCompiler.prototype.translate = OverPyDecompiler.prototype.translate = func
       keyword = "cassidyflashbangexplosioneffect";
     }
   }
-  debug("Translating keyword '" + keyword + "'");
+  if (DEBUG_MODE) {
+    debug("Translating keyword '" + keyword + "'");
+  }
   if (toWorkshop) {
     try {
       if (options.nbArgs && "args" in keywordObj[keyword]) {
@@ -63480,7 +63876,13 @@ OverPyCompiler.prototype.tows = OverPyDecompiler.prototype.tows = function(keywo
 
 // src/utils/types.ts
 OverPyCompiler.prototype.isTypeSuitable = OverPyDecompiler.prototype.isTypeSuitable = function(expectedType, receivedType, valueTypeIsSuitable = true) {
-  let receivedTypeName = typeof receivedType === "string" ? receivedType : Object.keys(receivedType)[0];
+  if (typeof expectedType === "string" && typeof receivedType === "string" && expectedType !== "Variable" && expectedType !== "Value" && receivedType !== "Value") {
+    let suitableTypes = typeMatrixSets[expectedType];
+    if (suitableTypes === void 0) {
+      this.error("Unhandled type '" + expectedType + "'");
+    }
+    return suitableTypes.has(receivedType);
+  }
   if (receivedType instanceof Array) {
     return receivedType.every((x) => this.isTypeSuitable(expectedType, x, valueTypeIsSuitable));
   }
@@ -63493,14 +63895,15 @@ OverPyCompiler.prototype.isTypeSuitable = OverPyDecompiler.prototype.isTypeSuita
         return true;
       }
       if (receivedType === "Value" && valueTypeIsSuitable) {
-        return expectedType === "Value" || expectedType === "Array" || typeMatrix["Object"].includes(expectedType);
+        return expectedType === "Value" || expectedType === "Array" || typeMatrixSets["Object"].has(expectedType);
       } else if (expectedType === "Value" && valueTypeIsSuitable) {
-        return receivedType === "Array" || typeMatrix["Object"].includes(receivedType);
+        return receivedType === "Array" || typeMatrixSets["Object"].has(receivedType);
       } else {
-        if (!(expectedType in typeMatrix)) {
+        let suitableTypes = typeMatrixSets[expectedType];
+        if (suitableTypes === void 0) {
           this.error("Unhandled type '" + expectedType + "'");
         }
-        return typeMatrix[expectedType].includes(receivedType);
+        return suitableTypes.has(receivedType);
       }
     } else if (typeof expectedType === "object") {
       var expectedTypeName = Object.keys(expectedType)[0];
@@ -63511,6 +63914,7 @@ OverPyCompiler.prototype.isTypeSuitable = OverPyDecompiler.prototype.isTypeSuita
       }
     }
   } else if (typeof receivedType === "object") {
+    let receivedTypeName = Object.keys(receivedType)[0];
     if (receivedTypeName === "Array") {
       if (typeof expectedType === "string") {
         return expectedType === "Array";
@@ -63548,14 +63952,11 @@ OverPyCompiler.prototype.isTypeSuitable = OverPyDecompiler.prototype.isTypeSuita
       }
     }
   }
-  throw this.error("Unhandled expected type '" + JSON.stringify(expectedType) + "' or received type '" + JSON.stringify(receivedTypeName) + "'");
+  throw this.error("Unhandled expected type '" + JSON.stringify(expectedType) + "' or received type '" + JSON.stringify(receivedType) + "'");
 };
 OverPyCompiler.prototype.parseType = function(tokens) {
   if (tokens.length === 0) {
     this.error("Content is empty (expected a type)");
-  }
-  if (!Object.keys(typeMatrix).includes(tokens[0].text)) {
-    this.warn("w_type_check", "Expected a type, but got '" + tokens[0].text + "'");
   }
   if (tokens.length === 1) {
     return this.Ast(tokens[0].text, [], [], "Type");
@@ -63647,12 +64048,10 @@ OverPyDecompiler.prototype.translateSubroutineToPy = function(content, fileStack
   throw this.error("Unknown subroutine '" + content + "'");
 };
 OverPyCompiler.prototype.translateSubroutineToWs = function(content, fileStack) {
-  for (var i = 0; i < this.subroutines.length; i++) {
-    if (this.subroutines[i].name === content) {
-      return content;
-    }
+  if (this.subroutineNames.has(content)) {
+    return content;
   }
-  if (defaultSubroutineNames.includes(content)) {
+  if (defaultSubroutineNamesSet.has(content)) {
     this.addSubroutine(content, defaultSubroutineNames.indexOf(content), fileStack);
     return content;
   }
@@ -63672,6 +64071,7 @@ OverPyCompiler.prototype.addSubroutine = OverPyDecompiler.prototype.addSubroutin
     isFromDefStatement,
     callsSubroutines: []
   });
+  this.subroutineNames.add(content);
 };
 OverPyDecompiler.prototype.translateNameToAvoidKeywords = function(initialName, nameType) {
   if (initialName.endsWith("_") || nameType === "globalvar" && reservedNames.includes(initialName) || nameType === "playervar" && reservedMemberNames.includes(initialName) || nameType === "subroutine" && reservedSubroutineNames.includes(initialName)) {
@@ -63699,13 +64099,10 @@ OverPyDecompiler.prototype.translateVarToPy = function(content, isGlobalVariable
   }
 };
 OverPyCompiler.prototype.translateVarToWs = function(content, isGlobalVariable, fileStack) {
-  var varArray = isGlobalVariable ? this.globalVariables : this.playerVariables;
-  for (var i = 0; i < varArray.length; i++) {
-    if (varArray[i].name === content) {
-      return content;
-    }
+  if ((isGlobalVariable ? this.globalVariableNames : this.playerVariableNames).has(content)) {
+    return content;
   }
-  if (defaultVarNames.includes(content)) {
+  if (defaultVarNamesSet.has(content)) {
     this.addVariable(content, isGlobalVariable, defaultVarNames.indexOf(content), fileStack);
     return content;
   }
@@ -63730,6 +64127,7 @@ OverPyCompiler.prototype.addVariable = OverPyDecompiler.prototype.addVariable = 
       fileStack,
       index
     });
+    this.globalVariableNames.add(content);
     if (this instanceof OverPyCompiler && initValue) {
       this.globalInitDirectives.push(this.Ast("__assignTo__", [this.Ast("__globalVar__", [this.Ast(content, [], [], "GlobalVariable")]), this.parse(initValue)]));
     }
@@ -63739,33 +64137,17 @@ OverPyCompiler.prototype.addVariable = OverPyDecompiler.prototype.addVariable = 
       fileStack,
       index
     });
+    this.playerVariableNames.add(content);
     if (this instanceof OverPyCompiler && initValue) {
       this.playerInitDirectives.push(this.Ast("__assignTo__", [this.Ast("__playerVar__", [this.Ast("eventPlayer"), this.Ast(content, [], [], "PlayerVariable")]), this.parse(initValue)]));
     }
   }
 };
 OverPyCompiler.prototype.isVarName = OverPyDecompiler.prototype.isVarName = function(nameToCheck, checkForGlobalVar) {
-  var varArray = checkForGlobalVar ? this.globalVariables : this.playerVariables;
-  if (defaultVarNames.includes(nameToCheck)) {
-    return true;
-  }
-  for (var variable of varArray) {
-    if (variable.name === nameToCheck) {
-      return true;
-    }
-  }
-  return false;
+  return defaultVarNamesSet.has(nameToCheck) || (checkForGlobalVar ? this.globalVariableNames : this.playerVariableNames).has(nameToCheck);
 };
 OverPyCompiler.prototype.isSubroutineName = OverPyDecompiler.prototype.isSubroutineName = function(nameToCheck) {
-  if (defaultSubroutineNames.includes(nameToCheck)) {
-    return true;
-  }
-  for (var subroutine of this.subroutines) {
-    if (subroutine.name === nameToCheck) {
-      return true;
-    }
-  }
-  return false;
+  return defaultSubroutineNamesSet.has(nameToCheck) || this.subroutineNames.has(nameToCheck);
 };
 
 // src/globalVars.ts
@@ -63846,7 +64228,9 @@ var Button = {${Object.keys(constantValues.ButtonLiteral).map((x) => `${camelCas
 `;
 var builtInJsFunctionsNbLines = builtInJsFunctions.split("\n").length;
 var defaultVarNames = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z", "AA", "AB", "AC", "AD", "AE", "AF", "AG", "AH", "AI", "AJ", "AK", "AL", "AM", "AN", "AO", "AP", "AQ", "AR", "AS", "AT", "AU", "AV", "AW", "AX", "AY", "AZ", "BA", "BB", "BC", "BD", "BE", "BF", "BG", "BH", "BI", "BJ", "BK", "BL", "BM", "BN", "BO", "BP", "BQ", "BR", "BS", "BT", "BU", "BV", "BW", "BX", "BY", "BZ", "CA", "CB", "CC", "CD", "CE", "CF", "CG", "CH", "CI", "CJ", "CK", "CL", "CM", "CN", "CO", "CP", "CQ", "CR", "CS", "CT", "CU", "CV", "CW", "CX", "CY", "CZ", "DA", "DB", "DC", "DD", "DE", "DF", "DG", "DH", "DI", "DJ", "DK", "DL", "DM", "DN", "DO", "DP", "DQ", "DR", "DS", "DT", "DU", "DV", "DW", "DX"];
+var defaultVarNamesSet = new Set(defaultVarNames);
 var defaultSubroutineNames = Array(128).fill("").map((e, i) => i).map((x) => "Sub" + x);
+var defaultSubroutineNamesSet = new Set(defaultSubroutineNames);
 var reservedNames = Object.keys(opyKeywords).concat("AsyncBehavior");
 var reservedSubroutineNames = Object.keys(opyKeywords);
 var reservedMemberNames = ["x", "y", "z"];
@@ -64047,7 +64431,8 @@ var typeTree = [
   "DictElem",
   "Raycast"
 ];
-var typeMatrix = {};
+var typeMatrix2 = {};
+var typeMatrixSets = {};
 var postLoadTasks = [];
 postLoadTasks.push({
   task: () => {
@@ -64276,16 +64661,16 @@ function postInitialLoad() {
       typeTree.push(...Object.keys(constantValues));
       function fillTypeMatrix(tree) {
         if (typeof tree === "string") {
-          typeMatrix[tree] = [tree];
+          typeMatrix2[tree] = [tree];
         } else {
           var type = Object.keys(tree)[0];
-          typeMatrix[type] = [type];
+          typeMatrix2[type] = [type];
           for (var child of tree[type]) {
             fillTypeMatrix(child);
             if (typeof child === "string") {
-              typeMatrix[type].push(...typeMatrix[child]);
+              typeMatrix2[type].push(...typeMatrix2[child]);
             } else {
-              typeMatrix[type].push(...typeMatrix[Object.keys(child)[0]]);
+              typeMatrix2[type].push(...typeMatrix2[Object.keys(child)[0]]);
             }
           }
         }
@@ -64293,8 +64678,11 @@ function postInitialLoad() {
       for (let elem of typeTree) {
         fillTypeMatrix(elem);
       }
-      typeMatrix["Vector"].push("Direction", "Position", "Velocity");
-      reservedNames.push(...Object.keys(typeMatrix));
+      typeMatrix2["Vector"].push("Direction", "Position", "Velocity");
+      for (let type in typeMatrix2) {
+        typeMatrixSets[type] = new Set(typeMatrix2[type]);
+      }
+      reservedNames.push(...Object.keys(typeMatrix2));
     },
     priority: 26
   });
@@ -64487,7 +64875,7 @@ OverPyDecompiler.prototype.decompile = function(content) {
     "%": "__modulo__",
     "^": "__raiseToPower__"
   };
-  const modifyOpToFuncMapping = {
+  const modifyOpToFuncMapping2 = {
     "+=": "__add__",
     "-=": "__subtract__",
     "*=": "__multiply__",
@@ -64515,8 +64903,8 @@ OverPyDecompiler.prototype.decompile = function(content) {
       var operands = [content.slice(0, operatorCheck.operatorPosition), content.slice(operatorCheck.operatorPosition + operatorCheck.operatorFound.length)];
       if (operator in binaryOpToFuncMapping) {
         return this.Ast(binaryOpToFuncMapping[operator], [this.decompile(operands[0]), this.decompile(operands[1])]);
-      } else if (operator in modifyOpToFuncMapping) {
-        return this.Ast("__modifyVar__", [this.decompile(operands[0]), this.Ast(modifyOpToFuncMapping[operator], [], [], "__Operation__"), this.decompile(operands[1])]);
+      } else if (operator in modifyOpToFuncMapping2) {
+        return this.Ast("__modifyVar__", [this.decompile(operands[0]), this.Ast(modifyOpToFuncMapping2[operator], [], [], "__Operation__"), this.decompile(operands[1])]);
       } else if (operator === "?") {
         var elseOperands = this.splitStrOnDelimiter(operands[1], ":", false);
         if (elseOperands.length !== 2) {
@@ -65937,15 +66325,25 @@ OverPyCompiler.prototype.exportToPoFiles = function(translatedStrings) {
     }
     this.error("Cannot do translations in browsers (fs not found)");
   }
-  translatedStrings = translatedStrings.filter((x) => x.occurrences.length > 0 || this.keepUnusedTranslations).sort((a, b) => +(b.occurrences.length > 0) - +(a.occurrences.length > 0) || (a.occurrences[0] ?? "zzzzz").localeCompare(b.occurrences[0] ?? "zzzzz"));
+  const collator = new Intl.Collator();
+  translatedStrings = translatedStrings.filter((x) => x.occurrences.length > 0 || this.keepUnusedTranslations).sort((a, b) => +(b.occurrences.length > 0) - +(a.occurrences.length > 0) || collator.compare(a.occurrences[0] ?? "zzzzz", b.occurrences[0] ?? "zzzzz"));
   for (let language of this.translationLanguages.slice(1)) {
     let po = new import_pofile.default();
     let poFilePath = this.rootPath + "/" + this.mainFileName.replace(".opy", "." + language + ".po");
+    let existingPoFile = this.existingPoFiles[language];
+    if (existingPoFile === void 0 && fs.existsSync(poFilePath)) {
+      let existingContent = fs.readFileSync(poFilePath, { encoding: "utf-8" });
+      let existingPo = import_pofile.default.parse(existingContent);
+      existingPoFile = {
+        content: existingContent,
+        headerOrder: existingPo.headerOrder,
+        headers: existingPo.headers
+      };
+    }
     let existingHeaders = {};
-    if (fs.existsSync(poFilePath)) {
-      let existingPo = import_pofile.default.parse(fs.readFileSync(poFilePath, { encoding: "utf-8" }));
-      for (let key of existingPo.headerOrder) {
-        existingHeaders[key] = existingPo.headers[key] ?? "";
+    if (existingPoFile !== void 0) {
+      for (let key of existingPoFile.headerOrder) {
+        existingHeaders[key] = existingPoFile.headers[key] ?? "";
       }
     }
     po.headers = Object.assign(existingHeaders, {
@@ -65980,7 +66378,10 @@ OverPyCompiler.prototype.exportToPoFiles = function(translatedStrings) {
       }
       po.items.push(item);
     }
-    fs.writeFileSync(poFilePath, po.toString(), { encoding: "utf-8" });
+    let newContent = po.toString();
+    if (existingPoFile === void 0 || existingPoFile.content !== newContent) {
+      fs.writeFileSync(poFilePath, newContent, { encoding: "utf-8" });
+    }
   }
 };
 OverPyCompiler.prototype.importFromPoFiles = function() {
@@ -66004,6 +66405,11 @@ OverPyCompiler.prototype.importFromPoFiles = function() {
       this.error("Could not read .po file at '" + poFilePath + "'");
     }
     let po = import_pofile.default.parse(poFileContent);
+    this.existingPoFiles[language] = {
+      content: poFileContent,
+      headerOrder: po.headerOrder,
+      headers: po.headers
+    };
     if (po.headers["Language"] !== language) {
       this.error("Language in PO file '" + poFilePath + "' does not match expected language '" + language + "'");
     }
@@ -66038,9 +66444,6 @@ OverPyCompiler.prototype.importFromPoFiles = function() {
 
 // src/compiler/functions/__add__.ts
 astParsingFunctions.__add__ = function(content, compiler) {
-  if (!compiler.isTypeSuitable(content.args[0].type, content.args[1].type) && !compiler.isTypeSuitable(content.args[1].type, content.args[0].type)) {
-    compiler.warn("w_type_check", compiler.getTypeCheckFailedMessage(content, 1, content.args[0].type, content.args[1]));
-  }
   if (compiler.isTypeSuitable("String", content.args[0].type, false) || compiler.isTypeSuitable("String", content.args[1].type, false)) {
     compiler.warn("w_string_concat", "The '+' operator cannot be used to concatenate strings. Use the .format() function or f-strings.");
   }
@@ -66151,7 +66554,7 @@ astParsingFunctions.__assignTo__ = function(content, compiler) {
                     .concat($arrayIdx1[$idx2].slice($idx3+1))
                 ])
                 .concat($arrayIdx1.slice($idx2+1))
-            )`, ["$arrayIdx1", "$idx2", "$idx3", "$value"], [content.args[0], index2, index3, value]);
+            )`, ["$arrayIdx1", "$idx2", "$idx3", "$value"], [content.args[0], index2, index3, value], true);
     } else {
       let index2 = content.args[0].args[1];
       content.args[0] = content.args[0].args[0];
@@ -66159,7 +66562,7 @@ astParsingFunctions.__assignTo__ = function(content, compiler) {
       if (compiler.astContainsRandom(index2) || compiler.astContainsRandom(content.args[0])) {
         compiler.error("Cannot assign to 2d array with a random index");
       }
-      content.args[1] = compiler.parseOpyMacro("$arrayIdx1.slice(0, $idx2).concat([$value]).concat($arrayIdx1.slice($idx2+1))", ["$arrayIdx1", "$idx2", "$value"], [content.args[0], index2, value]);
+      content.args[1] = compiler.parseOpyMacro("$arrayIdx1.slice(0, $idx2).concat([$value]).concat($arrayIdx1.slice($idx2+1))", ["$arrayIdx1", "$idx2", "$value"], [content.args[0], index2, value], true);
     }
   }
   if (compiler.enableOptimization) {
@@ -66199,117 +66602,140 @@ astParsingFunctions.__callSubroutine__ = function(content, compiler) {
 };
 
 // src/compiler/functions/__customString__.ts
+var workshopSettingFunctions = /* @__PURE__ */ new Set(["__createWorkshopSetting__", "createWorkshopSettingBool", "createWorkshopSettingEnum", "createWorkshopSettingInt", "createWorkshopSettingFloat"]);
+var tagRegex = /<(tx\s*|fg\s*#?)([0-9a-fA-F]+>)|(<\/fg>)/;
 astParsingFunctions.__customString__ = function(content, compiler) {
-  if (!content.stringTokens) {
+  let tokens = content.stringTokens;
+  if (!tokens) {
     throw compiler.error("Custom string has no stringTokens, please report to Zezombye");
   }
-  if (content.stringTokens.some((t) => t.type === "arg" && t.argIndex === null)) {
-    if (content.stringTokens.some((t) => t.type === "arg" && t.argIndex !== null)) {
+  let nbArgTokens = 0;
+  let hasUnnumberedArgs = false;
+  let hasNumberedArgs = false;
+  for (let token of tokens) {
+    if (token.type === "arg") {
+      nbArgTokens++;
+      if (token.argIndex === null) {
+        hasUnnumberedArgs = true;
+      } else {
+        hasNumberedArgs = true;
+      }
+    }
+  }
+  if (hasUnnumberedArgs) {
+    if (hasNumberedArgs) {
       compiler.error("Cannot use both numbered and unnumbered formatters in a custom string");
     }
-    if (content.stringTokens.filter((t) => t.type === "arg").length !== content.args.length - 1) {
-      compiler.error("Too few arguments in .format() function: expected " + content.stringTokens.filter((t) => t.type === "arg").length + ", got " + (content.args.length - 1));
+    if (nbArgTokens !== content.args.length - 1) {
+      compiler.error("Too few arguments in .format() function: expected " + nbArgTokens + ", got " + (content.args.length - 1));
     }
   }
-  if ([content.parent?.name, content.parent?.parent?.name].some((x) => ["__createWorkshopSetting__", "createWorkshopSettingBool", "createWorkshopSettingEnum", "createWorkshopSettingInt", "createWorkshopSettingFloat", "createWorkshopSettingBool"].includes(x))) {
-    content.stringTokens = content.stringTokens.map((token) => {
+  let parentName = content.parent?.name;
+  let isInWorkshopSetting = parentName !== void 0 && workshopSettingFunctions.has(parentName) || content.parent?.parent?.name !== void 0 && workshopSettingFunctions.has(content.parent.parent.name);
+  if (isInWorkshopSetting) {
+    for (let token of tokens) {
       if (token.type === "tag" || token.type === "holygrail") {
-        return {
-          type: "text",
-          text: token.text
-        };
+        token.type = "text";
       }
-      return token;
-    });
-  } else {
-    if (!compiler.enableTagsSetup && content.args[0].name.match(/<(tx\s*|fg\s*#?)([0-9a-fA-F]+>)|(<\/fg>)/)) {
-      compiler.warn("w_tags", "A tag (<tx> or <fg>) was found in a string, but the #!setupTags directive is needed for OverPy to properly unescape them.");
     }
+  } else if (!compiler.enableTagsSetup && tagRegex.test(content.args[0].name)) {
+    compiler.warn("w_tags", "A tag (<tx> or <fg>) was found in a string, but the #!setupTags directive is needed for OverPy to properly unescape them.");
   }
+  let isInCasedProgressBar = parentName === "createCasedProgressBarIwt";
+  let newTokens = [];
   let stringArgs = [];
-  let stringArgIndex = 1;
-  for (let token of content.stringTokens) {
-    if (token.type === "holygrail") {
-      if (content.parent?.name === "createCasedProgressBarIwt") {
-        token.type = "tag";
-      } else {
-        stringArgs.push(compiler.Ast("__globalVar__", [compiler.Ast("__holygrail__", [], [], "GlobalVariable")]));
-        token.type = "arg";
-        token.text = "{}";
-        token.argIndex = null;
-      }
-    } else if (token.type === "arg") {
-      if (token.argIndex === null) {
-        stringArgs.push(content.args[stringArgIndex]);
-        stringArgIndex++;
-      } else {
-        if (content.args.length - 1 <= token.argIndex) {
-          compiler.error("Too few arguments in .format() function: expected " + (token.argIndex + 1) + ", got " + (content.args.length - 1));
-        }
-        stringArgs.push(content.args[token.argIndex + 1].clone());
-        token.argIndex = null;
-        token.text = "{}";
-      }
-    } else if (token.type === "tag" && content.parent?.name !== "createCasedProgressBarIwt") {
-      token.type = "text";
-    }
-  }
-  if (stringArgs.length !== content.stringTokens.filter((t) => t.type === "arg").length) {
-    compiler.error("String args doesn't match stringTokens args length: " + stringArgs.length + " vs " + content.stringTokens.filter((t) => t.type === "arg").length + ", please report to Zezombye");
-  }
-  if (compiler.enableOptimization) {
-    let argIndex = 0;
-    for (let i = 0; i < content.stringTokens.length; i++) {
-      let token = content.stringTokens[i];
-      if (token.type !== "arg") {
-        continue;
-      }
-      if (stringArgs[argIndex].name === "__customString__") {
-        content.stringTokens = content.stringTokens.slice(0, i).concat(stringArgs[argIndex].stringTokens).concat(content.stringTokens.slice(i + 1));
-        i += stringArgs[argIndex].stringTokens.length - 1;
-        let newArgs = stringArgs[argIndex].args.slice(1);
-        stringArgs = stringArgs.slice(0, argIndex).concat(newArgs).concat(stringArgs.slice(argIndex + 1));
-        argIndex += newArgs.length - 1;
-        argIndex++;
-        continue;
-      }
-      let text = null;
-      if (stringArgs[argIndex].name === "__array__") {
-        compiler.warn("w_array_in_string", "Cannot directly display an array in a string, as only the first value will be shown. Use the arrayToString() function.", stringArgs[argIndex].fileStack);
-        if (stringArgs[argIndex].args.length === 0) {
-          text = "";
-        } else {
-          stringArgs[argIndex] = stringArgs[argIndex].args[0];
-        }
-      }
-      if (stringArgs[argIndex].name === "null") {
-        text = "0";
-      } else if (stringArgs[argIndex].name === "__number__") {
-        let number = numValue(stringArgs[argIndex]);
-        if (Math.abs(number) <= NUMBER_LIMIT) {
-          text = number.toFixed(2).replace(".00", "");
-        }
-      }
-      if (text !== null) {
-        content.stringTokens[i] = {
-          type: "text",
-          text,
-          argIndex: null
-        };
-        stringArgs.splice(argIndex, 1);
-        argIndex--;
-      }
-      argIndex++;
-    }
-  }
-  content.stringTokens = content.stringTokens.reduce((acc, token) => {
-    if (token.type === "text" && acc.length > 0 && acc[acc.length - 1].type === token.type) {
-      acc[acc.length - 1].text += token.text;
+  let unnumberedArgIndex = 1;
+  const pushText = (text) => {
+    if (newTokens.length > 0 && newTokens[newTokens.length - 1].type === "text") {
+      newTokens[newTokens.length - 1].text += text;
     } else {
-      acc.push(token);
+      newTokens.push({ type: "text", text, argIndex: null });
     }
-    return acc;
-  }, []);
+  };
+  const pushArg = (token, arg) => {
+    newTokens.push(token);
+    stringArgs.push(arg);
+  };
+  for (let token of tokens) {
+    if (token.type === "text") {
+      pushText(token.text);
+      continue;
+    }
+    if (token.type === "tag") {
+      if (isInCasedProgressBar) {
+        newTokens.push(token);
+      } else {
+        token.type = "text";
+        pushText(token.text);
+      }
+      continue;
+    }
+    let arg;
+    if (token.type === "holygrail") {
+      if (isInCasedProgressBar) {
+        token.type = "tag";
+        newTokens.push(token);
+        continue;
+      }
+      arg = compiler.Ast("__globalVar__", [compiler.Ast("__holygrail__", [], [], "GlobalVariable")]);
+      token.type = "arg";
+      token.text = "{}";
+      token.argIndex = null;
+    } else {
+      let argIndex = token.argIndex ?? null;
+      if (argIndex === null) {
+        arg = content.args[unnumberedArgIndex];
+        unnumberedArgIndex++;
+      } else {
+        if (content.args.length - 1 <= argIndex) {
+          compiler.error("Too few arguments in .format() function: expected " + (argIndex + 1) + ", got " + (content.args.length - 1));
+        }
+        arg = content.args[argIndex + 1].clone();
+        token.argIndex = null;
+        token.text = "{}";
+      }
+    }
+    if (!compiler.enableOptimization) {
+      pushArg(token, arg);
+      continue;
+    }
+    if (arg.name === "__customString__") {
+      let nestedTokens = arg.stringTokens;
+      let nestedArgIndex = 1;
+      for (let nestedToken of nestedTokens) {
+        if (nestedToken.type === "text") {
+          pushText(nestedToken.text);
+        } else {
+          pushArg(nestedToken, arg.args[nestedArgIndex]);
+          nestedArgIndex++;
+        }
+      }
+      continue;
+    }
+    let text = null;
+    if (arg.name === "__array__") {
+      compiler.warn("w_array_in_string", "Cannot directly display an array in a string, as only the first value will be shown. Use the arrayToString() function.", arg.fileStack);
+      if (arg.args.length === 0) {
+        text = "";
+      } else {
+        arg = arg.args[0];
+      }
+    }
+    if (arg.name === "null") {
+      text = "0";
+    } else if (arg.name === "__number__") {
+      let number = numValue(arg);
+      if (Math.abs(number) <= NUMBER_LIMIT) {
+        text = number.toFixed(2).replace(".00", "");
+      }
+    }
+    if (text !== null) {
+      pushText(text);
+    } else {
+      pushArg(token, arg);
+    }
+  }
+  content.stringTokens = newTokens;
   if (compiler.enableTagsSetup) {
     let argIndex = 0;
     for (let [i, token] of content.stringTokens.entries()) {
@@ -66331,7 +66757,11 @@ astParsingFunctions.__customString__ = function(content, compiler) {
       }
     }
   }
-  content.args[0].name = content.stringTokens.map((t) => t.text).join("");
+  let name = "";
+  for (let token of content.stringTokens) {
+    name += token.text;
+  }
+  content.args[0].name = name;
   content.args = [content.args[0], ...stringArgs];
   return content;
 };
@@ -66363,7 +66793,7 @@ astParsingFunctions.__del__ = function(content, compiler) {
                     .concat($arrayIdx1[$idx2].slice($idx3+1))
                 ])
                 .concat($arrayIdx1.slice($idx2+1))
-            )`, ["$arrayIdx1", "$idx2", "$idx3", "$value"], [content.args[0], index2, index3, value])]);
+            )`, ["$arrayIdx1", "$idx2", "$idx3", "$value"], [content.args[0], index2, index3, value], true)]);
     } else {
       let index2 = content.args[0].args[1];
       content.args[0] = content.args[0].args[0];
@@ -66371,7 +66801,7 @@ astParsingFunctions.__del__ = function(content, compiler) {
       if (compiler.astContainsRandom(index2) || compiler.astContainsRandom(content.args[0])) {
         compiler.error("Cannot delete from 2d array with a random index");
       }
-      return compiler.Ast("__assignTo__", [content.args[0], compiler.parseOpyMacro("$arrayIdx1.slice(0, $idx2).concat([[elem for elem, i in $arrayIdx1[$idx2] if i != $value]]).concat($arrayIdx1.slice($idx2+1))", ["$arrayIdx1", "$idx2", "$value"], [content.args[0], index2, value])]);
+      return compiler.Ast("__assignTo__", [content.args[0], compiler.parseOpyMacro("$arrayIdx1.slice(0, $idx2).concat([[elem for elem, i in $arrayIdx1[$idx2] if i != $value]]).concat($arrayIdx1.slice($idx2+1))", ["$arrayIdx1", "$idx2", "$value"], [content.args[0], index2, value], true)]);
     }
   }
   return content;
@@ -66409,10 +66839,6 @@ astParsingFunctions.__distanceTo__ = function(content, compiler) {
 
 // src/compiler/functions/__divide__.ts
 astParsingFunctions.__divide__ = function(content, compiler) {
-  if (!compiler.isTypeSuitable("Vector", content.args[0].type) && !compiler.isTypeSuitable("float", content.args[1].type)) {
-    compiler.warn("w_type_check", "Cannot divide " + functionNameToString(content.args[0]) + " of type '" + compiler.typeToString(content.args[0].type) + "' by " + functionNameToString(content.args[1]) + " of type '" + compiler.typeToString(content.args[1].type) + "'");
-    return content;
-  }
   if (compiler.enableOptimization) {
     if (content.args[0].name === "__number__" && content.args[1].name === "__number__") {
       let result = content.args[0].args[0].numValue / content.args[1].args[0].numValue;
@@ -67408,9 +67834,6 @@ astParsingFunctions.__skip__ = function(content, compiler) {
 
 // src/compiler/functions/__subtract__.ts
 astParsingFunctions.__subtract__ = function(content, compiler) {
-  if (!compiler.isTypeSuitable(content.args[0].type, content.args[1].type) && !compiler.isTypeSuitable(content.args[1].type, content.args[0].type)) {
-    compiler.warn("w_type_check", compiler.getTypeCheckFailedMessage(content, 1, content.args[0].type, content.args[1]));
-  }
   if (compiler.enableOptimization) {
     if (content.args[0].name === "__number__" && content.args[1].name === "__number__") {
       let result = content.args[0].args[0].numValue - content.args[1].args[0].numValue;
@@ -67497,10 +67920,24 @@ var blizzGlobalWidths = { " ": 142, "!": 142, '"': 182, "#": 285, "$": 285, "%":
 
 // src/compiler/functions/createCasedProgressBarIwt.ts
 var alphabet2 = { a: { lower: "\uFF41", width: 285, xmin: 21, lowerWidth: 512, lowerXmin: 130 }, b: { lower: "\uFF42", width: 285, xmin: 28, lowerWidth: 512, lowerXmin: 136 }, c: { lower: "\uFF43", width: 256, xmin: 16, lowerWidth: 512, lowerXmin: 142 }, d: { lower: "\uFF44", width: 285, xmin: 13, lowerWidth: 512, lowerXmin: 136 }, e: { lower: "\uFF45", width: 285, xmin: 20, lowerWidth: 512, lowerXmin: 135 }, f: { lower: "\uFF46", width: 142, xmin: 9, lowerWidth: 512, lowerXmin: 195 }, g: { lower: "\uFF47", width: 285, xmin: 15, lowerWidth: 512, lowerXmin: 138 }, h: { lower: "\uFF48", width: 285, xmin: 36, lowerWidth: 512, lowerXmin: 150 }, i: { lower: "\u0456", width: 114, xmin: 34, lowerWidth: 115, lowerXmin: 36 }, j: { lower: "\u0458", width: 114, xmin: -9, lowerWidth: 115, lowerXmin: -9 }, k: { lower: "\uFF4B", width: 256, xmin: 30, lowerWidth: 512, lowerXmin: 142 }, l: { lower: "I", width: 114, xmin: 35, lowerWidth: 142, lowerXmin: 51 }, m: { lower: "\uFF4D", width: 426, xmin: 36, lowerWidth: 512, lowerXmin: 79 }, n: { lower: "\uFF4E", width: 285, xmin: 36, lowerWidth: 512, lowerXmin: 149 }, o: { lower: "\uFF4F", width: 285, xmin: 18, lowerWidth: 512, lowerXmin: 135 }, p: { lower: "\uFF50", width: 285, xmin: 28, lowerWidth: 512, lowerXmin: 136 }, q: { lower: "\uFF51", width: 285, xmin: 13, lowerWidth: 512, lowerXmin: 136 }, r: { lower: "\uFF52", width: 170, xmin: 35, lowerWidth: 512, lowerXmin: 191 }, s: { lower: "\uFF53", width: 256, xmin: 17, lowerWidth: 512, lowerXmin: 147 }, t: { lower: "\uFF54", width: 142, xmin: 7, lowerWidth: 512, lowerXmin: 195 }, u: { lower: "\uFF55", width: 285, xmin: 33, lowerWidth: 512, lowerXmin: 149 }, v: { lower: "\uFF56", width: 256, xmin: 5, lowerWidth: 512, lowerXmin: 134 }, w: { lower: "\uFF57", width: 370, xmin: 3, lowerWidth: 512, lowerXmin: 76 }, x: { lower: "\uFF58", width: 256, xmin: 9, lowerWidth: 512, lowerXmin: 139 }, y: { lower: "\uFF59", width: 256, xmin: 10, lowerWidth: 512, lowerXmin: 139 }, z: { lower: "\uFF5A", width: 256, xmin: 16, lowerWidth: 512, lowerXmin: 147 } };
+var bestSpacesTables = /* @__PURE__ */ new Map();
+var spaceCoins = null;
+function getSpaceCoins() {
+  if (spaceCoins === null) {
+    spaceCoins = Object.keys(spaces).map(Number);
+  }
+  return spaceCoins;
+}
 function getBestSpaces(coins, target) {
-  let costs = [0];
-  let coins_used = [0];
-  for (let i = 1; i <= target; i++) {
+  let tableKey = coins.join(",");
+  let table = bestSpacesTables.get(tableKey);
+  if (table === void 0) {
+    table = { costs: [0], coinsUsed: [0] };
+    bestSpacesTables.set(tableKey, table);
+  }
+  let costs = table.costs;
+  let coins_used = table.coinsUsed;
+  for (let i = costs.length; i <= target; i++) {
     let bestCost = 999999999999999;
     let bestCoin = -1;
     for (let coin of coins) {
@@ -67552,7 +67989,7 @@ function generateCasedLine(text, nbTexts) {
       textIdx += 1;
       textIdx %= nbTexts;
       const widthToGet = Math.max(0, textWidth - texts[textIdx].width - alphabet2[letter].lowerXmin + alphabet2[letter].xmin);
-      const spacesToAdd = getBestSpaces(Object.keys(spaces).map(Number), widthToGet).map((j) => spaces[j]).join("");
+      const spacesToAdd = getBestSpaces(getSpaceCoins(), widthToGet).map((j) => spaces[j]).join("");
       texts[textIdx].content += spacesToAdd;
       texts[textIdx].width += widthToGet;
       texts[textIdx].content += alphabet2[letter].lower;
@@ -67571,7 +68008,7 @@ function generateCasedLine(text, nbTexts) {
         textIdx += 1;
         textIdx %= nbTexts;
         const widthToGet = textWidth - texts[textIdx].width;
-        const spacesToAdd = getBestSpaces(Object.keys(spaces).map(Number), widthToGet).map((j) => spaces[j]).join("");
+        const spacesToAdd = getBestSpaces(getSpaceCoins(), widthToGet).map((j) => spaces[j]).join("");
         texts[textIdx].content += spacesToAdd;
         texts[textIdx].width += widthToGet;
       }
@@ -67586,7 +68023,7 @@ function generateCasedLine(text, nbTexts) {
   const maxTextWidth = Math.max(...texts.map((t) => t.width), textWidth);
   for (let i = 0; i < texts.length; i++) {
     const widthToGet = maxTextWidth - texts[i].width;
-    const spacesToAdd = getBestSpaces(Object.keys(spaces).map(Number), widthToGet).map((j) => spaces[j]).join("");
+    const spacesToAdd = getBestSpaces(getSpaceCoins(), widthToGet).map((j) => spaces[j]).join("");
     texts[i].content += spacesToAdd;
     texts[i].width += widthToGet;
   }
@@ -67707,8 +68144,10 @@ OverPyCompiler.prototype.getAstForTranslatedString = function(content, replaceme
   let replacementNames = [];
   let replacementMacro = "";
   if (content.parent?.name === "spacesForString") {
-    opyMacro += escapeString((this.useTlErr ? "\uFF34\uFF2C\uFF25\uFF52\uFF52\uEC48" : "") + content.args.map((x) => getBestSpaces(Object.keys(spaces).map(Number), this.getStrVisualLength(x.name)).map((j) => spaces[j]).join("")).join("\uEC48"), false);
-    opyMacro += ".split(__overpyTranslationHelper__)";
+    let spacesString = (this.useTlErr ? "\uFF34\uFF2C\uFF25\uFF52\uFF52\uEC48" : "") + content.args.map((x) => getBestSpaces(getSpaceCoins(), this.getStrVisualLength(x.name)).map((j) => spaces[j]).join("")).join("\uEC48");
+    replacements = [this.getAstForCustomString(spacesString)];
+    replacementNames = ["$str"];
+    opyMacro = "$str.split(__overpyTranslationHelper__)";
   } else if (isTranslatedStringLiteral) {
     let separators = ["Vector.UP", "Vector.DOWN", "Vector.LEFT", "Vector.RIGHT", "Vector.FORWARD", "Vector.BACKWARD", "1876650.25", "1876651.25", "1876652.25", "1876653.25", "1876654.25", "1876655.25", "1876656.25", "1876657.25", "1876658.25", "1876659.25"];
     let vectorToString = {
@@ -67738,12 +68177,17 @@ OverPyCompiler.prototype.getAstForTranslatedString = function(content, replaceme
         replacementMacro += ".replace(updateEveryFrame(" + separators[i] + "), $arg" + i + ")";
       }
     }
-    opyMacro = escapeString(rawString, false);
+    let strAst;
     if (replacementMacro.startsWith(".format(")) {
-      opyMacro += replacementMacro;
+      strAst = this.getAstForCustomString(rawString, replacements);
+      replacements = [strAst];
+      replacementNames = ["$str"];
+    } else {
+      strAst = this.getAstForCustomString(rawString);
+      replacementNames = ["$str", ...replacements.map((x, i) => "$arg" + i)];
+      replacements = [strAst, ...replacements];
     }
-    opyMacro += ".split(__overpyTranslationHelper__)";
-    replacementNames = replacements.map((x, i) => "$arg" + i);
+    opyMacro = "$str.split(__overpyTranslationHelper__)";
   } else {
     opyMacro = "$translatedString";
     replacementNames = ["$translatedString"];
@@ -67763,7 +68207,7 @@ OverPyCompiler.prototype.getAstForTranslatedString = function(content, replaceme
       opyMacro = "[s" + replacementMacro + " for s in " + opyMacro + "]";
     }
   }
-  return this.parseOpyMacro(opyMacro, replacementNames, replacements);
+  return this.parseOpyMacro(opyMacro, replacementNames, replacements, "compilation");
 };
 astParsingFunctions.__translatedString__ = function(content, compiler) {
   for (let arg of content.args) {
@@ -68274,7 +68718,7 @@ astParsingFunctions.arrayToString = function(content, compiler) {
             ]
         ]
     ]`;
-  return compiler.parseOpyMacro(macro, ["$array"], content.args);
+  return compiler.parseOpyMacro(macro, ["$array"], content.args, true);
 };
 
 // src/compiler/functions/asin.ts
@@ -68772,7 +69216,7 @@ astParsingFunctions.eventPlayer = function(content, compiler) {
     eventAbility: ["damageOrHealing"],
     eventDirection: ["damageOrHealing"]
   }[content.name];
-  let ruleEventCategories = getRuleEventCategories(compiler.currentRuleEvent);
+  let ruleEventCategories2 = getRuleEventCategories(compiler.currentRuleEvent);
   if (compiler.currentRuleEvent === "__subroutine__") {
     let parent = content.parent;
     while (parent?.parent) {
@@ -68796,7 +69240,7 @@ astParsingFunctions.eventPlayer = function(content, compiler) {
       }
     }
   } else {
-    if (ruleEventCategories && categories && !categories.some((c) => ruleEventCategories.includes(c))) {
+    if (ruleEventCategories2 && categories && !categories.some((c) => ruleEventCategories2.includes(c))) {
       if (["eventPlayer", "attacker", "victim", "healer", "healee"].includes(content.name)) {
         compiler.error("Cannot use '" + content.name + "' with rule event '" + compiler.currentRuleEvent + "'");
       } else {
@@ -68918,7 +69362,7 @@ astParsingFunctions.hsl = function(content, compiler) {
     }
   }
   let f = (n) => `(${l} - ${s}*min(${l}, 1-${l}) * max(min(min((${n}+${h}/30)%12 - 3, 9 - ((${n}+${h}/30)%12)), 1), -1))`;
-  return compiler.parseOpyMacro(`rgba(${f(0)}*255, ${f(8)}*255, ${f(4)}*255, ${a})`, ["$h", "$s", "$l", "$a"], content.args);
+  return compiler.parseOpyMacro(`rgba(${f(0)}*255, ${f(8)}*255, ${f(4)}*255, ${a})`, ["$h", "$s", "$l", "$a"], content.args, true);
 };
 
 // src/compiler/functions/hudText.ts
@@ -68996,9 +69440,9 @@ astParsingFunctions.log = function(content, compiler) {
     if (compiler.enableOptimization && content.args[0].name === "__number__") {
       return compiler.getAstForNumber(Math.log(content.args[0].args[0].numValue));
     }
-    return compiler.parseOpyMacro(`10000 * ($nb1 ** 0.0001 - 1)`, ["$nb1"], content.args);
+    return compiler.parseOpyMacro(`10000 * ($nb1 ** 0.0001 - 1)`, ["$nb1"], content.args, true);
   } else {
-    return compiler.parseOpyMacro(`log($nb1) / log($nb2)`, ["$nb1", "$nb2"], content.args);
+    return compiler.parseOpyMacro(`log($nb1) / log($nb2)`, ["$nb1", "$nb2"], content.args, true);
   }
 };
 
@@ -69165,13 +69609,12 @@ astParsingFunctions.sorted = function(content, compiler) {
 
 // src/compiler/functions/spacesForLength.ts
 astParsingFunctions.spacesForLength = function(content, compiler) {
-  console.log(content);
   if (content.args[0].name !== "__number__") {
     compiler.error("Length must be a literal number", content.args[0].fileStack);
   }
   let length = content.args[0].args[0].numValue;
   return compiler.getAstForCustomString(
-    getBestSpaces(Object.keys(spaces).map(Number), length).map((j) => spaces[j]).join("")
+    getBestSpaces(getSpaceCoins(), length).map((j) => spaces[j]).join("")
   );
 };
 
@@ -69653,9 +70096,13 @@ OverPyCompiler.prototype.parseAstRules = function(rules) {
   }
   return rulesResult;
 };
+var variadicFunctions = /* @__PURE__ */ new Set([".format", "__customString__", "__localizedString__", "__array__", "__dict__", "__enumType__", "__translatedString__", "min", "max"]);
+var variadicFunctionsWithFirstArgType = /* @__PURE__ */ new Set(["__array__", "__dict__", "__enumType__", "__customString__", "__localizedString__", "__translatedString__", "min", "max"]);
 OverPyCompiler.prototype.parseAst = function(content) {
   this.fileStack = content.fileStack;
-  debug("Parsing AST of '" + content.name + "'");
+  if (DEBUG_MODE) {
+    debug("Parsing AST of '" + content.name + "'");
+  }
   content.wasParsed = true;
   if (!(content.args instanceof Array)) {
     this.error("Function '" + content.name + "' has '" + content.args + "' for args, expected array");
@@ -69666,10 +70113,8 @@ OverPyCompiler.prototype.parseAst = function(content) {
   if (content.name.startsWith("@") && !this.isTypeSuitable("CustomStringLiteral", content.type)) {
     this.error("Annotations must be at the beginning of the rule");
   }
-  if (typeof content.type === "string" && !["Hero", "Map", "Gamemode", "Team", "Button", "Color"].includes(content.type)) {
-    if (["IntLiteral", "UnsignedIntLiteral", "SignedIntLiteral", "FloatLiteral", "UnsignedFloatLiteral", "SignedFloatLiteral", "GlobalVariable", "PlayerVariable", "Subroutine", "HeroLiteral", "MapLiteral", "GamemodeLiteral", "TeamLiteral", "ButtonLiteral", "StringLiteral", "CustomStringLiteral", "LocalizedStringLiteral"].concat(Object.keys(constantValues)).includes(content.type)) {
-      return content;
-    }
+  if (typeof content.type === "string" && getLiteralTypes().has(content.type)) {
+    return content;
   }
   if (content.type === "Type" && content.name !== "__enumType__") {
     return content;
@@ -69704,7 +70149,7 @@ OverPyCompiler.prototype.parseAst = function(content) {
     }
     content.args = [content.args[0].args[1], content.args[0].args[0].args[0], content.args[0].args[0].args[1], content.args[0].args[0].args[2]];
   }
-  if (![".format", "__customString__", "__localizedString__", "__array__", "__dict__", "__enumType__", "__translatedString__", "min", "max"].includes(content.name)) {
+  if (!variadicFunctions.has(content.name)) {
     if (content.name in this.astMacros) {
       let nbExpectedArgs = this.astMacros[content.name].args.length;
       if (content.args.length !== nbExpectedArgs) {
@@ -69727,30 +70172,14 @@ OverPyCompiler.prototype.parseAst = function(content) {
   }
   content.argIndex = 0;
   if (content.name === ".format") {
-    if (content.args.length < 1) {
-      this.error("Function '.format' takes at least 1 argument, received " + content.args.length);
-    }
-    if (!this.isTypeSuitable(funcKw[content.name]?.args?.[0].type ?? "", content.args[0].type)) {
-      this.warn("w_type_check", this.getTypeCheckFailedMessage(content, 0, funcKw[content.name]?.args?.[0].type, content.args[0]), content.args[0].fileStack);
-    }
-    for (var i = 1; i < content.args.length; i++) {
-      if (!this.isTypeSuitable(funcKw[content.name]?.args?.[1].type, content.args[i].type)) {
-        this.warn("w_type_check", this.getTypeCheckFailedMessage(content, i, funcKw[content.name]?.args?.[1].type, content.args[i]), content.args[i].fileStack);
-      }
-    }
-  } else if (["__array__", "__dict__", "__enumType__", "__customString__", "__localizedString__", "__translatedString__", "min", "max"].includes(content.name)) {
-    for (var i = 0; i < content.args.length; i++) {
-      if (!this.isTypeSuitable(funcKw[content.name]?.args?.[0].type, content.args[i].type)) {
-        this.warn("w_type_check", this.getTypeCheckFailedMessage(content, i, funcKw[content.name]?.args?.[0].type, content.args[i]), content.args[i].fileStack);
-      }
-    }
+  } else if (variadicFunctionsWithFirstArgType.has(content.name)) {
   } else if (content.name in this.astMacros) {
   } else {
     if (funcKw[content.name].args !== null) {
       let args = funcKw[content.name].args;
       for (var i = 0; i < content.args.length; i++) {
         if (!this.isTypeSuitable(args[i].type, content.args[i].type)) {
-          if (Object.keys(constantValues).includes(args[i].type)) {
+          if (typeof args[i].type === "string" && args[i].type in constantValues) {
             this.error(this.getTypeCheckFailedMessage(content, i, args[i].type, content.args[i]), content.args[i].fileStack);
           } else {
           }
@@ -69758,13 +70187,13 @@ OverPyCompiler.prototype.parseAst = function(content) {
       }
     }
   }
-  if (!["__rule__", "__settings__", "pass"].includes(content.name) && !content.parent) {
+  if (!content.parent && !["__rule__", "__settings__", "pass"].includes(content.name)) {
     this.error("No parent found for '" + content.name + "'");
   }
   if (content.name !== "__rule__" && content.parent !== void 0 && content.parent.argIndex !== -1) {
     if (content.parent.name === ".format" && content.parent.argIndex > 0) {
       content.expectedType = funcKw[content.parent.name].args?.[1].type ?? "__INVALID__";
-    } else if (["__array__", "__dict__", "__enumType__", "__customString__", "__localizedString__", "__translatedString__", "min", "max"].includes(content.parent.name)) {
+    } else if (variadicFunctionsWithFirstArgType.has(content.parent.name)) {
       content.expectedType = funcKw[content.parent.name].args?.[0].type ?? "__INVALID__";
     } else if (content.parent.name === "@Condition") {
       content.expectedType = "bool";
@@ -69852,92 +70281,196 @@ OverPyCompiler.prototype.parseAst = function(content) {
   }
   return content;
 };
+var reevaluationToArgNames = {
+  "none": [],
+  "position_and_radius": ["startPosition", "endPosition", "position", "radius"],
+  "position_radius_and_color": ["startPosition", "endPosition", "position", "radius", "color"],
+  "visibility_position_and_radius": ["visibleTo", "startPosition", "endPosition", "position", "radius"],
+  "visibility_position_radius_and_color": ["visibleTo", "startPosition", "endPosition", "position", "radius", "color"],
+  "direction_and_turn_rate": ["direction", "turnRate"],
+  "visibility_sort_order_and_string": ["visibleTo", "sortOrder", "text", "header", "subheader"],
+  "color": ["color", "textColor", "headerColor", "subheaderColor", "progressBarColor"],
+  "sort_order": ["sortOrder"],
+  "sort_order_and_color": ["sortOrder", "color", "textColor", "headerColor", "subheaderColor"],
+  "sort_order_and_string": ["sortOrder", "text", "header", "subheader"],
+  "sort_order_string_and_color": ["sortOrder", "text", "header", "subheader", "color", "textColor", "headerColor", "subheaderColor"],
+  "string": ["text", "header", "subheader"],
+  "string_and_color": ["text", "header", "subheader", "color", "textColor", "headerColor", "subheaderColor"],
+  "visibility": ["visibleTo"],
+  "visibility_and_color": ["visibleTo", "color", "textColor", "headerColor", "subheaderColor", "progressBarColor"],
+  "visibility_and_sort_order": ["visibleTo", "sortOrder"],
+  "visibility_and_string": ["visibleTo", "text", "header", "subheader"],
+  "visibility_sort_order_and_color": ["visibleTo", "sortOrder", "color", "textColor", "headerColor", "subheaderColor"],
+  "visibility_sort_order_string_and_color": ["visibleTo", "sortOrder", "text", "header", "subheader", "color", "textColor", "headerColor", "subheaderColor"],
+  "visibility_string_and_color": ["visibleTo", "text", "header", "subheader", "color", "textColor", "headerColor", "subheaderColor"],
+  "position_and_color": ["startPosition", "endPosition", "position", "color", "textColor", "progressBarColor"],
+  "visibility_and_position": ["visibleTo", "startPosition", "endPosition", "position"],
+  "visibility_position_and_color": ["visibleTo", "startPosition", "endPosition", "position", "color", "textColor", "progressBarColor"],
+  "values": ["value", "text"],
+  "values_and_color": ["value", "text", "progressBarColor", "textColor"],
+  "visibility_and_values": ["visibleTo", "value", "text"],
+  "visibility_values_and_color": ["visibleTo", "value", "text", "progressBarColor", "textColor"],
+  "position": ["position"],
+  "position_and_values": ["position", "values", "text"],
+  "position_values_and_color": ["position", "values", "text", "progressBarColor", "textColor"],
+  "visibility_position_and_values": ["visibleTo", "position", "values", "text"],
+  "visibility_position_values_and_color": ["visibleTo", "position", "values", "text", "progressBarColor", "textColor"],
+  "direction_and_magnitude": ["direction", "magnitude"],
+  "visibility_position_and_string": ["visibleTo", "position", "text"],
+  "visibility_position_string_and_color": ["visibleTo", "position", "text", "color"],
+  "visibility_position_direction_and_size": ["visibleTo", "position", "direction", "oversize"],
+  "position_direction_and_size": ["position", "direction", "oversize"],
+  "visibility_friendliness_position_direction_and_size": ["visibleTo", "friendlyTo", "position", "direction", "oversize"],
+  "friendliness_position_direction_and_size": ["friendlyTo", "position", "direction", "oversize"],
+  "visibility_and_friendliness": ["visibleTo", "friendlyTo"],
+  "friendliness": ["friendlyTo"]
+};
+var reevaluatedFunctionArgs = {
+  "debug": ["value"],
+  "print": ["text"],
+  "bigMessage": ["text"],
+  "smallMessage": ["text"]
+};
+var reevaluatedFunctions = /* @__PURE__ */ new Set([
+  "createCasedProgressBarIwt",
+  "hudHeader",
+  "hudSubtext",
+  "hudSubheader",
+  "hudText",
+  "createBeam",
+  "createEffect",
+  "createIcon",
+  "createInWorldText",
+  "createProgressBarInWorldText",
+  "progressBarHud",
+  "setObjectiveDescription",
+  "createProjectileEffect",
+  ".startFacing",
+  ".startThrottleInDirection"
+]);
+var reevaluatedArgIndexesCache = /* @__PURE__ */ new Map();
 function setClientSideReevaluatedArgIndexes(content) {
-  let reevaluationToArgNames = {
-    "none": [],
-    "position_and_radius": ["startPosition", "endPosition", "position", "radius"],
-    "position_radius_and_color": ["startPosition", "endPosition", "position", "radius", "color"],
-    "visibility_position_and_radius": ["visibleTo", "startPosition", "endPosition", "position", "radius"],
-    "visibility_position_radius_and_color": ["visibleTo", "startPosition", "endPosition", "position", "radius", "color"],
-    "direction_and_turn_rate": ["direction", "turnRate"],
-    "visibility_sort_order_and_string": ["visibleTo", "sortOrder", "text", "header", "subheader"],
-    "color": ["color", "textColor", "headerColor", "subheaderColor", "progressBarColor"],
-    "sort_order": ["sortOrder"],
-    "sort_order_and_color": ["sortOrder", "color", "textColor", "headerColor", "subheaderColor"],
-    "sort_order_and_string": ["sortOrder", "text", "header", "subheader"],
-    "sort_order_string_and_color": ["sortOrder", "text", "header", "subheader", "color", "textColor", "headerColor", "subheaderColor"],
-    "string": ["text", "header", "subheader"],
-    "string_and_color": ["text", "header", "subheader", "color", "textColor", "headerColor", "subheaderColor"],
-    "visibility": ["visibleTo"],
-    "visibility_and_color": ["visibleTo", "color", "textColor", "headerColor", "subheaderColor", "progressBarColor"],
-    "visibility_and_sort_order": ["visibleTo", "sortOrder"],
-    "visibility_and_string": ["visibleTo", "text", "header", "subheader"],
-    "visibility_sort_order_and_color": ["visibleTo", "sortOrder", "color", "textColor", "headerColor", "subheaderColor"],
-    "visibility_sort_order_string_and_color": ["visibleTo", "sortOrder", "text", "header", "subheader", "color", "textColor", "headerColor", "subheaderColor"],
-    "visibility_string_and_color": ["visibleTo", "text", "header", "subheader", "color", "textColor", "headerColor", "subheaderColor"],
-    "position_and_color": ["startPosition", "endPosition", "position", "color", "textColor", "progressBarColor"],
-    "visibility_and_position": ["visibleTo", "startPosition", "endPosition", "position"],
-    "visibility_position_and_color": ["visibleTo", "startPosition", "endPosition", "position", "color", "textColor", "progressBarColor"],
-    "values": ["value", "text"],
-    "values_and_color": ["value", "text", "progressBarColor", "textColor"],
-    "visibility_and_values": ["visibleTo", "value", "text"],
-    "visibility_values_and_color": ["visibleTo", "value", "text", "progressBarColor", "textColor"],
-    "position": ["position"],
-    "position_and_values": ["position", "values", "text"],
-    "position_values_and_color": ["position", "values", "text", "progressBarColor", "textColor"],
-    "visibility_position_and_values": ["visibleTo", "position", "values", "text"],
-    "visibility_position_values_and_color": ["visibleTo", "position", "values", "text", "progressBarColor", "textColor"],
-    "direction_and_magnitude": ["direction", "magnitude"],
-    "visibility_position_and_string": ["visibleTo", "position", "text"],
-    "visibility_position_string_and_color": ["visibleTo", "position", "text", "color"],
-    "visibility_position_direction_and_size": ["visibleTo", "position", "direction", "oversize"],
-    "position_direction_and_size": ["position", "direction", "oversize"],
-    "visibility_friendliness_position_direction_and_size": ["visibleTo", "friendlyTo", "position", "direction", "oversize"],
-    "friendliness_position_direction_and_size": ["friendlyTo", "position", "direction", "oversize"],
-    "visibility_and_friendliness": ["visibleTo", "friendlyTo"],
-    "friendliness": ["friendlyTo"]
-  };
-  let reevaluatedFunctionArgs = {
-    "debug": ["value"],
-    "print": ["text"],
-    "bigMessage": ["text"],
-    "smallMessage": ["text"]
-  };
-  let reevaluatedFunctions = [
-    "createCasedProgressBarIwt",
-    "hudHeader",
-    "hudSubtext",
-    "hudSubheader",
-    "hudText",
-    "createBeam",
-    "createEffect",
-    "createIcon",
-    "createInWorldText",
-    "createProgressBarInWorldText",
-    "progressBarHud",
-    "setObjectiveDescription",
-    "createProjectileEffect",
-    ".startFacing",
-    ".startThrottleInDirection"
-  ];
+  if (content.type !== "void") {
+    return;
+  }
   if (content.name in reevaluatedFunctionArgs) {
-    content.clientSideReevaluatedArgIndexes = reevaluatedFunctionArgs[content.name].map((x) => {
-      let argIndex = funcKw[content.name].args?.findIndex((y) => y.name === x);
-      if (argIndex === void 0 || argIndex === -1) {
-        throw content.compiler.error("Could not find argument '" + x + "' in function '" + content.name + "'");
-      }
-      return argIndex;
-    });
-  } else if (reevaluatedFunctions.includes(content.name)) {
+    let argIndexes = reevaluatedArgIndexesCache.get(content.name);
+    if (argIndexes === void 0) {
+      argIndexes = reevaluatedFunctionArgs[content.name].map((x) => {
+        let argIndex = funcKw[content.name].args?.findIndex((y) => y.name === x);
+        if (argIndex === void 0 || argIndex === -1) {
+          throw content.compiler.error("Could not find argument '" + x + "' in function '" + content.name + "'");
+        }
+        return argIndex;
+      });
+      reevaluatedArgIndexesCache.set(content.name, argIndexes);
+    }
+    content.clientSideReevaluatedArgIndexes = argIndexes;
+  } else if (reevaluatedFunctions.has(content.name)) {
     let reevaluationValue = content.args[funcKw[content.name].args?.findIndex((x) => x.name === "reevaluation") ?? content.compiler.error("Could not find reevaluation argument in function '" + content.name + "'")].name.toLowerCase();
     if (!(reevaluationValue in reevaluationToArgNames)) {
       throw content.compiler.error("Unknown reevaluation value '" + reevaluationValue + "' in function '" + content.name + "'");
     }
-    content.clientSideReevaluatedArgIndexes = reevaluationToArgNames[reevaluationValue].map((x) => funcKw[content.name].args?.findIndex((y) => y.name === x)).filter((x) => x !== void 0 && x !== -1);
+    let cacheKey = content.name + "|" + reevaluationValue;
+    let argIndexes = reevaluatedArgIndexesCache.get(cacheKey);
+    if (argIndexes === void 0) {
+      argIndexes = reevaluationToArgNames[reevaluationValue].map((x) => funcKw[content.name].args?.findIndex((y) => y.name === x)).filter((x) => x !== void 0 && x !== -1);
+      reevaluatedArgIndexesCache.set(cacheKey, argIndexes);
+    }
+    content.clientSideReevaluatedArgIndexes = argIndexes;
   }
 }
 
 // src/compiler/astToWorkshop.ts
+var comparisonFuncToOpMapping = {
+  __equals__: "==",
+  __inequals__: "!=",
+  __lessThanOrEquals__: "<=",
+  __greaterThanOrEquals__: ">=",
+  __lessThan__: "<",
+  __greaterThan__: ">"
+};
+var vectorPairMapping = {
+  "1,1,0": ["LEFT", "UP"],
+  "1,-1,0": ["LEFT", "DOWN"],
+  "1,0,1": ["LEFT", "FORWARD"],
+  "1,0,-1": ["LEFT", "BACKWARD"],
+  "-1,1,0": ["RIGHT", "UP"],
+  "-1,-1,0": ["RIGHT", "DOWN"],
+  "-1,0,1": ["RIGHT", "FORWARD"],
+  "-1,0,-1": ["RIGHT", "BACKWARD"],
+  "0,1,1": ["UP", "FORWARD"],
+  "0,1,-1": ["UP", "BACKWARD"],
+  "0,-1,1": ["DOWN", "FORWARD"],
+  "0,-1,-1": ["DOWN", "BACKWARD"]
+};
+var functionsUsableInReplace = /* @__PURE__ */ new Set([
+  "abilityIconString",
+  "__add__",
+  ".concat",
+  "__array__",
+  "__arrayContains__",
+  ".slice",
+  ".charAt",
+  "__color__",
+  "__currentArrayElement__",
+  "__currentArrayIndex__",
+  "rgb",
+  "__customString__",
+  "__divide__",
+  "__emptyArray__",
+  "evalOnce",
+  "__filteredArray__",
+  "__firstOf__",
+  "__globalVar__",
+  "healee",
+  "healer",
+  "heroIcon",
+  "hostPlayer",
+  "iconString",
+  "__ifThenElse__",
+  ".index",
+  "inputBindingString",
+  "__all__",
+  "__any__",
+  ".isUsingUltimate",
+  ".last",
+  "__mappedArray__",
+  "__multiply__",
+  ".getPlayerClosestToReticle",
+  ".getHeroStatistic",
+  "__playerVar__",
+  ".getPlayersInViewAngle",
+  "random.choice",
+  "random.shuffle",
+  ".exclude",
+  "__sortedArray__",
+  "getSpawnPoints",
+  "__localizedString__",
+  ".replace",
+  ".substring",
+  ".split",
+  "__subtract__",
+  "updateEveryFrame",
+  "__valueInArray__"
+]);
+var raycastMemberToFunction = {
+  ".getHitPosition": "raycastHitPosition",
+  ".getPlayerHit": "raycastHitPlayer",
+  ".getNormal": "raycastHitNormal"
+};
+OverPyCompiler.prototype.isObjectOrArrayType = function(type) {
+  if (typeof type === "string") {
+    if (type === "Value") {
+      return this.isTypeSuitable(["Object", "Array"], type);
+    }
+    return typeMatrixSets["Object"].has(type) || typeMatrixSets["Array"].has(type);
+  }
+  if (type instanceof Array) {
+    return type.every((x) => this.isObjectOrArrayType(x));
+  }
+  return this.isTypeSuitable(["Object", "Array"], type);
+};
 OverPyCompiler.prototype.astRulesToWs = function(rules) {
   var compiledRules = [];
   var ruleElementCounts = [];
@@ -70050,14 +70583,7 @@ OverPyCompiler.prototype.astRulesToWs = function(rules) {
   return { compiledRules, elementCountSummary };
 };
 OverPyCompiler.prototype.astRuleConditionToWs = function(condition) {
-  var funcToOpMapping = {
-    __equals__: "==",
-    __inequals__: "!=",
-    __lessThanOrEquals__: "<=",
-    __greaterThanOrEquals__: ">=",
-    __lessThan__: "<",
-    __greaterThan__: ">"
-  };
+  var funcToOpMapping = comparisonFuncToOpMapping;
   var result = "";
   let nbElementsBefore = this.nbElements;
   if (condition.comment) {
@@ -70170,14 +70696,7 @@ OverPyCompiler.prototype.astActionToWs = function(action, nbTabs) {
   return result;
 };
 OverPyCompiler.prototype.astToWs = function(content) {
-  var equalityFuncToOpMapping = {
-    __equals__: "==",
-    __inequals__: "!=",
-    __lessThanOrEquals__: "<=",
-    __greaterThanOrEquals__: ">=",
-    __lessThan__: "<",
-    __greaterThan__: ">"
-  };
+  var equalityFuncToOpMapping = comparisonFuncToOpMapping;
   this.fileStack = content.fileStack;
   if (content.type === "GlobalVariable") {
     this.nbElements++;
@@ -70223,23 +70742,9 @@ OverPyCompiler.prototype.astToWs = function(content) {
         return this.astToWs(this.Ast("Vector.BACKWARD"));
       }
       if (this.optimizeForSize && !(x === 0 && y === 0 && z === 0)) {
-        let vectorPairMapping = {
-          "1,1,0": ["left", "up"],
-          "1,-1,0": ["left", "down"],
-          "1,0,1": ["left", "forward"],
-          "1,0,-1": ["left", "backward"],
-          "-1,1,0": ["right", "up"],
-          "-1,-1,0": ["right", "down"],
-          "-1,0,1": ["right", "forward"],
-          "-1,0,-1": ["right", "backward"],
-          "0,1,1": ["up", "forward"],
-          "0,1,-1": ["up", "backward"],
-          "0,-1,1": ["down", "forward"],
-          "0,-1,-1": ["down", "backward"]
-        };
         let vectorArgs = x + "," + y + "," + z;
         if (vectorArgs in vectorPairMapping) {
-          return this.astToWs(this.Ast("__add__", [this.Ast("Vector." + vectorPairMapping[vectorArgs][0].toUpperCase()), this.Ast("Vector." + vectorPairMapping[vectorArgs][1].toUpperCase())]));
+          return this.astToWs(this.Ast("__add__", [this.Ast("Vector." + vectorPairMapping[vectorArgs][0]), this.Ast("Vector." + vectorPairMapping[vectorArgs][1])]));
         }
         if (y === 0 && z === 0) {
           return this.astToWs(this.Ast("__multiply__", [content.args[0], this.Ast("Vector.LEFT")]));
@@ -70444,16 +70949,12 @@ OverPyCompiler.prototype.astToWs = function(content) {
         break;
       }
     }
-  } else if ([".getHitPosition", ".getPlayerHit", ".getNormal"].includes(content.name)) {
+  } else if (content.name in raycastMemberToFunction) {
     if (content.args[0].name !== "raycast") {
       this.error("Cannot use " + functionNameToString(content) + " with " + functionNameToString(content.args[0]));
     }
     content.args = content.args[0].args;
-    content.name = {
-      ".getHitPosition": "raycastHitPosition",
-      ".getPlayerHit": "raycastHitPlayer",
-      ".getNormal": "raycastHitNormal"
-    }[content.name];
+    content.name = raycastMemberToFunction[content.name];
   } else if (content.name === "__for__") {
     var newName = "";
     if (content.args[0].name === "__globalVar__") {
@@ -70493,56 +70994,7 @@ OverPyCompiler.prototype.astToWs = function(content) {
     content.name = "__round__";
     content.args = [content.args[0], this.Ast("__roundToNearest__", [], [], "__Rounding__")];
   } else if (content.name === ".replace") {
-    if (![
-      "abilityIconString",
-      "__add__",
-      ".concat",
-      "__array__",
-      "__arrayContains__",
-      ".slice",
-      ".charAt",
-      "__color__",
-      "__currentArrayElement__",
-      "__currentArrayIndex__",
-      "rgb",
-      "__customString__",
-      "__divide__",
-      "__emptyArray__",
-      "evalOnce",
-      "__filteredArray__",
-      "__firstOf__",
-      "__globalVar__",
-      "healee",
-      "healer",
-      "heroIcon",
-      "hostPlayer",
-      "iconString",
-      "__ifThenElse__",
-      ".index",
-      "inputBindingString",
-      "__all__",
-      "__any__",
-      ".isUsingUltimate",
-      ".last",
-      "__mappedArray__",
-      "__multiply__",
-      ".getPlayerClosestToReticle",
-      ".getHeroStatistic",
-      "__playerVar__",
-      ".getPlayersInViewAngle",
-      "random.choice",
-      "random.shuffle",
-      ".exclude",
-      "__sortedArray__",
-      "getSpawnPoints",
-      "__localizedString__",
-      ".replace",
-      ".substring",
-      ".split",
-      "__subtract__",
-      "updateEveryFrame",
-      "__valueInArray__"
-    ].includes(content.args[2].name)) {
+    if (!functionsUsableInReplace.has(content.args[2].name)) {
       content.args[2] = this.Ast("updateEveryFrame", [content.args[2]]);
     }
   } else if (content.name === "RULE_START") {
@@ -70584,7 +71036,7 @@ OverPyCompiler.prototype.astToWs = function(content) {
   }
   if (content.type === "void") {
     result += this.tows(content.name, actionKw);
-  } else if (this.isTypeSuitable(["Object", "Array"], content.type)) {
+  } else if (this.isObjectOrArrayType(content.type)) {
     result += this.tows(content.name, valueKw);
   } else if (typeof content.type !== "object" && content.type in constantValues) {
     if (content.type === "HeroLiteral") {
@@ -70819,7 +71271,7 @@ OverPyCompiler.prototype.applyRulePrefixTemplate = function(rule) {
   let argAsts = argValues.map((v) => v === true || v === false ? this.getAstForBool(v) : this.getAstForCustomString(v));
   let oldFileStack = this.getFileStackCopy();
   this.fileStack.push(...this.rulePrefixTemplateFilestack);
-  let resultAst = this.parseOpyMacro(template, argNames, argAsts);
+  let resultAst = this.parseOpyMacro(template, argNames, argAsts, "compilation");
   resultAst.parent = this.Ast("__rulePrefix__");
   resultAst = this.parseAst(resultAst);
   this.fileStack = oldFileStack;

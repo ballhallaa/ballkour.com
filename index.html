@@ -14626,9 +14626,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     }
 
     /* ---------- The pickers ---------- */
-    // A map's name in the page's language, from OverPy's (which wraps a few Turkish ones in <en>)
+    // A map's name in the page's language, from OverPy's (which wraps a few Turkish ones in <en>). In English it's the
+    // site's own (MAP_FLAGS), like everywhere else on it: OverPy has the game's "Circuit royal".
     const OVERPY_LANGS = { en: "en-US", de: "de-DE", es: "es-ES", fr: "fr-FR", it: "it-IT", ja: "ja-JP", ko: "ko-KR", pl: "pl-PL", pt: "pt-BR", ru: "ru-RU", th: "th-TH", tr: "tr-TR", zh_cn: "zh-CN", zh_tw: "zh-TW" };
-    const nameOf = (m) => String(m.names[OVERPY_LANGS[lang]] || m.names["en-US"] || m.key).replace(/<\/?en>/g, "");
+    const nameOf = (m) => (lang === "en" && MAP_FLAGS[m.key] ? MAP_FLAGS[m.key][1] : String(m.names[OVERPY_LANGS[lang]] || m.names["en-US"] || m.key).replace(/<\/?en>/g, ""));
     // Its flag (MAP_FLAGS), or a target for the Workshop's own maps. One not there yet gets none.
     const flagOf = (key) => (MAP_FLAGS[key] || MAP_FLAGS[key.replace(/Winter$/, "")] || [])[0] || (/^(workshop|practiceRange)/.test(key) ? "🎯" : "");
     // also: another name the menu's search box finds it by

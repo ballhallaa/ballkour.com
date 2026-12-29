@@ -5,7 +5,7 @@
 
 - The scripts in index.html and 404.html, and cloudflare/*.js and Make a
   course's own (editor/import.js, premade.js, compile-worker.js), parse (with Node: node --check). OverPy's file there
-  (editor/overpy.js) is npm's, as it is.
+  (editor/overpy.js) is left out: it's OverPy's own build, as it is.
 - The JSON in the pages (the English text, the link-preview data) parses
 - cloudflare/wrangler.toml parses
 - Every translation in locales/ is a string, keeps English's {placeholders}, and only uses the tags the site allows
@@ -25,7 +25,7 @@ import tomllib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PAGES = ["index.html", "404.html"]
-# Make a course's scripts (OverPy's is left out: it's the npm package's, as it is)
+# Make a course's scripts (OverPy's is left out: it's its own build, as it is)
 EDITOR_SCRIPTS = ["editor/import.js", "editor/premade.js", "editor/compile-worker.js"]
 problems = []
 
