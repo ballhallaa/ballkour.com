@@ -1,6 +1,6 @@
 /* The course importer (ballkour.com/editor): turns the course the game's editor logs, read from a Workshop Inspector
    log, into a course's OverPy files, the same ones the game's tools/editor.py import writes into my-courses/<name>/
-   (tools/course_import.py, the cps blocks from tools/editor.py's write_cps and the hints from tools/hints.py's
+   (tools/course_import.py, the cps blocks from tools/editor.py's write_cps, and the hints from tools/hints.py's
    write_hints). It also writes a blank course for a map, like tools/editor.py new. compile-worker.js then compiles
    them with the game's engine. A port of that Python, kept in step with it: a change to the export or to a course's
    files goes in both.
@@ -350,7 +350,7 @@
   }
 
   // The export as a course (tools/course_import.py parse_export): cps as tools/editor.py's read_cps gives them, the
-  // defaults, hint recordings and what it says about itself
+  // defaults, hint recordings, and what it says about itself
   function parseExport(lines) {
     const ex = { defaults: {}, courseId: -1, name: "", author: "", map: "", mode: "", team: 0, point: 0, lobby: null };
     const cpLines = {}, orbs = {}, objects = {}, hintLines = [];
@@ -372,7 +372,7 @@
       else if (kind === "team") ex.team = Math.trunc(Number(rest));
       // The control point it's on (CONTROL_POINT), 0 for none
       else if (kind === "point") ex.point = Math.trunc(Number(rest)) || 0;
-      // The lobby: its spot (a vector, or 0 for the usual one above CP 0), its angle and its tilt
+      // The lobby: its spot (a vector, or 0 for the usual one above CP 0), its angle, and its tilt
       else if (kind === "lobby") ex.lobby = { spot: v.length > 4 ? roundVect(v.slice(0, 3)) : null, angle: round2(v[v.length - 2] || 0), tilt: round2(v[v.length - 1] || 0) };
       else if (kind === "cp") cpLines[Math.trunc(v[0])] = v.slice(1);
       // A goal orb's line, as exports wrote them until 2026-11-26: location, size
@@ -405,7 +405,7 @@
         landing: close(landing, locs[i + 1]) ? null : landing,
         rules: v.length > 11 ? roundHalfEven(v[11]) : 0,
         objects: objects[i] || [],
-        // Its own ring, end ring and light shaft colors (CP_COLOR_SLOT), each a ringColors index + 1, 0 for the
+        // Its own ring, end ring, and light shaft colors (CP_COLOR_SLOT), each a ringColors index + 1, 0 for the
         // course's
         colors: v.length > 14 ? v.slice(12, 15).map(roundHalfEven) : [0, 0, 0],
       };
@@ -429,7 +429,7 @@
   }
 
   /* ---------- Reading a course's Workshop code ----------
-     A code the site or the game's tools compiled (To keep editing, To play or To move the lobby, or one of Ballkour's
+     A code the site or the game's tools compiled (To keep editing, To play, or To move the lobby, or one of Ballkour's
      courses), as OverPy's decompiler gives it back (compile-worker.js decompiles it first, in its language), read
      into the course an Export Course of it would give: the same object parseExport returns, so it can be compiled
      again with the newest engine. minify.js renames the variables by how often they're used, so each block is found
@@ -531,7 +531,7 @@
     const checkpoints = ruleNamed(rules, /^(?:\w+: )?Checkpoints$/), expand = ruleNamed(rules, /^(?:\w+: )?Expand Data$/);
     if (!checkpoints || !expand) throw new Error("code");
 
-    // Its name, who made it and its number, from the description (the game's courseSettings and editorCourseSettings). One
+    // Its name, who made it, and its number, from the description (the game's courseSettings and editorCourseSettings). One
     // that isn't published has [WIP] for its number, or in codes from before 2026-12-28, only its name.
     const ex = { defaults: {}, courseId: -1, name: "", author: "", map: "", mode: "", team: 0, point: 0, lobby: null };
     const description = String((settings.main && settings.main.description) || "");
@@ -730,7 +730,7 @@
 # Shrinks the compiled script, so it pastes faster (see minify.js)
 #!postCompileHook "../../src/minify.js"
 
-# Made with Ballkour's editor (tools/editor.py import). The import rewrites the name, author
+# Made with Ballkour's editor (tools/editor.py import). The import rewrites the name, author,
 # and settings below each time, from the export and what it's given.
 # The grapple's cooldown, in %: none, as Movement: Grapple Use also clears what's left of it
 #!define GRAPPLE_COOLDOWN 0
@@ -829,7 +829,7 @@ rule "Checkpoints":
   ];
 
   // The lobby's lines in checkpoints.opy, right after cpDefaults[5] (tools/course_import.py write_lobby): the comment,
-  // then cpDefaults[9] (its spot), [6] (its angle) and [8] (its tilt), each only when set
+  // then cpDefaults[9] (its spot), [6] (its angle), and [8] (its tilt), each only when set
   const LOBBY_COMMENT =
     "    # The lobby (tools/editor.py lobby): [9] where it holds players' eyes, 0 for\n" +
     "    # 500 m above CP 0, [6] the horizontal angle they face, and [8] how many degrees\n" +
@@ -986,7 +986,7 @@ rule "Checkpoints":
     return `"${modeKey}": {"enabledMaps": ["${mapKey}"]${points}, "enablePerks": false}`;
   }
 
-  // A course on team 2: PLAYER_TEAM, TEAM_NUMBER and the slots defined again, right after game-settings.opy's team 1
+  // A course on team 2: PLAYER_TEAM, TEAM_NUMBER, and the slots defined again, right after game-settings.opy's team 1
   const TEAM_2 = `# Players start on team 2, the map's other spawn (tools/editor.py --team)
 #!allowMacroRedeclaration
 #!define PLAYER_TEAM Team.2
@@ -1032,7 +1032,7 @@ rule "Checkpoints":
   // The course's files from a log's text (tools/editor.py import): { slug, name, author, map, cps, hints, files }, the
   // files being a course folder's, my-courses/<slug>/ in the game's repo. options: author (else the export's),
   // makers (a name each, or { id, name } for one tagged, for the editor's log: makerLines), lobby
-  // (else the export's, from the lobby finder: latestLobby, as tools/editor.py lobby), mapKw and gamemodes (OverPy's
+  // (else the export's, from the lobby finder: latestLobby, as tools/editor.py lobby), mapKw, and gamemodes (OverPy's
   // tables, to find the map's and mode's settings keys from their names).
   function courseFiles(logText, options = {}) {
     const lines = latestExport(logText);

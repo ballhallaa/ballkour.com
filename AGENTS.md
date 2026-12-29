@@ -47,7 +47,10 @@ how those are worked out has to go in all three.
   `locales/*.json` in the same branch, matching how each language already words things. New
   text can be translated later, on [Weblate](https://hosted.weblate.org/projects/ballkour/).
 - Keep `{placeholders}` and `<fg…>` color tags as they are.
-- Write in plain language, and use the Oxford comma.
+- Write in plain language.
+- English lists of three or more take the Oxford comma ("runs, courses, and claims"), everywhere:
+  the site's text, code comments, tool and Discord messages, docs, commits, and PRs. Other
+  languages follow their own rules.
 - Text cut to one line with "…" loses the tail of a g or the ring of an Å. Add it to the shared
   padding rule near the top of the CSS (it starts with `.opt-label`), and try it with
   `jÅgpqyjf`.

@@ -520,7 +520,7 @@
   "pl.sortedDate": "Sorted by date, newest first",
   "pl.sortedDateOld": "Sorted by date, oldest first",
   "pl.sortedRatingLow": "Sorted by course rating, lowest first",
-  "pl.mineEmpty": "No runs yet. Send your first one and your places, times and rating show up here.",
+  "pl.mineEmpty": "No runs yet. Send your first one and your places, times, and rating show up here.",
   "dcp.what": "Show your Top %, rating, and top 10s on your Discord profile. Discord asks if Ballkyrie can update them, and they keep up to date with the boards from then on.",
   "dcp.add": "Show on my Discord profile",
   "dcp.set": "Your stats are on your Discord profile, and they keep up to date with the boards on their own. Discord can take a few minutes to show them the first time.",

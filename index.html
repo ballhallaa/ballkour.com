@@ -1241,7 +1241,7 @@ button.dc-open { padding: 0; border: 0; background: none; text-align: left; curs
 .pl-me .pl-dc { margin-top: 0; }
 .pl-close { flex: none; width: 36px; height: 36px; display: grid; place-items: center; padding: 0; border: 1px solid var(--line-hi); border-radius: 10px; background: rgba(255, 255, 255, .03); color: var(--ink-2); cursor: pointer; transition: border-color .15s, color .15s; }
 @media (hover: hover) { .pl-close:hover { border-color: var(--volt); color: var(--ink); } }
-/* Rating, Place and Top % on top, Courses and Runs under them (two by two on a phone, Runs across the bottom) */
+/* Rating, Place, and Top % on top, Courses and Runs under them (two by two on a phone, Runs across the bottom) */
 .pl-stats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; padding: 14px 18px 16px; }
 .pl-stats > .pl-stat { grid-column: span 2; }
 .pl-stats > .pl-stat:nth-child(n + 4) { grid-column: span 3; }
@@ -1253,7 +1253,7 @@ button.dc-open { padding: 0; border: 0; background: none; text-align: left; curs
 .pl-stat-value .icon { width: 14px; height: 14px; color: var(--volt); }
 .pl-stat-value .icon:has(use[href="#i-star"], use[href="#i-trophy"]) { color: var(--gold); }
 .pl-stat-value .icon[aria-hidden] + * { min-width: 0; }
-/* Rating, Place and Top % open the Player ratings, and Runs every run: an arrow by the label, lit up on hover */
+/* Rating, Place, and Top % open the Player ratings, and Runs every run: an arrow by the label, lit up on hover */
 .pl-stat-go { display: block; width: 100%; text-align: left; text-decoration: none; cursor: pointer; transition: border-color .15s, background-color .15s; }
 .pl-stat-go .pl-stat-label { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 .pl-stat-arrow { flex: none; width: 12px; height: 12px; transform: rotate(-90deg); color: var(--ink-3); transition: color .15s; }
@@ -1487,7 +1487,7 @@ button.dc-open { padding: 0; border: 0; background: none; text-align: left; curs
 .pl-board { display: inline-flex; align-items: center; gap: 4px; margin: 8px 10px 0; font: 500 13px/1.3 var(--mono); color: var(--volt); text-decoration: none; }
 @media (hover: hover) { .pl-board:hover { text-decoration: underline; text-underline-offset: 3px; } }
 .pl-board .icon { width: 13px; height: 13px; transform: rotate(-90deg); }
-/* A board's picture: a window with the picture, and Save, Copy and Share under it */
+/* A board's picture: a window with the picture, and Save, Copy, and Share under it */
 .pic { width: min(880px, calc(100vw - 32px)); max-width: none; max-height: calc(100dvh - 32px); margin: auto; padding: 0 0 16px; border: 1px solid var(--line-hi); border-radius: var(--r); background: #08100d; color: var(--ink); overflow-y: auto; box-shadow: 0 30px 80px rgba(0, 0, 0, .6); }
 .pic[open] { animation: pop .18s ease-out; }
 .pic::backdrop { background: rgba(2, 5, 4, .7); }
@@ -1696,7 +1696,7 @@ html[data-motion="reduce"] .cc-swatch.cycle { animation: none; background: conic
   .pf-views .lb-tab { padding: 6px 8px; }
   .pf-count { margin-left: 5px; }
 }
-/* Player ratings: a row like a course's, its board with each player's rating, courses run and Top % tier */
+/* Player ratings: a row like a course's, its board with each player's rating, courses run, and Top % tier */
 /* Its group is a faint green card at the top of the course list, headed Player ratings, so it stands out and isn't
    read as one more course */
 .rt-group { margin: 14px 12px 6px; padding: 0 0 6px; border: 1px solid rgba(0, 223, 176, .32); border-radius: 14px; background: rgba(0, 223, 176, .045); box-shadow: 0 0 28px -14px rgba(0, 223, 176, .5); }
@@ -2113,7 +2113,7 @@ button.rev-run { width: 100%; font: inherit; text-align: left; cursor: pointer; 
 .sub-status.err { border-color: rgba(255, 106, 79, .34); background: rgba(255, 106, 79, .07); color: var(--ink); }
 .sub-status.err .icon { color: var(--coral); }
 .sub-status a { color: var(--volt); font-weight: 600; text-underline-offset: 3px; }
-/* The result of a run: before → after for the course, the rating, the place and the Top % */
+/* The result of a run: before → after for the course, the rating, the place, and the Top % */
 .sub-status.res { display: block; padding: 12px 14px; }
 .res-title { margin: 0; display: flex; gap: 9px; align-items: flex-start; font: 600 15.5px/1.4 var(--body); color: var(--ink); }
 .res-title .icon { width: 17px; height: 17px; margin-top: 2px; color: var(--volt); }
@@ -2257,7 +2257,7 @@ a.res-row:hover .res-label, a.res-row:focus-visible .res-label { color: var(--in
 .qa-a { margin: 0; max-width: 66ch; padding: 0 18px 15px; font: 400 15px/1.55 var(--body); color: var(--ink-2); }
 .qa-a .fg { font-weight: 500; }
 .qa-a a { color: var(--volt); font-weight: 500; text-underline-offset: 3px; }
-/* <b> marks the game's own labels (controls, HUD and lobby names) in the house orange */
+/* <b> marks the game's own labels (controls, HUD, and lobby names) in the house orange */
 .qa-a b, .qa-q b { font-weight: 500; color: var(--ember); white-space: nowrap; }
 /* Controls (the keybind that opens the FAQ) are keycaps: chips, one per key, with a thicker bottom edge */
 .faq-intro b { font-weight: 600; color: var(--ink-2); white-space: nowrap; }
@@ -3628,7 +3628,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "pl.sortedDate": "Sorted by date, newest first",
   "pl.sortedDateOld": "Sorted by date, oldest first",
   "pl.sortedRatingLow": "Sorted by course rating, lowest first",
-  "pl.mineEmpty": "No runs yet. Send your first one and your places, times and rating show up here.",
+  "pl.mineEmpty": "No runs yet. Send your first one and your places, times, and rating show up here.",
   "dcp.what": "Show your Top %, rating, and top 10s on your Discord profile. Discord asks if Ballkyrie can update them, and they keep up to date with the boards from then on.",
   "dcp.add": "Show on my Discord profile",
   "dcp.set": "Your stats are on your Discord profile, and they keep up to date with the boards on their own. Discord can take a few minutes to show them the first time.",
@@ -4283,7 +4283,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   let reduced = wantsStill();
   $("#motion-btn").setAttribute("aria-pressed", String(reduced));
 
-  /* ---------- Courses (one list drives the codes, the numbers and the leaderboards) ----------
+  /* ---------- Courses (one list drives the codes, the numbers, and the leaderboards) ----------
      Every course is on the course list, courses.json on the game repo's data branch (see "Courses" in
      cloudflare/worker.js), which the Worker bakes into the page (BAKED) and serves in /data/game.json. Each one's
      board is its in-game top 10 (leaderboards/<n>-<slug>.opy, live, from the data branch), or for a course with a
@@ -4705,7 +4705,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     renderAll();
   }
 
-  /* A button that opens a listbox menu: mouse, touch and keyboard (arrows, Home/End, Enter, Escape). cols is how many
+  /* A button that opens a listbox menu: mouse, touch, and keyboard (arrows, Home/End, Enter, Escape). cols is how many
      columns it has, or null for a grid whose columns change with its width, counted as an arrow is pressed. An option
      with aria-disabled="true" shows, and lights up under the pointer, but can't be picked: the arrows go on past it, the
      way they were going. onOpen, when there is one, runs as it opens, once it's
@@ -4818,7 +4818,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   let coursePage = 0, listOpen = 0;
   // The run that "See it on the board" on a run's page opened its course's board for ({ n, run }). Its row stands out
   // on every board of that course's history it's on, until a board is opened some other way. On the Player ratings,
-  // it's the player whose Rating, Place or Top % opened them ({ n: RATINGS.n, key }).
+  // it's the player whose Rating, Place, or Top % opened them ({ n: RATINGS.n, key }).
   let boardMark = null;
   // The same run on two boards: its player, time and mistakes (or its video, for a run whose time was fixed later)
   function sameEntry(a, b) {
@@ -5088,7 +5088,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   const nameButton = (key, name) => `<button class="run-name" type="button" data-player="${esc(key)}" title="${esc(t("lb.profileOpen", { player: name }))}">${esc(caps(name))}</button>`;
   // A run on a board. ratingOf: each player's rating over every course and what the run adds to it (see
   // boardRatings), beside the date like on the board pictures (none on legacy boards). podium: the run's place on the
-  // board by time when it's sorted by mistakes, so the fastest three keep their gold, silver and bronze wherever they
+  // board by time when it's sorted by mistakes, so the fastest three keep their gold, silver, and bronze wherever they
   // are. mark: it's the run "See it on the board" opened the board for (tagged This run), or "plain": a player's best
   // that a run's result opened it for (see playerSpot), only marked
   // A player's actual Top % in a rating (q: { share, tier, tab }, see boardRatings) as a tag after their name, gold when
@@ -5139,7 +5139,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   /* ---------- Searching a board ----------
      Every board (and the Player ratings) has a box that finds players by their in-game or Discord name, anywhere on
      it: past the top 10 too, each in their own place. Capitals and accents don't matter (e finds É). Typing only
-     redraws the rows under the box, so the box keeps focus, and a word still being typed with a Japanese, Chinese
+     redraws the rows under the box, so the box keeps focus, and a word still being typed with a Japanese, Chinese,
      or Korean keyboard isn't cut off. What's typed stays with the board until the page is left. */
   const fold = (s) => String(s || "").normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
   const queryOf = (row) => fold(viewOf(row).q).trim();
@@ -6529,7 +6529,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   LOADS.push(gameFile("links.json").then(JSON.parse).then(applyLinks).catch(() => {}));
 
   /* ---------- A player's runs ----------
-     Clicking a name on any board opens that player in a panel beside it: their rating, place and Top %, then every
+     Clicking a name on any board opens that player in a panel beside it: their rating, place, and Top %, then every
      course with their place and best run there. The course they clicked from opens to show every run they've sent
      for it, and any course opens the same way. */
   const pl = $("#pl");
@@ -6552,7 +6552,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // How each list of runs is sorted ("sent", "gained", …, or "who" for every breakdown): [sort, turned around], each
   // holding until the page is left (see statSorted)
   const statSorts = {};
-  // How Runs is sorted: "date", "time", "miss" or "rating" (see allRunsHtml). Like a board's sort, it holds for every
+  // How Runs is sorted: "date", "time", "miss", or "rating" (see allRunsHtml). Like a board's sort, it holds for every
   // player's Runs until the page is left.
   let plSort = "date";
   let plRev = false; // turned around: pressing the sort that's on again (see SORTED)
@@ -6561,7 +6561,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // page is left.
   let plCourseSort = "time";
   let plCourseRev = false;
-  // Every run a player has sent for a course, fastest first: the course's file, runs.json (slower runs too) and the
+  // Every run a player has sent for a course, fastest first: the course's file, runs.json (slower runs too), and the
   // old boards, minus removed runs. A run from an old board only counts if it's no faster than their best on today's
   // board, the same as on the board itself. Then their legacy runs, from before 2026-04-29.
   function runsOf(key, c, best) {
@@ -6704,11 +6704,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       `<button class="pl-close" type="button" data-pl-close aria-label="${esc(t("pl.close"))}">${icon("x")}</button></div></div>`;
     const modesHtml = plModesHtml(modes, mode);
     if (plView === "runs" && runsIn(shown)) return html + modesHtml + allRunsHtml(shown);
-    // Their name on the boards, their link and their stats on Discord profile in their own panel (Remove the name in
+    // Their name on the boards, their link, and their stats on Discord profile in their own panel (Remove the name in
     // someone else's, for moderators) are about the player, not the runs a tab shows, so they're under the name, above the tabs
     const account = mine ? (ranNone ? "" : nameHtml(named.name)) + linkHtml() + (ranNone ? "" : beatenHtml()) + profileHtml() : modLinkHtml(key);
     html += (account ? `<div class="pl-account">${account}</div>` : "") + modesHtml;
-    // Rating, Place and Top % open the Player ratings (on the view's tab) with their row marked (see openBoard), and
+    // Rating, Place, and Top % open the Player ratings (on the view's tab) with their row marked (see openBoard), and
     // Runs lists every run of theirs here. Before they're rated, or before their first run, there's nothing to open.
     const toRuns = runsIn(shown) ? { attrs: `data-pl-runs title="${esc(t("lb.playerOpen", { player: named.name || (dc ? dc.name : "") }))}"` } : null;
     const tiles = (q, rated, tab, seeKey) => {
@@ -6722,18 +6722,18 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       `</div>`;
     };
     const courses = `<ul class="pl-courses">${shown.map(plCourseHtml).join("")}</ul>`;
-    // Global: their Global rating, place and Top %, and the runs it's made of. In their own panel, the legacy names
+    // Global: their Global rating, place, and Top %, and the runs it's made of. In their own panel, the legacy names
     // like theirs too (see "Claiming legacy runs"), as it's the first thing it shows.
     if (mode === "global") return html + tiles(gp, gr, "global", "pl.seeRatings") + (mine ? maybeHtml(key) : "") + courses;
-    // Assisted: their assisted rating, place and Top %, and their runs on the assisted boards (see "Assisted boards")
+    // Assisted: their assisted rating, place, and Top %, and their runs on the assisted boards (see "Assisted boards")
     if (mode === "assisted") return html + tiles(ap, ar, "assisted", "pl.seeAssistedRatings") + courses;
-    // Legacy: their Legacy rating, place and Top %, and their runs on the legacy boards. A name from them that isn't
+    // Legacy: their Legacy rating, place, and Top %, and their runs on the legacy boards. A name from them that isn't
     // anyone's yet has Is this you? (see "Claiming legacy runs").
     if (mode === "legacy") {
       return html + tiles(lp, lr, "legacy", "pl.seeLegacyRatings") +
         (key.startsWith("n:") && lrows.length ? claimHtml(named.name) : "") + courses;
     }
-    // Legacy Assisted: their Legacy Assisted rating, place and Top %, and their assisted runs on the legacy boards
+    // Legacy Assisted: their Legacy Assisted rating, place, and Top %, and their assisted runs on the legacy boards
     if (mode === "legacyAssisted") return html + tiles(lap, lar, "legacyAssisted", "pl.seeLegacyAssistedRatings") + courses;
     return html + tiles(p, r, "top", "pl.seeUnassistedRatings") +
       (mine && ranNone ? `<p class="pl-mine-empty"><span>${esc(t("pl.mineEmpty"))}</span>` +
@@ -6779,7 +6779,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         `<a class="pl-board" href="${boardUrl(c.n, c.legacy ? legacyPath(c) : c.assisted ? "/assisted" : "")}" data-board="${c.n}"${c.legacy ? ` data-board-tab="legacy" data-board-archive="${c.archive ? c.archive.i : 0}"${c.assisted ? ' data-board-mode="assisted"' : ""}` : c.assisted ? ' data-board-tab="assisted"' : ""}>${esc(t("pl.board"))}${icon("chev", "icon chev")}</a>` +
       `</div></li>`;
   }
-  // Picture, which draws their stats as a picture to save, copy or share (see "Player pictures")
+  // Picture, which draws their stats as a picture to save, copy, or share (see "Player pictures")
   function picButtonHtml(name) {
     const label = esc(t("pic.player", { player: caps(name) }));
     return `<button class="pl-close pl-pic" type="button" data-pl-pic aria-label="${label}" title="${label}">${icon("image")}</button>`;
@@ -6799,7 +6799,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       ...legacy.map((r) => ({ r, day: "", order: 2, pts: -1, html: plRunHtml(r, null, false, true, named ? c : null) })),
     ];
   }
-  // A list of a player's runs (see runItems), sorted by sort ("time", "miss", "rating" or "date"), turned around with
+  // A list of a player's runs (see runItems), sorted by sort ("time", "miss", "rating", or "date"), turned around with
   // rev. By date, it's newest first: runs without a date come after the ones with one, and the legacy runs (from
   // before 2026-04-29, which had no dates) last, and runs from the same day keep the list's order (each course's runs
   // fastest first). That's also the order runs that tie keep under the other sorts: by time (fastest first, whatever
@@ -6907,8 +6907,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     beatenNote = "";
     if (out.ok) announce.textContent = t(on ? "beaten.on" : "beaten.what");
   });
-  // How many boards a player is in the top 10, top 3 and #1 of, broken courses too, and the name on their first run:
-  // their Top 10s, Podiums and Records, worked out like profilesFrom() in cloudflare/worker.js
+  // How many boards a player is in the top 10, top 3, and #1 of, broken courses too, and the name on their first run:
+  // their Top 10s, Podiums, and Records, worked out like profilesFrom() in cloudflare/worker.js
   // assisted: on the assisted boards (see "Assisted boards")
   function medalsOf(key, assisted = false) {
     const n = { top10s: 0, podiums: 0, records: 0, name: "" };
@@ -7122,7 +7122,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   }
   // view: "courses" (the default) or "runs"
   // n: a course to open in it ("a6" for its assisted board, "l6" for its legacy one), and mode: open on their
-  // "global", regular (""), "assisted" or "legacy" runs. Without one, a course opens on its kind ("a" or "l", or
+  // "global", regular (""), "assisted", or "legacy" runs. Without one, a course opens on its kind ("a" or "l", or
   // regular), and no course on the first kind they have.
   function openPlayer(key, n, view, mode) {
     askTags(key);
@@ -7230,7 +7230,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   /* ---------- Finding a player ----------
      Find a player (the box at the top, the magnifier in the section bar, the box by Courses, or the / key anywhere)
      lists the players of one rating, picked with the buttons under its box like the Player ratings' tabs: by place,
-     with their Top %, Discord, rating and courses run, under the rating's line. Global (the first) has everyone else
+     with their Top %, Discord, rating, and courses run, under the rating's line. Global (the first) has everyone else
      with runs since 2026-04-29 after them, and Legacy everyone else with runs before it (see everyone).
      Typing narrows it by in-game or Discord name, the same way a board's search does, with names that start with it
      first, and each button counts who's left on its side. The arrow keys and Enter, or a click, pick one, and their
@@ -7489,7 +7489,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   }
   // A board link (in a player's panel or a run's result) opens the board right here. spot (from boardSpot): at the
   // board a run went on, with its row marked, and in view
-  // n can be the Player ratings' (RATINGS.n), and spot { key } there: that player's row marked, from Rating, Place
+  // n can be the Player ratings' (RATINGS.n), and spot { key } there: that player's row marked, from Rating, Place,
   // or Top % in their panel, with Show all open when they're past the top 10 and no search hiding them. tab: the tab
   // it opens on (the spot's, when it has one), "top" or "assisted" (see "Assisted boards"), or the board's first
   // (see firstTab) without one. archive: the legacy board it opens on (see legacyShown), and legacyMode: its regular
@@ -7555,7 +7555,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   /* ---------- Board pictures ----------
      "Picture" on a board draws it the way the leaderboard bot's Discord pictures look (tools/leaderboard-bot/card.mjs
      in the game repo: keep the two alike), right here in the browser: the board that's showing, in the order it's
-     sorted, at twice the size. It can then be saved, copied or shared. Its words are in the page's language (the bot's
+     sorted, at twice the size. It can then be saved, copied, or shared. Its words are in the page's language (the bot's
      are in English), or another one picked in its window. */
   const pic = $("#pic");
   const PIC = { w: 1040, pad: 36, top: 34, head: 104, rowH: 74, gap: 4, colGap: 22 };
@@ -7985,7 +7985,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       `ballkour.com${boardUrl(c.n, d.legacy ? legacyPath(d.lc) : d.assisted ? "/assisted" : d.then ? `/${d.board}` : "")}`);
     return cv;
   }
-  /* The picture's window: its title and Close, then the picture, with its language (文A), Save, Copy and Share under
+  /* The picture's window: its title and Close, then the picture, with its language (文A), Save, Copy, and Share under
      it. The picture starts in the site's language. Picking another draws it again in that one, to share somewhere
      that speaks it, and leaves the site, and the window around the picture, as they are. */
   pic.innerHTML = `<div class="pic-head"><h2 class="pic-title" id="pic-title"></h2>` +
@@ -8069,7 +8069,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   /* ---------- Run pictures ----------
      Picture on a run's result (after it's sent, and on its page) draws it the way its post on Discord looks
      (tools/leaderboard-bot/run-card.mjs in the game repo: keep the two alike), from the result itself, so the two say
-     the same: the logo, the wordmark, the tagline and ballkour.com at the top, whose run it is under them (with where
+     the same: the logo, the wordmark, the tagline, and ballkour.com at the top, whose run it is under them (with where
      it stands with the moderators), then the result's panels, two side by side. In the page's language, or another
      one picked in its window (the result is made again in that one: see resCard). */
   // The panels of a result (card: its .res-card) as the picture draws them: [{ heading, rows: [{ label, value, from,
@@ -8304,9 +8304,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   });
 
   /* ---------- Player pictures ----------
-     Picture in a player's panel (by Copy link) draws their stats the same way, to save, copy or share: their name and
-     Discord, their Top 10s, Podiums and Records, the five boxes of the panel's Global section (Rating, Place, Top %,
-     Courses and Runs), then every course in it with their place and best run there (their assisted ones with the
+     Picture in a player's panel (by Copy link) draws their stats the same way, to save, copy, or share: their name and
+     Discord, their Top 10s, Podiums, and Records, the five boxes of the panel's Global section (Rating, Place, Top %,
+     Courses, and Runs), then every course in it with their place and best run there (their assisted ones with the
      Assisted tag, see globalRows), and their link at the foot. In the page's language too. */
   function picPlayer(key) {
     const r = ratings(null, "global");
@@ -8333,7 +8333,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const rowsTop = statsTop + statH + 22, perCol = Math.max(1, Math.ceil(d.rows.length / 2));
     const footY = rowsTop + perCol * PIC.rowH + (perCol - 1) * PIC.gap + 18, H = Math.round(footY + 17 + 26);
     const { cv, ctx } = picCanvas(W, H, logo);
-    // Their name, then their Discord (or that it's a name from the legacy boards) and their Top 10s, Podiums and Records
+    // Their name, then their Discord (or that it's a name from the legacy boards) and their Top 10s, Podiums, and Records
     const textTop = PIC.top + (PIC.head - 99.6) / 2;
     picTitle(ctx, d.name || "—", PIC.pad, textTop + 24.3, W - 2 * PIC.pad - PIC.head - 24);
     const lines = [];
@@ -8503,8 +8503,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     pictureWindow(esc(t("pic.player", { player: d.name })), (code) => drawPlayerPicture(d, code), filename, alt);
   }
   /* ---------- Ratings pictures ----------
-     Picture on the Player ratings draws the tab that's open the same way, to save, copy or share: its top 10 in two
-     columns of five, each with their place, name, Top %, rating and courses run, and their Discord under it, with the
+     Picture on the Player ratings draws the tab that's open the same way, to save, copy, or share: its top 10 in two
+     columns of five, each with their place, name, Top %, rating, and courses run, and their Discord under it, with the
      tab's link at the foot. In the page's language too. */
   // The tab's chip after the title, in its color: the site's green (Global), the game's orange (Unassisted), Assist
   // Mode's pink (Assisted), and grey (Legacy and Legacy Assisted)
@@ -9264,7 +9264,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   let me = null; // who's signed in: { id, name, avatar, reviewer, profile, role, courses } from /api/me
   // The same checks as the Worker's, which go by a BattleTag's (Overwatch names are BattleTags): letters, numbers,
   // hyphens, or underscores, with at least one letter or number, and no spaces, NAME_MIN to NAME_MAX long. Blizzard
-  // allows 3 to 12 Latin letters, or 2 to 8 Chinese characters (and Korean ones), so a 漢字, 한글 or かな character
+  // allows 3 to 12 Latin letters, or 2 to 8 Chinese characters (and Korean ones), so a 漢字, 한글, or かな character
   // counts as 1½ (WIDE): 安宁 is 3, and 8 of them are 12. Unlike a BattleTag, a number can come first, and - and _ are
   // allowed. Letters can be from any language (accented ones, кириллица, ไทย, …), but not the special-font ones
   // BattleTags don't take: 𝓫𝓸𝓵𝓭 and ｗｉｄｅ letters, ⓒⓘⓡⓒⓛⓔⓓ ones and the like (anything NFKC would turn into a plain
@@ -9414,7 +9414,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   /* ---------- Get code: a course's Workshop code with the host's settings ----------
      A course on Ballkour's engine (its files are on the game repo's data branch) is compiled right here in the browser, the
      way Make a course does it (editor/compile-worker.js, with the engine from the game repo), with the settings the host
-     picks: the rings' colors, how Reset CP and Reset Run go, the HUD's lines, where they start, Assist Mode, hints and their language. They're only
+     picks: the rings' colors, how Reset CP and Reset Run go, the HUD's lines, where they start, Assist Mode, hints, and their language. They're only
      the host's, as the match starts: the game sets them for hostPlayer as they join (the game's src/host-settings.opy),
      and everyone else starts as usual. The settings last picked stay in this browser. Signed in, they can be saved as
      presets on their Discord account (/api/presets, see "Presets" in cloudflare/worker.js). */
@@ -10177,7 +10177,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       });
     }
   });
-  // The checkboxes: HUD lines, Assist Mode and hints
+  // The checkboxes: HUD lines, Assist Mode, and hints
   cc.addEventListener("change", (e) => {
     const el = e.target;
     ccPresetNote = "";
@@ -11131,7 +11131,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     renderStatList();
   }
   // Picking a day (d) from a chart ("views" or "runs"): keyboard focus goes back to the same chart's bar, or arrow
-  // (what: "bar", "prev" or "next"). The 30 days on show stay put unless the day is past either end.
+  // (what: "bar", "prev", or "next"). The 30 days on show stay put unless the day is past either end.
   function pickStat(d, chart, what) {
     const { days, last, end } = statPick();
     const i = days.indexOf(d);
@@ -12404,7 +12404,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   const scHintText = (v) => String(v ?? "").replace(/\r\n?/g, "\n").split("\n")
     .map((l) => l.replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g, " ").replace(/\s+/g, " ").trim()).filter(Boolean).join("\n");
   // [{ cp, cp0, layout0, text, note }]: cp is where it goes on the layout it'd be saved with (NaN while its
-  // number is empty), note "", "moved", "gone" or "unknown"
+  // number is empty), note "", "moved", "gone", or "unknown"
   let scHints = [];
   let scHintsOpen = true; // whether the rows show (a course with more than SC_HINTS_SHUT starts with them hidden)
   const SC_HINTS_SHUT = 5;
@@ -14189,7 +14189,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
      tools/editor.py. It was a page of its own (editor/index.html) until 2026-12-27 (user: a dropdown on the home page, like
      Submit a course). Nothing of it but its words is there until it's opened (start): then editor/import.js and OverPy
      (~3 MB) load, as the map list comes from OverPy. In a function of its own, as its parts have short names.
-     → { open(on), view(key) and viewing() (a WIP course's private link, see "A private link"), draw() (all of it again, in
+     → { open(on), view(key), and viewing() (a WIP course's private link, see "A private link"), draw() (all of it again, in
      the page's language), and what signing in and publishing need } */
   const WIP_LINK = /^\/courses\/wip\/([\w-]+)\/?$/i; // a WIP course's private link: group 1 is its key
   const wipUrl = (key) => `/courses/wip/${key}`;
@@ -15362,7 +15362,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     refreshCourse(c);
   }
   // Where a player (by Discord ID: theirs, unless it says) stands: on a course's board, in the ratings, and their Top
-  // 10s, Podiums and Records. Before and after a run, it's what the run did. assisted: on the assisted boards, and in
+  // 10s, Podiums, and Records. Before and after a run, it's what the run did. assisted: on the assisted boards, and in
   // the assisted ratings (see "Assisted boards"), for an assisted run.
   function standing(n, id = me.id, assisted = false) {
     const { top, rest } = standingsOf(assisted ? assistedOf(course(n)) : course(n));
@@ -15372,7 +15372,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     // And their Global rating (see ratingsSum), for their (Global) role on Discord
     const g = ratings(null, "global");
     const global = g.players.find((p) => p.discord === id) || null;
-    // And their Top 10s, Podiums and Records on the other kind's boards, for their Global counts (both kinds' boards)
+    // And their Top 10s, Podiums, and Records on the other kind's boards, for their Global counts (both kinds' boards)
     return { board, at, best: at >= 0 ? board[at] : null, player: r.players.find((p) => p.discord === id) || null, global, globalTotal: g.players.length,
       globalCounted: g.counted.length, otherMedals: medalsOf("d:" + id, !assisted), total: r.players.length, counted: r.counted.length, medals: medalsOf("d:" + id, assisted) };
   }
@@ -15408,10 +15408,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
      place and was are their place on the course after and before (was is null on their first run there), players how
      many players are on the course's board after (what the Worker kept before there was players has none), best and old
      their best time there after and before, and bestMiss the mistakes on that best (see isTheirBest). points (the
-     course rating), rating, rank (their place in the ratings) and tier are [before, after] (before null when they weren't rated yet, the pair null when the course isn't rated), of is how
+     course rating), rating, rank (their place in the ratings), and tier are [before, after] (before null when they weren't rated yet, the pair null when the course isn't rated), of is how
      many players are rated, courses [before, after] the rated courses they've run out of counted, global their Top % in
      the Global rating [before, after], each { tier } (before null when they weren't rated yet, global null when they
-     aren't after either), and top10s, podiums and records [before, after]. (A run's page adds alone, the run by itself: see aloneOf.) The Worker works out the
+     aren't after either), and top10s, podiums, and records [before, after]. (A run's page adds alone, the run by itself: see aloneOf.) The Worker works out the
      same when a run is sent (runStats() in cloudflare/worker.js),
      for its page's When sent: keep the two in step. */
   // Their place in the Global rating, as a run's numbers have it: { tier, rating, rank }
@@ -15440,7 +15440,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       counted: after.counted,
       global: after.global ? [before.global ? globalOf(before.global) : null, globalOf(after.global)] : null,
       globalOf: after.globalTotal,
-      // Their courses run, Top 10s, Podiums and Records over both kinds' boards, as the Worker has them
+      // Their courses run, Top 10s, Podiums, and Records over both kinds' boards, as the Worker has them
       globalCounts: after.global ? {
         courses: [before.global ? before.global.courses : 0, after.global.courses],
         ...Object.fromEntries(["top10s", "podiums", "records"].map((k) => [k, [before.medals[k] + before.otherMedals[k], after.medals[k] + after.otherMedals[k]]])),
@@ -15472,7 +15472,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     return `<span class="res-delta ${change > 0 ? "up" : "down"}">${change > 0 ? "▲" : "▼"} ${esc(text)}</span>`;
   }
   // label: text, or { html } (the course's, with its flag, on a line of its own so its name isn't cut off). to: where
-  // the row opens, { href, attrs } (see toBoard, toRatings and toRuns), which makes it a link
+  // the row opens, { href, attrs } (see toBoard, toRatings, and toRuns), which makes it a link
   function resRow(label, value, delta, note, to) {
     const cls = `res-row${label && label.html ? " res-course" : ""}`;
     const inner = `<span class="res-label">${label && label.html ? label.html : esc(label)}</span>` +
@@ -15696,14 +15696,14 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       mine += resRow(t("res.coursesRun"), (from !== to ? was(esc(localNum(from))) : "") + esc(typeof s.counted === "number" ? t("res.count", { n: to, total: s.counted }) : localNum(to)),
         deltaHtml(to - from, String(Math.abs(to - from))), "", runsTo);
     }
-    // Their Top 10s, Podiums and Records, the numbers on their Discord profile (the Worker's numbers from before it
+    // Their Top 10s, Podiums, and Records, the numbers on their Discord profile (the Worker's numbers from before it
     // kept them have none)
     [["top10s", "res.top10s"], ["podiums", "res.podiums"], ["records", "res.records"]].forEach(([k, label]) => {
       if (!Array.isArray(s[k])) return;
       const [from, to] = s[k];
       mine += resRow(t(label), (to !== from ? `<span class="was">${from} →</span> ` : "") + to, deltaHtml(to - from, String(Math.abs(to - from))), "", runsTo);
     });
-    // Their courses run, Top 10s, Podiums and Records over both kinds' boards, which open their Global runs (the
+    // Their courses run, Top 10s, Podiums, and Records over both kinds' boards, which open their Global runs (the
     // Worker's numbers from before it kept these have none)
     const globalRuns = toRuns(key, "global");
     [["courses", "res.coursesRun"], ["top10s", "res.top10s"], ["podiums", "res.podiums"], ["records", "res.records"]].forEach(([k, label]) => {
@@ -15726,7 +15726,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const r = cleanRun(run);
     return (r && pastRuns().find((y) => y.n === n && playerKey(y.run) === playerKey(r) && y.run.time === r.time && runMiss(y.run) === r.miss)) || null;
   }
-  // Where that one is now: "up", "slower" or "pending" (see runStatus; a run that's taken off is moved out of "runs",
+  // Where that one is now: "up", "slower", or "pending" (see runStatus; a run that's taken off is moved out of "runs",
   // so the Worker never finds it to say it was sent before). Without it, it's worked out from the board: a run that
   // would beat their best but isn't on the board is waiting for a check.
   function againStatus(run, after, x) {
@@ -15734,8 +15734,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (isBest(after, run)) return "up";
     return after.best && byTime(after.best, cleanRun(run)) < 0 ? "slower" : "pending";
   }
-  // What the run did, right after it's sent: the course's place and time, its mistakes, their rating, place and
-  // Top %, and their Top 10s, Podiums and Records. held: it's a top-10 run waiting for a check, and after is where it
+  // What the run did, right after it's sent: the course's place and time, its mistakes, their rating, place, and
+  // Top %, and their Top 10s, Podiums, and Records. held: it's a top-10 run waiting for a check, and after is where it
   // would put them. again: it was sent before, and this is where that one is now (see againStatus), and earlier is that
   // one (see earlierRun): what it does on today's boards, or would do once it's approved, like on its page's Today. A
   // run that isn't their best changes nothing, so it's that run on its own (see aloneOf), like on its page.

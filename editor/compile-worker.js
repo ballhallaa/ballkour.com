@@ -9,10 +9,10 @@
    course, as BallkourImport.parseCode gives it, with its map's and game mode's English names in map and mode) or { type: "read", id, error },
    and { type: "compile", kind, ... }:
      kind "import": { log or code, author, makers? (who that is, a name each, or { id, name } for one tagged, for the editor's log), lobby?, language?, only? }: an Export Course from a Workshop Inspector log (or
-       course data, see "Course data" in import.js), or a course's Workshop code to compile again with the newest engine, to play, to keep editing
+       course data, see "Course data" in import.js), or a course's Workshop code to compile again with the newest engine, to play, to keep editing,
        and to find where its lobby goes (the lobby finder, +lobby-finder), with the lobby the finder set (lobby, from
        BallkourImport.latestLobby) or else the export's, the finder in the host's language (language, see
-       hostSettings), or just one of the three (only: "play", "editor" or "lobby")
+       hostSettings), or just one of the three (only: "play", "editor", or "lobby")
      kind "new": { map, team, point, author, makers? }: a blank course on a map (a settings key from OverPy's mapKw), on a Control
        map's point (1 to 3), to edit
      kind "course": { course, host, build?, preview? }: one of Ballkour's courses (its number), to play with the host's settings
@@ -82,7 +82,7 @@ path.posix = path;
 // loader only works in Node. The engine's one JavaScript macro (run-info.js) is for leaderboards' run info, which
 // these courses don't have. The host is vscode.dev's, the one browser OverPy doesn't print its debugging in.
 self.window = { location: { host: "vscode.dev" } };
-// OverPy's bundle is CommonJS: module, exports and require are its own stand-ins here
+// OverPy's bundle is CommonJS: module, exports, and require are its own stand-ins here
 self.module = { exports: {} };
 self.exports = self.module.exports;
 self.require = (name) => {
@@ -331,7 +331,7 @@ function readCode(code) {
   throw new Error("code");
 }
 // The code with only the rules BallkourImport.parseCode reads (the course's own, "Course: …", and Checkpoint: Expand
-// Data), and everything outside rules (the settings, variables and subroutines). A rule starts with a line like
+// Data), and everything outside rules (the settings, variables, and subroutines). A rule starts with a line like
 // rule ("Name") { or, as the game copies it, rule("Name") with its { on the next line, its keyword in the game's
 // language, and ends where its brackets close (not counting those in strings, like "{0}").
 const KEPT_RULE = /^(?:\w+: )?(?:Checkpoints|Hint Routes\b.*|Expand Data)$/;
