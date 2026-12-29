@@ -166,6 +166,9 @@ test("a course that's only been started keeps its picks as details, which nothin
   // With nothing picked yet
   const none = { map: "", team: 1, point: 0, makers: ["Anonymous"] };
   assert.deepEqual(I.blankCourse(I.blankDetails({ ...none, mapName: "" })), none);
+  // From the Submit form, with a name and the rest of its details
+  const named = I.textWithFields(I.textWith(text, "name", "Canal"), { description: "Wet", video: "", difficulty: "Hard" }, picks.makers), all = JSON.parse(I.withoutNotes(named));
+  assert.deepEqual([I.blankCourse(named), all.courseData.name, all.description, all.difficulty, all.video], [picks, "Canal", "Wet", "Hard", undefined]);
   // Off a Control map, and with nobody in Made by
   const plain = { map: "rialto", team: 1, point: 0, makers: ["Anonymous"] };
   assert.deepEqual(I.blankCourse(I.blankDetails({ ...plain, mapName: "Rialto" })), plain);
