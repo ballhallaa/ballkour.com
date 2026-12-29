@@ -15,6 +15,7 @@ tools/check.py           checks the scripts, settings, and translations (every p
 tools/worker-tests/      tests what the Worker saves and posts (every pull request runs them)
 tools/build/             takes the comments out of the pages as they're deployed, so visitors don't download them
 cloudflare/              the Worker that serves the site, plus the GitHub and Discord data the page uses
+AGENTS.md                notes for contributors and coding agents (CLAUDE.md points Claude Code to it)
 .assetsignore            what isn't published: this README, tools/, the Worker's own code, …
 _headers, _redirects     headers and redirects for the files Cloudflare serves without the Worker (assets/ and locales/)
 .github/workflows/       checks every pull request, and deploys the site on every push to main
@@ -422,4 +423,4 @@ In the FAQ, `<b>` marks the game's own labels (controls like Reset CP, HUD and l
 
 ## Contributing
 
-Pull requests are welcome, including ones written with AI tools. Whoever opens one is responsible for it, so try your changes with `python3 tools/serve.py` (see [Previewing](#previewing)) first. `tools/check.py` runs on every pull request.
+Pull requests are welcome, including ones written with AI tools. Whoever opens one is responsible for it, so try your changes with `python3 tools/serve.py` (see [Previewing](#previewing)) first. `tools/check.py` runs on every pull request. [AGENTS.md](AGENTS.md) has the rules and the things that are easy to break, for people and coding agents alike.
