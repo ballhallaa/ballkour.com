@@ -979,7 +979,7 @@ main:focus { outline: none; }
 .who-link > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .who-link:focus-visible, .who-link:focus-visible > span { outline: none; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
 @media (hover: hover) { .who-link:hover > span { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; } }
-.course-meta .who-link .run-pfp, .wip-list .who-link .run-pfp { width: 14px; height: 14px; }
+.course-meta .who-link .run-pfp, .wip-list .who-link .run-pfp, .rev-meta .who-link .run-pfp { width: 14px; height: 14px; }
 /* Shared by, with their name in it: a long one gets a "…" */
 .wip-list .tag { gap: 5px; max-width: 100%; white-space: nowrap; }
 .wip-list :is(.rev-list, .rev-run) { grid-template-columns: minmax(0, 1fr); }
@@ -1137,7 +1137,7 @@ a.stat .play { width: 11px; height: 11px; color: var(--ink-3); transition: color
   color: var(--ink-2);
 }
 .lb-congrats .icon { width: 16px; height: 16px; margin-top: 2px; color: var(--gold); }
-.lb-congrats b { font-weight: 700; letter-spacing: .02em; color: var(--ink); }
+.lb-congrats :is(b, .who-link) { font-weight: 700; letter-spacing: .02em; color: var(--ink); }
 .run-line { min-width: 0; display: flex; align-items: center; gap: 7px; }
 .run-line .run-name { min-width: 0; }
 .tag-new { flex: none; height: 17px; padding: 0 5px; font-size: 9.5px; color: var(--volt); background: rgba(0, 223, 176, .1); border: 1px solid rgba(0, 223, 176, .32); }
@@ -1551,6 +1551,7 @@ button.dc-open { padding: 0; border: 0; background: none; text-align: left; curs
 .vid-head { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px 12px; }
 .vid-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
 .vid-line .pl-name { font-size: 26px; }
+.vid-who { min-width: 0; max-width: 100%; } /* the player's name, with their Discord under it */
 /* A course's own video (Watch a run on the course list): its name, a link to its board */
 .vid-line .pl-name a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 4px; }
 .vid-line .pl-name .mini-flag { font-size: 21px; }
@@ -1909,9 +1910,10 @@ a.tag-tier:focus-visible { outline-offset: 2px; }
 .rev-count { padding: 2px 7px; border-radius: 999px; background: rgba(255, 213, 79, .16); color: var(--gold); }
 .rev-note, .rev-empty { margin: 10px 0 0; font: 400 14px/1.45 var(--body); color: var(--ink-2); }
 /* Legacy runs to check, under the runs. Who claimed them: their Discord, like under a name on the boards, which opens
-   their Discord profile */
+   their profile here (whoLink()) once it's looked up */
 .rev-title-next { margin-top: 16px; }
 .rev-dc { justify-self: start; max-width: 100%; display: inline-flex; align-items: center; gap: 6px; font: 500 14.5px/1.2 var(--body); color: #b9befc; text-decoration: none; }
+.rev-dc .who-link { color: inherit; gap: 6px; }
 .rev-dc > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* A claim's legacy runs, one per line: the course (like Submitted runs names it), then the time */
 .rev-legacy { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
@@ -2074,9 +2076,20 @@ div.stats-row { cursor: default; }
 .stats-list-sort { display: flex; justify-content: flex-end; margin-bottom: 12px; }
 .stat.place .icon { color: var(--gold); }
 @media (max-width: 600px) { .stats-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-a.rev-run, button.rev-run { color: inherit; text-decoration: none; transition: border-color .15s, background-color .15s; }
+.rev-run.opens, button.rev-run { color: inherit; transition: border-color .15s, background-color .15s; }
 button.rev-run { width: 100%; font: inherit; text-align: left; cursor: pointer; }
-@media (hover: hover) { a.rev-run:hover, button.rev-run:hover { border-color: var(--line-hi); background: var(--glass-hi); } }
+@media (hover: hover) { .rev-run.opens:hover, button.rev-run:hover { border-color: var(--line-hi); background: var(--glass-hi); } }
+/* A run that opens its page: its link (its course and name) covers the whole card, under its line, which is the same
+   link (so what's on it keeps its titles), and the people's names, which open their profiles */
+.rev-run.opens { position: relative; }
+.rev-open { min-width: 0; display: grid; gap: 5px; color: inherit; text-decoration: none; }
+.rev-open::after { content: ""; position: absolute; inset: -1px; border-radius: 10px; }
+.rev-open:focus-visible { outline: none; }
+.rev-open:focus-visible::after { outline: 2px solid var(--volt); outline-offset: 3px; }
+a.rev-line { justify-self: start; color: inherit; text-decoration: none; }
+.rev-run.opens :is(a.rev-line, .who-link, .run-dc) { position: relative; z-index: 1; }
+/* Their Discord name and picture under the name they play as, like on the boards (whose rows have a place for it) */
+.rev-run > .run-dc { grid-area: auto; margin: 0; }
 .rev-more { margin-top: 8px; }
 .nowrap { white-space: nowrap; }
 /* A run's status: on the board, waiting for a check, turned down, taken off, or not its player's best */
@@ -2112,6 +2125,7 @@ button.rev-run { width: 100%; font: inherit; text-align: left; cursor: pointer; 
 .run-out .run-to-comments { margin-right: auto; } /* View comments on the left, Open on YouTube on the right */
 .sub-review.run-check { margin: 16px 18px 0; }
 .run-check .rev-note:first-child { margin-top: 0; }
+.run-check .rev-note .who-link { margin-inline: 3px; } /* its picture, off the word before it */
 .run-checked { margin: 16px 18px 0; font: 400 13px/1.4 var(--mono); color: var(--ink-3); }
 .run-checked a { color: var(--volt); font-family: var(--body); font-size: 14px; font-weight: 600; text-underline-offset: 3px; }
 .run-stats { margin: 16px 18px 0; padding-top: 16px; border-top: 1px solid var(--line); }
@@ -5100,7 +5114,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     return ref ? `<span class="rec-line">${button}<span class="rec-who">${whoLink(ref, caps(r.name), r.name)}</span></span>` : button;
   }
   /* ---------- Players' names on the course list ----------
-     A course's #1 beside its record button, and its makers in Made by, are buttons to their profile when they're
+     A course's #1 beside its record button (and the Player ratings'), and its makers in Made by, are buttons to their profile when they're
      linked to Discord on the site (a player whose runs have their Discord name and picture, see PLAYERS), with that
      picture before the name, like on the boards. A maker is theirs when Made by tags them with @ (its makers), runs
      or not (the Worker looks up the Discord name and picture of everyone tagged), or else when they're the only
@@ -5387,7 +5401,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   function timeLink(r, time, n) {
     if (!r.video) return `<span class="stat time">${time}</span>`;
     return `<a class="stat time" href="${esc(r.video)}" target="_blank" rel="noopener" title="${esc(t("lb.watch", { time: r.time, player: r.name }))}" ` +
-      `data-watch="${n || ""}" data-player-name="${esc(r.name)}" data-run-time="${esc(r.time)}" data-run-miss="${esc(r.miss)}"${isGround(r) ? ` data-run-ground="${r.ground}"` : ""}>${time}${icon("play", "play")}</a>`;
+      `data-watch="${n || ""}" data-player-name="${esc(r.name)}" data-player-ref="${esc(r.discord || "")}" data-run-time="${esc(r.time)}" data-run-miss="${esc(r.miss)}"${isGround(r) ? ` data-run-ground="${r.ground}"` : ""}>${time}${icon("play", "play")}</a>`;
   }
   /* ---------- Searching a board ----------
      Every board (and the Player ratings) has a box that finds players by their in-game or Discord name, anywhere on
@@ -5606,18 +5620,23 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       step("next", at + 1, "lb.next", at === total - 1) +
       `</div>`;
   }
-  // "Congrats A, B, and C for the new top-10 times!", with the list joined the way the page's language joins one
+  // "Congrats A, B, and C for the new top-10 times!", with the list joined the way the page's language joins one. A
+  // linked player's name opens their profile, with their Discord picture before it (see "Players' names on the course
+  // list").
   function congratsHtml(runs, fresh) {
-    const names = runs.filter((r) => fresh.has(r)).map((r) => r.name);
+    const news = runs.filter((r) => fresh.has(r));
+    const names = news.map((r) => r.name);
     if (!names.length) return "";
+    const nameHtml = (r) => { const ref = linkedRef(r); return ref ? whoLink(ref, r.name) : `<b>${esc(r.name)}</b>`; };
     let list;
     try {
+      let i = 0; // the list's names come back in the order they went in
       list = new Intl.ListFormat(htmlLang(), { style: "long", type: "conjunction" }).formatToParts(names)
-        .map((p) => (p.type === "element" ? `<b>${esc(p.value)}</b>` : esc(p.value))).join("");
+        .map((p) => (p.type === "element" ? nameHtml(news[i++]) : esc(p.value))).join("");
     } catch (e) {
-      list = names.map((n) => `<b>${esc(n)}</b>`).join(", ");
+      list = news.map(nameHtml).join(", ");
     }
-    const msg = esc(t(names.length === 1 ? "lb.congrats.one" : "lb.congrats.other", { names: "\u0000" })).replace("\u0000", list);
+    const msg = esc(t(names.length === 1 ? "lb.congrats.one" : "lb.congrats.other", { names: "\u0000" })).replace("\u0000", () => list);
     return `<p class="lb-congrats">${icon("party")}<span>${msg}</span></p>`;
   }
   // Edit, under Get code, for whoever can change the course (see scEditStyle). Not on a retired one, which can't be
@@ -6580,17 +6599,20 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     return { rating, gain: rating - Math.round(s.rating[0] ?? 0) };
   }
   const ratingAddedHtml = (x) => `${icon("star")}${esc(points(x.rating))} (${esc(signed(x.gain))})`;
-  // The Player ratings' row, with the leader of the Global rating, the tab it opens on
+  // The Player ratings' row, with the leader of the Global rating, the tab it opens on: theirs to open their profile,
+  // when they're linked, like a course's #1 (see recordButton)
   function ratingsRow() {
     const r = ratings(null, "global");
     const top = r.players[0];
     const open = openCourse === RATINGS.n;
+    const ref = top && linkedRef(top);
     const body = top
-      ? `${icon("trophy", "icon i-trophy")}<span class="rec-time">${esc(points(top.rating))}</span><span class="rec-name">${esc(top.name)}</span>`
+      ? `${icon("trophy", "icon i-trophy")}<span class="rec-time">${esc(points(top.rating))}</span>${ref ? "" : `<span class="rec-name">${esc(top.name)}</span>`}`
       : `<span class="rec-none">${esc(t("rt.none"))}</span>`;
+    const button = `<button class="rec" type="button" data-course="${RATINGS.n}" aria-expanded="${open}" aria-controls="board-ratings" aria-label="${esc(t("rt.title"))}">${body}${icon("chev", "icon chev")}</button>`;
     return `<li class="course" id="course-ratings">` +
       `<div class="course-info"><p class="course-name"><span class="flag rt-flag" aria-hidden="true">${icon("star")}</span> ${esc(t("rt.group"))}</p><p class="course-meta">${esc(t("rt.meta"))}</p>` +
-      `<button class="rec" type="button" data-course="${RATINGS.n}" aria-expanded="${open}" aria-controls="board-ratings" aria-label="${esc(t("rt.title"))}">${body}${icon("chev", "icon chev")}</button></div>` +
+      (ref ? `<span class="rec-line">${button}<span class="rec-who">${whoLink(ref, caps(top.name), top.name)}</span></span>` : button) + `</div>` +
       `<div class="course-board rt-board" id="board-ratings"${open ? "" : " hidden"}>${open ? ratingsBoardHtml() : ""}</div></li>`;
   }
   // How many characters the widest rating and courses run take, so the two columns are just wide enough for them
@@ -11673,7 +11695,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       return;
     }
     const run = e.target.closest("[data-run-open]");
-    const who = e.target.closest("[data-stat-player]");
+    // Someone's name on a run (who sent or checked it) opens their panel from the click itself (see whoLink)
+    const who = e.target.closest("[data-stat-player], button.who-link, button.dc-open");
     if (!run && !who) return;
     // A run opened in a new tab leaves the list where it is
     if (run && run.tagName === "A" && (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.button !== 0)) return;
@@ -11681,7 +11704,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     statWhoBack = statWho;
     statList = "";
     statWho = "";
-    if (who) openPlayer(who.dataset.statPlayer); // a run opens its page from the click itself (see openRun)
+    if (who && who.dataset.statPlayer) openPlayer(who.dataset.statPlayer); // a run opens its page from the click itself (see openRun)
   });
   pl.addEventListener("close", () => { statList = ""; statListBack = ""; statWho = ""; statWhoBack = ""; });
   async function loadReview() {
@@ -11693,12 +11716,17 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     } catch (e) { reviewRuns = []; reviewClaims = []; }
     renderReview();
   }
-  // A translation with its {date} kept on one line (a date can break at its dashes otherwise), and its {name} too
-  const withDate = (key, vars) => esc(t(key, { ...vars, date: "\u0000", ...(vars.name !== undefined && { name: "\u0001" }) }))
-    .replace("\u0000", `<span class="nowrap">${esc(vars.date)}</span>`).replace("\u0001", `<span class="nowrap">${esc(vars.name)}</span>`);
-  // When a run was sent and who sent it: "Submitted on <date> by <name>", or whichever of them it has
-  const sentBy = (date, name) => date && name ? withDate("lb.submittedBy", { date: formatDate(date), name })
-    : date ? withDate("lb.submittedOn", { date: formatDate(date) }) : name ? esc(name) : "";
+  // A translation with its {date} kept on one line (a date can break at its dashes otherwise), and its {name} too, which
+  // with ref (whose name it is) is a button to their profile, with their Discord picture (see whoLink)
+  const withDate = (key, vars) => esc(t(key, { ...vars, ...(vars.date !== undefined && { date: "\u0000" }), ...(vars.name !== undefined && { name: "\u0001" }) }))
+    .replace("\u0000", `<span class="nowrap">${esc(vars.date)}</span>`)
+    .replace("\u0001", () => (isRef(vars.ref) ? whoLink(vars.ref, vars.name) : `<span class="nowrap">${esc(vars.name)}</span>`));
+  // When a run was sent and who sent it (their ref): "Submitted on <date> by <name>", or whichever of them it has
+  const sentBy = (date, ref) => {
+    const who = isRef(ref) && PLAYERS.get(ref);
+    return date && who ? withDate("lb.submittedBy", { date: formatDate(date), name: who.name, ref })
+      : date ? withDate("lb.submittedOn", { date: formatDate(date) }) : who ? whoLink(ref, who.name) : "";
+  };
   let reviewScrolled = false;
   function renderReview(note) {
     const box = $("#sub-review");
@@ -11721,12 +11749,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     ].filter(Boolean).join(" · ");
     const row = (r) => {
       const c = course(r.course);
-      const who = r.discord && PLAYERS.get(r.discord);
       return `<li class="rev-run${r.id === checkParam ? " picked" : ""}" id="rev-${esc(r.id)}">` +
         `<span class="rev-course">${esc(`${courseNo(r.course)} `)}${c ? flagName(c) : esc(r.courseName)}${isAssistedRun(r) ? ` ${assistedTag()}` : ""}</span>` +
-        `<b class="rev-name">${esc(r.name)}</b><span class="rev-line"><span class="stat time">${icon("bolt")}${esc(r.time)}</span>${missHtml(r)}` +
+        `<b class="rev-name">${esc(r.name)}</b>${dcHtml(r)}<span class="rev-line"><span class="stat time">${icon("bolt")}${esc(r.time)}</span>${missHtml(r)}` +
         `<span class="tag tag-wr rev-would">${wouldTag(r, wouldDo(r, c))}</span></span>` +
-        `<span class="rev-meta">${sentBy(r.date, who && who.name)}</span>` +
+        `<span class="rev-meta">${sentBy(r.date, r.discord)}</span>` +
         `<span class="rev-actions" data-id="${esc(r.id)}">${reviewActions(r)}</span></li>`;
     };
     box.innerHTML = `<p class="rev-title">${icon("eye")}<span>${esc(t("rev.title"))}</span><span class="rev-count">${reviewRuns.length}</span></p>` +
@@ -11823,22 +11850,26 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   }
   // Runs to check and Submitted runs share the line over them, which goes while neither is there
   function sentShown() { $("#runs").hidden = $("#sub-review").hidden && $("#sub-runs").hidden; }
-  // A run on a list (x: as sentRuns has it): its course, player, time and mistakes, extra (what the list says about
-  // it), where it is now, who sent it, and for reviewers, who checked it. It opens its page, when it has one.
+  // A run on a list (x: as sentRuns has it): its course, player and their Discord, time and mistakes, extra (what the
+  // list says about it), where it is now, who sent it, and for reviewers, who checked it. It opens its page, when it has
+  // one, and the Discord names on it open their profiles (see .rev-open).
   // named: false leaves the player's name out, on a list of one player's runs.
   function runItemHtml(x, extra = "", named = true) {
     const r = x.run;
     const c = course(x.n);
-    const who = r.discord && PLAYERS.get(r.discord);
     const checker = me && me.reviewer && checkerOf(r);
-    const checked = checker ? t(x.group === "declined" ? "rev.declinedBy" : "rev.approvedBy", { name: checker.name }) : "";
-    const inner = `<span class="rev-course">${esc(`${courseNo(x.n)} `)}${flagName(c)}${x.assisted ? ` ${assistedTag()}` : ""}</span>` +
-      `${named ? `<b class="rev-name">${esc(r.name)}</b>` : ""}<span class="rev-line"><span class="stat time">${icon("bolt")}${esc(r.time)}</span>${missHtml(r)}` +
-      `${extra}${x.status ? statusTag(x) : ""}</span>` +
-      [sentBy(r.date, who && who.name), checked && esc(checked)].filter(Boolean).map((h) => `<span class="rev-meta">${h}</span>`).join("");
+    const checked = checker ? withDate(x.group === "declined" ? "rev.declinedBy" : "rev.approvedBy", { name: checker.name, ref: r.checkedBy }) : "";
+    const link = r.id ? `href="/runs/${esc(r.id)}" data-run-open="${esc(r.id)}"` : "";
+    const top = `<span class="rev-course">${esc(`${courseNo(x.n)} `)}${flagName(c)}${x.assisted ? ` ${assistedTag()}` : ""}</span>` +
+      `${named ? `<b class="rev-name">${esc(r.name)}</b>` : ""}`;
+    const line = `<span class="stat time">${icon("bolt")}${esc(r.time)}</span>${missHtml(r)}${extra}${x.status ? statusTag(x) : ""}`;
+    // Its line is the same link again, so Tab only stops at the first
+    const inner = (link ? `<a class="rev-open" ${link}>${top}</a>` : top) + (named ? dcHtml(r) : "") +
+      (link ? `<a class="rev-line" ${link} tabindex="-1">${line}</a>` : `<span class="rev-line">${line}</span>`) +
+      [sentBy(r.date, r.discord), checked].filter(Boolean).map((h) => `<span class="rev-meta">${h}</span>`).join("");
     // Its key, so it can slide to its new place when the list is sorted again (see slideRows)
     const k = ` data-k="${esc(r.id || [x.n, x.assisted ? "a" : "", r.name, r.time, r.date].join("|"))}"`;
-    return r.id ? `<li${k}><a class="rev-run" href="/runs/${esc(r.id)}" data-run-open="${esc(r.id)}">${inner}</a></li>` : `<li${k}><div class="rev-run">${inner}</div></li>`;
+    return `<li${k}><div class="rev-run${link ? " opens" : ""}">${inner}</div></li>`;
   }
   // A run's course rating today (x: as sentRuns has it): what its time is worth on its course, like a run in a player's
   // Runs (see coursePoints), against the course's record today, so up to 1000, for one waiting for a check too (what
@@ -12059,14 +12090,15 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       const runs = COURSES.map((c) => ({ c, r: (HISTORY[c.n] ? HISTORY[c.n].legacy : []).filter((r) => !r.discord && sameName(r.name, x.name)).sort(byTime)[0] })).filter((y) => y.r);
       const now = [...new Set(COURSES.flatMap((c) => [...c.runs, ...(MORE[c.n] || [])]).filter((r) => r.discord === x.discord).map((r) => r.name))];
       // Who it's from: their Discord name and picture (Discord's default picture until the names are looked up),
-      // the way they'll show by the name once it's linked. It opens their Discord profile, to message them for proof.
+      // the way they'll show by the name once it's linked. It opens their profile here, which links to their Discord, to
+      // message them for proof.
       const who = PLAYERS.get(x.discord);
       const pic = who && isPic(who.avatar) ? who.avatar
         : isRef(x.discord) ? "https://cdn.discordapp.com/embed/avatars/0.png" : "";
       const name = discordName(x.discord);
       return `<li class="rev-run">` +
         `<span class="rev-course">${esc(t("pl.legacy"))}</span><b class="rev-name">${esc(x.name)}</b>` +
-        `<span class="rev-dc">` + (pic ? `<img class="run-pfp" src="${esc(pic)}" alt="" width="16" height="16">` : "") + `<span>${esc(name)}</span></span>` +
+        `<span class="rev-dc">` + (who && isPic(who.avatar) ? whoLink(x.discord, name) : (pic ? `<img class="run-pfp" src="${esc(pic)}" alt="" width="16" height="16">` : "") + `<span>${esc(name)}</span>`) + `</span>` +
         // One run per line: the course, the way Submitted runs names it, then the time
         (runs.length
           ? `<ul class="rev-legacy">${runs.map(({ c, r }) => `<li><span class="rev-course">${esc(`${courseNo(c.n)} `)}${flagName(c)}</span>` +
@@ -16854,8 +16886,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   /* ---------- Watching a run's video ----------
      A run's time links to its video, on the boards and in a player's panel (timeLink). Clicking it plays a YouTube,
      Twitch, Streamable, or Medal video right here, in a window over the page, with its course (which opens its board),
-     player, time, and mistakes over it and a link to it on its own site under it. Clicking the time is pressing Play, so the player loads
-     then, and not before. Closing the window stops the video. Other links, and Ctrl/Cmd/Shift/middle clicks, open the
+     player (with their Discord, which opens their profile), time, and mistakes over it and a link to it on its own site
+     under it. Clicking the time is pressing Play, so the player loads then, and not before. Closing the window stops the video. Other links, and Ctrl/Cmd/Shift/middle clicks, open the
      video in a new tab, as before. A YouTube video's comments are under it (see showComments).
      A course's own video, Watch a run on the course list (data-watch-course, see courseMeta), plays in it too. The site
      doesn't know whose run that is or its time, so the course's name is the window's title. */
@@ -16868,7 +16900,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const box = a.closest(".course-board, .pl-runs");
     const at = box && /-[al]?(\d+)$/.exec(box.id);
     const c = course(Number(a.dataset.watch || (at ? at[1] : 0)));
-    const { playerName: name, runTime: time, runMiss: miss, runGround: ground } = a.dataset;
+    const { playerName: name, playerRef: discord, runTime: time, runMiss: miss, runGround: ground } = a.dataset;
     const ofCourse = c && "watchCourse" in a.dataset;
     const label = ofCourse ? `${t("course.watch")}: ${courseNo(c.n)} ${c.name}` : t("lb.watch", { time, player: name });
     const toBoard = c ? `<a${ofCourse ? "" : ` class="nowrap"`} href="${boardUrl(c.n)}" data-board="${c.n}">${esc(`${courseNo(c.n)} `)}${flagName(c)}</a>` : "";
@@ -16876,7 +16908,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     vid.innerHTML = `<div class="vid-head"><div class="pl-who">` +
         (ofCourse ? `<p class="pl-eyebrow">${icon("play")}${esc(t("course.watch"))}</p><div class="vid-line"><h2 class="pl-name">${toBoard}</h2></div></div>`
         : (c ? `<p class="pl-eyebrow">${icon("play")}${toBoard}</p>` : "") +
-          `<div class="vid-line"><h2 class="pl-name is-name">${esc(caps(name))}</h2>` +
+          `<div class="vid-line"><div class="vid-who"><h2 class="pl-name is-name">${esc(caps(name))}</h2>${dcHtml({ name, discord })}</div>` +
             `<span class="vid-stats"><span class="stat time">${icon("bolt")}<span>${esc(time)}</span></span>` +
             missHtml(ground ? { ground: Number(ground) } : { miss: Number(miss) }, true) + `</span></div></div>`) +
         `<button class="pl-close" type="button" data-vid-close aria-label="${esc(t("pl.close"))}">${icon("x")}</button></div>` +
@@ -16952,6 +16984,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (e.target.closest("[data-vid-close]")) { vid.close(); return; }
     // Watching it on its own site instead: the window closes once the new tab has opened, so it isn't playing twice
     if (e.target.closest(".run-out a")) { setTimeout(() => vid.close()); return; }
+    // Its player's Discord name: the window closes, and their profile opens from the click itself (see openPlayer)
+    if (e.target.closest("button.dc-open")) { vid.close(); return; }
     // Its course: the window closes, and the board opens (see openBoard), unless it's opening in a new tab
     if (e.target.closest("a[data-board]")) { if (!(e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0)) vid.close(); return; }
     // A click on the dark around the window
@@ -17063,11 +17097,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const reviewer = !!(me && me.reviewer);
     // Who checked it and when, in the same box as any note, for everyone (as its post on Discord says)
     const checker = checkerOf(x.run);
-    const checked = checker ? withDate(x.group === "declined" ? "run.declinedBy" : "run.approvedBy", { name: checker.name, date: formatDate(String(x.run.checkedAt || "").slice(0, 10)) }) : "";
+    const checked = checker ? withDate(x.group === "declined" ? "run.declinedBy" : "run.approvedBy", { name: checker.name, ref: x.run.checkedBy, date: formatDate(String(x.run.checkedAt || "").slice(0, 10)) }) : "";
     // Taken back by its player, or taken off by a moderator, who says why
     const off = x.group === "removed" && x.run.at ? x.run : null;
     const offBy = off && off.by ? PLAYERS.get(off.by) || (me && me.id === off.by ? me : null) : null;
-    const offOn = off ? { date: formatDate(String(off.at).slice(0, 10)), name: off.takenBack ? caps(off.name) : offBy ? offBy.name : "" } : null;
+    const offOn = off ? { date: formatDate(String(off.at).slice(0, 10)), name: off.takenBack ? caps(off.name) : offBy ? offBy.name : "", ref: !off.takenBack && offBy ? off.by : "" } : null;
     const gone = off ? withDate(off.takenBack ? "run.takenBackOn" : offBy ? "run.takenOffBy" : "run.takenOffOn", offOn) : "";
     const why = off && off.reason ? esc(t("run.why", { reason: off.reason })) : "";
     let html = "";
