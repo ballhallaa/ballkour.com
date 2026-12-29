@@ -678,7 +678,6 @@
   "sc.foundLobby": "New lobby found: Save changes moves the course’s lobby where you set it ({spot}), facing {angle}°, tilted down {tilt}°",
   "sc.foundLobbyUsual": "Lobby reset found: Save changes puts the course’s lobby back in the usual spot, in the sky above the first checkpoint",
   "sc.preview": "Preview",
-  "sc.useMap": "Name it after the map: {map}",
   "sc.sureAsk": "Save changes to course {n} {flag} {name}?",
   "sc.sureWhat": "Changing: {fields}",
   "sc.sureLayout": "Layout",
