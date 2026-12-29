@@ -1709,7 +1709,7 @@ a.tag-tier:focus-visible { outline-offset: 2px; }
 .rt-math-f { font: 500 12.5px/1.5 var(--mono); word-spacing: normal; color: var(--ink-2); }
 .rt-math .rt-math-note { margin-top: 2px; }
 
-/* Submit a run: the form, or a Discord ticket when signing in from the site is off */
+/* Submit a run: the form, or Sign in with Discord until they have */
 .submit { border-top: 1px solid var(--line); }
 .submit-head { display: flex; align-items: center; gap: 14px; padding: 14px 18px; }
 .submit .lr-sub { font: 400 14px/1.45 var(--body); }
@@ -1722,7 +1722,6 @@ a.tag-tier:focus-visible { outline-offset: 2px; }
   .rt-board .run-line .run-name, .course-board .run-line .run-name { flex: 0 1 auto; max-width: 100%; }
   a.stat .play { display: none; }
 }
-.submit-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .sub-form { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; padding: 2px 18px 16px; }
 .field { min-width: 0; display: grid; align-content: start; gap: 6px; }
 .field-wide { grid-column: 1 / -1; }
@@ -2166,8 +2165,6 @@ a.res-row:hover .res-label, a.res-row:focus-visible .res-label { color: var(--in
   .res-row > span:empty { display: none; }
   .res-label { white-space: normal; }
 }
-.submit-alt { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 12px 18px 14px; border-top: 1px solid var(--line); }
-.submit-alt .lr-sub { flex: 1 1 260px; margin: 0; }
 @media (max-width: 520px) {
   .sub-form { grid-template-columns: minmax(0, 1fr); }
   .sub-send, .sc-preview { width: 100%; }
@@ -2990,13 +2987,6 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
           </div>
           <p class="sub-status field-wide" id="sub-status" role="status"></p>
         </form>
-        <div class="submit-alt">
-          <span class="lr-sub" id="sub-alt" data-i18n="lb.submit.how">Open a ticket on our Discord and share your run, with a video if it makes the top 10. Not in our server yet? Join us first!</span>
-          <span class="submit-actions">
-            <a class="btn btn-sm" href="https://discord.gg/Skz6cg9rbR" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#i-discord"/></svg><span data-i18n="hero.discord">Join our Discord</span><span class="count" data-members-wrap hidden><span class="dot"></span><span data-members></span></span></a>
-            <a class="btn btn-sm" href="https://discord.com/channels/1212553452283101245/1498944426901508106" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#i-discord"/></svg><span data-i18n="lb.submit.ticket">Open a ticket</span></a>
-          </span>
-        </div>
       </div>
     </section>
 
@@ -3877,7 +3867,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "sc.purgedTag": "Deleted",
   "sc.err.delReason": "Say why, in up to 300 characters. Its maker gets it on Discord.",
   "sc.err.login": "You’re signed out. Sign in with Discord again, then send it.",
-  "sc.err.off": "Couldn’t send it just now. Try again in a minute, or open a ticket on our Discord.",
+  "sc.err.off": "Couldn’t send it just now. Try again in a minute.",
   "cc.err.adding": "This course was just published and is still being added. Try again in a minute or two.",
   "rev.none": "No runs to check right now.",
   "rev.would": "Would be #{rank}",
@@ -4096,7 +4086,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "sub.err.videoTop10": "This run would put you in the top 10, so it needs a video for a moderator to check. Paste a link to it, like https://youtu.be/…",
   "sub.err.login": "You’ve been signed out. Sign in with Discord again, then send your run.",
   "sub.err.rate": "You’ve sent a few runs in a row. Please wait a minute, then try again.",
-  "sub.err.off": "Runs can’t be sent from the website right now. Please open a ticket on our Discord instead.",
+  "sub.err.off": "Couldn’t send your run just now. Try again in a minute.",
   "sub.err.removed": "A moderator took this run off the boards, so it can’t be sent again. If you think that’s a mistake, open a ticket on our Discord.",
   "sub.err.net": "Your run couldn’t be sent. Check your connection and try again.",
   "dc.voice": "{channel} · {count} in voice",
@@ -9129,8 +9119,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   /* ---------- Sending a run from the website ----------
      Players sign in with Discord, then the form under Submit a run posts to /api/submit on the Cloudflare Worker
      (cloudflare/worker.js). The run goes on the board straight away, saved under their Discord ID in runs.json, so
-     nobody can send one as someone else. The Worker marks #submit with data-login="on" once it's set up. Until then,
-     a Discord ticket shows instead, and once it's on, the ticket goes away. Only a top-10 run needs a video (see
+     nobody can send one as someone else. The Worker marks #submit with data-login="on" once it's set up. Only a top-10 run needs a video (see
      videoRank), and the video field says whether this one does as it's typed in. */
   const submitBox = $("#submit");
   const subForm = $("#sub-form");
@@ -9187,14 +9176,6 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     return esc(t(key)).replace("Ballkyrie", `<span class="pl-bot">${pfp}<span>Ballkyrie</span></span>`);
   };
   let me = null; // who's signed in: { id, name, avatar, reviewer, profile, role, courses } from /api/me
-  if (loginOn) {
-    $("#submit .submit-alt").hidden = true;
-  } else {
-    $("#sub-intro").dataset.i18n = "lb.submit.how";
-    $("#sub-intro").textContent = t("lb.submit.how");
-    $("#sub-alt").hidden = true;
-    $$("#submit .submit-alt .btn").forEach((b) => b.classList.add("btn-primary"));
-  }
   // The same checks as the Worker's, which go by a BattleTag's (Overwatch names are BattleTags): letters, numbers,
   // hyphens, or underscores, with at least one letter or number, and no spaces, NAME_MIN to NAME_MAX long. Blizzard
   // allows 3 to 12 Latin letters, or 2 to 8 Chinese characters (and Korean ones), so a 漢字, 한글 or かな character
@@ -9298,7 +9279,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       `${c.broken ? `<span class="tag tag-broken">${esc(t("code.broken"))}</span>` : ""}${CHECK}</li>`).join(""));
     setSubCourse(subCourse);
     $("#sub-login").href = loginFor("submit");
-    $("#sub-signin").hidden = !loginOn || !!me;
+    $("#sub-signin").hidden = !!me; // always signing in, never a ticket on Discord (user, 2026-12-28)
     subForm.hidden = !loginOn || !me;
     if (me) {
       showMyPic($("#sub-pfp"));
