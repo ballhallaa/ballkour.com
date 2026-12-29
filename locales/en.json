@@ -408,6 +408,8 @@
   "lb.found": "Players found: {count}",
   "find.label": "Find a player by in-game or Discord name",
   "find.none": "No players match “{query}”",
+  "menu.search": "Type to search",
+  "menu.none": "Nothing matches “{query}”",
   "find.unrated": "Not rated",
   "find.keys": "↑ ↓ to pick, Enter to see their stats. Press / anywhere on the site to open this.",
   "find.toTop": "To the top of the list",

@@ -232,6 +232,22 @@ main:focus { outline: none; }
 .opt-flag { flex: none; font: 400 16px/1 var(--emoji); }
 .menu-group { padding: 10px 10px 4px; font: 600 10.5px/1.2 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); }
 .menu-group:first-child { padding-top: 6px; }
+/* A long menu with a box over it that searches it (makeMenu's find): the box stays put, and the list scrolls under it,
+   in the menu's own columns, or in one while it's searched */
+.menu.find-menu { display: flex; flex-direction: column; overflow: hidden; }
+.menu-find { position: relative; flex: none; margin-bottom: 6px; }
+.menu-find .icon { position: absolute; inset-inline-start: 10px; top: 50%; width: 15px; height: 15px; transform: translateY(-50%); color: var(--volt); pointer-events: none; }
+.menu .menu-find > input[type="search"] { display: block; width: 100%; height: 36px; padding: 0 8px 0 33px; border: 1px solid var(--line); border-radius: 9px; background: rgba(0, 0, 0, .3); color: var(--ink); font: 500 14.5px/1 var(--body); -webkit-appearance: none; appearance: none; }
+.menu .menu-find > input[type="search"]:focus { outline: none; border-color: var(--volt); }
+.menu-find > input::placeholder { color: var(--ink-3); opacity: 1; }
+.menu-find > input::-webkit-search-decoration { -webkit-appearance: none; }
+.menu-find > input:placeholder-shown::-webkit-search-cancel-button { display: none; }
+/* Phones zoom in on a field with text under 16px */
+@media (pointer: coarse) { .menu .menu-find > input[type="search"] { height: 40px; font-size: 16px; } }
+.menu-list { flex: 0 1 auto; min-height: 0; margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: inherit; gap: 2px; overflow-y: auto; overscroll-behavior: contain; }
+.menu-list:focus { outline: none; }
+.menu-list.found { grid-template-columns: minmax(0, 1fr); }
+.menu-none { margin: 0; padding: 9px 10px; font: 500 14.5px/1.3 var(--body); color: var(--ink-2); overflow-wrap: anywhere; }
 
 /* Languages: a two-column grid that drops down over the page from the language button at the top right, lined up
    with its right edge, so nothing below moves when it opens */
@@ -1824,6 +1840,8 @@ a.tag-tier:focus-visible { outline-offset: 2px; }
 .opt .tag-broken, .sub-pick-current .tag-broken { flex: none; vertical-align: 0; }
 @media (max-width: 600px) {
   .sub-course-menu { position: static; max-height: none; margin-top: 6px; grid-template-columns: minmax(0, 1fr); }
+  /* One with a search box scrolls by itself, so the box stays in sight */
+  .sub-course-menu.find-menu { max-height: min(400px, 60dvh); }
 }
 .sub-form input::placeholder { color: var(--ink-3); opacity: 1; }
 .sub-pick[aria-expanded="true"] { border-color: rgba(196, 255, 232, .42); }
@@ -3511,6 +3529,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "lb.found": "Players found: {count}",
   "find.label": "Find a player by in-game or Discord name",
   "find.none": "No players match “{query}”",
+  "menu.search": "Type to search",
+  "menu.none": "Nothing matches “{query}”",
   "find.unrated": "Not rated",
   "find.keys": "↑ ↓ to pick, Enter to see their stats. Press / anywhere on the site to open this.",
   "find.toTop": "To the top of the list",
@@ -4711,9 +4731,57 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
      way they were going. onOpen, when there is one, runs as it opens, once it's
      on screen (to place it where it fits). */
   // multi: options are turned on and off, and the menu stays open (select() takes a list then)
-  function makeMenu(wrap, btn, menu, cols, onChoose, onOpen, multi = false) {
-    let opts = [];
+  /* find: once it's longer than FIND_FROM, there's a box over the list that searches it, for the maps and the lists that
+     get longer with every course. It finds every word typed, in any order, in an option's number, its name, and its
+     data-find (other names it goes by). Capitals, accents, and apostrophes don't matter (kings row finds King's Row).
+     Names that start with what's typed come first, and Enter picks the one lit up. The keys go to the box, but not on a
+     touch screen until it's tapped, as the keyboard would cover the list. */
+  const FIND_FROM = 15;
+  const findFold = (s) => fold(s).replace(/['’]/g, "").trim();
+  function makeMenu(wrap, btn, menu, cols, onChoose, onOpen, multi = false, find = false) {
+    let all = [];
+    let opts = []; // the ones showing: all of them, or those the search box finds
     let active = 0;
+    // What opens and closes: the list, or with a search box, a panel with both, which takes over the list's looks
+    let box = menu, input = null, none = null;
+    if (find) {
+      box = document.createElement("div");
+      box.className = `${menu.className} find-menu`;
+      box.hidden = true;
+      box.innerHTML = `<div class="menu-find">${icon("search")}<input type="search" id="${menu.id}-find" role="combobox" aria-expanded="true" aria-controls="${menu.id}" ` +
+        `aria-autocomplete="list" aria-labelledby="${menu.getAttribute("aria-labelledby")} ${menu.id}-find" autocomplete="off" spellcheck="false" enterkeyhint="done"></div>` +
+        `<p class="menu-none" role="status" hidden></p>`;
+      menu.replaceWith(box);
+      menu.className = "menu-list";
+      menu.hidden = false;
+      $(".menu-find", box).after(menu);
+      input = $("input", box);
+      none = $(".menu-none", box);
+      // It's not one of the form's fields, so the form doesn't hear it being typed in
+      input.addEventListener("input", (e) => { e.stopPropagation(); search(); setActive(0, true); });
+      input.addEventListener("change", (e) => e.stopPropagation());
+    }
+    // Shows the options that match the search box, or all of them in their own order when it's empty
+    function search() {
+      const q = input ? findFold(input.value) : "";
+      const words = q.split(/\s+/);
+      const first = [], rest = [];
+      if (q) {
+        all.forEach((o) => {
+          const names = [...$$(".opt-num, .opt-label", o).map((x) => x.textContent), o.dataset.find || ""].map(findFold);
+          if (names.some((x) => x.startsWith(q))) first.push(o);
+          else if (words.every((w) => names.some((x) => x.includes(w)))) rest.push(o);
+        });
+      }
+      opts = q ? [...first, ...rest] : all;
+      if (!input) return;
+      all.forEach((o) => { o.hidden = !opts.includes(o); o.classList.remove("active"); });
+      menu.append(...opts);
+      menu.classList.toggle("found", !!q);
+      none.hidden = !!opts.length;
+      none.textContent = opts.length ? "" : t("menu.none", { query: input.value.trim() });
+      if (!opts.length) [menu, input].forEach((el) => el.removeAttribute("aria-activedescendant"));
+    }
     const off = (o) => o.getAttribute("aria-disabled") === "true";
     // step is which way the arrows were going, to skip options that can't be picked; 0 (the pointer) skips none
     function setActive(i, scroll, step = 1) {
@@ -4726,24 +4794,34 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       active = at(i);
       opts.forEach((o, j) => o.classList.toggle("active", j === active));
       menu.setAttribute("aria-activedescendant", opts[active].id);
+      if (input) input.setAttribute("aria-activedescendant", opts[active].id);
       if (scroll) opts[active].scrollIntoView({ block: "nearest" });
     }
     function open() {
-      menu.hidden = false;
+      box.hidden = false;
       btn.setAttribute("aria-expanded", "true");
+      if (input) {
+        input.parentElement.hidden = all.length <= FIND_FROM;
+        input.placeholder = t("menu.search");
+        input.setAttribute("aria-label", t("menu.search"));
+        // As wide as it opens, however short the names it finds
+        box.style.width = `${box.offsetWidth}px`;
+      }
       if (onOpen) onOpen();
       setActive(Math.max(0, opts.findIndex((o) => o.getAttribute("aria-selected") === "true")), true);
-      menu.focus({ preventScroll: true });
+      const typing = input && !input.parentElement.hidden && !matchMedia("(pointer: coarse)").matches;
+      (typing ? input : menu).focus({ preventScroll: true });
     }
     function close(refocus) {
-      if (menu.hidden) return;
-      menu.hidden = true;
+      if (box.hidden) return;
+      box.hidden = true;
       btn.setAttribute("aria-expanded", "false");
       opts.forEach((o) => o.classList.remove("active"));
+      if (input) { input.value = ""; box.style.width = ""; search(); }
       if (refocus) btn.focus();
     }
     function choose(value) { if (!multi) close(true); onChoose(value); }
-    btn.addEventListener("click", () => (menu.hidden ? open() : close(false)));
+    btn.addEventListener("click", () => (box.hidden ? open() : close(false)));
     btn.addEventListener("keydown", (e) => {
       if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); open(); }
     });
@@ -4754,7 +4832,18 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       choose(o.dataset.value);
     });
     menu.addEventListener("pointermove", (e) => { const o = e.target.closest('[role="option"]'); if (o) setActive(opts.indexOf(o), false, 0); });
-    menu.addEventListener("keydown", (e) => {
+    box.addEventListener("keydown", (e) => {
+      // A word still being typed with a Japanese, Chinese, or Korean keyboard has the keys
+      if (e.isComposing) return;
+      if (input && !input.parentElement.hidden) {
+        const inBox = e.target === input;
+        // With something typed, these move through it, and a space is always part of it
+        if (inBox && (e.key === " " || (input.value && ["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)))) return;
+        // Escape empties the box first, then closes
+        if (e.key === "Escape" && input.value) { e.preventDefault(); input.value = ""; search(); setActive(0, true); return; }
+        // Typing with the list in focus (after a press on its scrollbar, say) goes in the box
+        if (!inBox && e.key.length === 1 && e.key !== " " && !e.ctrlKey && !e.metaKey && !e.altKey) { input.focus({ preventScroll: true }); return; }
+      }
       const n = cols || getComputedStyle(menu).gridTemplateColumns.split(" ").length;
       const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: n, ArrowUp: -n }[e.key];
       if (step) { e.preventDefault(); setActive(active + step, true, step); }
@@ -4768,13 +4857,14 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     return {
       fill(html) {
         menu.innerHTML = html;
-        opts = $$('[role="option"]', menu);
+        all = $$('[role="option"]', menu);
+        search();
         // Filled again while open (a multi one, after a pick): the same option stays the active one
-        if (!menu.hidden) setActive(Math.min(active, opts.length - 1), false, 0);
+        if (!box.hidden) setActive(Math.min(active, opts.length - 1), false, 0);
       },
       select(value) {
         const on = (multi ? value : [value]).map(String);
-        opts.forEach((o) => o.setAttribute("aria-selected", String(on.includes(o.dataset.value))));
+        all.forEach((o) => o.setAttribute("aria-selected", String(on.includes(o.dataset.value))));
       },
     };
   }
@@ -5716,7 +5806,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       } else { if (v === clMaker) return; clMaker = v; }
       renderCourseBar();
       renderCourseRows();
-    }, undefined, multi);
+    }, undefined, multi, key === "map" || key === "maker");
     return { key, wrap, picker, label };
   }
   const clMapPick = clPicker("map", "map", "sc.map"), clMakerPick = clPicker("maker", "user", "sc.author"), clDiffPick = clPicker("diff", "stats", "sc.diff"),
@@ -9215,7 +9305,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   let subCourse = "";
   let checking = null; // the run being looked over before it's sent ({ run, assisted }, see showCheck)
   const subCoursePicker = makeMenu($("#sub-course-wrap"), subField("course"), $("#sub-course-menu"),
-    null, (v) => setSubCourse(v));
+    null, (v) => setSubCourse(v), undefined, false, true);
   function setSubCourse(v) {
     const c = COURSES.find((x) => String(x.n) === String(v) && takesRuns(x));
     const was = subCourse;
@@ -11994,7 +12084,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
 
   // The pickers: the map (by name) and the difficulty
   const mapName = (k) => (MAP_FLAGS[k] ? MAP_FLAGS[k][1] : k);
-  const scMapPicker = makeMenu(scf("map-wrap"), scf("map"), scf("map-menu"), null, (k) => { setScMap(k); });
+  const scMapPicker = makeMenu(scf("map-wrap"), scf("map"), scf("map-menu"), null, (k) => { setScMap(k); }, undefined, false, true);
   const scDiffPicker = makeMenu(scf("diff-wrap"), scf("diff"), scf("diff-menu"), null, (k) => { scDiff = k; renderScPicks(); });
   function setScMap(k) { scMap = MAP_FLAGS[k] ? k : ""; scf("map").removeAttribute("aria-invalid"); renderScPicks(); renderScReason(); }
   function renderScPicks() {
@@ -14346,21 +14436,23 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const nameOf = (m) => String(m.names[OVERPY_LANGS[lang]] || m.names["en-US"] || m.key).replace(/<\/?en>/g, "");
     // Its flag (MAP_FLAGS), or a target for the Workshop's own maps. One not there yet gets none.
     const flagOf = (key) => (MAP_FLAGS[key] || MAP_FLAGS[key.replace(/Winter$/, "")] || [])[0] || (/^(workshop|practiceRange)/.test(key) ? "🎯" : "");
-    const opt = (k, n, label, flag = "", tag = "") => `<li class="opt" role="option" id="mc-${k}-opt-${esc(n)}" data-value="${esc(n)}" aria-selected="false">` +
+    // also: another name the menu's search box finds it by
+    const opt = (k, n, label, flag = "", tag = "", also = "") => `<li class="opt" role="option" id="mc-${k}-opt-${esc(n)}" data-value="${esc(n)}"${also ? ` data-find="${esc(also)}"` : ""} aria-selected="false">` +
       `${flag ? `<span class="opt-flag" aria-hidden="true">${flag}</span>` : ""}<span class="opt-label"${tag ? ` lang="${tag}"` : ""}>${esc(label)}</span>${CHECK}</li>`;
     const showPick = (k, label, flag = "", empty = false) => {
       const cur = mc(`${k}-current`);
       cur.classList.toggle("empty", empty);
       cur.innerHTML = `${flag ? `<span class="opt-flag" aria-hidden="true">${flag}</span>` : ""}<span class="opt-label">${esc(label)}</span>`;
     };
-    const mapPicker = makeMenu(mc("map-wrap"), mc("map"), mc("map-menu"), null, (key) => { pickedMap = key; refresh(); });
-    // The menu's maps, in the page's language's alphabetical order, drawn again only when the language changes
+    const mapPicker = makeMenu(mc("map-wrap"), mc("map"), mc("map-menu"), null, (key) => { pickedMap = key; refresh(); }, undefined, false, true);
+    // The menu's maps, in the page's language's alphabetical order, drawn again only when the language changes. Their
+    // English names can be searched for in any language.
     let filledFor = "";
     function fillMaps() {
       if (!maps) return showPick("map", t("ed.mapLoading"), "", true);
       if (filledFor !== lang) {
         filledFor = lang;
-        mapPicker.fill(maps.slice().sort((a, b) => nameOf(a).localeCompare(nameOf(b), htmlLang())).map((m) => opt("map", m.key, nameOf(m), flagOf(m.key))).join(""));
+        mapPicker.fill(maps.slice().sort((a, b) => nameOf(a).localeCompare(nameOf(b), htmlLang())).map((m) => opt("map", m.key, nameOf(m), flagOf(m.key), "", m.names["en-US"])).join(""));
       }
       mapPicker.select(pickedMap);
       const m = pickedMapInfo();
