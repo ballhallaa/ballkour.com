@@ -14,7 +14,8 @@ with its own `AGENTS.md`.
   Search it rather than reading it through. `cloudflare/worker.js` is thousands of lines too.
 - The comments say why things are the way they are. Read the ones around what you change, and
   update them with it. Deploys take the pages' comments out, so they cost visitors nothing.
-- `editor/overpy.js` is npm's OverPy, as it is. Don't edit it.
+- `editor/overpy.js` is OverPy, as its own build makes it. Don't edit it. The README says which version (search it for
+  `optimizations-20261115`).
 - The README has the files and addresses at the top, then a section for each part: Previewing,
   Deploying, the Worker, runs, courses, claims, ratings, translations, and more.
 

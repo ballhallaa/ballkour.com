@@ -1,5 +1,5 @@
 /* The compiler for ballkour.com's Workshop codes, a Web Worker so the page stays responsive (compiling takes a few
-   seconds) and OverPy's many globals stay out of the page. OverPy (overpy.js, the npm package's own file, GPL-3.0: see
+   seconds) and OverPy's many globals stay out of the page. OverPy (overpy.js, its own build as it is, GPL-3.0: see
    OVERPY-LICENSE.txt) reads included files and translations with Node's fs, so it gets a small stand-in here: a disk in
    memory holding the game's engine, from /data/engine.json (the game repo's main branch, see cloudflare/worker.js),
    and the course's files: from import.js for the editor's courses, or from /data/course/<n>.json for one of Ballkour's.
