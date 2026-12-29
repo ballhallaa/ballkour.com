@@ -64,7 +64,7 @@ import { loadCourses, rate, combine, standings, playerKey, score, sameRun } from
 import { COMPILER, PREMADE } from "./compiler.js";
 
 const GUILD_ID = "1212553452283101245";
-// Where players open a ticket on our Discord (the site's ticket button links to it too)
+// Where players open a ticket on our Discord, linked in the bot's messages about runs and claims turned down
 const TICKETS_CHANNEL = "1498944426901508106";
 const INVITE = "Skz6cg9rbR";
 const REPO = "ballhallaa/ballkour";
@@ -2029,7 +2029,7 @@ async function submit(request, env, ctx) {
   if (rawVideo && !video) return answer(400, { error: "video" });
 
   // The course has to have a board. Without the game data (GitHub down, and no copy kept here), there's no telling which
-  // courses there are, so nothing is saved: the form says to open a ticket instead.
+  // courses there are, so nothing is saved: the form says to try again in a minute.
   const { files, names, flags, courses } = await gameInfo(env, ctx);
   if (!files) return answer(503, { error: "off" });
   const file = courseFile(files, n);

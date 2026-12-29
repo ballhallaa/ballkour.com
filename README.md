@@ -62,7 +62,7 @@ The pause button at the top right turns Reduce motion on or off. It's lit up gre
 python3 tools/serve.py
 ```
 
-then open http://localhost:8000. It serves this folder at the site's own addresses (`/courses/9/leaderboard`, `/faq/pausing`, `/runs/<id>`, …) with the live leaderboards from ballkour.com, so you see your changes with real data. Signing in and sending runs only work on the real site (or the test copy below), so the Submit section shows the Discord ticket and **My profile** is hidden.
+then open http://localhost:8000. It serves this folder at the site's own addresses (`/courses/9/leaderboard`, `/faq/pausing`, `/runs/<id>`, …) with the live leaderboards from ballkour.com, so you see your changes with real data. Signing in and sending runs only work on the real site (or the test copy below), so the Submit section only shows **Sign in with Discord** and **My profile** is hidden.
 
 ## Deploying
 
@@ -197,7 +197,7 @@ To turn it on:
 
 `ballhallaa/ballkour-private` is a private repo for what mustn't be public, as the game repo's data branch can be read by anyone: for now, who sent each course and who changed or deleted it (`courses.json`, see "Private data" in `cloudflare/worker.js`), so the course list on `live-data` has no Discord IDs of theirs, and the comments makers write in their course data (`course-data/`, see "Comments in the course data" there). Its `main` branch is the real one, and the test copy uses its own `test-data` branch there. Without the app on it, sending, changing, and deleting a course are turned down, so a course never goes up without its sender kept.
 
-Until those are set, the form stays hidden and the Discord ticket is the only way. (A `GITHUB_TOKEN` that can write the game repo works instead of the app, but then runs are committed as its owner.) The test copy needs its own secrets, and its `…workers.dev/api/login/callback` address added as a redirect too.
+Until those are set, runs can't be sent: the form stays hidden, and **Sign in with Discord** can't sign anyone in. (A `GITHUB_TOKEN` that can write the game repo works instead of the app, but then runs are committed as its owner.) The test copy needs its own secrets, and its `…workers.dev/api/login/callback` address added as a redirect too.
 
 ### Code and live data
 

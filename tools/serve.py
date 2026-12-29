@@ -14,7 +14,7 @@ It serves your copy of the site at the same addresses as ballkour.com (/courses/
 /stats/2026-11-05, /my-stats, /players/<number or name>, …) and gets /data/*.json (the boards, Discord names, member
 count), /api/run (a run's numbers from when it was sent), /api/comments (a run's YouTube comments), and /api/visits
 (the page views in Stats), /api/course-views (a course's Views), and players' Discord pictures (/avatar/…) from ballkour.com, so you see your changes with real data.
-Signing in and sending runs only work on the real site, so the form shows the Discord ticket instead.
+Signing in and sending runs only work on the real site, so the form only shows Sign in with Discord.
 """
 import functools
 import http.server
