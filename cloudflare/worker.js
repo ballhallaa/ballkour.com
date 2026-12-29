@@ -3059,7 +3059,8 @@ async function courseDataOf(request, env) {
    old one stops working (user, 2026-12-29). They're in the private repo (see
    "Private data"):
      wip-courses.json   { "courses": [{ id, v (its version, one more each save), owner and ownerName, name, map, author,
-                        makers: [{ id, name }], cps, hints, and objects (how many: a number, and [[what the
+                        makers: [{ id, name }], cps (0 for one that's only been started: what's picked of its map, team,
+                        and makers, with nothing built yet), hints, and objects (how many: a number, and [[what the
                         page calls it ("ed.objGoalOrb"), how many]], left out before 2026-12-29), at, by and byName (who
                         saved it last), file, told: [the Discord IDs of
                         who got the DM, so a tag taken off and put back doesn't send another], links: how many new links

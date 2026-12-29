@@ -1,9 +1,11 @@
 // WIP courses (see "WIP courses" in cloudflare/worker.js): only their owner and the makers they tag can see, open, or save
 // them, and a save never overwrites one someone else saved meanwhile without saying so
 import assert from "node:assert/strict";
+import { createRequire } from "node:module";
 import test from "node:test";
 import { ADMIN, MOD, OTHER, PLAYER, PRIVATE_REPO, REPO, makeSite, quietly } from "./harness.mjs";
 
+const I = createRequire(import.meta.url)("../../editor/import.js");
 const API = "/api/wip-courses";
 const TEXT = '{\n  "courseDataVersion": 1, // mine\n  "name": "Sky"\n}';
 const wip = (more = {}) => ({ action: "save", name: "Sky", map: "rialto", author: "Player", makers: [], cps: 4, text: TEXT, ...more });
@@ -232,4 +234,17 @@ test("its owner can give it a new private link, and the old one stops working ri
   assert.deepEqual([await status(old), await status(key), (await list(site, PLAYER))[0].key], [404, 200, key]);
   const again = (await site.post(API, PLAYER, { action: "link", id: c.id })).body.courses[0].key;
   assert.equal(new Set([old, key, again]).size, 3);
+});
+
+test("a course that's only been started can be saved, and then gets what was built", async () => {
+  const text = I.blankDetails({ map: "rialto", mapName: "Rialto", team: 1, point: 0, makers: ["Player"] });
+  const site = makeSite(), c = await save(site, PLAYER, { name: "New Course", cps: 0, hints: 0, objects: [], text });
+  assert.deepEqual([c.name, c.map, c.cps, c.hints, c.objects], ["New Course", "rialto", 0, 0, []]);
+  assert.deepEqual(I.blankCourse((await open(site, PLAYER, c.id)).body.text), { map: "rialto", team: 1, point: 0, makers: ["Player"] });
+  // Even with nothing picked
+  const none = await save(site, PLAYER, { name: "New Course", map: "", author: "", cps: 0, hints: 0, objects: [], text: I.blankDetails({ map: "", mapName: "", team: 1, point: 0, makers: ["Anonymous"] }) });
+  assert.deepEqual([none.map, none.author, none.cps], ["", "Anonymous", 0]);
+  await site.post(API, PLAYER, { action: "delete", id: none.id });
+  const built = await save(site, PLAYER, { id: c.id, v: 1 });
+  assert.deepEqual([built.id, built.name, built.cps, (await list(site, PLAYER)).length], [c.id, "Sky", 4, 1]);
 });
