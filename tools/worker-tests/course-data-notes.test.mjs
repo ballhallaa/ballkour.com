@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import test from "node:test";
+import { textChanges } from "../../cloudflare/course-log.js";
 import { PLAYER, course, makeSite } from "./harness.mjs";
 
 const I = createRequire(import.meta.url)("../../editor/import.js");
@@ -14,7 +15,7 @@ const log = [
 const ex = I.parseExport(I.latestExport(log)), text = I.courseData(ex);
 
 test("course data says what the colors are, and reads back the same", () => {
-  assert.match(text, /\/\/ Colors: 0 White, 1 Yellow/);
+  assert.match(text, /\/\/ Colors: White, Yellow/);
   assert.ok(I.isCourseData(text));
   const back = I.readCourseData(text);
   assert.equal(back.name, "A // B /* C */");
@@ -23,19 +24,143 @@ test("course data says what the colors are, and reads back the same", () => {
 });
 
 test("a color changed by hand is read, with or without the comments", () => {
-  const red = text.replace('"ring": 0, "endRing": 16', '"ring": 11, /* red */ "endRing": 16');
+  const red = text.replace('"ring": "White", "endRing"', '"ring": "red", /* 11 */ "endRing"');
   assert.notEqual(red, text);
   assert.equal(I.readCourseData(red).defaults[3], 11);
   assert.equal(I.readCourseData(I.withoutNotes(red)).defaults[3], 11);
 });
 
-test("abilities are grapples and piledriver, and older copies with shield bounces between them still work", () => {
-  assert.match(text, /"abilities": \[7, 1\]/);
-  const older = text.replace('"abilities": [7, 1]', '"abilities": [7, 0, 1]');
-  assert.notEqual(older, text);
-  assert.deepEqual(I.readCourseData(older), I.readCourseData(text));
-  assert.deepEqual(I.readCourseData(text).cps[0].abilities, [7, 0, 1]);
-  assert.throws(() => I.readCourseData(text.replace('"abilities": [7, 1]', '"abilities": [7]')), (e) => /2 numbers, like \[7, 1\]/.test(e.detail));
+// The same course data as it was written until 2026-12-29, with numbers for its abilities, rules, and colors
+const NUMBERS = `{
+  "courseDataVersion": 1,
+  "name": "A",
+  "author": "A",
+  "map": "Rialto",
+  "point": 0,
+  "team": 1,
+  "lobby": null,
+  "sizes": { "ring": 2.5, "goalOrb": 1, "endRing": 2.5 },
+  // Colors: 0 White, 1 Yellow, 2 Lime Green, 3 Green, 4 Turquoise, 5 Aqua,
+  // 6 Sky Blue, 7 Blue, 8 Violet, 9 Purple, 10 Rose, 11 Red, 12 Orange,
+  // 13 Gray, 14 Black, 15 Rainbow (no light shaft for lightShaft), 16 Color Cycle
+  "colors": { "ring": 0, "endRing": 16, "lightShaft": 15 },
+  // cp: the checkpoint's number, to find it by. Its place in the list is what counts,
+  //   so after adding, moving, or taking out a line, the numbers put themselves right
+  // abilities: [grapples, piledriver]
+  //   grapples: 0 to 5, or 7 for unlimited, + 8 for each second of cooldown (up to 5)
+  //   piledriver: 1 on, 0 off
+  // colors: [ring, endRing, lightShaft], each a color's number above + 1,
+  //   or 0 for the course's (White is 1, Yellow is 2)
+  // rules: freewalk + bhops, left out for no freewalk and 1 bhop
+  //   freewalk, when touching the ground isn't a missed checkpoint: 0 never (Off),
+  //     2 while grappling or at fireball speed (Grapple/Fireball), 4 always (On),
+  //     6 only at fireball speed (Fireball)
+  //   bhops: 0 for 1, 8 for 2, 16 for 3, 24 for 4, 32 for 5, 48 for unlimited, 56 for none
+  //   So 2 is Grapple/Fireball with 1 bhop, and 10 (2 + 8) is the same with 2 bhops
+  // objects' kind: 0 Anti-Orb, 10 Grapple Orb, 11 Anti-Grapple Orb, 13 Freewalk Cloud
+  "checkpoints": [
+    { "cp": 0, "at": [0, 1, 2], "abilities": [41, 1], "ring": 3, "rules": 2, "colors": [12, 0, 16] },
+    { "cp": 1, "at": [10, 1, 2], "abilities": [7, 0], "rules": 56, "objects": [{ "kind": 0, "size": 8, "at": [1, 2, 3], "value": 8 }, { "kind": 13, "size": 2, "at": [4, 5, 6], "value": 2 }] },
+    { "cp": 2, "at": [20, 1, 2], "abilities": [0, 1], "rules": 58 },
+    { "cp": 3, "at": [30, 1, 2], "colors": [2, 0] }
+  ],
+  "hintEffects": []
+}
+`;
+const cpLines = (t) => t.split("\n").filter((l) => /^ +\{/.test(l)).map((l) => l.trim().replace(/,$/, ""));
+
+test("a checkpoint's abilities, freewalk, bhops, colors, and objects are in words, and numbers still work", () => {
+  const words = I.courseData(I.readCourseData(NUMBERS));
+  assert.deepEqual(cpLines(words), [
+    '{ "cp": 0, "at": [0, 1, 2], "grapples": 1, "cooldown": 5, "piledriver": true, "ring": 3, "freewalk": "Grapple/Fireball", "colors": { "ring": "Red", "lightShaft": "None" } }',
+    '{ "cp": 1, "at": [10, 1, 2], "grapples": "Unlimited", "piledriver": false, "bhops": 0, "objects": [{ "kind": "Anti-Orb", "size": 8, "at": [1, 2, 3], "value": 8 }, { "kind": "Freewalk Cloud", "size": 2, "at": [4, 5, 6], "value": 2 }] }',
+    '{ "cp": 2, "at": [20, 1, 2], "grapples": 0, "piledriver": true, "freewalk": "Grapple/Fireball", "bhops": 0 }',
+    '{ "cp": 3, "at": [30, 1, 2], "colors": { "ring": "Yellow" } }',
+  ]);
+  assert.match(words, /"colors": \{ "ring": "White", "endRing": "Color Cycle", "lightShaft": "None" \},/);
+  assert.deepEqual(I.readCourseData(words), I.readCourseData(NUMBERS));
+  assert.equal(I.layoutKey(words), I.layoutKey(NUMBERS));
+  // Text with numbers gets the words when it's loaded or pasted, its comments too, however far in it is
+  assert.equal(I.numberCps(NUMBERS), words);
+  assert.equal(I.numberCps(words), words);
+  const inside = (t) => `{\n  "detailsVersion": 1,\n  "makers": ["A"],\n  "courseData": ${t.replace(/ {2}"author": "A",\n/, "").trim().replace(/\n(?=.)/g, "\n  ")}\n}\n`;
+  assert.equal(I.tidyText(inside(NUMBERS)), inside(words));
+  assert.equal(I.numberCps(NUMBERS.replace(/\n/g, "\r\n")), words.replace(/\n/g, "\r\n"));
+});
+
+test("every number the game has for them comes back the same from its words", () => {
+  const ex = (more) => ({ ...I.readCourseData(NUMBERS), ...more }), [first, ...rest] = ex().cps;
+  const back = (cp) => { const t = I.courseData(ex({ cps: [{ ...first, ...cp }, ...rest] })), [c] = I.readCourseData(t).cps; return [cpLines(t)[0], c]; };
+  for (let n = 0; n < 48; n++) for (const pile of [0, 1]) {
+    const [text, cp] = back({ abilities: [n, 0, pile] });
+    assert.deepEqual(cp.abilities, [n, 0, pile]);
+    assert.equal(/"abilities"/.test(text), n % 8 === 6, text); // 6 grapples isn't one the game can set
+  }
+  for (let rules = 0; rules < 70; rules++) {
+    const [text, cp] = back({ rules });
+    assert.equal(cp.rules, rules);
+    assert.equal(/"rules"/.test(text), rules % 2 === 1 || rules >= 64 || (rules >= 40 && rules < 48), text);
+  }
+  for (let c = 0; c < 20; c++) for (const colors of [[c, 0, 0], [0, c, 0], [0, 0, c], [c, c, c]]) {
+    const [text, cp] = back({ colors });
+    assert.deepEqual(cp.colors, colors);
+    assert.equal(/"colors": \[/.test(text), c > 17, text);
+  }
+  for (let kind = 0; kind < 14; kind++) {
+    if (kind === 9) continue; // a bounce pad, which is left out
+    const objects = [[kind, 1.5, [1, 2, 3], 2]], [text, cp] = back({ objects });
+    assert.deepEqual(cp.objects, objects);
+    assert.equal(/"kind": \d/.test(text), ![0, 10, 11, 13].includes(kind), text);
+  }
+  for (let c = 0; c < 20; c++) for (const i of [3, 4, 5]) assert.equal(I.readCourseData(I.courseData(ex({ defaults: { ...ex().defaults, [i]: c } }))).defaults[i], c);
+});
+
+test("what's typed around the numbers stays, and so do numbers the words can't say", () => {
+  const line = (cp) => cpLines(I.numberCps(NUMBERS.replace(/\{ "cp": 0,.*\},\n/, `${cp},\n`)))[0];
+  assert.equal(line('{ "cp": 0, "at": [0, 1, 2], /* a "rules": 9 */ "abilities": [7, 0, 1], "rules": 0 /* b */ }'), '{ "cp": 0, "at": [0, 1, 2], /* a "rules": 9 */ "grapples": "Unlimited", "piledriver": true, "freewalk": "Off" /* b */ }');
+  for (const as of ['{ "cp": 0, "at": [0, 1, 2], "abilities": [7, /* c */ 1], "colors": [99, 0, 0] }', '{ "cp": 0, "at": [0, 1, 2], "abilities": [6, 1], "rules": 1 }'])
+    assert.equal(line(as), as);
+  const objects = (a, b) => `{ "cp": 0, "at": [0, 1, 2], "grapples": 1, "piledriver": true, "objects": [ /* { "kind": 0 } */ { "size": 1, "kind": ${a}, "at": [1, 2, 3] }, { "kind": 9, "size": 1, "at": [1, 2, 3] }, { "kind": /* d */ ${b}, "size": 1, "at": [1, 2, 3] }] }`;
+  assert.equal(line(objects(10, 11)), objects('"Grapple Orb"', '"Anti-Grapple Orb"'));
+  assert.equal(line(objects('"grapple orb"', 5)), objects('"grapple orb"', 5));
+  // Comments that aren't the site's own, word for word
+  const mine = NUMBERS.replace("piledriver: 1 on, 0 off", "piledriver: 1 on, 0 off, mine");
+  assert.match(I.numberCps(mine), /\/\/ abilities: \[grapples, piledriver\]\n[^\n]+\n[^\n]+, mine\n/);
+});
+
+test("words are read in any case, and a wrong one says what it should be", () => {
+  const read = (cp, last = "") => I.readCourseData(NUMBERS.replace(/\{ "cp": 0,.*\},\n/, `{ "at": [0, 1, 2]${cp} },\n`).replace('"colors": [2, 0]', last || '"ring": 2')).cps;
+  const all = ', "grapples": "unlimited", "cooldown": 2, "piledriver": false, "freewalk": "FIREBALL", "bhops": "unlimited", "colors": { "endRing": "color cycle", "lightShaft": 13 }';
+  const [first] = read(all);
+  assert.deepEqual([first.abilities, first.rules, first.colors], [[23, 0, 0], 54, [0, 17, 14]]);
+  assert.deepEqual(read(all, '"grapples": 2, "piledriver": true, "freewalk": "On"').at(-1).abilities, [2, 0, 1]);
+  const ok = ', "grapples": 1, "piledriver": true';
+  for (const [cp, says, last] of [
+    ["", /^Checkpoint 0 needs "grapples", from 0 to 5, or "Unlimited"$/], [', "grapples": 1', /needs "piledriver", true or false/],
+    [', "grapples": 6, "piledriver": true', /"grapples" should be a whole number from 0 to 5, or "Unlimited"/], [', "grapples": 1, "piledriver": 1', /"piledriver" should be true or false/],
+    [`${ok}, "cooldown": 6`, /"cooldown" should be a whole number from 0 to 5/], [`${ok}, "bhops": "lots"`, /"bhops" should be a whole number from 0 to 5, or "Unlimited"/],
+    [`${ok}, "freewalk": "Yes"`, /"freewalk" should be "Off", "Grapple\/Fireball", "On", or "Fireball"$/], [`${ok}, "abilities": [7, 1]`, /both "abilities" and "grapples"/],
+    [`${ok}, "rules": 2, "bhops": 2`, /both "rules" and "bhops"/], [`${ok}, "colors": { "ring": "Pink" }`, /"colors" "ring" should be a color, like "White" or "Rainbow"/],
+    [`${ok}, "colors": { "lightShaft": "Rainbow" }`, /"lightShaft" should be a color, like "White" or "None"/], [`${ok}, "objects": [{ "kind": "Orb", "size": 1, "at": [1, 2, 3] }]`, /object 0's "kind" should be "Anti-Orb", "Grapple Orb", "Anti-Grapple Orb", or "Freewalk Cloud"$/],
+    [`${ok}, "colors": [1]`, /"colors" should be like \{ "ring": "Red" \}/],
+    [ok, /Checkpoint 3's "colors" has "endRing"/, '"colors": { "endRing": "Red" }'], [`${ok}, "grapple": 1`, /has "grapple", which isn't one of (?!.*"(abilities|rules|bot)")/],
+  ]) assert.throws(() => read(cp, last), (e) => says.test(e.detail) || assert.fail(`${cp}: ${e.detail}`));
+  // Three numbers for abilities, from before 2026-12-26
+  assert.deepEqual(read(', "abilities": [7, 0, 1]')[0].abilities, [7, 0, 1]);
+  assert.throws(() => read(', "abilities": [7]'), (e) => /2 numbers, like \[7, 1\]/.test(e.detail));
+});
+
+test("the log of a WIP course's change reads the words like the numbers, and leaves out the site's own comments", () => {
+  const words = I.numberCps(NUMBERS), none = textChanges(NUMBERS, words);
+  assert.deepEqual([none.settings, none.cps, none.notes], [[], { gone: [], added: [], changed: [] }, null]);
+  assert.deepEqual(textChanges(NUMBERS, I.withoutNotes(words)).notes, null);
+  assert.deepEqual(textChanges(words, I.withoutNotes(NUMBERS)).notes, null);
+  const more = words.replace('"grapples": 1, "cooldown": 5', '"grapples": "Unlimited"').replace('"freewalk": "Grapple/Fireball", "colors": { "ring": "Red"', '"freewalk": "On", "bhops": 3, "colors": { "ring": "Blue"').replace('"kind": "Anti-Orb"', '"kind": "grapple orb"')
+    .replace('"lightShaft": "None" },\n  //', '"lightShaft": "Black" }, // mine\n  //');
+  const { settings, cps, notes } = textChanges(NUMBERS, more);
+  assert.deepEqual(settings, [["lightShaftColor", 15, 14]]);
+  assert.deepEqual(cps.changed, [[["0"], [["grapples", 41, 7], ["ringColor", 11, 7], ["freewalk", 2, 4], ["bhops", 1, 3]]], [["1"], [["objects", 0, 1, "Removed"], ["objects", 10, 1, "Added"]]]]);
+  assert.deepEqual(notes, [[], ["mine"]]);
 });
 
 test("the course's number is courseId, and older copies that call it course still work", () => {
@@ -98,7 +223,7 @@ test("each checkpoint's line says its number, which is only its place in the lis
 });
 
 test("the numbers are put right after a line's added, with the comments and the hints' numbers as they were", () => {
-  const more = text.replace('    { "cp": 0,', '    { "cp": 0, "at": [5, 5, 5], "abilities": [7, 1] }, // new { "cp": 9 }\n    { /* old */ "cp": 0,')
+  const more = text.replace('    { "cp": 0,', '    { "cp": 0, "at": [5, 5, 5], "grapples": "Unlimited", "piledriver": true }, // new { "cp": 9 }\n    { /* old */ "cp": 0,')
     .replace('"hintEffects": []', '"hintEffects": [{ "cp": 0, "points": [[0, 1, 2], [3, 1, 2]], "times": [0, 1] }]');
   const right = I.numberCps(more);
   assert.equal(right, more.replace('{ "cp": 1, "at": [10', '{ "cp": 2, "at": [10').replace('/* old */ "cp": 0', '/* old */ "cp": 1'));

@@ -24,20 +24,67 @@ const KINDS = [0, 10, 11, 13]; // the others there still are
 // Comments in the text, and the text without them (editor/import.js withoutNotes)
 const NOTES = /"(?:\\.|[^"\\\n])*"|\/\/[^\n]*|\/\*[\s\S]*?\*\//g;
 const withoutNotes = (text) => text.replace(NOTES, (m) => (m[0] === '"' ? m : " "));
+// The ones the site writes itself (COLOR_NOTES, CP_NOTES, and OLD_NOTES in editor/import.js), which nobody typed
+const SITE_NOTES = new Set([
+  "Colors: White, Yellow, Lime Green, Green, Turquoise, Aqua, Sky Blue, Blue,", "Violet, Purple, Rose, Red, Orange, Gray, Black, Rainbow, or Color Cycle,",
+  "and None in place of Rainbow for lightShaft",
+  "cp: the checkpoint's number, to find it by. Its place in the list is what counts,", "so after adding, moving, or taking out a line, the numbers put themselves right",
+  'grapples: 0 to 5, or "Unlimited"', "cooldown: seconds between grapples, 1 to 5, left out for none", "piledriver: true for on, false for off",
+  "colors: its own ring, endRing, and lightShaft, each left out for the course's",
+  "freewalk: when touching the ground isn't a missed checkpoint, left out for never", '"Grapple/Fireball": while grappling or at fireball speed',
+  '"Fireball": only at fireball speed', '"On": always', 'bhops: 0 to 5, or "Unlimited", left out for 1',
+  'objects\' kind: "Anti-Orb", "Grapple Orb", "Anti-Grapple Orb", or "Freewalk Cloud"',
+  // Until 2026-12-29
+  "objects' kind: 0 Anti-Orb, 10 Grapple Orb, 11 Anti-Grapple Orb, 13 Freewalk Cloud",
+  "Colors: 0 White, 1 Yellow, 2 Lime Green, 3 Green, 4 Turquoise, 5 Aqua,", "6 Sky Blue, 7 Blue, 8 Violet, 9 Purple, 10 Rose, 11 Red, 12 Orange,",
+  "13 Gray, 14 Black, 15 Rainbow (no light shaft for lightShaft), 16 Color Cycle",
+  "abilities: [grapples, piledriver]", "grapples: 0 to 5, or 7 for unlimited, + 8 for each second of cooldown (up to 5)", "piledriver: 1 on, 0 off",
+  "colors: [ring, endRing, lightShaft], each a color's number above + 1,", "or 0 for the course's (White is 1, Yellow is 2)",
+  "rules: freewalk + bhops, left out for no freewalk and 1 bhop", "freewalk, when touching the ground isn't a missed checkpoint: 0 never (Off),",
+  "2 while grappling or at fireball speed (Grapple/Fireball), 4 always (On),", "6 only at fireball speed (Fireball)",
+  "bhops: 0 for 1, 8 for 2, 16 for 3, 24 for 4, 32 for 5, 48 for unlimited, 56 for none", "So 2 is Grapple/Fireball with 1 bhop, and 10 (2 + 8) is the same with 2 bhops",
+]);
 const notesIn = (text) => [...text.matchAll(NOTES)].map(([m]) => m).filter((m) => m[0] !== '"')
-  .map((m) => line(m.startsWith("//") ? m.slice(2) : m.slice(2, -2))).filter(Boolean);
+  .map((m) => line(m.startsWith("//") ? m.slice(2) : m.slice(2, -2))).filter((n) => n && !SITE_NOTES.has(n));
 const parse = (text) => { try { const d = JSON.parse(withoutNotes(text)); return isObj(d) ? d : null; } catch (e) { return null; } };
+
+/* A checkpoint's abilities, freewalk, bhops, and colors, and its objects' kinds, in words or as the numbers they were until 2026-12-29 → the
+   game's numbers (see "Course data" in editor/import.js, which reads them the same way) */
+const FREEWALK = { 0: "Off", 2: "Grapple/Fireball", 4: "On", 6: "Fireball" };
+const COLOR = ["White", "Yellow", "Lime Green", "Green", "Turquoise", "Aqua", "Sky Blue", "Blue", "Violet", "Purple", "Rose", "Red", "Orange", "Gray", "Black", "Rainbow", "Color Cycle"];
+const OBJECTS = { [ORB]: "Goal Orb", 0: "Anti-Orb", 10: "Grapple Orb", 11: "Anti-Grapple Orb", 13: "Freewalk Cloud" };
+const NO_SHAFT = 15; // None for a light shaft, Rainbow for the rest
+const wordIs = (v, word) => line(v).toLowerCase() === word.toLowerCase();
+const countOf = (v, or) => (wordIs(v, "Unlimited") ? 7 : num(v, or));
+const colorOf = (v, k, or) => {
+  if (isNum(v)) return v;
+  const n = COLOR.findIndex((c, i) => wordIs(v, k === "lightShaft" && i === NO_SHAFT ? "None" : c));
+  return n < 0 ? or : n;
+};
+function abilitiesOf(row) {
+  const a = Array.isArray(row.abilities) && row.abilities.length >= 2 && row.abilities.every(isNum) ? row.abilities : null;
+  if (a) return { grapples: a[0], piledriver: a[a.length - 1] ? 1 : 0 };
+  const grapples = countOf(row.grapples, null);
+  return grapples === null ? { grapples: null, piledriver: null } : { grapples: grapples + 8 * num(row.cooldown), piledriver: row.piledriver ? 1 : 0 };
+}
+const rulesOf = (row) => (isNum(row.rules) ? row.rules
+  : Number(Object.keys(FREEWALK).find((n) => wordIs(row.freewalk, FREEWALK[n])) || 0) + 8 * ((countOf(row.bhops, 1) + 7) % 8));
+const kindOf = (v) => (isNum(v) ? v : KINDS.find((k) => wordIs(v, OBJECTS[k])));
+const ownColors = (v) => Object.keys(COLORS).map((k, i) => {
+  if (Array.isArray(v)) return num(v[i]);
+  const c = isObj(v) ? colorOf(v[k], k, null) : null;
+  return c === null ? 0 : c + 1;
+});
 
 // A checkpoint with its key, the same for two that are the same
 const keyed = (cp) => ({ ...cp, key: JSON.stringify(cp) });
 function readCp(row) {
-  const a = Array.isArray(row.abilities) && row.abilities.length >= 2 && row.abilities.every(isNum) ? row.abilities : null;
   return keyed({
-    at: vec(row.at), grapples: a && a[0], piledriver: a && (a[a.length - 1] ? 1 : 0), ring: num(row.ring, null), endRing: num(row.endRing, null), landing: vec(row.landing),
-    rules: num(row.rules), colors: [0, 1, 2].map((i) => num(Array.isArray(row.colors) ? row.colors[i] : 0)),
+    at: vec(row.at), ...abilitiesOf(row), ring: num(row.ring, null), endRing: num(row.endRing, null), landing: vec(row.landing),
+    rules: rulesOf(row), colors: ownColors(row.colors),
     // Each { kind, at, size: its own, or null for a goal orb at the course's, value: a cloud's size }
     objects: [...rows(row.goalOrbs).map((o) => ({ kind: ORB, at: vec(o.at), size: num(o.size) || null })),
-      ...rows(row.objects).filter((o) => KINDS.includes(o.kind)).map((o) => ({ kind: o.kind, at: vec(o.at), size: num(o.size), value: num(o.value, num(o.size)) }))],
+      ...rows(row.objects).filter((o) => KINDS.includes(kindOf(o.kind))).map((o) => ({ kind: kindOf(o.kind), at: vec(o.at), size: num(o.size), value: num(o.value, num(o.size)) }))],
   });
 }
 // A save's text → what's compared, or null when it can't be read
@@ -49,12 +96,13 @@ function readSave(text) {
   const data = !inDetails ? d : isObj(d.courseData) ? d.courseData : typeof d.courseData === "string" ? parse(d.courseData) : {};
   if (!data) return null;
   const pick = (from, or) => Object.fromEntries(Object.entries(or).map(([k, v]) => [k, num(isObj(from) ? from[k] : v, v)]));
+  const colors = Object.fromEntries(Object.entries(COLORS).map(([k, v]) => [k, colorOf(isObj(data.colors) ? data.colors[k] : v, k, v)]));
   const l = [inDetails ? d.lobby : null, data.lobby].find(isObj);
   return {
     team: data.team === 2 ? 2 : 1, mode: line(data.mode),
     point: Number.isInteger(data.point) && data.point > 0 && data.point < 4 ? data.point : 0,
     lobby: { spot: vec(l && l.spot), angle: num(l && l.angle), tilt: num(l && l.tilt) },
-    sizes: pick(data.sizes, SIZES), colors: pick(data.colors, COLORS),
+    sizes: pick(data.sizes, SIZES), colors,
     cps: rows(data.checkpoints).map(readCp),
     hints: new Map(rows(data.hintEffects || data.hints).filter((h) => Number.isInteger(h.cp)).map((h) => [h.cp, JSON.stringify([h.points, h.times, h.actions, h.anchors], (k, v) => (isNum(v) ? round(v) : v))])),
     hintTexts: inDetails ? rows(d.hintTexts).filter((h) => Number.isInteger(h.cp) && typeof h.text === "string") : [],
@@ -272,10 +320,7 @@ export function textChanges(was, now) {
 }
 
 /* ---------- In English ---------- */
-const COLOR = ["White", "Yellow", "Lime Green", "Green", "Turquoise", "Aqua", "Sky Blue", "Blue", "Violet", "Purple", "Rose", "Red", "Orange", "Gray", "Black", "Rainbow", "Color Cycle"];
-const color = (what, n) => (n === 15 && what === "lightShaftColor" ? "None" : COLOR[n] || "Another color");
-const FREEWALK = { 0: "Off", 2: "Grapple/Fireball", 4: "On", 6: "Fireball" };
-const OBJECTS = { [ORB]: "Goal Orb", 0: "Anti-Orb", 10: "Grapple Orb", 11: "Anti-Grapple Orb", 13: "Freewalk Cloud" };
+const color = (what, n) => (n === NO_SHAFT && what === "lightShaftColor" ? "None" : COLOR[n] || "Another color");
 const NAMES = { endRing: "end ring", ringColor: "ring color", endRingColor: "end ring color", lightShaftColor: "light shaft color", ringSize: "ring size", goalOrbSize: "goal orb size", endRingSize: "end ring size", team: "spawn", point: "control point" };
 const value = (what, n) => (what === "grapples" ? (n % 8 === 7 ? "unlimited" : String(n % 8)) + (n >= 8 ? ` (${Math.floor(n / 8)} s cooldown)` : "")
   : what === "piledriver" ? (n ? "on" : "off") : what === "freewalk" ? FREEWALK[n] : what === "bhops" ? (n < 0 ? "unlimited" : String(n))
