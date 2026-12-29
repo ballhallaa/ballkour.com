@@ -1832,8 +1832,9 @@ async function pingPlayers(env, channel, ids, message, what) {
   const sent = await postIn(env, channel, { ...message, content: to.map((id) => `<@${id}>`).join(" "), allowed_mentions: { parse: [], users: to } }, what);
   return sent && sent.id ? { channel, id: sent.id } : null;
 }
-/* And in a direct message, for what isn't for everyone to see: the owner's to-do list (see toDo), and what an admin did
-   to the course of someone who isn't tagged as its maker, as a ping would name them (see senderOf). Someone who doesn't
+/* And in a direct message, for what isn't for everyone to see: the owner's to-do list (see toDo), what an admin did
+   to the course of someone who isn't tagged as its maker, as a ping would name them (see senderOf), and that someone's
+   tagged in a WIP course (see wipPost). Someone who doesn't
    take DMs from server members, or isn't on the server, just doesn't get one (and `npx wrangler tail` says so). */
 async function tellPlayer(env, id, message, what) {
   if (env.NOTIFY_PLAYERS !== "on" || !env.DISCORD_BOT_TOKEN || !/^\d{17,20}$/.test(id || "")) return;
@@ -3050,24 +3051,41 @@ async function courseDataOf(request, env) {
 /* ---------- WIP courses ----------
    Courses people are still making, saved from Make a course to come back to. Only whoever saved one first (its owner) and
    the makers it tags (see readMakers) can see, open, or save it, not even admins; only its owner can delete it, and a
-   tag taken off takes that away. For anyone else it's "gone", the same as one that was never there. They're in the
-   private repo (see "Private data"):
+   tag taken off takes that away. For anyone else it's "gone", the same as one that was never there. Someone it newly tags
+   gets a DM from Ballkyrie (user, 2026-12-29), as a ping in a channel would show everyone there's a course coming.
+   Each has a private link too (/courses/wip/<its key>, see wipKey), for its makers to share: whoever has it can see the course as it
+   was last saved and make its code to play, signed in or not, but not change it. Its owner can give it a new link, and the
+   old one stops working (user, 2026-12-29). They're in the private repo (see
+   "Private data"):
      wip-courses.json   { "courses": [{ id, v (its version, one more each save), owner and ownerName, name, map, author,
-                        makers: [{ id, name }], cps, at, by and byName (who saved it last), file }] }, one a line
+                        makers: [{ id, name }], cps, hints and objects (how many: a number, and [[what the
+                        page calls it ("ed.objGoalOrb"), how many]], left out before 2026-12-29), at, by and byName (who
+                        saved it last), file, told: [the Discord IDs of
+                        who got the DM, so a tag taken off and put back doesn't send another], links: how many new links
+                        it was given (left out for none) }] }, one a line
      wip-courses/<owner's Discord ID>/<file>.txt   its details as text, as Make a course has them, never compiled here
    Each save is a new file, and its line then names that one, so a save never half happens and two at once can't mix. The
    file before it is deleted after (it's still in the repo's history).
      GET  /api/wip-courses           → { courses: [wipLine] }, newest first: theirs, and the ones that tag them
      GET  /api/wip-courses?id=<id>   → { course, text }
+     GET  /api/wip-courses?key=<key> → { course: wipShown, text }, for anyone: from its private link
      POST /api/wip-courses   { action: "save", id and v (the one it was opened as; left out for a new one), over: true (over
-                             a newer one too), name, map, author, makers, cps, text } → { course, courses }
+                             a newer one too), name, map, author, makers, cps, hints, objects, text } → { course, courses }
+                             { action: "link", id } (a new private link) → { courses }
                              { action: "delete", id, v (once it's published: only if nobody saved it since) } → { courses }
-     or { error }: login, gone, mine (only its owner can delete it), changed (with course: someone saved it since v),
+     or { error }: login, gone, mine (only its owner can delete it or give it a new link), changed (with course: someone saved it since v),
      makers (with names: someone tagged would take these other makers out, see takenOut),
      full (MAX_WIP), big, rate, bad, or off */
 const WIP_FILE = "wip-courses.json";
 const MAX_WIP = 50; // that one person owns
 const WIP_NAME_MAX = 60;
+// The end of a course's private link: its id and a code for it only this Worker can make, so a link can't be guessed. It's
+// worked out, not saved, so every course has one, and it stays the same until its owner asks for a new one (links).
+const WIP_KEY = /^([0-9a-f]{12})[A-Za-z0-9_-]{16}$/;
+async function wipKey(env, { id, links }) {
+  const { mac } = await refKeysOf(env);
+  return id + b64url(new Uint8Array(await crypto.subtle.sign("HMAC", mac, utf8.encode(`wip link ${id} ${links || 0}`)))).slice(0, 16);
+}
 const wipPath = (owner, file) => `wip-courses/${owner}/${file}.txt`;
 const maySeeWip = (c, user) => c.owner === user.id || isTagged(c, user.id);
 function loadWip(raw) {
@@ -3102,6 +3120,8 @@ const wipLine = (c, user, pics = new Map()) => {
     id: c.id, v: c.v, name: c.name, map: c.map, cps: c.cps, at: c.at, mine: c.owner === user.id,
     from: c.owner === user.id ? null : who(c.owner, c.ownerName), by: c.by === user.id ? null : who(c.by, c.byName),
     with: (Array.isArray(c.makers) ? c.makers : []).filter((m) => m.id !== c.owner && m.id !== user.id).map((m) => who(m.id, m.name)),
+    author: c.author, makers: (Array.isArray(c.makers) ? c.makers : []).map((m) => who(m.id, m.name)),
+    ...(Number.isInteger(c.hints) && Array.isArray(c.objects) ? { hints: c.hints, objects: c.objects } : {}),
   };
 };
 // Their pictures on Discord. The players list has whoever's on a board or tagged in a published course. Discord is asked
@@ -3131,7 +3151,55 @@ async function wipPics(env, courses, user) {
 async function wipList(env, data, user) {
   const theirs = data.courses.filter((c) => maySeeWip(c, user)).sort((a, b) => String(b.at).localeCompare(String(a.at)));
   const pics = await wipPics(env, theirs, user);
-  return theirs.map((c) => wipLine(c, user, pics));
+  return Promise.all(theirs.map(async (c) => ({ ...wipLine(c, user, pics), key: await wipKey(env, c) })));
+}
+/* What a private link shows of one: its name, map, and makers as its Made by has them, so someone who left themselves out
+   of it isn't named here either. id is only there for its owner and makers, to open it for changes. Its details go out
+   whole, with the makers' comments in them (user, 2026-12-29), unlike a published course's (see "Comments in the course
+   data"). */
+async function wipShown(env, c, user) {
+  const pics = await wipPics(env, [{ ...c, owner: "", by: "" }], { id: "" });
+  return {
+    name: c.name, map: c.map, cps: c.cps, at: c.at, author: c.author,
+    makers: (Array.isArray(c.makers) ? c.makers : []).map((m) => ({ id: m.id, name: m.name, avatar: pics.get(m.id) || "" })),
+    ...(user && maySeeWip(c, user) ? { id: c.id } : {}),
+  };
+}
+async function wipByLink(request, env, key) {
+  const m = WIP_KEY.exec(key);
+  if (!m) return answer(404, { error: "gone" });
+  if (env.MEMBERS_LIMIT && !(await env.MEMBERS_LIMIT.limit({ key: `wip-link:${request.headers.get("CF-Connecting-IP") || ""}` })).success) return answer(429, { error: "rate" });
+  const user = await readSession(request, env);
+  // From GitHub each time, not the list from here, which can be a minute old: a link that was replaced stops working right away
+  const c = (await readWip(env, true)).courses.find((x) => x.id === m[1]);
+  if (!c || key !== (await wipKey(env, c))) return answer(404, { error: "gone" });
+  const { raw } = await readData(env, await runsApi(env), wipPath(c.owner, c.file), { ...privateWhere(env), asIs: true });
+  if (raw === null) throw new Error(`${c.file} isn't there`);
+  return answer(200, { course: await wipShown(env, c, user), text: raw });
+}
+// The DM to someone who was just tagged in one
+function wipPost(c, user, link, site) {
+  const [flag, map] = MAP_FLAGS[c.map] || ["", ""];
+  return {
+    embeds: [{
+      title: `You're tagged in a WIP course: ${flag ? `${flag} ` : ""}${titleSafe(c.name)}`,
+      url: link,
+      color: GREEN,
+      description: `You can open it, change it, and save your changes. It's under **WIP courses**, at the top of **Make a course** on [ballkour.com](${site}/make-course), once you're signed in with Discord.`,
+      fields: [
+        { name: "Tagged by", value: `<@${user.id}>`, inline: true },
+        ...(map ? [{ name: "Map", value: map, inline: true }] : []),
+        { name: "Made by", value: madeBy(c), inline: true },
+      ],
+      timestamp: new Date().toISOString(),
+    }],
+    components: [{ type: 1, components: [{ type: 2, style: 5, label: "Open course", url: link }] }],
+  };
+}
+// How many hints and objects it has, as the page counted them → { hints, objects }, or {} when that isn't what came
+function wipCounts({ hints, objects }) {
+  const ok = (n) => Number.isInteger(n) && n >= 0 && n < 100000;
+  return ok(hints) && Array.isArray(objects) && objects.length <= 20 && objects.every((o) => Array.isArray(o) && o.length === 2 && /^ed\.obj[A-Za-z]{1,30}$/.test(o[0]) && ok(o[1])) ? { hints, objects } : {};
 }
 // Its text comes off the branch once nothing names it
 async function dropWipFile(env, owner, file) {
@@ -3151,9 +3219,11 @@ async function wipCourses(request, env, ctx) {
   const url = new URL(request.url);
   if (request.method === "POST" && request.headers.get("Origin") !== url.origin) return answer(403, { error: "bad" });
   if (!loginOn(env)) return answer(503, { error: "off" });
+  const off = (e) => { console.error(`WIP courses: ${(e && e.message) || e}`); return answer(502, { error: "off" }); };
+  const key = request.method === "GET" ? url.searchParams.get("key") : null;
+  if (key !== null) try { return await wipByLink(request, env, key); } catch (e) { return off(e); }
   const user = await readSession(request, env);
   if (!user) return answer(401, { error: "login" });
-  const off = (e) => { console.error(`WIP courses: ${(e && e.message) || e}`); return answer(502, { error: "off" }); };
   const drop = (owner, file) => ctx.waitUntil(dropWipFile(env, owner, file).catch((e) => console.error(`WIP courses: couldn't take out ${file}: ${(e && e.message) || e}`)));
 
   if (request.method === "GET") {
@@ -3196,6 +3266,17 @@ async function wipCourses(request, env, ctx) {
     return answer(200, { courses: await wipList(env, saved.data, user) });
   }
 
+  if (body.action === "link") {
+    const saved = await editWip(env, (data) => {
+      const c = data.courses.find((x) => x.id === id);
+      if (!c || !maySeeWip(c, user)) return { error: "gone", status: 404 };
+      if (c.owner !== user.id) return { error: "mine", status: 403 };
+      c.links = (c.links || 0) + 1;
+      return { message: `chore: give the WIP course ${c.name} a new link`, data };
+    });
+    return saved.error ? answer(saved.status, { error: saved.error }) : answer(200, { courses: await wipList(env, saved.data, user) });
+  }
+
   if (body.action !== "save") return answer(400, { error: "bad" });
   const text = cleanNotes(body.text), name = oneLine(body.name, WIP_NAME_MAX);
   if (!text || !name || !/^\{/.test(text) || !/"(?:courseDataVersion|ballkourCourse)"/.test(text)) return answer(400, { error: "bad" });
@@ -3221,23 +3302,31 @@ async function wipCourses(request, env, ctx) {
   const owner = was ? was.owner : user.id, file = random();
   const put = await editData(env, wipPath(owner, file), () => ({}), () => text, () => ({ message: `chore: save the WIP course ${name}` }), { ...privateWhere(env), asIs: true });
   if (put.error) return answer(put.status, { error: put.error });
-  let line = null, old = "";
+  let line = null, old = "", tagged = [];
   const saved = await editWip(env, (data) => {
     const r = refused(data);
     if (r) return r;
     const c = data.courses.find((x) => id && x.id === id), names = c && c.owner !== user.id ? takenOut(c, { author, makers }, user) : [];
     if (names.length) return { error: "makers", status: 403, names };
     old = c ? c.file : "";
+    const told = (c && c.told) || [], had = new Set([owner, user.id, ...told, ...((c && c.makers) || []).map((m) => m.id)]);
+    tagged = makers.map((m) => m.id).filter((x) => !had.has(x));
     line = {
       id: c ? c.id : random(), v: c ? c.v + 1 : 1, owner, ownerName: owner === user.id ? user.name : c.ownerName, name,
       map: Object.hasOwn(MAP_FLAGS, String(body.map)) ? String(body.map) : "", author, makers,
-      cps: Number.isInteger(body.cps) && body.cps >= 0 && body.cps < 10000 ? body.cps : 0, at: stamp(), by: user.id, byName: user.name, file,
+      cps: Number.isInteger(body.cps) && body.cps >= 0 && body.cps < 10000 ? body.cps : 0, ...wipCounts(body), at: stamp(), by: user.id, byName: user.name, file,
+      ...(told.length || tagged.length ? { told: [...told, ...tagged] } : {}),
+      ...(c && c.links ? { links: c.links } : {}),
     };
     if (c) data.courses[data.courses.indexOf(c)] = line; else data.courses.push(line);
     return { message: `chore: list the WIP course ${name}`, data };
   });
   if (saved.error) { drop(owner, file); return no(saved); }
   if (old) drop(owner, old);
+  if (tagged.length) {
+    const post = wipPost(line, user, `${url.origin}/courses/wip/${await wipKey(env, line)}`, url.origin);
+    ctx.waitUntil(Promise.all(tagged.map((to) => tellPlayer(env, to, post, `WIP course ${line.id}`))));
+  }
   return answer(200, { course: wipLine(line, user), courses: await wipList(env, saved.data, user) });
 }
 
@@ -5802,6 +5891,10 @@ async function checkCodes(env) {
 // tools/serve.py does the same: keep the two in step.
 const MAKE_COURSE = /^\/make-course\/?$/i;
 const MAKE_COURSE_OLD = /^\/(?:editor|course-maker)\/?$/i;
+// A WIP course's private link (see "WIP courses"): the home page, which shows the course. Its preview doesn't name it, and
+// search engines are told to leave it out.
+const WIP_LINK = /^\/courses\/wip\/[\w-]+\/?$/i;
+const WIP_PREVIEW = { title: "WIP course", description: "A Ballkour course that's still being made. Open it to see it and try it out." };
 const MAKE_COURSE_PREVIEW = { title: "Make a course", description: "Turn a course made with Ballkour's editor into Workshop code." };
 
 /* ---------- The visitor's language ----------
@@ -6141,13 +6234,13 @@ function previewOf(pathname, data, players) {
 /* ---------- Pages ---------- */
 // The sections (/submit, /faq, …) and the links into them (/courses/9 for a course's own page, /courses/9/get-code,
 // /courses/9/edit, /courses/9/leaderboard, /courses/3/leaderboard/legacy (/legacy/2 for its second archive, see "Archiving a course's
-// runs"), /courses/3/leaderboard/12 for one of its older boards,
+// runs"), /courses/3/leaderboard/12 for one of its older boards, /courses/wip/<key> for a WIP course's private link,
 // /ratings and /ratings/unassisted, /faq/pausing), and every run sent from the website (/runs, the list under the form)
 // and each one's page (/runs/<id>), /my-stats (My profile), Stats for a day picked in its history (/stats/2026-11-05,
 // /stats/2026-11-05/week, /stats/day, /stats/3-months), and each player's panel (/players/<number or name>, see "Players' own links",
 // and /players/<…>/runs for their Runs), are the home page. On ballkour.com a Cloudflare rule already serves the
 // sections that way, but the test copy on workers.dev has no such rule, so the Worker does it too.
-const DEEP_LINK = /^\/(?:(?:courses|submit|submit-course|make-course|features|faq|source-code|translations|runs|stats|my-stats)\/?|courses\/\d+(?:-[\w-]*)?(?:\/get-code|\/edit|\/leaderboard(?:\/legacy(?:\/\d+(?:\/assisted)?)?|\/assisted|\/views|\/\d+)?)?\/?|ratings(?:\/unassisted|\/assisted|\/global|\/legacy-assisted|\/legacy)?\/?|faq\/[\w-]+\/?|runs\/[\w-]+\/?|stats(?:\/\d{4}-\d{2}-\d{2})?(?:\/(?:day|week|3-months|6-months|12-months))?\/?|players\/[^/]{1,300}(?:\/runs)?\/?)$/i;
+const DEEP_LINK = /^\/(?:(?:courses|submit|submit-course|make-course|features|faq|source-code|translations|runs|stats|my-stats)\/?|courses\/\d+(?:-[\w-]*)?(?:\/get-code|\/edit|\/leaderboard(?:\/legacy(?:\/\d+(?:\/assisted)?)?|\/assisted|\/views|\/\d+)?)?\/?|ratings(?:\/unassisted|\/assisted|\/global|\/legacy-assisted|\/legacy)?\/?|faq\/[\w-]+\/?|courses\/wip\/[\w-]+\/?|runs\/[\w-]+\/?|stats(?:\/\d{4}-\d{2}-\d{2})?(?:\/(?:day|week|3-months|6-months|12-months))?\/?|players\/[^/]{1,300}(?:\/runs)?\/?)$/i;
 async function page(request, env, ctx) {
   // Ask for the full page every time (no 304 Not Modified), so a browser never reuses old data from its cache
   const headers = new Headers(request.headers);
@@ -6187,6 +6280,7 @@ async function page(request, env, ctx) {
   out.headers.delete("ETag");
   out.headers.delete("Last-Modified");
   out.headers.set("Cache-Control", "no-cache");
+  if (WIP_LINK.test(asked)) out.headers.set("X-Robots-Tag", "noindex");
 
   const script = (id, body) => `<script type="application/json" id="${id}">${body.replace(/</g, "\\u003c")}</script>`;
   const blocks = [["discord-widget", widget], ["game-data", gameData && (await refsOut(env, gameData))], ["players", players && (await refsOut(env, players))]].filter(([, body]) => body);
@@ -6201,10 +6295,10 @@ async function page(request, env, ctx) {
       if (botId(env)) el.setAttribute("data-bot", botId(env));
     } });
   }
-  // Its link preview (see "Link previews"), for a run, a board, or a player, and Make a course
+  // Its link preview (see "Link previews"), for a run, a board, or a player, Make a course, and a WIP course's link
   let preview = null;
   const where = new URL(request.url).pathname;
-  try { preview = MAKE_COURSE.test(where) ? MAKE_COURSE_PREVIEW : gameData && PREVIEWED.test(where) && previewOf(where, JSON.parse(gameData), players && JSON.parse(players)); }
+  try { preview = MAKE_COURSE.test(where) ? MAKE_COURSE_PREVIEW : WIP_LINK.test(where) ? WIP_PREVIEW : gameData && PREVIEWED.test(where) && previewOf(where, JSON.parse(gameData), players && JSON.parse(players)); }
   catch (e) { console.error(`preview: ${(e && e.message) || e}`); }
   if (preview) {
     const link = `https://ballkour.com${new URL(request.url).pathname.replace(/\/$/, "")}`;
