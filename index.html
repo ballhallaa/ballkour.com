@@ -1420,6 +1420,11 @@ button.dc-open { padding: 0; border: 0; background: none; text-align: left; curs
 .pl-eyebrow .icon { width: 13px; height: 13px; }
 /* A run's course over its player's name, and on its row in what the run did (on its page and after it's sent), goes
    to the course's board, like the course in the lines over that row */
+/* A run's course wraps, with its Assisted tag, before it gets to Close */
+.pl-eyebrow.run-course { align-items: flex-start; }
+.run-course > .icon { flex: none; margin-top: 3px; }
+.run-course > span { min-width: 0; line-height: 19px; }
+.run-course .tag { vertical-align: top; white-space: nowrap; }
 .pl-eyebrow a, .res-label a { color: var(--volt); text-underline-offset: 3px; }
 .pl-lead { margin: 8px 0 0; font: 400 15px/1.45 var(--body); color: var(--ink-2); }
 .pl-signin { padding: 0 18px; }
@@ -16095,7 +16100,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const e = run.video ? embedOf(run.video) : null;
     const yt = e && e.yt;
     pl.innerHTML = statBackHtml() + `<div class="pl-head"><div class="pl-who">` +
-        `<p class="pl-eyebrow">${icon("play")}${boardLink(c, x.assisted)}</p>` +
+        `<p class="pl-eyebrow run-course">${icon("play")}<span>${boardLink(c, x.assisted, "")}</span></p>` +
         `<h2 class="pl-name is-name" id="pl-name"><button class="run-name" type="button" data-run-player="${esc(playerKey(run))}" title="${esc(t("lb.profileOpen", { player: run.name }))}">${esc(caps(run.name))}</button></h2>` +
         `<div class="run-tags" id="run-tags"></div></div>${close}</div>` +
       `<div class="run-facts"><span class="stat time">${icon("bolt")}<span>${esc(run.time)}</span></span>` +
