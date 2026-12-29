@@ -768,7 +768,7 @@ main:focus { outline: none; }
 .group { padding: 4px 0 10px; }
 .group + .group { border-top: 1px solid var(--line); }
 
-#leaderboards, #runs, #submit, #make-own, #mc-import { scroll-margin-top: 72px; }
+#leaderboards, #runs, #submit, #make-own, #mc-import, #wip-view { scroll-margin-top: 72px; }
 /* Below the nav bar when Get code's Edit course scrolls to the course form */
 #sc-form, #sc-want { scroll-margin-top: 72px; }
 .course, .qa { scroll-margin-top: 80px; }
@@ -945,10 +945,35 @@ main:focus { outline: none; }
 .who-link > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .who-link:focus-visible, .who-link:focus-visible > span { outline: none; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
 @media (hover: hover) { .who-link:hover > span { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; } }
-.course-meta .who-link .run-pfp, #wip-courses .who-link .run-pfp { width: 14px; height: 14px; }
+.course-meta .who-link .run-pfp, .wip-list .who-link .run-pfp { width: 14px; height: 14px; }
 /* Shared by, with their name in it: a long one gets a "…" */
-#wip-courses .tag { gap: 5px; max-width: 100%; white-space: nowrap; }
-#wip-courses :is(.rev-list, .rev-run) { grid-template-columns: minmax(0, 1fr); }
+.wip-list .tag { gap: 5px; max-width: 100%; white-space: nowrap; }
+.wip-list :is(.rev-list, .rev-run) { grid-template-columns: minmax(0, 1fr); }
+/* What each one is: who made it, and what's in it */
+.wip-list .rev-list { gap: 10px; }
+.wip-list .wip-view-by { margin: 0; font-size: 13px; }
+.wip-list .sc-found { margin: 0; }
+/* On a private link's page, under the course: the others on their list */
+#wip-others { padding-top: 16px; border-top: 1px solid var(--line); }
+#wip-others[hidden] { display: none; }
+#wip-view:focus { outline: none; }
+/* Its private link, to copy, in place of its line's own padding */
+.wip-link { min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font: 500 13px/1.3 var(--body); color: var(--ink-2); }
+.wip-link .own-link { min-width: 0; padding: 0; }
+.wip-hint { margin: 6px 0 0; font: 400 13px/1.45 var(--body); color: var(--ink-3); }
+/* Make a course while a WIP course's private link is open: only the course, its details to read, and its code to play */
+#wip-view[hidden], .mc-body.viewing > :is(.own-link, .sc-how, #wip-courses, #mc-new) { display: none; }
+.viewing #mc-import > :not(#mc-found:not([hidden]), #mc-data, .mc-go, #mc-status), .viewing #mc-data :is(.sc-file-row, #mc-data-hint) { display: none; }
+.viewing #mc-results :is([data-mc-build]:not([data-mc-build="play"]), [data-mc-build="play"] > :is(.mc-sub, .mc-text)) { display: none; }
+.viewing > .mc-part:is(#wip-view, #mc-import) { padding-top: 0; border-top: 0; }
+.wip-view-top { min-width: 0; display: grid; gap: 7px; }
+.wip-view-top > * { margin: 0; }
+.wip-view-top .tag { justify-self: start; }
+.wip-view-name { font: 700 25px/1.2 var(--body); color: var(--ink); overflow-wrap: anywhere; }
+.wip-view-by { font: 500 13.5px/1.5 var(--mono); color: var(--ink-2); overflow-wrap: anywhere; }
+.wip-view-by .run-pfp { width: 16px; height: 16px; }
+.wip-view-edit { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 5px; }
+.wip-view-edit .field-hint { flex: 1 1 220px; color: var(--ink-2); }
 .rec .chev { color: var(--ink-3); transition: transform .2s ease; }
 .rec[aria-expanded="true"] .chev { transform: rotate(180deg); }
 .course-board {
@@ -2524,10 +2549,12 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         <!-- Make a course: start a course on any map, import one, or update one, and turn it into Workshop code. It was a
              page of its own until 2026-12-27 (see "Make a course" below). -->
         <div class="mc-body" id="mc-body" hidden>
+          <!-- A WIP course's private link (ballkour.com/courses/wip/…): the course, in place of the rest (see "A private link") -->
+          <section class="sub-form mc-part" id="wip-view" aria-labelledby="wip-view-title" tabindex="-1" hidden></section>
           <div class="own-link"><button class="link-copy" type="button" data-copy="https://ballkour.com/make-course"><span class="sr-only" data-i18n="dc.copyLink">Copy link</span><span class="copy-val">ballkour.com/make-course</span><svg class="icon i-copy" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon i-check" aria-hidden="true"><use href="#i-check"/></svg></button></div>
           <p class="sc-how" data-i18n="ed.text">Make your own Ballkour course in Overwatch: build one on any map, alone or with friends in multiplayer, then get its Workshop code here to share.</p>
           <!-- The courses they saved from here to come back to, and the ones that tag them (see "WIP courses") -->
-          <div class="sc-mine" id="wip-courses" hidden></div>
+          <div class="sc-mine wip-list" id="wip-courses" hidden></div>
 
           <!-- A blank course on a map, to make it in the game's editor (tools/editor.py new) -->
           <section class="sub-form mc-part" id="mc-new" aria-labelledby="mc-new-title">
@@ -2612,7 +2639,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
             <!-- The course as text, like the Submit form's View or edit details: course data (BallkourImport.courseData), or
                  a form's whole details as they were pasted, to copy, keep, or change by hand. Always here, so one can be
                  pasted before there's a course. Under Made by, as in that form (see "The details as text") -->
-            <div class="field field-wide">
+            <div class="field field-wide" id="mc-data">
               <button class="sc-hints-toggle" type="button" id="mc-data-toggle" aria-expanded="false" aria-controls="mc-data-body">
                 <span class="field-label" id="mc-data-label" data-i18n="sc.detailsView">View or edit details</span>
                 <svg class="icon chev" aria-hidden="true"><use href="#i-chev"/></svg>
@@ -2637,7 +2664,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
                 <button class="btn btn-sm" type="button" data-wip-save="over" hidden></button>
                 <button class="btn btn-sm" type="button" data-wip-save="new" aria-describedby="mc-wip-hint"></button>
               </div>
-              <span class="field-hint" id="mc-wip-hint" data-i18n="wip.hint">Keeps the course on your Discord account, to open again in any browser. On the site, only you and anyone you tag with @ in Made by can see it, open it, and save changes to it.</span>
+              <span class="field-hint" id="mc-wip-hint" data-i18n="wip.hint">Keeps the course on your Discord account, to open again in any browser. Anyone you tag with @ in Made by can open it and save changes to it too, and gets a DM from Ballkyrie about it. Nobody else can see it without its private link.</span>
               <p class="sc-found" id="mc-wip-said" role="status" hidden></p>
             </div>
             <div class="mc-go field-wide"><button class="btn btn-sm btn-primary" id="mc-make" type="button" disabled data-i18n="ed.make">Make Workshop code</button></div>
@@ -2714,6 +2741,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
               <p class="sub-status" id="mc-lobby-status" role="status"></p>
             </div>
           </section>
+          <!-- Under a private link's course, signed in: the other WIP courses on their list (see renderOthers) -->
+          <div class="sc-mine wip-list" id="wip-others" hidden></div>
           <p class="cc-credit mc-credit" id="mc-credit"></p>
         </div>
         <!-- Submit a course: one made with the editor, published as one of Ballkour's courses as it's sent (see "Submit
@@ -3657,6 +3686,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "signin.step3Claim": "You’re back on {name}’s runs. Tap This is me there to send them to a moderator.",
   "signin.forCourse": "Send your courses from here, and change them later. They go under your Discord, so moderators can reach you about them.",
   "signin.forMake": "Save your course to your Discord account, to open again in any browser.",
+  "signin.forWip": "Make changes to this course if you’re tagged in it, or to a copy of your own.",
   "signin.forPresets": "Save your Get code settings as presets on your Discord account, to use again in any browser.",
   "signin.forRun": "Change this run if it’s yours, or check it if you’re a moderator.",
   "signin.whyAll": "Your Discord account is how the site knows which runs, courses, and presets are yours. There’s no new account or password to make.",
@@ -4155,6 +4185,26 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "wip.deleteAsk": "Delete {name} for good? Anyone tagged in it loses it too.",
   "wip.from": "Shared by {name}",
   "wip.with": "Shared with {names}",
+  "wip.link": "Private link",
+  "wip.linkHint": "Anyone with a course’s private link can see it and play it without signing in, but not change it.",
+  "wip.linkNew": "New link",
+  "wip.linkNewLabel": "Make a new private link for {name}",
+  "wip.linkAsk": "Make a new private link for {name}? The one it has now stops working for everyone who has it, also in Ballkyrie’s DMs.",
+  "wip.linkMade": "It has a new private link. The old one doesn’t work anymore.",
+  "wip.err.link": "Couldn’t make a new link just now. Try again in a minute.",
+  "wip.one": "WIP course",
+  "wip.viewBy": "Made by {names}",
+  "wip.viewText": "This course is still being made. Make its Workshop code to try it out in Overwatch.",
+  "wip.viewDetails": "View details",
+  "wip.others": "Other WIP courses",
+  "wip.viewOther": "View",
+  "wip.viewOtherLabel": "View {name}",
+  "wip.viewLoading": "Loading the course…",
+  "wip.viewGone": "This private link doesn’t work anymore. The course may have a new link, or it was published or deleted.",
+  "wip.viewSignin": "You can’t make changes to this course unless you’re signed in with Discord and its maker has tagged you in it.",
+  "wip.viewOthers": "Only its makers can make changes to this course, but you can change a copy of your own.",
+  "wip.viewCopy": "Open a copy to change",
+  "wip.viewCopied": "This is your own copy of {name}. Changing it doesn’t change the one you got the link to.",
   "wip.at": "Saved {date}",
   "wip.atBy": "Saved {date} by {name}",
   "wip.err.changed": "{name} saved it after you opened it. Open it again to get their changes, or press Save changes again to replace them with yours.",
@@ -10187,14 +10237,15 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   pl.addEventListener("close", leaveStats);
   // In the player panel's place, or over Get code. It's drawn once: nothing on the page can change while it's open.
   // What it says for each kind: "mine" (from My profile), "submit" (from the form), "claim" (from This is me, for
-  // claimName's legacy runs), "course" (from Submit a course), "make" (from saving a course in Make a course), "cc" (from
-  // Get code's presets), and "run" (from a run's page)
+  // claimName's legacy runs), "course" (from Submit a course), "make" (from saving a course in Make a course), "wip" (from
+  // a WIP course's private link), "cc" (from Get code's presets), and "run" (from a run's page)
   const SIGN_IN = {
     mine: { ico: "user", title: "me.button", lead: "signin.forMine", back: "signin.step3Mine" },
     submit: { ico: "upload", title: "nav.submit", lead: "signin.forSubmit", back: "signin.step3Submit" },
     claim: { ico: "link", title: "claim.title", lead: "signin.forClaim", back: "signin.step3Claim" },
     course: { ico: "upload", title: "sc.label", lead: "signin.forCourse", why: "signin.whyAll" },
     make: { ico: "pencil", title: "make.open", lead: "signin.forMake", why: "signin.whyAll" },
+    wip: { ico: "pencil", title: "wip.one", lead: "signin.forWip", why: "signin.whyAll" },
     cc: { ico: "sliders", title: "cc.get", lead: "signin.forPresets", why: "signin.whyAll" },
     run: { ico: "clipboard", title: "runs.title", lead: "signin.forRun" },
   };
@@ -10262,6 +10313,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       else { path = "/"; back.set("cc", ccCourse.n); }
     }
     else if (kind === "make") path = "/make-course";
+    else if (kind === "wip") path = wipUrl(makeCourse.viewing());
     else if (kind === "course") path = scWant ? editUrl(scWant) : "/submit-course"; // or back to the Edit form's link
     else if (kind === "claim" && claimName) {
       back.set("claim", toB64(claimName));
@@ -14138,7 +14190,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
      tools/editor.py. It was a page of its own (editor/index.html) until 2026-12-27 (user: a dropdown on the home page, like
      Submit a course). Nothing of it but its words is there until it's opened (start): then editor/import.js and OverPy
      (~3 MB) load, as the map list comes from OverPy. In a function of its own, as its parts have short names.
-     → { open(on), draw() (all of it again, in the page's language) } */
+     → { open(on), view(key) and viewing() (a WIP course's private link, see "A private link"), draw() (all of it again, in
+     the page's language), and what signing in and publishing need } */
+  const WIP_LINK = /^\/courses\/wip\/([\w-]+)\/?$/i; // a WIP course's private link: group 1 is its key
+  const wipUrl = (key) => `/courses/wip/${key}`;
   const makeCourse = (() => {
     const mc = (k) => $(`#mc-${k}`);
     const body = mc("body"), results = mc("results"), dataText = mc("data-text"), pasted = mc("pasted"), fileInput = mc("file");
@@ -14171,7 +14226,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     // asked (whether the helpers have theirs), redo (the kinds a helper couldn't make), working (whether the compiler is) }
     let job = null;
     function compileAll(msg) {
-      if (!TOGETHER) return worker.postMessage(msg);
+      if (!TOGETHER || msg.only) return worker.postMessage(msg);
       const mine = job = { msg, builds: {}, left: new Set(["play", "editor", "lobby"]), helpers: {}, asked: false, redo: [], working: true };
       for (const kind of ["editor", "lobby"]) {
         const w = mine.helpers[kind] = new Worker("/editor/compile-worker.js");
@@ -14440,7 +14495,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       mc("lobby-details").hidden = !l;
       renderWipSave();
       results.hidden = !state.builds;
-      if (state.builds) $$("[data-mc-build]", results).forEach((el) => showBuild(el, state.builds[el.dataset.mcBuild]));
+      if (state.builds) $$("[data-mc-build]", results).forEach((el) => { const b = state.builds[el.dataset.mcBuild]; if (b) showBuild(el, b); }); // a private link's is only the one to play
       showClips();
     }
 
@@ -14725,7 +14780,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     let wips = []; // the list, as /api/wip-courses gives it
     let wip = null; // the one that's open, as it was opened or last saved: { id, v, text, makers }
     let wipBusy = false;
-    let wipAsk = { id: "", act: "", err: "" }; // the one being asked about on the list: "open" or "delete"
+    let wipAsk = { id: "", act: "", err: "" }; // the one being asked about on the list: "open", "delete", or "link" (a new private link, done: it has it)
     let wipOver = ""; // the one someone else saved meanwhile, which the next press goes over
     let wipKept = null; // the course from before signing in
     function sayWip(kind, key, vars) {
@@ -14733,9 +14788,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       wipSaid.className = `sc-found ${kind}`;
       wipSaid.innerHTML = kind ? `${icon(kind === "ok" ? "check" : "help")}<span>${esc(t(key, vars))}</span>` : "";
     }
-    async function askWip(body, id) {
+    async function askWip(body, id, key) {
       try {
-        const r = await fetch(`/api/wip-courses${id ? `?id=${encodeURIComponent(id)}` : ""}`, body
+        const r = await fetch(`/api/wip-courses${id ? `?id=${encodeURIComponent(id)}` : key ? `?key=${encodeURIComponent(key)}` : ""}`, body
           ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : { cache: "no-store" });
         const out = await r.json();
         return out && typeof out === "object" ? out : { error: "off" };
@@ -14782,26 +14837,45 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       if (!PLAYERS.has(p.id)) PLAYERS.set(p.id, { name: p.name, avatar: p.avatar });
       return whoLink(p.id, p.name);
     }
+    const wipDay = (c) => { const at = new Date(c.at); return isNaN(at) ? "" : formatDate(new Date(at - at.getTimezoneOffset() * 60000).toISOString().slice(0, 10)); }; // where they are
+    // Its makers, each a button to their profile when they're tagged, after "Made by"
+    const wipBy = (c) => `<p class="wip-view-by">${esc(t("wip.viewBy", { names: "\u0000" })).replace("\u0000", () => makersIn(c.author, c.makers).map((m) => (typeof m === "string" ? esc(m) : wipWho(m))).join(", ") || esc(NOBODY))}</p>`;
+    /* One on a list: its map, name, makers, when it was saved, and how many checkpoints, hints, and objects it has, to see
+       at a glance (user, 2026-12-29). One saved before then only has its checkpoints' number, until it's saved again.
+       top goes under its name, and more over when it was saved. */
+    function wipCard(c, top, more = "") {
+      const [flag, map] = MAP_FLAGS[c.map] || ["", ""], day = wipDay(c), counted = Array.isArray(c.objects), n = (x) => x.toLocaleString(htmlLang());
+      const kinds = counted ? c.objects.filter(([key, count]) => EN[key] && count) : [];
+      const what = [map && `${flag} ${map}`, !counted && t(c.cps === 1 ? "sc.cps.one" : "sc.cps.other", { count: n(c.cps) })].filter(Boolean).join(" · ");
+      const put = (key, vars, html) => esc(t(key, { ...vars, [key === "wip.with" ? "names" : "name"]: "\u0000" })).replace("\u0000", () => html);
+      const about = [c.by ? put("wip.atBy", { date: day }, wipWho(c.by)) : esc(t("wip.at", { date: day })), c.with.length ? put("wip.with", {}, c.with.map(wipWho).join(", ")) : ""].filter(Boolean).join(" · ");
+      return `<li><div class="rev-run"><span class="rev-course">${esc(what)}</span><b class="rev-name" dir="auto">${esc(c.name)}</b>` + wipBy(c) +
+        (counted ? `<p class="sc-found ok">${icon("check")}<span>${esc(t("ed.foundSameMap", { name: c.name, cps: n(c.cps), hints: n(c.hints), objects: n(kinds.reduce((sum, [, count]) => sum + count, 0)) }))}` +
+          (kinds.length ? `<br>${kinds.map(([key, count]) => esc(t("ed.objCount", { count: n(count), name: t(key) }))).join(" · ")}` : "") + `</span></p>` : "") +
+        (c.mine ? "" : `<span class="rev-line"><span class="tag tag-run">${put("wip.from", {}, wipWho(c.from))}</span></span>`) + top + more + `<span class="rev-meta">${about}</span></div></li>`;
+    }
+    const wipTitle = (key, count) => `<p class="rev-title">${icon("notes")}<span>${esc(t(key))}</span><span class="rev-count">${count}</span></p>`;
     function renderWips() {
+      renderOthers();
       wipBox.hidden = !me || !wips.length;
       if (wipBox.hidden) { wipBox.innerHTML = ""; return; }
       const row = (c) => {
-        const [flag, map] = MAP_FLAGS[c.map] || ["", ""], asked = wipAsk.id === c.id, name = c.name;
-        const at = new Date(c.at), day = isNaN(at) ? "" : formatDate(new Date(at - at.getTimezoneOffset() * 60000).toISOString().slice(0, 10)); // where they are
-        const what = [map && `${flag} ${map}`, t(c.cps === 1 ? "sc.cps.one" : "sc.cps.other", { count: c.cps.toLocaleString(htmlLang()) })].filter(Boolean).join(" · ");
-        const put = (key, vars, html) => esc(t(key, { ...vars, [key === "wip.with" ? "names" : "name"]: "\u0000" })).replace("\u0000", () => html);
-        const about = [c.by ? put("wip.atBy", { date: day }, wipWho(c.by)) : esc(t("wip.at", { date: day })), c.with.length ? put("wip.with", {}, c.with.map(wipWho).join(", ")) : ""].filter(Boolean).join(" · ");
+        const asked = wipAsk.id === c.id, name = c.name;
         const btn = (act, ic, key, label) => `<button class="btn btn-sm" type="button" data-wip-${act}="${esc(c.id)}"${label ? ` aria-label="${esc(t(label, { name }))}"` : ""}${wipBusy ? " disabled" : ""}>${icon(ic)}<span>${esc(t(key))}</span></button>`;
-        return `<li><div class="rev-run"><span class="rev-course">${esc(what)}</span><b class="rev-name" dir="auto">${esc(name)}</b>` +
-          (asked && wipAsk.act ? `<div class="rev-ask" role="group"><span class="rev-q">${esc(t(wipAsk.act === "open" ? "wip.openAsk" : "wip.deleteAsk", { name }))}</span>` +
-              btn("yes", wipAsk.act === "open" ? "pencil" : "x", wipAsk.act === "open" ? "wip.open" : "wip.delete") +
+        return wipCard(c,
+          (asked && wipAsk.act ? `<div class="rev-ask" role="group"><span class="rev-q">${esc(t({ open: "wip.openAsk", link: "wip.linkAsk" }[wipAsk.act] || "wip.deleteAsk", { name }))}</span>` +
+              btn("yes", { open: "pencil", link: "link" }[wipAsk.act] || "x", { open: "wip.open", link: "wip.linkNew" }[wipAsk.act] || "wip.delete") +
               `<button class="btn btn-sm" type="button" data-wip-no="${esc(c.id)}"${wipBusy ? " disabled" : ""}><span>${esc(t("rev.cancel"))}</span></button></div>`
-            : `<span class="rev-line">${c.mine ? "" : `<span class="tag tag-run">${put("wip.from", {}, wipWho(c.from))}</span>`}` +
+            : `<span class="rev-line">` +
               btn("open", "pencil", "wip.open", "wip.openLabel") + (c.mine ? btn("delete", "x", "wip.delete", "wip.deleteLabel") : "") + `</span>`) +
           (asked && wipAsk.err ? `<p class="sc-found err" role="alert">${icon("help")}<span>${esc(t(wipAsk.err))}</span></p>` : "") +
-          `<span class="rev-meta">${about}</span></div></li>`;
+          (c.key ? `<div class="wip-link"><span>${esc(t("wip.link"))}</span><div class="own-link"><button class="link-copy" type="button" data-copy="${esc(location.origin + wipUrl(c.key))}">` +
+            `<span class="sr-only">${esc(t("dc.copyLink"))}</span><span class="copy-val">${esc(location.host + wipUrl(c.key))}</span>` +
+            `<svg class="icon i-copy" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon i-check" aria-hidden="true"><use href="#i-check"/></svg></button></div>` +
+            (c.mine ? btn("link", "link", "wip.linkNew", "wip.linkNewLabel") : "") + `</div>` : "") +
+          (asked && wipAsk.done ? `<p class="sc-found ok" role="status">${icon("check")}<span>${esc(t("wip.linkMade"))}</span></p>` : ""));
       };
-      wipBox.innerHTML = `<p class="rev-title">${icon("notes")}<span>${esc(t("wip.title"))}</span><span class="rev-count">${wips.length}</span></p><ul class="rev-list">${wips.map(row).join("")}</ul>`;
+      wipBox.innerHTML = `${wipTitle("wip.title", wips.length)}<p class="wip-hint">${esc(t("wip.linkHint"))}</p><ul class="rev-list">${wips.map(row).join("")}</ul>`;
     }
     function drawWips(list) {
       if (Array.isArray(list)) wips = list;
@@ -14831,7 +14905,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       wipBusy = true;
       sayWip("");
       drawWips();
-      const out = await askWip({ action: "save", ...(to ? { id: to.x.id, v: to.v, over: wipOver === to.x.id } : {}), name, map: wipMap(), author: importAuthor.author(), makers: importAuthor.tagged(), cps: c.cps, text });
+      const out = await askWip({ action: "save", ...(to ? { id: to.x.id, v: to.v, over: wipOver === to.x.id } : {}), name, map: wipMap(), author: importAuthor.author(), makers: importAuthor.tagged(), cps: c.cps, hints: c.hints, objects: c.objects.filter(([, count]) => count), text });
       wipBusy = false;
       wipOver = out.error === "changed" ? to.x.id : "";
       if (out.course && !out.error) {
@@ -14860,6 +14934,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         else if (out.error === "gone") loadWips();
         return;
       }
+      endView();
       open();
       showLink(formAddress("make-course"));
       sayWip("");
@@ -14889,6 +14964,19 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       drawWips();
       if (out.error === "login") signedIn(null);
     }
+    // A new private link, for its owner: the one it had stops working
+    async function newWipLink(id) {
+      wipBusy = true;
+      renderWips();
+      const out = await askWip({ action: "link", id });
+      wipBusy = false;
+      const ok = Array.isArray(out.courses);
+      wipAsk = { id, act: ok ? "" : "link", err: ok ? "" : out.error === "rate" ? "wip.err.rate" : "wip.err.link", done: ok };
+      drawWips(out.courses);
+      wipFocus(ok ? "link" : "yes", id);
+      if (out.error === "login") signedIn(null);
+      else if (out.error === "gone") loadWips();
+    }
     // It's one of Ballkour's courses now, so it leaves its owner's list, unless someone saved it since it went in the
     // Submit form (their changes aren't in what was published)
     async function publishedWip({ id, v }) {
@@ -14902,21 +14990,116 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       if ((me && me.id) !== who) return; // someone else since
       drawWips(out.courses);
     }
+    /* ---------- A private link ----------
+       ballkour.com/courses/wip/<key> opens Make a course with only that course in it, as it was last saved, for anyone who has the
+       link, signed in or not (user, 2026-12-29): what it is, who's making it, its details, and its code to play. Its owner and makers
+       can open it for changes from there, and anyone else who's signed in a copy of their own. Signed out, it says that
+       changing it takes signing in, with the button for it. view: the one that's open, { key, course
+       (as /api/wip-courses gives it, null until it's in), err }, or null. */
+    let view = null;
+    const viewBox = $("#wip-view");
+    // Under it, for someone who's signed in: the other WIP courses on their list, to look at one the same way. Signed out
+    // there are none, as a private link is only for its own course.
+    const othersBox = $("#wip-others");
+    function renderOthers() {
+      const list = view && me ? wips.filter((c) => c.key && c.key !== view.key) : [];
+      othersBox.hidden = !list.length;
+      othersBox.innerHTML = list.length ? `${wipTitle("wip.others", list.length)}<ul class="rev-list">${list.map((c) => wipCard(c,
+        `<span class="rev-line"><button class="btn btn-sm" type="button" data-view-other="${esc(c.key)}" aria-label="${esc(t("wip.viewOtherLabel", { name: c.name }))}">${icon("eye")}<span>${esc(t("wip.viewOther"))}</span></button></span>`)).join("")}</ul>` : "";
+    }
+    othersBox.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-view-other]");
+      if (!b) return;
+      endView(true);
+      openView(b.dataset.viewOther);
+      showLink(formAddress("make-course"));
+      viewBox.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+      viewBox.focus({ preventScroll: true });
+    });
+    function renderView() {
+      renderOthers();
+      body.classList.toggle("viewing", !!view);
+      mc("import").setAttribute("aria-labelledby", view ? "wip-view-title" : "mc-import-title");
+      mc("import").hidden = !!view && !view.course;
+      viewBox.hidden = !view;
+      // Its details, comments and all, to read but not change (user, 2026-12-29)
+      dataText.readOnly = !!view;
+      const label = mc("data-label");
+      label.dataset.i18n = view ? "wip.viewDetails" : "sc.detailsView";
+      label.textContent = t(label.dataset.i18n);
+      if (!view) { viewBox.innerHTML = ""; return; }
+      const c = view.course, tag = `<span class="tag tag-run pending">${esc(t("wip.one"))}</span>`;
+      if (!c) {
+        viewBox.innerHTML = `<div class="wip-view-top field-wide" id="wip-view-title">${tag}` + (view.err ? `<p class="sc-found err" role="alert">${icon("help")}<span>${esc(t(view.err))}</span></p>` : `<p class="mc-text" role="status">${esc(t("wip.viewLoading"))}</p>`) + `</div>`;
+        return;
+      }
+      const [flag, map] = MAP_FLAGS[c.map] || ["", ""];
+      viewBox.innerHTML = `<div class="wip-view-top field-wide">${tag}${map ? `<span class="rev-course">${esc(`${flag} ${map}`)}</span>` : ""}` +
+        `<h4 class="wip-view-name" id="wip-view-title" dir="auto">${esc(c.name)}</h4>` +
+        wipBy(c) +
+        `<span class="rev-meta">${esc(t("wip.at", { date: wipDay(c) }))}</span><p class="mc-text">${esc(t("wip.viewText"))}</p>` +
+        // Nothing about changing it until the page knows whether they're signed in
+        (!loginOn || !meKnown ? "" : `<div class="wip-view-edit">` + (me
+          ? `<button class="btn btn-sm" type="button" data-view-open>${icon("pencil")}<span>${esc(t(c.id ? "wip.open" : "wip.viewCopy"))}</span></button>` + (c.id ? "" : `<span class="field-hint">${esc(t("wip.viewOthers"))}</span>`)
+          : `<a class="btn btn-sm btn-discord" href="${esc(loginFor("wip"))}" data-sign-in="wip">${icon("discord")}<span>${esc(t("sub.signin"))}</span></a><span class="field-hint">${esc(t("wip.viewSignin"))}</span>`) + `</div>`) + `</div>`;
+    }
+    async function openView(key) {
+      // Already open, or back to its link with something else in Make a course since, which stays
+      if (!key || (view ? view.key === key : !!state.course)) { open(); if (!view) showLink(formAddress("make-course")); return; }
+      const mine = view = { key, course: null, err: "" };
+      open();
+      renderView();
+      const out = await askWip(null, "", key);
+      if (view !== mine) return;
+      if (typeof out.text !== "string") {
+        view.err = { gone: "wip.viewGone", rate: "wip.err.rate" }[out.error] || "wip.err.open";
+        return renderView();
+      }
+      await withLib(() => { if (view === mine) readLog(out.text, null, null, "pasted"); });
+      if (view !== mine) return;
+      view.course = out.course;
+      renderView();
+      refresh();
+    }
+    // Make a course is itself again, with the course still in it, or empty (clear). Its code goes, as it was only the one
+    // to play.
+    function endView(clear) {
+      if (!view) return;
+      view = null;
+      Object.assign(state, { builds: null, step: "", run: "import", sent: null, compiling: null });
+      showDetails(false);
+      if (clear) readLog(null, null);
+      renderView();
+      refresh();
+    }
+    viewBox.addEventListener("click", (e) => {
+      if (!e.target.closest("[data-view-open]")) return;
+      const { id, name, author } = view.course;
+      if (id) { endView(true); openWip(id); return; }
+      endView();
+      // Its makers' names stay, but not their tags: saved, a copy is nobody else's to open, and nobody gets a DM about it
+      importAuthor.setAuthor(author, []);
+      putAuthor();
+      showLink(formAddress("make-course"));
+      sayWip("ok", "wip.viewCopied", { name });
+      mc("import").scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+      mc("import-title").focus({ preventScroll: true });
+    });
     wipBox.addEventListener("click", (e) => {
       const b = e.target.closest("button");
       if (!b || wipBusy) return;
-      const { wipOpen, wipDelete, wipYes, wipNo } = b.dataset, unsaved = !!state.course && !(wip && wip.text === dataText.value);
-      if (!wipOpen && !wipDelete && !wipYes && !wipNo) return; // someone's name, which opens their profile
+      const { wipOpen, wipDelete, wipLink, wipYes, wipNo } = b.dataset, unsaved = !!state.course && !(wip && wip.text === dataText.value);
+      if (!wipOpen && !wipDelete && !wipLink && !wipYes && !wipNo) return; // someone's name, which opens their profile, or a link to copy
       if (wipOpen && !unsaved) return openWip(wipOpen);
-      if (wipYes) return wipAsk.act === "open" ? openWip(wipYes) : deleteWip(wipYes);
-      const id = wipOpen || wipDelete || wipNo, was = wipAsk.act;
-      wipAsk = { id: wipNo ? "" : id, act: wipOpen ? "open" : wipDelete ? "delete" : "", err: "" };
+      if (wipYes) return ({ open: openWip, link: newWipLink }[wipAsk.act] || deleteWip)(wipYes);
+      const id = wipOpen || wipDelete || wipLink || wipNo, was = wipAsk.act;
+      wipAsk = { id: wipNo ? "" : id, act: wipOpen ? "open" : wipDelete ? "delete" : wipLink ? "link" : "", err: "" };
       renderWips();
       if (wipNo) wipFocus(was, id); else wipFocus("no", id);
     });
     mc("wip").addEventListener("click", (e) => { const b = e.target.closest("[data-wip-save]"); if (b) saveWip(b.dataset.wipSave === "over"); });
-    // Back from signing in, or from cancelling it: the course from before it, for an hour
-    try {
+    // Back from signing in, or from cancelling it: the course from before it, for an hour. A private link leaves it there.
+    if (!WIP_LINK.test(location.pathname)) try {
       const x = JSON.parse(sessionStorage.getItem(WIP_KEPT));
       sessionStorage.removeItem(WIP_KEPT);
       if (x && typeof x.text === "string" && Date.now() - x.at < 60 * 60 * 1000) wipKept = x.text;
@@ -14924,6 +15107,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     async function wipSignedIn() {
       if (!me) { wips = []; wip = null; wipOver = ""; wipAsk = { id: "", act: "", err: "" }; }
       drawWips();
+      renderView();
       const text = wipKept;
       wipKept = null;
       if (text !== null) {
@@ -14942,11 +15126,12 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       Object.assign(state, { error: null, step: "engine", run: fromLobby ? "lobby" : "import" }, fromLobby ? {} : { builds: null });
       lobbyState.error = null;
       const l = lobbyState.lobby;
-      state.compiling = { type: "compile", kind: "import", ...(state.code ? { code: state.code } : { log: state.log }), author: importAuthor.credit(), makers: importAuthor.list(), lobby: l && { spot: l.spot, angle: l.angle, tilt: l.tilt }, language: pickedLang };
+      state.compiling = { type: "compile", kind: "import", ...(state.code ? { code: state.code } : { log: state.log }), author: importAuthor.credit(), makers: importAuthor.list(), lobby: l && { spot: l.spot, angle: l.angle, tilt: l.tilt }, language: pickedLang, ...(view ? { only: "play" } : {}) };
       refresh();
       compileAll(state.compiling);
     }
-    mc("make").addEventListener("click", () => afterBeta(() => compileImport(false)));
+    // From a private link there's no code with the editor in it, so no warning about it either
+    mc("make").addEventListener("click", () => (view ? compileImport(false) : afterBeta(() => compileImport(false))));
 
     /* ---------- To move the lobby: the lobby finder's log ---------- */
     const lobbyPasted = mc("lobby-pasted"), lobbyInput = mc("lobby-file");
@@ -15010,16 +15195,20 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       showClips();
     }
     mc("open").addEventListener("click", () => {
+      if (body.hidden) endView(true);
       open(body.hidden);
       showLink(formAddress("make-course")); // the address links to it while it's open, like an open board's
     });
     return {
-      open,
+      open(on = true) { if (on) endView(true); open(on); },
+      view: openView,
+      viewing: () => (view ? view.key : ""),
       signedIn: wipSignedIn,
       published: publishedWip,
       keep: keepWip,
       draw() {
         renderWips();
+        renderView();
         newAuthor.draw();
         importAuthor.draw();
         // The credit, with OverPy's name and license as links
@@ -16505,7 +16694,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // runs is Submitted runs (with Runs to check over it, for reviewers), over the form (or the form, while there are none).
   // leaderboards is the spot over the course list where the boards are: it's not in the section bar, but #leaderboard
   // (the workshop.codes README) and Stats' Leaderboards row go there, opening Gibraltar's top 10.
-  const ROUTES = { courses: "courses", leaderboards: "leaderboards", submit: "submit", "submit-course": "make-own", "make-course": "make-own", runs: "runs", features: "features", faq: "faq", discord: "discord", "source-code": "source", translations: "translations", stats: "stats" };
+  const ROUTES = { courses: "courses", leaderboards: "leaderboards", submit: "submit", "submit-course": "make-own", "make-course": "make-own", wip: "make-own", runs: "runs", features: "features", faq: "faq", discord: "discord", "source-code": "source", translations: "translations", stats: "stats" };
   const pathFor = (route) => (route === "discord" ? "/#discord" : "/" + route);
   // /courses/9, /courses/9/get-code, /courses/9/edit, and /courses/9/leaderboard (/legacy, /legacy/2 for its second archive, /assisted,
   // /views for its Views tab, or /3 for its third board after it).
@@ -16514,6 +16703,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // /ratings (Global), /ratings/unassisted, /ratings/assisted, /ratings/legacy, and the older /ratings/global
   const RATINGS_LINK = /^\/ratings(?:\/(unassisted|assisted|global|legacy|legacy-assisted))?\/?$/i;
   const routeOf = (path) => {
+    if (WIP_LINK.test(path)) return "wip";
     if (STATS_LINK.test(path)) return "stats"; // /stats/2026-11-05/week, … (see "Stats")
     const c = COURSE_LINK.exec(path);
     if (c) return c[3] ? "leaderboards" : "courses";
@@ -16652,6 +16842,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       openSubmitCourse();
     }
     if (route === "make-course") makeCourse.open();
+    if (route === "wip") makeCourse.view((WIP_LINK.exec(location.pathname) || [])[1]);
     if (route === "leaderboards" && !openCourse) { openCourse = 1; refreshCourse(course(1)); }
     clicked = sectionLinks.findIndex((a) => a.dataset.route === route);
     // A place that isn't in the section bar keeps its address until the visitor scrolls, like a board's link
@@ -16716,7 +16907,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
      It follows the address: "FAQ · Ballkour" at the FAQ, a course's, a board's, a run's, or a player's name at theirs,
      and the site's own at the top. The Worker's title for a link (see "Link previews" in cloudflare/worker.js) shows
      until the page knows the name itself. */
-  const TITLES = { courses: "courses.title", leaderboards: "nav.leaderboards", submit: "nav.submit", "submit-course": "sc.label", "make-course": "make.open", runs: "runs.title", features: "run.title", faq: "faq.title", discord: "dc.title", "source-code": "src.title", translations: "tr.title", stats: "stats.title" };
+  const TITLES = { courses: "courses.title", leaderboards: "nav.leaderboards", submit: "nav.submit", "submit-course": "sc.label", "make-course": "make.open", wip: "wip.one", runs: "runs.title", features: "run.title", faq: "faq.title", discord: "dc.title", "source-code": "src.title", translations: "tr.title", stats: "stats.title" };
   // What comes before "· Ballkour": "" for the site's own title, or null while it isn't known (a run or a player that's
   // still loading), which leaves the title as it is
   function titleOfPage() {
@@ -16862,10 +17053,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   function editOpen() {
     return scEdit ? scEdit.n : scWant;
   }
-  // The address of Make a course (/make-course) or Submit a course (/submit-course, or /courses/9/edit while it changes
+  // The address of Make a course (/make-course, or /courses/wip/… while a private link's course is in it) or Submit a course (/submit-course, or /courses/9/edit while it changes
   // a course) while it's open, or ""
   function formAddress(route) {
     if ((route === "make-course" ? $("#mc-body") : scBody).hidden) return "";
+    if (route === "make-course" && makeCourse.viewing()) return wipUrl(makeCourse.viewing());
     return route === "submit-course" && editOpen() ? editUrl(editOpen()) : pathFor(route);
   }
   // The one that's open (never both, see openSubmitCourse), while it's on screen

@@ -86,6 +86,19 @@ test("someone tagged can add makers and take themselves out, but nobody else", a
   assert.deepEqual(await list(site, MOD), []);
 });
 
+test("the list says who made each one, and how many hints and objects it has when the page counted them", async () => {
+  const site = makeSite(), objects = [["ed.objGoalOrb", 90], ["ed.objAntiOrb", 26]];
+  const c = await save(site, PLAYER, { ...tagged, hints: 12, objects });
+  for (const who of [PLAYER, OTHER]) {
+    const [x] = await list(site, who);
+    assert.deepEqual([x.hints, x.objects, x.author, x.makers.map((m) => m.name)], [12, objects, "Other & Player", ["Other"]]);
+  }
+  for (const bad of [{ hints: 12 }, { hints: -1, objects }, { hints: 1, objects: [["<b>", 1]] }, { hints: 1, objects: [["ed.objGoalOrb", "9"]] }, { hints: 1, objects: {} }]) {
+    const [{ v }] = await list(site, PLAYER), x = await save(site, PLAYER, { ...tagged, ...bad, id: c.id, v });
+    assert.deepEqual([x.hints, x.objects], [undefined, undefined], JSON.stringify(bad));
+  }
+});
+
 test("a published one only leaves the list when nobody saved it since", async () => {
   const site = makeSite(), c = await save(site, PLAYER, tagged);
   await save(site, OTHER, { ...tagged, id: c.id, v: 1 });
@@ -142,4 +155,81 @@ test("what isn't a course, is too big, or is one too many is turned down", async
   site.write("wip-courses.json", { courses: Array.from({ length: 50 }, (_, i) => ({ ...lines.courses[0], id: i ? `x${i}` : c.id })) }, PRIVATE_REPO);
   assert.deepEqual((await site.post(API, PLAYER, wip())).body, { error: "full" });
   assert.equal((await save(site, PLAYER, { id: c.id, v: 1 })).v, 2);
+});
+
+test("someone newly tagged gets one DM, with the course's private link", async () => {
+  const site = makeSite(), c = await save(site, PLAYER);
+  assert.deepEqual(site.dms, []);
+  await save(site, PLAYER, { ...tagged, id: c.id, v: 1 });
+  assert.deepEqual(site.dms.map((d) => d.to), [OTHER.id]);
+  const [{ embeds: [embed], components }] = site.dms, [mine] = await list(site, PLAYER);
+  assert.equal(embed.title, "You're tagged in a WIP course: 🇮🇹 Sky");
+  assert.equal(embed.fields[0].value, `<@${PLAYER.id}>`);
+  assert.deepEqual(embed.fields.slice(1).map((f) => [f.name, f.value]), [["Map", "Rialto"], ["Made by", `<@${OTHER.id}> & Player`]]);
+  assert.match(embed.description, /\[ballkour\.com\]\(https:\/\/ballkour\.com\/make-course\)/);
+  assert.equal(components[0].components[0].url, `https://ballkour.com/courses/wip/${mine.key}`);
+  // Not for their own save, the next one, or a tag that was off for a while. Whoever they add gets one, not the owner.
+  await save(site, OTHER, { ...tagged, id: c.id, v: 2 });
+  await save(site, PLAYER, { id: c.id, v: 3 });
+  await save(site, PLAYER, { ...tagged, id: c.id, v: 4 });
+  assert.equal(site.dms.length, 1);
+  await save(site, OTHER, { author: "@Other, @Player, & @Mod", makers: [...tagged.makers, { id: PLAYER.id, name: "Player" }, { id: MOD.id, name: "Mod" }], id: c.id, v: 5 });
+  assert.deepEqual(site.dms.slice(1).map((d) => [d.to, d.embeds[0].fields[0].value]), [[MOD.id, `<@${OTHER.id}>`]]);
+  assert.deepEqual(site.posts, []);
+  assert.doesNotMatch(JSON.stringify(await list(site, PLAYER)), /told/);
+});
+
+test("nobody gets a DM when the save didn't go through, or on the test copy", async () => {
+  const site = makeSite();
+  site.intercept = (url, init) => (init.method === "PUT" && url.pathname.endsWith("/wip-courses.json") ? new Response("no", { status: 500 }) : null);
+  await quietly(() => site.post(API, PLAYER, wip(tagged)));
+  const copy = makeSite({ env: { NOTIFY_PLAYERS: "" } });
+  await save(copy, PLAYER, tagged);
+  assert.deepEqual([site.dms, copy.dms], [[], []]);
+});
+
+test("its private link shows it to anyone, comments and all, but not who saved it, and changes nothing", async () => {
+  const site = makeSite(), text = TEXT.replace('"Sky"', '"Sky" /* a secret\n spot */,\n  "video": "https://youtu.be/x"');
+  const c = await save(site, PLAYER, { author: "@Other", makers: tagged.makers, text }), [{ key }] = await list(site, PLAYER);
+  assert.match(key, new RegExp(`^${c.id}[\\w-]{16}$`));
+  const at = (who) => site.ask("GET", `${API}?key=${key}`, { as: who });
+  const { status, body } = await at(null);
+  assert.equal(status, 200);
+  assert.deepEqual([body.course.name, body.course.map, body.course.cps, body.course.author, body.course.makers.map((m) => m.name), body.course.id], ["Sky", "rialto", 4, "Other", ["Other"], undefined]);
+  assert.doesNotMatch(JSON.stringify(body), /Player|\d{17}/);
+  assert.equal(body.text, text);
+  assert.equal((await at(MOD)).body.course.id, undefined);
+  for (const who of [PLAYER, OTHER]) assert.deepEqual([(await at(who)).body.course.id, (await at(who)).body.text], [c.id, text]);
+  // The key isn't a way to change it
+  assert.equal((await site.ask("POST", `${API}?key=${key}`, { body: wip({ id: c.id, v: 1 }) })).status, 401);
+  // The same link has the newest save, and stops working once the course is off the list
+  await save(site, PLAYER, { id: c.id, v: 1, name: "Sea" });
+  assert.deepEqual([(await at(null)).body.course.name, (await list(site, PLAYER))[0].key], ["Sea", key]);
+  await site.post(API, PLAYER, { action: "delete", id: c.id });
+  assert.deepEqual([(await at(null)).status, (await at(null)).body], [404, { error: "gone" }]);
+});
+
+test("a private link can't be guessed from a course's id, and its page stays out of search engines", async () => {
+  const site = makeSite(), c = await save(site, PLAYER), [{ key }] = await list(site, PLAYER);
+  for (const k of ["", c.id, `${c.id}${"A".repeat(16)}`, `${key.slice(0, -1)}${key.endsWith("A") ? "B" : "A"}`, `${"0".repeat(12)}${key.slice(12)}`])
+    assert.deepEqual((await site.ask("GET", `${API}?key=${k}`)).body, { error: "gone" });
+  const busy = makeSite({ env: { MEMBERS_LIMIT: { limit: async () => ({ success: false }) } } });
+  assert.equal((await busy.ask("GET", `${API}?key=${key}`)).status, 429);
+});
+
+test("its owner can give it a new private link, and the old one stops working right away", async () => {
+  const site = makeSite(), c = await save(site, PLAYER, tagged), [{ key: old }] = await list(site, PLAYER);
+  const status = async (key) => (await site.ask("GET", `${API}?key=${key}`)).status;
+  assert.equal(await status(old), 200);
+  assert.deepEqual((await site.post(API, OTHER, { action: "link", id: c.id })).body, { error: "mine" });
+  assert.deepEqual((await site.post(API, MOD, { action: "link", id: c.id })).body, { error: "gone" });
+  assert.equal(await status(old), 200);
+  const { body } = await site.post(API, PLAYER, { action: "link", id: c.id }), key = body.courses[0].key;
+  assert.notEqual(key, old);
+  assert.deepEqual([await status(old), await status(key), (await list(site, OTHER))[0].key], [404, 200, key]);
+  // A save keeps the new one, and nobody's told they saved an older course
+  await save(site, OTHER, { ...tagged, id: c.id, v: 1 });
+  assert.deepEqual([await status(old), await status(key), (await list(site, PLAYER))[0].key], [404, 200, key]);
+  const again = (await site.post(API, PLAYER, { action: "link", id: c.id })).body.courses[0].key;
+  assert.equal(new Set([old, key, again]).size, 3);
 });
