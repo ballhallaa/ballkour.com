@@ -8,12 +8,12 @@
    { type: "read", code, id }: a course's Workshop code, read (readCode), answered with { type: "read", id, course } (the
    course, as BallkourImport.parseCode gives it, with its map's and game mode's English names in map and mode) or { type: "read", id, error },
    and { type: "compile", kind, ... }:
-     kind "import": { log or code, author, makers? (who that is, a name each, or { id, name } for one tagged, for the editor's log), lobby?, language?, only? }: an Export Course from a Workshop Inspector log (or
+     kind "import": { log or code, name? (else the course's own), author, makers? (who that is, a name each, or { id, name } for one tagged, for the editor's log), lobby?, language?, only? }: an Export Course from a Workshop Inspector log (or
        course data, see "Course data" in import.js), or a course's Workshop code to compile again with the newest engine, to play, to keep editing,
        and to find where its lobby goes (the lobby finder, +lobby-finder), with the lobby the finder set (lobby, from
        BallkourImport.latestLobby) or else the export's, the finder in the host's language (language, see
        hostSettings), or just one of the three (only: "play", "editor", or "lobby")
-     kind "new": { map, team, point, author, makers? }: a blank course on a map (a settings key from OverPy's mapKw), on a Control
+     kind "new": { name? (else New Course), map, team, point, author, makers? }: a blank course on a map (a settings key from OverPy's mapKw), on a Control
        map's point (1 to 3), to edit
      kind "course": { course, host, build?, preview? }: one of Ballkour's courses (its number), to play with the host's settings
        (see hostSettings), or with build "editor" to edit it (the editor's own build, as tools/course_import.py
@@ -251,9 +251,9 @@ async function compileRequest(msg) {
   }
   const gamemodes = overpy.customGameSettingsSchema.gamemodes.values;
   const course = msg.kind === "new"
-    ? BallkourImport.newCourseFiles({ mapKey: overpy.mapKw[msg.map] ? msg.map : null, mapKw: overpy.mapKw, team: msg.team === 2 ? 2 : 1, point: hasPoints(msg.map) ? msg.point : 0, author: msg.author, makers: msg.makers })
-    : msg.code ? BallkourImport.codeFiles(readCode(msg.code).opy, { author: msg.author, makers: msg.makers, lobby: lobbyOf(msg.lobby), mapKw: overpy.mapKw, gamemodes })
-    : BallkourImport.courseFiles(msg.log, { author: msg.author, makers: msg.makers, lobby: lobbyOf(msg.lobby), mapKw: overpy.mapKw, gamemodes });
+    ? BallkourImport.newCourseFiles({ name: msg.name, mapKey: overpy.mapKw[msg.map] ? msg.map : null, mapKw: overpy.mapKw, team: msg.team === 2 ? 2 : 1, point: hasPoints(msg.map) ? msg.point : 0, author: msg.author, makers: msg.makers })
+    : msg.code ? BallkourImport.codeFiles(readCode(msg.code).opy, { name: msg.name, author: msg.author, makers: msg.makers, lobby: lobbyOf(msg.lobby), mapKw: overpy.mapKw, gamemodes })
+    : BallkourImport.courseFiles(msg.log, { name: msg.name, author: msg.author, makers: msg.makers, lobby: lobbyOf(msg.lobby), mapKw: overpy.mapKw, gamemodes });
   const folder = `/my-courses/${course.slug}`;
   for (const [file, text] of Object.entries(course.files)) disk.set(`${folder}/${file}`, text);
   // A blank course has nothing to play
