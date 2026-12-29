@@ -149,7 +149,7 @@ button { font: inherit; color: inherit; }
 /* Text cut to one line with an … is clipped at its box, and a short line's box ends inside the letters: a g loses its
    tail, an Å its ring, a j at the start its hook. So these boxes are a bit bigger than their text all around, and the
    negative margins take that back, so nothing moves. New text with text-overflow: ellipsis goes in this list. */
-.opt-label, .sections-pick-label, .find-btn > span, .make-own-row .copy-val, .cl-pick-name, .rec-name, .who-link > span,
+.opt-label, .sections-pick-label, .find-btn > span, .own-link .copy-val, .cl-pick-name, .rec-name, .who-link > span,
 .run-name, button.run-name, .run-dc > span, .rev-dc > span, .sc-chip-name, .sc-tag-user, #sub-me-name, .res-link, .res-label {
   margin: -.3em -.15em; padding: .3em .15em;
 }
@@ -505,36 +505,30 @@ main:focus { outline: none; }
 }
 .steps b { font-weight: 600; color: var(--ink); }
 .step-aside { margin-inline-start: .3em; }
-/* Make your own course: its own section between the steps and the courses, a row like a course's with the
-   page's address under its words and a button like Get code. The button (.make-own-go) stretches over the whole row,
-   so a click anywhere on it opens the rest, except on the address: that's a copy button (.link-copy, like
-   ballkour.com/discord's) on top of it. Submit your course's row is the same. */
+/* Make your own: a section between the steps and the courses, with a button each for Make a course and Submit a course.
+   Each opens its part under both, so both have an arrow that turns, and the open one is lit. */
 .steps-how { border-bottom: 1px solid var(--line); }
-.make-own { border-bottom: 1px solid var(--line); }
-.make-own-row { position: relative; display: flex; align-items: center; gap: 10px 14px; padding: 8px 18px 10px; color: var(--ink); transition: background-color .15s; }
-.make-own-info { flex: 1; min-width: 0; }
-.make-own-text { display: block; font: 500 15px/1.4 var(--body); color: var(--ink); }
-.make-own-row .link-copy { position: relative; z-index: 1; max-width: 100%; height: 28px; margin-top: 6px; padding: 0 8px; font-size: 12.5px; }
-.make-own-row .copy-val { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.make-own-row .get-code { flex: none; text-decoration: none; }
-.make-own-go::after { content: ""; position: absolute; inset: 0; }
-/* No press shrink: a transform would shrink the stretched part to the button mid-click, and a click let go of on the
-   words would land on the row instead */
-.make-own-row .make-own-go:active { transform: none; }
-/* Both open the rest under them, so both have an arrow that turns */
+.group.make-own { padding-bottom: 0; border-bottom: 1px solid var(--line); }
+.make-own-text { margin: 0; padding: 2px 18px 0; font: 500 15px/1.4 var(--body); color: var(--ink); }
+.make-own-btns { display: flex; flex-wrap: wrap; gap: 10px; padding: 12px 18px 18px; }
 .make-own-go .chev { width: 15px; height: 15px; margin-left: -2px; transition: transform .2s ease; }
 .make-own-go[aria-expanded="true"] .chev { transform: rotate(180deg); }
 .make-own-go:focus-visible { outline: 2px solid var(--volt); outline-offset: 2px; }
-@media (hover: hover) {
-  .make-own-row:hover:not(:has(.link-copy:hover)) { background: var(--glass-hi); }
-  .make-own-row:hover:not(:has(.link-copy:hover)) .get-code { background: rgba(0, 223, 176, .2); }
-}
-/* On phones the button moves under the words, as a course's codes do */
+/* Submit a course comes after making one, so it's the quieter of the two */
+.make-own-go.plain { border-color: var(--line-hi); background: var(--glass); color: var(--ink); }
+@media (hover: hover) { .make-own-go.plain:hover { border-color: rgba(196, 255, 232, .42); background: var(--glass-hi); } }
+.make-own-go[aria-expanded="true"] { border-color: var(--volt); background: rgba(0, 223, 176, .24); color: var(--volt-hi); }
+/* On phones they share the width, side by side when both fit */
 @media (max-width: 520px) {
-  .make-own-row { flex-direction: column; align-items: flex-start; }
+  .make-own-btns { gap: 8px; }
+  .make-own-btns .make-own-go { flex: 1 1 auto; justify-content: center; gap: 6px; padding: 0 8px; }
 }
+/* Its page's address, at the top of each part */
+.own-link { display: flex; padding: 0 18px 10px; }
+.own-link .link-copy { min-width: 0; max-width: 100%; height: 28px; padding: 0 8px; font-size: 12.5px; }
+.own-link .copy-val { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Make a course, opened (see "Make a course"): its parts one under the other, with the Submit form's fields */
-.mc-body { padding-top: 6px; }
+.mc-body { padding-top: 16px; border-top: 1px solid var(--line); }
 .sub-form.mc-part { padding-top: 16px; border-top: 1px solid var(--line); }
 .mc-part[hidden], .mc-build[hidden] { display: none; }
 .mc-title { margin: 0; font: italic 700 20px/1 var(--display); letter-spacing: .02em; text-transform: uppercase; color: var(--ink); }
@@ -566,16 +560,15 @@ main:focus { outline: none; }
 .mc-beta { width: min(680px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 20px; border: 1px solid rgba(249, 158, 26, .45); border-radius: 14px; background: #08100d; color: var(--ink); box-shadow: 0 30px 80px rgba(0, 0, 0, .6); }
 .mc-beta[open] { animation: pop .16s ease-out; }
 .mc-beta::backdrop { background: rgba(2, 5, 4, .7); }
-/* Submit your course (see "Submit your course"): its own section under Make your own, with the run form's fields */
-.submit-course { border-bottom: 1px solid var(--line); }
+/* Submit a course, opened (see "Submit your course"): under Make your own too, with the run form's fields */
 /* A link to a course's Edit form, until it opens (see renderScWant) */
 .sc-want { display: grid; gap: 10px; padding: 0 18px 16px; }
 .sc-want[hidden] { display: none; }
 /* Sign in's note there is about sending a new course */
 .sc-want:not([hidden]) ~ .sub-signin .field-hint { display: none; }
-/* Its row: Make your own's, with a button that opens the rest (.sc-body) */
-.sc-body { padding-top: 6px; }
-.submit-course .sub-signin { padding-top: 2px; }
+.sc-body { padding-top: 16px; border-top: 1px solid var(--line); }
+.sc-body:has(:is(#sc-want, #sc-editing):not([hidden])) .sc-top { display: none; }
+.sc-body .sub-signin { padding-top: 2px; }
 .sc-how { margin: 0; padding: 0 18px 16px; font: 400 14px/1.45 var(--body); color: var(--ink-2); }
 .sc-form textarea { width: 100%; min-height: 76px; padding: 10px 12px; border: 1px solid var(--line-hi); border-radius: 10px; background: rgba(0, 0, 0, .3); color: var(--ink); font: 400 13px/1.4 var(--mono); resize: vertical; transition: border-color .15s; }
 .sc-form #sc-desc { min-height: 60px; font: 500 15px/1.4 var(--body); }
@@ -775,7 +768,7 @@ main:focus { outline: none; }
 .group { padding: 4px 0 10px; }
 .group + .group { border-top: 1px solid var(--line); }
 
-#leaderboards, #runs, #submit, #make-course, #submit-course, #mc-import { scroll-margin-top: 72px; }
+#leaderboards, #runs, #submit, #make-own, #mc-import { scroll-margin-top: 72px; }
 /* Below the nav bar when Get code's Edit course scrolls to the course form */
 #sc-form, #sc-want { scroll-margin-top: 72px; }
 .course, .qa { scroll-margin-top: 80px; }
@@ -2515,19 +2508,20 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
           </div>
         </figure>
       </div>
-      <!-- Make your own course (ballkour.com/make-course): start a course on any map, import one, or update one, and turn it
-           into Workshop code. Its own section so it isn't read as a fourth step. It was a page of its own until 2026-12-27
-           (see "Make a course" below). -->
-      <div class="group make-own" id="make-course">
+      <!-- Make your own: one row for Make a course (ballkour.com/make-course) and Submit a course (/submit-course), each a
+           button that opens its part under the row, one at a time (see openSubmitCourse). They were a section each until
+           2026-12-28 (user: less noise over the courses). -->
+      <div class="group make-own" id="make-own">
         <div class="by"><h3 class="by-title" data-i18n="make.title">Make your own</h3></div>
-        <div class="make-own-row">
-          <span class="make-own-info">
-            <span class="make-own-text" data-i18n="make.text">Start a course on any map, import one, or update one.</span>
-            <button class="link-copy" type="button" data-copy="https://ballkour.com/make-course"><span class="sr-only" data-i18n="dc.copyLink">Copy link</span><span class="copy-val">ballkour.com/make-course</span><svg class="icon i-copy" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon i-check" aria-hidden="true"><use href="#i-check"/></svg></button>
-          </span>
+        <p class="make-own-text" data-i18n="make.text">Make a course on any map, then submit it to get its own leaderboard.</p>
+        <div class="make-own-btns">
           <button class="get-code make-own-go" id="mc-open" type="button" aria-expanded="false" aria-controls="mc-body"><svg class="icon" aria-hidden="true"><use href="#i-pencil"/></svg><span data-i18n="make.open">Make a course</span><svg class="icon chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+          <button class="get-code make-own-go plain" id="sc-open" type="button" aria-expanded="false" aria-controls="sc-body"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg><span data-i18n="sc.label">Submit a course</span><svg class="icon chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
         </div>
+        <!-- Make a course: start a course on any map, import one, or update one, and turn it into Workshop code. It was a
+             page of its own until 2026-12-27 (see "Make a course" below). -->
         <div class="mc-body" id="mc-body" hidden>
+          <div class="own-link"><button class="link-copy" type="button" data-copy="https://ballkour.com/make-course"><span class="sr-only" data-i18n="dc.copyLink">Copy link</span><span class="copy-val">ballkour.com/make-course</span><svg class="icon i-copy" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon i-check" aria-hidden="true"><use href="#i-check"/></svg></button></div>
           <p class="sc-how" data-i18n="ed.text">Make your own Ballkour course in Overwatch: build one on any map, alone or with friends in multiplayer, then get its Workshop code here to share.</p>
 
           <!-- A blank course on a map, to make it in the game's editor (tools/editor.py new) -->
@@ -2708,21 +2702,14 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
           </section>
           <p class="cc-credit mc-credit" id="mc-credit"></p>
         </div>
-      </div>
-      <!-- Submit your course (ballkour.com/submit-course): a course made with the editor, published as one of Ballkour's
-           courses as it's sent (see "Submit your course" below, and "Courses" in cloudflare/worker.js). -->
-      <div class="group submit-course" id="submit-course">
-        <div class="by"><h3 class="by-title" data-i18n="sc.title">Submit your course</h3></div>
-        <!-- One row, like Make your own's, until it's opened: Submit a course (anywhere on the row but its address, or a
-             link to /submit-course) opens the rest -->
-        <div class="make-own-row sc-row">
-          <span class="make-own-info">
-            <span class="make-own-text" data-i18n="sc.intro">Made a course with the editor? Publish it here, and it becomes one of Ballkour’s courses with its own leaderboard.</span>
-            <button class="link-copy" type="button" data-copy="https://ballkour.com/submit-course"><span class="sr-only" data-i18n="dc.copyLink">Copy link</span><span class="copy-val">ballkour.com/submit-course</span><svg class="icon i-copy" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon i-check" aria-hidden="true"><use href="#i-check"/></svg></button>
-          </span>
-          <button class="get-code make-own-go" id="sc-open" type="button" aria-expanded="false" aria-controls="sc-body"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg><span data-i18n="sc.label">Submit a course</span><svg class="icon chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
-        </div>
+        <!-- Submit a course: one made with the editor, published as one of Ballkour's courses as it's sent (see "Submit
+             your course" below, and "Courses" in cloudflare/worker.js) -->
         <div class="sc-body" id="sc-body" hidden>
+        <!-- About a new course, so it goes while a course is being changed -->
+        <div class="sc-top">
+          <div class="own-link"><button class="link-copy" type="button" data-copy="https://ballkour.com/submit-course"><span class="sr-only" data-i18n="dc.copyLink">Copy link</span><span class="copy-val">ballkour.com/submit-course</span><svg class="icon i-copy" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon i-check" aria-hidden="true"><use href="#i-check"/></svg></button></div>
+          <p class="sc-how" data-i18n="sc.intro">Made a course with the editor? Publish it here, and it becomes one of Ballkour’s courses with its own leaderboard.</p>
+        </div>
         <!-- A link to a course's Edit form (ballkour.com/courses/9/edit), until the form opens: signed out, or for
              someone who can't change that course, it says who can (see renderScWant) -->
         <div class="sc-want" id="sc-want" hidden>
@@ -2732,7 +2719,6 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
           </div>
           <p class="sub-status" id="sc-want-why" role="status" hidden></p>
         </div>
-        <p class="sc-how" id="sc-how" hidden data-i18n="sc.how">Open a ticket on our Discord and share your course’s export with us.</p>
         <div class="sub-signin" id="sc-signin" hidden>
           <a class="btn btn-sm btn-discord" id="sc-login" href="/api/login?to=/submit-course"><svg class="icon" aria-hidden="true"><use href="#i-discord"/></svg><span data-i18n="sub.signin">Sign in with Discord</span></a>
           <span class="field-hint" data-i18n="sc.signinWhy">No new account needed. It puts the course under your Discord, so moderators can reach you about it.</span>
@@ -14633,7 +14619,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const slugOf = () => (state.course && state.course.slug) || BallkourImport.slug((state.course && state.course.name) || "course");
     mc("data-download").addEventListener("click", () => withLib(() => download(dataText.value, `${BallkourImport.slug((state.course && state.course.name) || "course")} (course data).json`, "application/json")));
 
-    /* Review and submit course: its details into the Submit form right under this, with no copying (see scTake). Without a
+    /* Review and submit course: its details into the Submit form, which opens in this one's place, with no copying (see scTake). Without a
        course yet, that form just opens; with something wrong in what's here, that's shown instead. */
     body.addEventListener("click", (e) => {
       if (!e.target.closest("[data-mc-submit]") || state.reading) return;
@@ -14711,8 +14697,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       else download(builds[kind].text, `${isNew ? "new-course" : slugOf()}${{ editor: " (editor)", lobby: " (lobby finder)" }[kind] || ""}.txt`, "text/plain");
     });
 
-    // The row opens the rest, and so does a link to /make-course (see goTo)
+    // Its button opens it, and so does a link to /make-course (see goTo)
     function open(on = true) {
+      if (on) openSubmitCourse(false);
       body.hidden = !on;
       mc("open").setAttribute("aria-expanded", String(on));
       if (on) start();
@@ -14735,8 +14722,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     };
   })();
 
-  // The row opens the rest, and so does a link to /submit-course (see openSubmitCourse's callers)
+  // Its button opens it, and so does a link to /submit-course (see openSubmitCourse's callers). Only one of the two is
+  // open at a time, as they're both under the same row: opening one closes the other, which keeps what's in it.
   function openSubmitCourse(open = true) {
+    if (open) makeCourse.open(false);
     $("#sc-body").hidden = !open;
     $("#sc-open").setAttribute("aria-expanded", String(open));
   }
@@ -14745,8 +14734,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     showLink(formAddress("submit-course"));
   });
   function renderSubmitCourse() {
-    $("#sc-signin").hidden = !loginOn || !!me;
-    $("#sc-how").hidden = loginOn;
+    $("#sc-signin").hidden = !!me; // always signing in, never a ticket on Discord (user, 2026-12-28)
     scForm.hidden = !loginOn || !me;
     if (me) {
       showMyPic(scf("pfp"));
@@ -16209,7 +16197,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // runs is Submitted runs (with Runs to check over it, for reviewers), over the form (or the form, while there are none).
   // leaderboards is the spot over the course list where the boards are: it's not in the section bar, but #leaderboard
   // (the workshop.codes README) and Stats' Leaderboards row go there, opening Gibraltar's top 10.
-  const ROUTES = { courses: "courses", leaderboards: "leaderboards", submit: "submit", "submit-course": "submit-course", "make-course": "make-course", runs: "runs", features: "features", faq: "faq", discord: "discord", "source-code": "source", translations: "translations", stats: "stats" };
+  const ROUTES = { courses: "courses", leaderboards: "leaderboards", submit: "submit", "submit-course": "make-own", "make-course": "make-own", runs: "runs", features: "features", faq: "faq", discord: "discord", "source-code": "source", translations: "translations", stats: "stats" };
   const pathFor = (route) => (route === "discord" ? "/#discord" : "/" + route);
   // /courses/9, /courses/9/get-code, /courses/9/edit, and /courses/9/leaderboard (/legacy, /legacy/2 for its second archive, /assisted,
   // /views for its Views tab, or /3 for its third board after it).
@@ -16229,7 +16217,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // The answer a link names: /faq/pausing, or the older /faq/pause and #pause
   const subOf = (path, hash) => { const m = /^\/faq\/([\w-]+)\/?$/i.exec(path); return m ? m[1].toLowerCase() : /^#[\w-]+$/.test(hash) ? hash.slice(1) : null; };
   // Old hash links still work too, including #leaderboard from the workshop.codes README
-  const hashRoute = (hash) => { const h = hash.slice(1).toLowerCase(); return h === "leaderboard" ? "leaderboards" : Object.keys(ROUTES).find((r) => ROUTES[r] === h) || null; };
+  const hashRoute = (hash) => { const h = hash.slice(1).toLowerCase(); return h === "leaderboard" ? "leaderboards" : Object.keys(ROUTES).find((r) => r === h) || Object.keys(ROUTES).find((r) => ROUTES[r] === h) || null; };
   const startRoute = routeOf(location.pathname) || hashRoute(location.hash);
   const startSub = subOf(location.pathname, location.hash);
   const courseAt = COURSE_LINK.exec(location.pathname);
@@ -16379,8 +16367,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     try { if (location.pathname + location.search + location.hash !== target) history.pushState(null, "", target); } catch (err) { /* address stays as it is */ }
     goTo(route, true);
   });
-  // In-page links to Make a course that are in a text (see safeHtml): it opens here, and a form the link is in stays as it
-  // is. From a dialog, a new tab, as the link says.
+  // In-page links to Make a course that are in a text (see safeHtml): it opens here, and a form the link is in keeps
+  // what's in it. From a dialog, a new tab, as the link says.
   document.addEventListener("click", (e) => {
     const a = e.target.closest('a[href^="/make-course"]');
     if (!a || a.closest("dialog") || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -16420,7 +16408,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
      It follows the address: "FAQ · Ballkour" at the FAQ, a course's, a board's, a run's, or a player's name at theirs,
      and the site's own at the top. The Worker's title for a link (see "Link previews" in cloudflare/worker.js) shows
      until the page knows the name itself. */
-  const TITLES = { courses: "courses.title", leaderboards: "nav.leaderboards", submit: "nav.submit", "submit-course": "sc.title", "make-course": "make.open", runs: "runs.title", features: "run.title", faq: "faq.title", discord: "dc.title", "source-code": "src.title", translations: "tr.title", stats: "stats.title" };
+  const TITLES = { courses: "courses.title", leaderboards: "nav.leaderboards", submit: "nav.submit", "submit-course": "sc.label", "make-course": "make.open", runs: "runs.title", features: "run.title", faq: "faq.title", discord: "dc.title", "source-code": "src.title", translations: "tr.title", stats: "stats.title" };
   // What comes before "· Ballkour": "" for the site's own title, or null while it isn't known (a run or a player that's
   // still loading), which leaves the title as it is
   function titleOfPage() {
@@ -16572,15 +16560,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if ((route === "make-course" ? $("#mc-body") : scBody).hidden) return "";
     return route === "submit-course" && editOpen() ? editUrl(editOpen()) : pathFor(route);
   }
-  // The one that's open and on screen. With both, it's the lower one once its row reaches the middle of the screen.
+  // The one that's open (never both, see openSubmitCourse), while it's on screen
   function formOnScreen() {
-    const top = sectionBar.getBoundingClientRect().bottom;
-    const shown = ["make-course", "submit-course"].filter((route) => {
-      const r = formAddress(route) && $(`#${route}`).getBoundingClientRect();
-      return !!r && r.bottom > top && r.top < innerHeight;
-    });
-    const lower = shown.length > 1 && $(`#${shown[1]}`).getBoundingClientRect().top < innerHeight / 2;
-    return shown.length ? formAddress(shown[lower ? 1 : 0]) : "";
+    const r = $("#make-own").getBoundingClientRect();
+    if (r.bottom <= sectionBar.getBoundingClientRect().bottom || r.top >= innerHeight) return "";
+    return formAddress("make-course") || formAddress("submit-course");
   }
   function followAddress(i) {
     if (addressHeld || coursePage || panelHasAddress()) return; // a course's own page keeps its address
