@@ -294,7 +294,7 @@ test("its log says what happened at each checkpoint, by its number now, and to t
   const from = [...line.slice(0, 3), cp(300, { goalOrbs: [{ at: [1, 1, 1] }], objects: [{ kind: 10, size: 1, at: [1, 1, 1], value: 1 }] }), cp(400)];
   const to = [line[0], line[2], cp(303, { ring: 3, abilities: [17, 0], rules: 12, colors: [12, 0, 0], goalOrbs: [{ at: [1, 1, 2] }, { at: [2, 2, 2] }] }), cp(400), cp(500)];
   const { said } = await changes(made(from, { hintEffects: [hint(1), hint(2), hint(3)] }), made(to, { hintEffects: [hint(0), hint(1), hint(2, 5)], team: 2, sizes: { ring: 4 }, lobby: { spot: [1, 2, 3], angle: 90, tilt: 5 } }));
-  assert.equal(said.Checkpoints, "- CP 1\n+ CP 4\nCP 2: moved 3 m, grapples unlimited → 1 (2 s cooldown), piledriver on → off, ring 2.5 m → 3 m, ring color White → Red, freewalk Off → On, bhops 1 → 2, 1 Goal Orb added, 1 changed, 1 Grapple Orb removed");
+  assert.equal(said.Checkpoints, "- CP 1\n+ CP 4\nCP 2: moved 3 m, grapples unlimited → 1 (2 s cooldown), piledriver on → off, ring 2.5 m → 3 m, ring color White → Red, freewalk Off → On, bhops 1 → 2, 1 Goal Orb added, 1 Goal Orb moved 1 m, 1 Grapple Orb removed");
   assert.equal(said.Hints, "- CP 1\n+ CP 0\nCP 2: changed");
   assert.deepEqual([said.Spawn, said["Ring size"]], ["- Team 1\n+ Team 2", "- 2.5 m\n+ 4 m"]);
   assert.equal(said.Lobby, "- The usual spot, above CP 0, facing 0°, tilted down 0°\n+ At (1, 2, 3), facing 90°, tilted down 5°");
@@ -338,4 +338,12 @@ test("when the text before can't be read, the DM still goes out with what the li
   site.intercept = (url, init) => ((init.method || "GET") === "GET" && url.pathname.endsWith(had) ? new Response("no", { status: 500 }) : null);
   await quietly(() => save(site, OTHER, { ...tagged, id: c.id, v: 1, cps: 9, text: made(line.slice(1)) }));
   assert.deepEqual(site.dms.map((d) => d.embeds[0].fields.map((f) => f.name)), Array(2).fill(["Checkpoints", "Layout", "Changed by"]));
+});
+
+test("its log is in the same order as the Edit form's last change", async () => {
+  const text = (more, xs) => JSON.stringify({ detailsVersion: 1, name: "Sky", ...more, courseData: JSON.parse(made(xs.map((x) => cp(x)), more.data)) });
+  const { dms } = await changes(text({ data: { hintEffects: [hint(0)] } }, [0, 100, 200]), text({ difficulty: "hard", description: "Fun", video: "https://youtu.be/aaaaaaaaaaa", hintTexts: [{ cp: 0, text: "Go" }],
+    lobby: { spot: [1, 2, 3], angle: 0, tilt: 0 }, data: { team: 2, point: 1, mode: "Skirmish", sizes: { ring: 3, goalOrb: 2, endRing: 3 }, colors: { ring: 4, endRing: 4, lightShaft: 4 } } }, [0, 100]), { name: "Sea", map: "ilios", author: "@Other, Player, & Boo" });
+  assert.deepEqual(dms[0].embeds[0].fields.map((f) => f.name), ["Name", "Made by", "Map", "Mode", "Lobby", "Spawn", "Control point", "Ring size", "Ring color", "End ring size", "End ring color",
+    "Goal orb size", "Light shaft color", "Checkpoints", "Hints", "Text hints", "Difficulty", "Description", "Video", "Changed by"]);
 });

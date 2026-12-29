@@ -1866,6 +1866,7 @@ a.tag-tier:focus-visible { outline-offset: 2px; }
 .sc-diff-del .sc-diff-sign { color: var(--coral); }
 .sc-diff-add { background: rgba(0, 223, 176, .08); }
 .sc-diff-add .sc-diff-sign { color: var(--volt); }
+.sc-diff-more { max-height: 320px; overflow-y: auto; }
 .sc-diff-w { color: inherit; border-radius: 3px; }
 .sc-diff-del .sc-diff-w { background: rgba(255, 106, 79, .34); }
 .sc-diff-add .sc-diff-w { background: rgba(0, 223, 176, .28); }
@@ -3853,6 +3854,38 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "sc.stepLobbyAt": "Moved to ({spot}), facing {angle}°, tilted down {tilt}°",
   "sc.stepLobbyUsual": "The usual spot, above the first checkpoint",
   "sc.stepHint": "CP {cp}: {text}",
+  "sc.step.cp": "CP {cp}",
+  "sc.step.added": "Added:",
+  "sc.step.removed": "Removed:",
+  "sc.step.changed": "changed",
+  "sc.step.from": "{what} {from} → {to}",
+  "sc.step.meters": "{count} m",
+  "sc.step.moved": "moved {count} m",
+  "sc.step.grapples": "grapples",
+  "sc.step.piledriver": "piledriver",
+  "sc.step.ring": "ring",
+  "sc.step.endRing": "end ring",
+  "sc.step.ringSize": "ring size",
+  "sc.step.goalOrbSize": "goal orb size",
+  "sc.step.endRingSize": "end ring size",
+  "sc.step.ringColor": "ring color",
+  "sc.step.endRingColor": "end ring color",
+  "sc.step.lightShaftColor": "light shaft color",
+  "sc.step.freewalk": "freewalk",
+  "sc.step.bhops": "bhops",
+  "sc.step.on": "on",
+  "sc.step.off": "off",
+  "sc.step.grappleFireball": "Grapple/Fireball",
+  "sc.step.fireball": "Fireball",
+  "sc.step.unlimited": "unlimited",
+  "sc.step.cooldown": "{count} ({seconds} s cooldown)",
+  "sc.step.landingAdded": "landing added",
+  "sc.step.landingRemoved": "landing removed",
+  "sc.step.landingMoved": "landing moved",
+  "sc.step.objAdded": "{objects} added",
+  "sc.step.objRemoved": "{objects} removed",
+  "sc.step.objMoved": "{objects} moved {count} m",
+  "sc.step.objResized": "{objects} resized {from} → {to}",
   "sc.lastNone": "none",
   "sc.lastWhy": "Why: {reason}",
   "sc.undoneLast": "Undone {date}, Redo puts it back",
@@ -12146,13 +12179,17 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
      of 1–15 was made with, see layoutHash there). What's read that's still
      this layout isn't a new one (scEx.same), so changing just its comments needs no reason and leaves its runs alone. */
   let scOwn = null;
+  let scStepLogs = {}; // what its last change, and last undo, did to its layout ({ undo, redo }, see scLayoutLog)
   let scOwnRead = Promise.resolve(); // it being read, which a log or course data waits for
   function scOwnStart(c) {
     scOwn = null;
+    scStepLogs = {};
     const hash = c.export || c.base || "";
     if (!/^[0-9a-f]{32}$/.test(hash)) { scOwnRead = Promise.resolve(); return; }
     scOwnRead = Promise.all([fetch(`/api/courses/data?id=${encodeURIComponent(c.id)}`, { cache: "no-store", signal: AbortSignal.timeout(15000) }).then((r) => r.json()), loadImport()]).then(([d, lib]) => {
       if (scEdit !== c || !d.ok || d.export !== hash) return;
+      scStepLogs = d.steps || {};
+      if (d.steps) renderScSteps();
       let text = lib.courseData(lib.parseExport(lib.latestExport(d.log))), notes = false;
       try { if (d.notes && lib.layoutKey(d.notes) === lib.layoutKey(text)) { text = lib.numberCps(d.notes); notes = true; } } catch (e) { /* without them */ }
       // A lobby moved since goes over the layout's
@@ -13927,7 +13964,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
      redone), each field it changed from what to what, and the reason it was given (a new layout or map's, or a
      redo's); Redo's says the change it puts back, when it was undone, each field from what it is now to what it was,
      and why it was undone. Each shows only with its button. A step's fields were step.was before it, and are the
-     course's line's now. Each field is a diff, git-style (see scDiffHtml). */
+     course's line's now. Each field is a diff, git-style (see scDiffHtml), and a layout's says what changed in it too,
+     once the Worker has compared them (see scLayoutLog). */
+  // The order its sections are in (user, 2026-12-29): the course's own, its settings, then what's along the way. Ballkyrie's
+  // DMs have the same (wipFields in cloudflare/worker.js).
+  const SC_LAST_ORDER = ["name", "author", "map", "lobby", "settings", "checkpoints", "hints", "hintTexts", "difficulty", "description", "video"];
   function renderScLast(undo, redo) {
     const box = scf("last");
     box.hidden = (!undo && !redo) || !scEdit;
@@ -13946,19 +13987,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     // A field as its line shows, or "" for none (its line is left out, as git leaves out an empty side)
     const shown = (k, x) => {
       if (k === "author") return madeBy(x.author, x.makers);
-      if (k === "layout") {
-        // Its counts come with an export, so a line without them has the layout it started with (its files' own)
-        if (!Number.isInteger(x.cps)) return t("sc.stepLayoutOriginal");
-        const n = (key, count) => t(count === 1 ? `${key}.one` : `${key}.other`, { count: count.toLocaleString(htmlLang()) });
-        return n("sc.cps", x.cps) + (Number.isInteger(x.hints) ? `, ${n("sc.hints", x.hints)}` : "") + (x.team === 2 ? `, ${scLabel("ed.spawn")}: ${t("ed.spawn2")}` : "");
-      }
       if (k === "lobby") {
         const l = x.lobby, num = (v) => (Number(v) || 0).toLocaleString(htmlLang());
         return !l || typeof l !== "object" ? t("sc.stepLobbyLayout") : Array.isArray(l.spot)
           ? t("sc.stepLobbyAt", { spot: l.spot.map(num).join(", "), angle: num(l.angle), tilt: num(l.tilt) }) : t("sc.stepLobbyUsual");
       }
-      // Its hints, a checkpoint at a time
-      if (k === "hintTexts") return (Array.isArray(x.hintTexts) ? x.hintTexts : []).map((h) => t("sc.stepHint", { cp: h.cp, text: String(h.text).replace(/\n/g, " ") })).join(" · ");
       const v = String(x[k] || "");
       if (k === "map") return MAP_FLAGS[v] ? `${MAP_FLAGS[v][0]} ${MAP_FLAGS[v][1]}` : v || t("sc.lastNone");
       if (k === "difficulty") return diffText(v);
@@ -13975,10 +14008,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         cps: was.cps, hints: was.hints, team: was.team, lobby: was.lobby || null, hintTexts: was.hintTexts || [] };
       // Undo goes from now back to then; Redo, from now back to how it was before the undo (then, too)
       const [from, to] = how === "undo" ? [then, now] : [now, then];
-      const rows = step.changed.map((k) => {
+      const rows = step.changed.flatMap((k) => {
+        if (k === "layout") return scLayoutLog(from, to, (scStepLogs[how] || {}).at === step.at ? scStepLogs[how] : null);
         const a = shown(k, from), b = shown(k, to);
-        return `<li>${scDiffHtml(scFieldName(k), a, b)}</li>`;
-      });
+        return [[k, k === "hintTexts" ? scDiffHtml(scFieldName(k), "", "", scHintLines(from, to)) : scDiffHtml(scFieldName(k), a, b)]];
+      }).sort(([x], [y]) => SC_LAST_ORDER.indexOf(x) - SC_LAST_ORDER.indexOf(y)).map(([, html]) => `<li>${html}</li>`);
       const date = when(step);
       const head = how === "undo" ? (date ? t(step.redone ? "sc.lastRedone" : "sc.last", { date }) : t("sc.lastUndated"))
         : (date ? t("sc.undoneLast", { date }) : t("sc.undoneUndated"));
@@ -13991,19 +14025,75 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   }
   // A field's change, git-style: its name, "− before" and "+ after" (a side that's empty is left out), with the words
   // that changed marked, when the two have some in common
-  function scDiffHtml(label, a, b) {
-    const [as, bs] = scWordDiff(a, b);
-    const common = as.some(([w, changed]) => !changed && /\S/.test(w));
+  // more: lines under those, each [kind ("del", "add", or "mid" for neither), text], or ["both", a, b] for one more that
+  // changed from a to b
+  function scDiffHtml(label, a, b, more = []) {
     // Changed pieces next to each other in one mark
-    const words = (parts) => parts.reduce((runs, [w, changed]) => {
+    const words = (parts, common) => parts.reduce((runs, [w, changed]) => {
       const last = runs[runs.length - 1];
       if (last && last[1] === (changed && common)) last[0] += w; else runs.push([w, changed && common]);
       return runs;
     }, []).map(([w, marked]) => (marked ? `<mark class="sc-diff-w">${esc(w)}</mark>` : esc(w))).join("");
-    const line = (kind, sign, sr, parts) => `<div class="sc-diff-line sc-diff-${kind}"><span class="sc-diff-sign" aria-hidden="true">${sign}</span>` +
-      `<span><span class="sr-only">${esc(t(sr))} </span>${words(parts)}</span></div>`;
+    const line = (kind, sign, sr, parts, common) => `<div class="sc-diff-line sc-diff-${kind}"><span class="sc-diff-sign" aria-hidden="true">${sign}</span>` +
+      `<span>${sr ? `<span class="sr-only">${esc(t(sr))} </span>` : ""}${words(parts, common)}</span></div>`;
+    const both = (x, y) => {
+      const [as, bs] = scWordDiff(x, y), common = as.some(([w, changed]) => !changed && /\S/.test(w));
+      return (x ? line("del", "−", "sc.stepBefore", as, common) : "") + (y ? line("add", "+", "sc.stepAfter", bs, common) : "");
+    };
+    const lines = more.map(([kind, text, now]) => (kind === "both" ? both(text, now) : line(kind, { del: "−", add: "+" }[kind] || "", { del: "sc.step.removed", add: "sc.step.added" }[kind], [[text, false]]))).join("");
     return `<div class="sc-diff" role="group" aria-label="${esc(label)}"><div class="sc-diff-k" aria-hidden="true">${esc(label)}</div>` +
-      (a ? line("del", "−", "sc.stepBefore", as) : "") + (b ? line("add", "+", "sc.stepAfter", bs) : "") + `</div>`;
+      both(a, b) +
+      // A long list scrolls, with the keyboard too
+      (lines ? `<div class="sc-diff-more"${more.length > 8 ? ` tabindex="0" role="group" aria-label="${esc(label)}"` : ""}>${lines}</div>` : "") + `</div>`;
+  }
+  // The text hints that aren't the same in both (each a course's fields), a line each, by checkpoint
+  function scHintLines(from, to) {
+    const [a, b] = [from, to].map((x) => new Map((Array.isArray(x.hintTexts) ? x.hintTexts : []).map((h) => [h.cp, t("sc.stepHint", { cp: h.cp, text: String(h.text).replace(/\n/g, " ") })])));
+    return [...new Set([...a.keys(), ...b.keys()])].sort((x, y) => x - y).filter((cp) => a.get(cp) !== b.get(cp))
+      .map((cp) => (!b.has(cp) ? ["del", a.get(cp)] : !a.has(cp) ? ["add", b.get(cp)] : ["both", a.get(cp), b.get(cp)]));
+  }
+  /* What a change did to a layout, as the Worker compared the two (log, from layoutChanges in cloudflare/course-log.js,
+     which says what each part is, and says the same in English for Ballkyrie's DMs: keep the two in step), or null when
+     it couldn't: how many checkpoints it has (from and to: the course's fields) with what changed at each under them, then
+     the same for its recorded hints, and its spawn, control point, and own sizes and colors, a diff each. Counts are left
+     out when they're the same. → its sections, each [which of SC_LAST_ORDER, its HTML] */
+  const SC_LOG_OBJECTS = { 0: "ed.objAntiOrb", 10: "ed.objGrapple", 11: "ed.objAntiGrapple", 12: "ed.objGoalOrb", 13: "ed.objFreewalkCloud" };
+  function scLayoutLog(from, to, log) {
+    const num = (n) => Number(n).toLocaleString(htmlLang(), { maximumFractionDigits: 2 });
+    const cp = (at) => at.join(", "), at = (text, cps) => t("sc.stepHint", { cp: cp(cps), text });
+    const value = (what, n) => (what === "grapples" ? (n >= 8 ? t("sc.step.cooldown", { count: n % 8 === 7 ? t("sc.step.unlimited") : num(n % 8), seconds: num(Math.floor(n / 8)) }) : n === 7 ? t("sc.step.unlimited") : num(n))
+      : what === "piledriver" ? t(n ? "sc.step.on" : "sc.step.off")
+      : what === "freewalk" ? t(`sc.step.${{ 2: "grappleFireball", 4: "on", 6: "fireball" }[n] || "off"}`)
+      : what === "bhops" ? (n < 0 ? t("sc.step.unlimited") : num(n))
+      : what === "team" ? t(`ed.spawn${n}`)
+      : what === "point" ? t(n ? `ed.point${n}` : "sc.lastNone")
+      : what.endsWith("Color") ? t(`cc.color.${n === 15 && what === "lightShaftColor" ? "none" : n}`) : t("sc.step.meters", { count: num(n) }));
+    const item = ([what, x, y, how, was, now]) => {
+      if (what === "moved") return t("sc.step.moved", { count: num(x) });
+      if (what === "landing") return t(`sc.step.landing${x}`);
+      if (what !== "objects") return t("sc.step.from", { what: t(`sc.step.${what}`), from: value(what, x), to: value(what, y) });
+      const size = (n) => t("sc.step.meters", { count: num(n) });
+      return t(`sc.step.obj${how}`, { objects: t("ed.objCount", { count: num(y), name: t(SC_LOG_OBJECTS[x]) }),
+        ...(how === "Moved" ? { count: num(was) } : how === "Resized" ? { from: size(was), to: size(now) } : {}) });
+    };
+    const lines = ({ gone, added }, rest) => [...gone.map((x) => ["del", t("sc.step.cp", { cp: x })]), ...added.map((x) => ["add", t("sc.step.cp", { cp: x })]), ...rest.map((x) => ["mid", x])];
+    const cps = log ? lines(log.cps, log.cps.changed.map(([cps, what]) => at(what.map(item).join(", "), cps))) : [];
+    const hints = log ? lines(log.hints, log.hints.changed.length ? [at(t("sc.step.changed"), log.hints.changed)] : []) : [];
+    // Its counts come with an export, so a line without them has the layout it started with (its files' own), and
+    // nothing says how many hints that had, or whose spawn it's at
+    const count = (key, n) => t(n === 1 ? `${key}.one` : `${key}.other`, { count: num(n) });
+    const [a, b] = [from, to].map((x) => (Number.isInteger(x.cps) ? count("sc.cps", x.cps) : t("sc.stepLayoutOriginal")));
+    const [ha, hb] = [from.hints, to.hints].every(Number.isInteger) && from.hints !== to.hints ? [from, to].map((x) => count("sc.hints", x.hints)) : ["", ""];
+    const team = (x) => (x.team === 2 ? 2 : 1);
+    const settings = log ? log.settings : Number.isInteger(from.cps) && Number.isInteger(to.cps) && team(from) !== team(to) ? [["team", team(from), team(to)]] : [];
+    const label = (what) => (what === "team" ? scLabel("ed.spawn") : t(what === "point" ? "ed.point" : `sc.step.${what}`));
+    const more = [
+      ...settings.map(([what, x, y]) => ["settings", scDiffHtml(label(what), value(what, x), value(what, y))]),
+      ...(hints.length || ha ? [["hints", scDiffHtml(t("cl.sort.hints"), ha, hb, hints)]] : []),
+    ];
+    // The layout's own is left out when only what's under it changed
+    const same = a === b && (cps.length || more.length);
+    return [...(same && !cps.length ? [] : [["checkpoints", scDiffHtml(t("cl.sort.cps"), same ? "" : a, same ? "" : b, cps)]]), ...more];
   }
   // a's and b's words (and the spaces and marks between them), each [text, changed]: the most words kept in order, the rest
   // changed (a space between two changed words is too, so a run of them is marked as one)
