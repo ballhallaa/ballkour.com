@@ -336,7 +336,7 @@ function readCode(code) {
 // Data), and everything outside rules (the settings, variables, and subroutines). A rule starts with a line like
 // rule ("Name") { or, as the game copies it, rule("Name") with its { on the next line, its keyword in the game's
 // language, and ends where its brackets close (not counting those in strings, like "{0}").
-const KEPT_RULE = /^(?:\w+: )?(?:Checkpoints|Hint Routes\b.*|Expand Data)$/;
+const KEPT_RULE = /^(?:\w+: )?(?:Checkpoints|Hint (?:Routes|Texts)\b.*|Expand Data)$/;
 function courseRules(text) {
   const out = [];
   let rule = null, depth = 0, opened = false;

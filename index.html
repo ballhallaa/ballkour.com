@@ -15110,7 +15110,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     /* ---------- Text hints ----------
        In both parts too, as the Submit form has them (user, 2026-12-29), with the same rows (see "Text hints" there). A
        hint in Start a course is by the number its checkpoint will have, as there are none yet. The game's log has no text
-       hints, so they come along like the difficulty does (see fillFields), and each goes with its checkpoint when a new
+       hints, so they come along like the difficulty does (see fillFields), a code to play has its own, and each goes with its checkpoint when a new
        log has it at another number. A layout here is { locs (where its checkpoints are, or null) }, or null for none yet.
        layoutNow() → the one they're on. → { list() (as the details have them), out() (the ones a code can have), rows(),
        set(list, layout, typed), setRows(), move(), any(), stop(), draw() } */
@@ -15270,6 +15270,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       const lib = BallkourImport, found = state.ex.courseId >= 0 && scList.find((y) => y && y.n === state.ex.courseId && y.status === "approved");
       const ours = found && scMayEdit(found) ? found : null;
       const its = lib.detailsHints(text); // course data can have its own too, and a log none
+      // A code to play's own, unless there are some here for that course already, which can be newer. Nobody else has them for a course
+      // that isn't published (user, 2026-12-29).
+      const inCode = (state.code && state.ex.hintTexts) || null;
+      const orCode = () => { if (inCode && !importHints.any()) importHints.set(inCode); };
       if (from === "typed" || from === "open" || lib.isDetails(text)) {
         importFields.set(lib.detailsFields(text));
         // Typed in, each is on the checkpoint it's in
@@ -15280,7 +15284,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         return;
       }
       if (how === "same" || (how === "first" && (importFields.any() || importHints.any()))) {
-        if (its) importHints.set(its); else importHints.move();
+        if (its) importHints.set(its); else { importHints.move(); orCode(); }
         return putFields();
       }
       const to = me ? wipTarget() : null;
@@ -15292,13 +15296,13 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         wipFields = wip.id;
       } else if (ours) {
         fields = ours;
-        hints = () => fillOurHints(ours);
+        hints = () => (inCode ? importHints.set(inCode) : fillOurHints(ours));
       } else if (!found && pickedMap && pickedMap === wipMap() && (isUnnamed(state.ex.name, pickedMap) || isUnnamed(scLine(newName.value), pickedMap) || fold(scLine(newName.value)) === fold(state.ex.name))) {
         fields = newFields.get();
         hints = () => importHints.setRows(newHints.rows());
       }
       importFields.set(fields);
-      if (its) importHints.set(its); else hints();
+      if (its) importHints.set(its); else { hints(); orCode(); }
       fieldsTyped = false;
       putFields();
     }
