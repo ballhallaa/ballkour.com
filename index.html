@@ -12551,6 +12551,12 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       delete scEx.locs;
       scOtherOut();
     } else if (scEdit && scOwn) scEx.onlyTeam = lib.layoutKey(lib.courseData({ ...read, team: scOwn.team })) === scOwn.key;
+    // A lobby the layout has itself, from the editor's log, pasted details, or a WIP course, is said too (user, 2026-12-29:
+    // only one from the lobby finder's log was). A course being changed says it only when it isn't where it was.
+    if (scLog && !scLobby && !scEx.newLobby) {
+      const key = (l) => (l && (l.spot || l.angle || l.tilt) ? JSON.stringify([l.spot, l.angle, l.tilt]) : "");
+      if (key(read.lobby) !== key(scEdit && scOwn && lib.readCourseData(scOwn.text).lobby)) scEx.newLobby = read.lobby || { spot: null, angle: 0, tilt: 0 };
+    }
     const written = fromData ? "" : scWritten(text, lib);
     // With the lobby finder's lobby, as typed in, the text is all there is
     if (written) { scData = written; scNoted = true; }
