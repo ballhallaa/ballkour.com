@@ -4297,6 +4297,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "adm.linkHint": "Leave it empty to use their number ID.",
   "adm.lock": "Prevent them from changing their name or link",
   "adm.hide": "Hide their Discord name and picture on the site",
+  "adm.block": "Block them from sending runs, courses, and legacy run claims",
+  "adm.blocked": "Blocked players",
+  "adm.blockedNone": "Nobody is blocked right now.",
+  "adm.blockedOn": "Blocked by {name} on {date}",
+  "adm.youBlocked": "A moderator stopped you from sending runs, courses, and legacy run claims. If you think that’s a mistake, open a ticket on our Discord.",
   "adm.last": "Last changed by {name} on {date}",
   "adm.saved": "Saved. Everyone sees it within a few minutes.",
   "run.up": "On the board",
@@ -6918,7 +6923,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   let nameNote = ""; // why the last Save didn't go through, as a translation key
   let nameNow = ""; // the name the box shows, for Save to tell whether it changed
   // And for Change this player (see adminHtml)
-  let admDraft = null; // what's in the form, while it's open: { name, link, locked, hidden, reason, plain, unlink }
+  let admDraft = null; // what's in the form, while it's open: { name, link, locked, hidden, blocked, reason, plain, unlink }
   let admNote = ""; // why the last Save didn't go through, as a translation key
   let admBad = ""; // and the field it's about
   let admDone = false; // just saved, so the box says so
@@ -7113,7 +7118,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     // Their name on the boards, their link, and their stats on Discord profile in their own panel (Change this player in
     // someone else's, for moderators and admins) are about the player, not the runs a tab shows, so they're under the
     // name, above the tabs
-    const account = mine ? (ranNone ? "" : nameHtml(named.name)) + linkHtml() + (ranNone ? "" : beatenHtml()) + profileHtml() : adminHtml(key, ranNone ? "" : named.name);
+    const account = mine ? blockedHtml() + (ranNone ? "" : nameHtml(named.name)) + linkHtml() + (ranNone ? "" : beatenHtml()) + profileHtml() : adminHtml(key, ranNone ? "" : named.name);
     html += (account ? `<div class="pl-account">${account}</div>` : "") + modesHtml;
     // Rating, Place, and Top % open the Player ratings (on the view's tab) with their row marked (see openBoard), and
     // Runs lists every run of theirs here. Before they're rated, or before their first run, there's nothing to open.
@@ -10844,7 +10849,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (out.error === "login") { claimName = name; openSignIn("claim"); return; }
     if (out.ok && out.claim) CLAIMS = CLAIMS.filter((x) => !(x.discord === out.claim.discord && sameName(x.name, out.claim.name) && x.status === "pending")).concat(out.claim);
     else if (out.error === "declined") CLAIMS = CLAIMS.concat({ name, discord: me.id, status: "declined" });
-    else claimNote = out.error === "name" ? "claim.taken" : out.error === "rate" ? "claim.rate" : "rev.fail";
+    else claimNote = out.error === "name" ? "claim.taken" : out.error === "rate" ? "claim.rate" : out.error === "blocked" ? "adm.youBlocked" : "rev.fail";
     renderPlayer("[data-claim]");
     claimNote = "";
   });
@@ -10857,6 +10862,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   const isLocked = () => !!me && typeof me.locked === "string";
   const lockedHtml = () => `<span class="pl-admin-hint">${esc(t("name.locked"))}</span>`;
   const shownLink = (key) => "ballkour.com/profile/" + linkOf(key);
+  const blockedHtml = () => (me && me.blocked ? `<div class="pl-claim"><p class="pl-claim-text">${esc(t("adm.youBlocked"))}</p></div>` : "");
   function linkHtml() {
     if (!loginOn) return "";
     const x = LINKS.get(me.id);
@@ -11033,7 +11039,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
      name and picture show on the site, with a reason (needed) for the DM they get and the log. A name from the legacy boards that isn't
      linked to anyone's Discord only has the name. See "What moderators and admins can change about a player" in cloudflare/worker.js,
      which also says what's set now and who changed it last (askRules). */
-  const RULES_OF = new Map(); // ref → { locked, hidden, rules, last, admin, staff }, as GET /api/player/<ref> says it
+  const RULES_OF = new Map(); // ref → { locked, hidden, blocked, rules, last, admin, staff }, as GET /api/player/<ref> says it
   const askingRules = new Set();
   const PLAIN_NAME = "BALLKOURER"; // the same as the Worker's
   const isStaff = () => !!me && (!!me.admin || !!me.reviewer);
@@ -11062,7 +11068,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const plain = mod && !!name && !byAdmin.includes("name") && !new RegExp(`^${PLAIN_NAME}\\d*$`).test(admName);
     if (legacy && !(mod ? plain || admDone : name)) return "";
     const linked = mod && !legacy && !byAdmin.includes("link") && !!(LINKS.get(key.slice(2)) || {}).link;
-    const can = legacy ? !mod || plain : rules && (!mod || plain || linked || (rules.rules && ["locked", "hidden"].some((k) => !byAdmin.includes(k))));
+    const can = legacy ? !mod || plain : rules && (!mod || plain || linked || (rules.rules && ["locked", "hidden", "blocked"].some((k) => !byAdmin.includes(k))));
     const byAdminHtml = byAdmin.length ? `<p class="pl-admin-last">${esc(t("adm.byAdmin"))}</p>` : "";
     const last = rules && rules.last;
     const lastHtml = last ? `<p class="pl-admin-last">${withDate("adm.last", { name: last.byName, ref: PLAYERS.has(last.by) ? last.by : "", date: formatDate(String(last.at).slice(0, 10)) })}` +
@@ -11083,7 +11089,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       (me.admin && name ? field("name", "adm.name", `maxlength="48"`) : "") +
       (plain || linked ? `<div class="pl-admin-checks">${plain ? check("plain", "adm.plain", { name: PLAIN_NAME }) : ""}${linked ? check("unlink", "adm.unlink", { link: shownLink(key), to: "ballkour.com/profile/" + LINKS.get(key.slice(2)).n }) : ""}</div>` : "") +
       (legacy ? "" : (mod ? "" : field("link", "adm.link", `maxlength="32" autocapitalize="off"`, "ballkour.com/profile/", "adm.linkHint")) +
-        (rules.rules ? `<div class="pl-admin-checks">${check("locked", "adm.lock")}${check("hidden", "adm.hide")}</div>` : "") +
+        (rules.rules ? `<div class="pl-admin-checks">${check("locked", "adm.lock")}${check("hidden", "adm.hide")}${check("blocked", "adm.block")}</div>` : "") +
         byAdminHtml) +
       field("reason", "run.reason", `maxlength="${ADM_REASON_MOST}" aria-required="true"`) +
       (admNote ? `<p class="pl-claim-note" id="pl-adm-note" role="alert">${esc(t(admNote))}</p>` : "") +
@@ -11116,7 +11122,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         if (link && !linkOk(link)) { stop("link.bad", "link"); return; }
         body.link = link;
       }
-      for (const k of ["locked", "hidden"]) if (rules.rules && d[k] !== !!rules[k]) body[k] = d[k];
+      for (const k of ["locked", "hidden", "blocked"]) if (rules.rules && d[k] !== !!rules[k]) body[k] = d[k];
     }
     if (!Object.keys(body).length) { admDraft = null; admNote = admBad = ""; renderPlayer("[data-adm-open]"); return; }
     if (!d.reason.trim()) { stop("run.err.reason", "reason"); return; }
@@ -11138,8 +11144,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       renameRuns(ref ? (r) => r.discord === ref : (r) => !r.discord && sameName(r.name, key.slice(2)), out.name);
       if (!ref) CLAIMS.forEach((c) => { if (sameName(c.name, key.slice(2))) c.name = out.name; });
     }
+    if (body.blocked !== undefined) loadBlocked();
     if (body.hidden !== undefined) setDiscord(ref, out.hidden ? null : out.player || null);
-    if (ref) RULES_OF.set(ref, { locked: out.locked, hidden: out.hidden, rules: out.rules, last: out.last, admin: out.admin, staff: out.staff });
+    if (ref) RULES_OF.set(ref, { locked: out.locked, hidden: out.hidden, blocked: out.blocked, rules: out.rules, last: out.last, admin: out.admin, staff: out.staff });
     if (!here) return;
     // A legacy name's panel is under the name, so it's the new one's now
     if (!ref) openPlayer(legacyKey(out.name), 0);
@@ -11169,7 +11176,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   pl.addEventListener("click", (e) => {
     if (e.target.closest("[data-adm-open]")) {
       const ref = plKey.startsWith("d:") ? plKey.slice(2) : "", rules = RULES_OF.get(ref) || {};
-      admDraft = { name: admName, link: (LINKS.get(ref) || {}).link || "", locked: !!rules.locked, hidden: !!rules.hidden, reason: "", plain: false, unlink: false };
+      admDraft = { name: admName, link: (LINKS.get(ref) || {}).link || "", locked: !!rules.locked, hidden: !!rules.hidden, blocked: !!rules.blocked, reason: "", plain: false, unlink: false };
       admDone = false;
       renderPlayer("[data-adm-form] input");
       return;
@@ -11984,6 +11991,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   });
   pl.addEventListener("close", () => { statList = ""; statListBack = ""; statWho = ""; statWhoBack = ""; });
   async function loadReview() {
+    loadBlocked();
     if (!me || !me.reviewer) { renderReview(); return; }
     try {
       const d = await fetch("/api/pending", { cache: "no-store" }).then((r) => r.json());
@@ -12006,7 +12014,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   let reviewScrolled = false;
   function renderReview(note) {
     const box = $("#sub-review");
-    box.hidden = !(me && me.reviewer);
+    // Moderators check runs; an admin who isn't one too only sees who's blocked here
+    const checks = !!me && !!me.reviewer;
+    box.hidden = !checks && !blockedList;
     sentShown();
     if (box.hidden) return;
     // What approving it would do, as on its page (If approved now), once the boards are in
@@ -12032,10 +12042,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         `<span class="rev-meta">${sentBy(r.date, r.discord)}</span>` +
         `<span class="rev-actions" data-id="${esc(r.id)}">${reviewActions(r)}</span></li>`;
     };
-    box.innerHTML = `<p class="rev-title">${icon("eye")}<span>${esc(t("rev.title"))}</span><span class="rev-count">${reviewRuns.length}</span></p>` +
+    box.innerHTML = (checks ? `<p class="rev-title">${icon("eye")}<span>${esc(t("rev.title"))}</span><span class="rev-count">${reviewRuns.length}</span></p>` +
       (note ? `<p class="rev-note">${note}</p>` : "") +
       (reviewRuns.length ? `<ul class="rev-list">${reviewRuns.map(row).join("")}</ul>` : `<p class="rev-empty">${esc(t("rev.none"))}</p>`) +
-      claimsHtml();
+      claimsHtml() : "") + blockedListHtml(!checks);
     const picked = checkParam && !reviewScrolled && box.querySelector(".rev-run.picked");
     if (picked) { reviewScrolled = true; picked.scrollIntoView({ block: "center" }); }
   }
@@ -12347,6 +12357,30 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       renderReview(why);
       if (runId === r.id) renderRunCheck(why);
     }
+  }
+  /* Blocked players, at the end of it, for moderators and admins, even with nobody on it, so they know where it is: everyone a moderator or admin blocked from sending things (see
+     "What moderators and admins can change about a player" in cloudflare/worker.js), with who did and why. Each opens
+     their panel, to unblock them in Change this player there, as someone with no runs has no other way to it. */
+  let blockedList = null; // [{ id (their ref), name, avatar, hidden, last }], or null for not known yet
+  async function loadBlocked() {
+    const had = blockedList;
+    if (!isStaff()) blockedList = null;
+    else try {
+      const d = await fetch("/api/blocked", { cache: "no-store" }).then((r) => r.json());
+      blockedList = (Array.isArray(d.players) ? d.players : []).filter((x) => x && isRef(x.id));
+      // Someone with no runs isn't in the players list, so their panel would have no name
+      blockedList.forEach((x) => { if (!x.hidden && !PLAYERS.has(x.id)) addPlayers({ [x.id]: x }); });
+    } catch (e) { /* the list stays as it was */ }
+    if (had || blockedList) renderReview();
+  }
+  function blockedListHtml(first) {
+    if (!blockedList) return "";
+    const row = ({ id, name, avatar, last }) => `<li class="rev-run"><span class="rev-dc"><button class="who-link" type="button" data-player="d:${esc(id)}">` +
+      `${isPic(avatar) ? `<img class="run-pfp" src="${esc(avatar)}" alt="" width="16" height="16">` : ""}<span>${esc(name || "?")}</span></button></span>` +
+      (last ? `<span class="rev-meta">${withDate("adm.blockedOn", { name: last.byName, ref: PLAYERS.has(last.by) ? last.by : "", date: formatDate(String(last.at).slice(0, 10)) })}</span>` +
+        (last.reason ? `<span class="rev-meta">${esc(t("run.why", { reason: last.reason }))}</span>` : "") : "") + `</li>`;
+    return `<p class="rev-title${first ? "" : " rev-title-next"}">${icon("x")}<span>${esc(t("adm.blocked"))}</span><span class="rev-count">${blockedList.length}</span></p>` +
+      (blockedList.length ? `<ul class="rev-list">${blockedList.map(row).join("")}</ul>` : `<p class="rev-empty">${esc(t("adm.blockedNone"))}</p>`);
   }
   /* Legacy runs to check, under Runs to check, while there are any: each claim to a name from the legacy boards (see
      "Claiming legacy runs"), with its legacy runs (the ones nobody's linked yet), who it's from and the names they go
@@ -13818,7 +13852,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       return scShow("ok", esc(t(done.purged ? "sc.purgeDone" : "sc.delDone", { name: done.name, n: done.n })));
     }
     if (out.error === "login") signedIn(null);
-    scDel.err = t({ mine: "sc.err.mine", reason: "sc.err.delReason", gone: "sc.err.gone", login: "sc.err.login", rate: "sc.err.rate" }[out.error] || "sc.err.off");
+    scDel.err = t({ mine: "sc.err.mine", reason: "sc.err.delReason", gone: "sc.err.gone", login: "sc.err.login", rate: "sc.err.rate", blocked: "adm.youBlocked" }[out.error] || "sc.err.off");
     renderScDel();
     tickScDel();
   });
@@ -14401,7 +14435,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   }
   // What the Worker's errors mean (see /api/courses/submit)
   const SC_ERRORS = { log: "sc.err.log", name: "sc.err.name", author: "sc.err.author", map: "sc.err.map", description: "sc.err.desc", video: "sc.err.video", big: "sc.err.big", rate: "sc.err.rate", login: "sc.err.login",
-    nothing: "sc.err.nothing", mine: "sc.err.mine", gone: "sc.err.gone", reason: "sc.err.reason", brokenReason: "brk.err.reason", hand: "brk.err.hand", hintTexts: "sc.err.hintTexts", notes: "sc.err.notes", makers: "sc.err.makers" };
+    nothing: "sc.err.nothing", mine: "sc.err.mine", gone: "sc.err.gone", reason: "sc.err.reason", brokenReason: "brk.err.reason", hand: "brk.err.hand", hintTexts: "sc.err.hintTexts", notes: "sc.err.notes", makers: "sc.err.makers", blocked: "adm.youBlocked" };
   // Who a tagged maker's change would take out, which it can't (takenOut in cloudflare/worker.js)
   const namesOut = (out) => ({ names: joinMakers(Array.isArray(out.names) ? out.names.map(String) : []) });
   const SC_FIELDS = { log: "log", name: "name", author: "author", makers: "author", map: "map", description: "desc", video: "video", reason: "reason", brokenReason: "broken-reason" };
@@ -16488,7 +16522,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         if (kept) scKeep(kept);
       }
       drawWips();
-      sayWip("err", { changed: built ? "wip.err.built" : "wip.err.changed", makers: "wip.err.makers", gone: "wip.err.gone", full: "wip.err.full", big: "wip.err.big", login: "wip.err.login", rate: "wip.err.rate" }[out.error] || "wip.err.save",
+      sayWip("err", { changed: built ? "wip.err.built" : "wip.err.changed", makers: "wip.err.makers", gone: "wip.err.gone", full: "wip.err.full", big: "wip.err.big", login: "wip.err.login", rate: "wip.err.rate", blocked: "adm.youBlocked" }[out.error] || "wip.err.save",
         { max: WIP_MAX, ...namesOut(out), name: (out.course && out.course.by && out.course.by.name) || t("wip.title") });
       if (out.error === "gone" || built) loadWips();
     }
@@ -16541,7 +16575,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       if (typeof out.text !== "string") {
         if (out.error === "login") return wipRefused(out, { to, c: to.x }, part, editing);
         drawWips();
-        sayWip("err", { changed: "sc.err.moved", step: "sc.err.step", makers: "wip.err.stepMakers", gone: "wip.err.gone", rate: "wip.err.rate" }[out.error] || "wip.err.step", namesOut(out));
+        sayWip("err", { changed: "sc.err.moved", step: "sc.err.step", makers: "wip.err.stepMakers", gone: "wip.err.gone", rate: "wip.err.rate", blocked: "adm.youBlocked" }[out.error] || "wip.err.step", namesOut(out));
         if (["changed", "step", "gone"].includes(out.error)) loadWips();
         return;
       }
@@ -17602,7 +17636,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       } else {
         const err = typeof out.error === "string" ? out.error : "";
         if (err === "login") signedIn(null);
-        showStatus("err", esc(t(FIELDS.includes(err) || ["login", "rate", "removed"].includes(err) ? errKey(err) : "sub.err.off")), FIELDS.includes(err) ? err : null);
+        showStatus("err", esc(t(err === "blocked" ? "adm.youBlocked" : FIELDS.includes(err) || ["login", "rate", "removed"].includes(err) ? errKey(err) : "sub.err.off")), FIELDS.includes(err) ? err : null);
       }
     } catch (err) {
       showStatus("err", esc(t("sub.err.net")));
@@ -18136,7 +18170,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (el) el.focus();
   }
   const RUN_ERRORS = { time: "sub.err.time", miss: "sub.err.miss", ground: "sub.err.ground", video: "sub.err.video", rate: "link.rate",
-    nothing: "run.err.nothing", same: "run.err.same", reason: "run.err.reason", gone: "run.err.gone" };
+    nothing: "run.err.nothing", same: "run.err.same", reason: "run.err.reason", gone: "run.err.gone", blocked: "adm.youBlocked" };
   async function sendRunOwn(x, act, body) {
     const box = $("#run-own", pl);
     $$("button", box).forEach((b) => { b.disabled = true; });

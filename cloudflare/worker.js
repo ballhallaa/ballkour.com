@@ -737,7 +737,7 @@ async function whoAmI(request, env, ctx) {
   const reviewer = isReviewerIn(env, member), admin = isAdminIn(env, member);
   // The name a moderator or admin gave them, when they can't change it or their link themselves ("" with no runs yet), or null
   const rules = user ? await playerRules(env, user.id).catch(() => ({})) : {};
-  const locked = rules.locked ? rules.name || "" : null;
+  const locked = rules.locked ? rules.name || "" : null, blocked = !!rules.blocked;
   const role = profile ? await hasProfileRoleIn(env, ctx, member) : false;
   // The courses they sent (see "Private data"), by id, for their list on the Submit a course page and Edit
   const priv = user ? await privateCourses(env).catch((e) => {
@@ -747,7 +747,7 @@ async function whoAmI(request, env, ctx) {
   const courses = priv ? Object.entries(priv.courses).filter(([, c]) => c && c.sender === user.id).map(([id]) => id) : [];
   // Their picture as it is now: the session's is from when they signed in, and stops working once they change it
   const avatar = (member && member.avatar) || (user && user.avatar);
-  return answer(200, { on: loginOn(env), user: user && { id: user.id, name: user.name, avatar, reviewer, admin, profile, role, beaten, courses, locked } });
+  return answer(200, { on: loginOn(env), user: user && { id: user.id, name: user.name, avatar, reviewer, admin, profile, role, beaten, courses, locked, blocked } });
 }
 // A member of our server as Discord has them ({ roles, avatar }), or null when they aren't on it, for the reviewer
 // check, the Discord Profile App role, and their picture. Every page load asks (/api/me), so an answer is kept here for
@@ -2067,6 +2067,7 @@ async function submit(request, env, ctx) {
   if (!loginOn(env)) return answer(503, { error: "off" });
   const user = await readSession(request, env);
   if (!user) return answer(401, { error: "login" });
+  if (await isBlocked(env, user)) return answer(403, { error: "blocked" });
   if (env.SUBMIT_LIMIT && !(await env.SUBMIT_LIMIT.limit({ key: user.id })).success) return answer(429, { error: "rate" });
 
   let body;
@@ -2309,14 +2310,15 @@ function pastRun(file, board, history, n, id) {
   });
   return r ? { name: r.name, ...(r.discord ? { discord: r.discord } : {}), time: r.time, mistakes: r.mistakes, date: r.date || "", ...(r.video ? { video: r.video } : {}), id } : null;
 }
-// What all three check first → { user, n, id, body, file, info (the course), names, flags, files } or { refused: the answer }
-async function runChange(request, env, ctx) {
+// What all three check first (sends: whether it puts a run up, which someone blocked can't) → { user, n, id, body, file, info (the course), names, flags, files } or { refused: the answer }
+async function runChange(request, env, ctx, sends = false) {
   const no = (status, error) => ({ refused: answer(status, { error }) });
   if (request.method !== "POST") return no(405, "bad");
   if (request.headers.get("Origin") !== new URL(request.url).origin) return no(403, "bad");
   if (!loginOn(env)) return no(503, "off");
   const user = await readSession(request, env);
   if (!user) return no(401, "login");
+  if (sends && (await isBlocked(env, user))) return no(403, "blocked");
   if (env.SUBMIT_LIMIT && !(await env.SUBMIT_LIMIT.limit({ key: `run:${user.id}` })).success) return no(429, "rate");
   let body;
   try {
@@ -2372,7 +2374,7 @@ async function removeRun(request, env, ctx) {
   return answer(200, { ok: true, run });
 }
 async function restoreRun(request, env, ctx) {
-  const x = await runChange(request, env, ctx);
+  const x = await runChange(request, env, ctx, true);
   if (x.refused) return x.refused;
   const { user, n, id, file } = x;
   const mod = await isReviewer(env, user);
@@ -2401,7 +2403,7 @@ async function restoreRun(request, env, ctx) {
   return answer(200, { ok: true, run, pending });
 }
 async function fixRun(request, env, ctx) {
-  const x = await runChange(request, env, ctx);
+  const x = await runChange(request, env, ctx, true);
   if (x.refused) return x.refused;
   const { user, n, id, body, file, files, names, flags, site } = x;
   const time = cleanTime(String(body.time ?? "")), rawVideo = String(body.video ?? "").trim(), video = rawVideo ? cleanVideo(rawVideo) : "";
@@ -2570,6 +2572,7 @@ async function claim(request, env, ctx) {
   if (!loginOn(env)) return answer(503, { error: "off" });
   const user = await readSession(request, env);
   if (!user) return answer(401, { error: "login" });
+  if (await isBlocked(env, user)) return answer(403, { error: "blocked" });
   if (env.SUBMIT_LIMIT && !(await env.SUBMIT_LIMIT.limit({ key: user.id })).success) return answer(429, { error: "rate" });
   let body;
   try {
@@ -3527,6 +3530,8 @@ async function wipCourses(request, env, ctx) {
   if (limit && !(await limit.limit({ key: `wip:${user.id}` })).success) return answer(429, { error: "rate" });
   if (!body || typeof body !== "object") return answer(400, { error: "bad" });
   if (body.action === "big") return answer(400, { error: "big" });
+  // Someone blocked can still take one out. Saving one can DM the makers it tags.
+  if (body.action !== "delete" && !comparing && (await isBlocked(env, user))) return answer(403, { error: "blocked" });
   const id = body.id === undefined || body.id === null ? "" : String(body.id);
 
   if (body.action === "delete") {
@@ -3669,6 +3674,7 @@ async function submitCourse(request, env, ctx) {
   if (!loginOn(env)) return answer(503, { error: "off" });
   const user = await readSession(request, env);
   if (!user) return answer(401, { error: "login" });
+  if (await isBlocked(env, user)) return answer(403, { error: "blocked" });
   if (env.SUBMIT_LIMIT && !(await env.SUBMIT_LIMIT.limit({ key: `course:${user.id}` })).success) return answer(429, { error: "rate" });
   const waitKey = `course-wait:${user.id}`;
   const waitUntil = env.PROFILES ? Number(await env.PROFILES.get(waitKey).catch(() => null)) || 0 : 0;
@@ -3829,6 +3835,7 @@ async function editCourse(request, env, ctx) {
   if (!loginOn(env)) return answer(503, { error: "off" });
   const user = await readSession(request, env);
   if (!user) return answer(401, { error: "login" });
+  if (await isBlocked(env, user)) return answer(403, { error: "blocked" });
   if (env.SUBMIT_LIMIT && !(await env.SUBMIT_LIMIT.limit({ key: `course:${user.id}` })).success) return answer(429, { error: "rate" });
   let body;
   try {
@@ -4039,6 +4046,7 @@ async function deleteCourse(request, env, ctx) {
   if (!loginOn(env)) return answer(503, { error: "off" });
   const user = await readSession(request, env);
   if (!user) return answer(401, { error: "login" });
+  if (await isBlocked(env, user)) return answer(403, { error: "blocked" });
   if (env.SUBMIT_LIMIT && !(await env.SUBMIT_LIMIT.limit({ key: `course:${user.id}` })).success) return answer(429, { error: "rate" });
   let body;
   try { body = JSON.parse(await request.text()); } catch (e) { body = null; }
@@ -4514,6 +4522,7 @@ async function undoCourse(request, env, ctx) {
   if (!loginOn(env)) return answer(503, { error: "off" });
   const user = await readSession(request, env);
   if (!user) return answer(401, { error: "login" });
+  if (await isBlocked(env, user)) return answer(403, { error: "blocked" });
   if (env.SUBMIT_LIMIT && !(await env.SUBMIT_LIMIT.limit({ key: `course:${user.id}` })).success) return answer(429, { error: "rate" });
   let body;
   try { body = JSON.parse(await request.text()); } catch (e) { body = null; }
@@ -5368,22 +5377,27 @@ async function renameAll(env, theirs, name, message, claims = "") {
      - the name on their link, or back to their number (see "Players' own links"). Moderators only take a name off.
      - keeping it that way (locked): they can't change either, and any run they send goes on under that name
      - hiding their Discord name and picture everywhere on the site (hidden): the players list has neither for them
+     - blocking them (blocked): they can't send, fix, or put back a run, claim legacy runs, send or change a course, or
+       save a WIP course ("blocked" from each of those). What they've sent stays, and they can still take a run back.
    Moderators can't change another moderator, an admin, or the owner (isStaff), nor undo what an admin set (adminSet): a name
-   or link an admin gave, for as long as the player still has it, or the lock or hiding while they're on. Once an admin
+   or link an admin gave, for as long as the player still has it, or the lock, hiding, or block while they're on. Once an admin
    locks a player, that goes for their name and link too, whoever set those.
    Every change needs a reason. Ballkyrie sends them a DM about what changed, with the reason. A legacy name has nobody
    to tell, so its reason is just in the log on Discord.
-   locked and hidden are in PROFILES as player:<Discord ID>, not in the public data, so nobody else can look up who has
+   locked, hidden, and blocked are in PROFILES as player:<Discord ID>, not in the public data, so nobody else can look up who has
    them, with the last 20 changes and who made them. Without PROFILES (the test copy), only the name and link can change.
-     { "locked": true, "name" (the one they're kept on), "hidden": true,
-       "admin": { "name", "link", "locked", "hidden" } (what an admin set, with whichever of them they did),
+     { "locked": true, "name" (the one they're kept on), "hidden": true, "blocked": true,
+       "admin": { "name", "link", "locked", "hidden", "blocked" } (what an admin set, with whichever of them they did),
        "log": [{ "at", "by" (whose Discord ID), "byName", "did": ["name", "link", "locked", …], "reason" }] }
    A legacy name an admin gave has player:n:<NAME>, with just "admin".
-   hidden is in the key's metadata too, so the players list finds them all in one look (hiddenPlayers).
-     GET  /api/player/<ref>   → { locked, hidden, rules (whether those two can be set), last: { at, by, byName, reason } or
+   hidden and blocked are in the key's metadata too, so the players list and the list of blocked players find them all in
+   one look (playersWith).
+     GET  /api/blocked        → { players: [{ id, name, avatar (as Discord has them), hidden, last }] }: everyone who's blocked,
+                              newest first, for moderators and admins, as one with no runs has no panel to come across
+     GET  /api/player/<ref>   → { locked, hidden, blocked, rules (whether those can be set), last: { at, by, byName, reason } or
                               null, admin (for a moderator: what they can't change, as an admin set it), staff (whether
                               they can't change this player at all) }, for moderators and admins
-     POST /api/player         { discord, name, link, locked, hidden, reason }, or { legacy (the name now), name, reason }, with
+     POST /api/player         { discord, name, link, locked, hidden, blocked, reason }, or { legacy (the name now), name, reason }, with
                               plain: true in place of name for PLAIN_NAME: what's left
                               out stays as it is → { ok, name, link, n, what the GET above says, player (their Discord name and
                               picture, once they show again) } or { error }: login, bad (not a moderator, or one sending a name, say), staff (a moderator changing another, or an
@@ -5420,11 +5434,11 @@ async function isStaff(env, id, maxAge = 0) {
   const member = env.DISCORD_BOT_TOKEN ? await memberOf(env, id, maxAge) : null;
   return isAdminIn(env, member) || isReviewerIn(env, member) || (!!member && tagRoles(env).some(([tag, role]) => tag === "owner" && member.roles.includes(role)));
 }
-// What an admin set about a player that's still so, which moderators leave alone: "name", "link", "locked", "hidden".
+// What an admin set about a player that's still so, which moderators leave alone: "name", "link", "locked", "hidden", "blocked".
 // name and link: what those are now
 function adminSet(rules, { name, link }) {
   const set = rules.admin || {}, kept = !!(set.locked && rules.locked);
-  return [(kept || (set.name && set.name === upper(name || ""))) && "name", (kept || (set.link && set.link === link)) && "link", kept && "locked", set.hidden && rules.hidden && "hidden"].filter(Boolean);
+  return [(kept || (set.name && set.name === upper(name || ""))) && "name", (kept || (set.link && set.link === link)) && "link", kept && "locked", ...["hidden", "blocked"].map((k) => set[k] && rules[k] && k)].filter(Boolean);
 }
 async function adminSetNow(env, ctx, id, rules) {
   if (!rules.admin) return [];
@@ -5434,13 +5448,25 @@ async function adminSetNow(env, ctx, id, rules) {
 const playerRulesKey = (id) => `player:${id}`;
 const legacyRules = (name) => `n:${upper(name)}`; // in place of an ID, for a legacy name
 const playerRules = async (env, id) => (env.PROFILES && (await env.PROFILES.get(playerRulesKey(id), "json"))) || {};
-async function hiddenPlayers(env) {
+// The ones that are on or off
+const RULE_SWITCHES = ["locked", "hidden", "blocked"];
+// Saves someone's rules, with what was done to them (did), by whom, and why
+async function saveRules(env, id, rules, did, user, reason) {
+  rules.log = [...(Array.isArray(rules.log) ? rules.log : []), { at: stamp(), by: user.id, byName: user.name, did, reason }].slice(-20);
+  await putRules(env, id, rules);
+}
+const putRules = (env, id, rules) => env.PROFILES.put(playerRulesKey(id), JSON.stringify(rules),
+  rules.hidden || rules.blocked ? { metadata: { ...(rules.hidden ? { hidden: true } : {}), ...(rules.blocked ? { blocked: true } : {}) } } : {});
+// Whether a moderator or admin stopped them from sending anything. PROFILES not answering counts as no.
+const isBlocked = async (env, user) => !!(await playerRules(env, user.id).catch(() => ({}))).blocked;
+const hiddenPlayers = (env) => playersWith(env, "hidden");
+async function playersWith(env, what) {
   if (!env.PROFILES) return [];
   const out = [];
   let cursor;
   do {
     const got = await env.PROFILES.list({ prefix: playerRulesKey(""), ...(cursor ? { cursor } : {}) });
-    out.push(...got.keys.filter((k) => k.metadata && k.metadata.hidden).map((k) => k.name.slice(playerRulesKey("").length)));
+    out.push(...got.keys.filter((k) => k.metadata && k.metadata[what]).map((k) => k.name.slice(playerRulesKey("").length)));
     cursor = got.list_complete ? null : got.cursor;
   } while (cursor);
   return out;
@@ -5474,19 +5500,30 @@ async function playerNow(request, env, ctx, path) {
   return answer(200, { ...rulesShown(env, rules), admin: mod ? await adminSetNow(env, ctx, id, rules) : [], staff: mod && (await isStaff(env, id, 60)) });
 }
 // What moderators and admins see of them
-function rulesShown(env, { locked, hidden, log }) {
-  const last = Array.isArray(log) && log[log.length - 1];
-  return { locked: !!locked, hidden: !!hidden, rules: !!env.PROFILES, last: last ? { at: last.at, by: last.by, byName: last.byName, reason: last.reason || "" } : null };
+function rulesShown(env, { locked, hidden, blocked, log }) {
+  return { locked: !!locked, hidden: !!hidden, blocked: !!blocked, rules: !!env.PROFILES, last: lastOf(log) };
+}
+const lastOf = (log) => { const x = Array.isArray(log) && log[log.length - 1]; return x ? { at: x.at, by: x.by, byName: x.byName, reason: x.reason || "" } : null; };
+async function blockedPlayers(request, env) {
+  if (!(await staffOf(env, await readSession(request, env), 60))) return answer(403, { error: "bad" });
+  const calls = { left: 30 }; // Cloudflare lets one request make 50 in all; anyone past that has no name in the list
+  const out = await Promise.all((await playersWith(env, "blocked")).map(async (id) => {
+    const [{ log, hidden }, who] = await Promise.all([playerRules(env, id), lookUp(env.DISCORD_BOT_TOKEN, id, calls).catch(() => null)]);
+    // Who blocked them and why, not whoever changed something else since
+    return { id, name: (who && who.name) || "", avatar: (who && who.avatar) || "", hidden: !!hidden, last: lastOf((Array.isArray(log) ? log : []).filter((x) => x.did.includes("blocked"))) };
+  }));
+  return answer(200, { players: out.sort((a, b) => String(b.last && b.last.at).localeCompare(String(a.last && a.last.at))) });
 }
 const aStaff = (staff) => (staff === "admin" ? "An admin" : "A moderator");
 // What it says to the player
-function playerChangedMessage({ did, name, link, n, locked, hidden, reason, site, staff }) {
+function playerChangedMessage({ did, name, link, n, locked, hidden, blocked, reason, site, staff }) {
   const address = link || n ? `${site}/profile/${encodeURIComponent(link || n)}` : "";
   const lines = [
     did.includes("name") ? `Your name on the boards is **${mdSafe(name)}** now, on every run of yours.` : "",
     did.includes("link") && address ? `Your link is ${address} now.` : "",
     did.includes("locked") ? (locked ? "You can’t change your name or link yourself any more." : "You can change your name and link yourself again.") : "",
     did.includes("hidden") ? (hidden ? "Your Discord name and picture don’t show on the site any more." : "Your Discord name and picture show on the site again.") : "",
+    did.includes("blocked") ? (blocked ? "You can’t send runs, courses, or legacy run claims any more." : "You can send runs, courses, and legacy run claims again.") : "",
   ].filter(Boolean);
   return {
     allowed_mentions: { parse: [] },
@@ -5499,6 +5536,7 @@ function playerChangedMessage({ did, name, link, n, locked, hidden, reason, site
     }],
   };
 }
+const BLOCKED_LINE = "They can’t send runs, courses, or legacy run claims any more"; // in the log
 async function changePlayer(request, env, ctx) {
   if (request.method !== "POST") return answer(405, { error: "bad" });
   const { origin } = new URL(request.url);
@@ -5528,7 +5566,7 @@ async function changePlayer(request, env, ctx) {
       try { theirs = await isStaff(env, id); } catch (e) { console.error(`player ${id}: couldn't tell if they're a moderator or admin: ${(e && e.message) || e}`); return answer(502, { error: "off" }); }
       if (theirs) return answer(403, { error: "staff" });
       const set = await adminSetNow(env, ctx, id, was);
-      const asked = [plain && "name", typeof body.link === "string" && "link", ...["locked", "hidden"].map((k) => typeof body[k] === "boolean" && body[k] !== !!was[k] && k)];
+      const asked = [plain && "name", typeof body.link === "string" && "link", ...RULE_SWITCHES.map((k) => typeof body[k] === "boolean" && body[k] !== !!was[k] && k)];
       if (asked.some((k) => k && set.includes(k))) return answer(403, { error: "admin" });
     }
   }
@@ -5572,7 +5610,7 @@ async function changePlayer(request, env, ctx) {
     const saved = await renameAll(env, runsOfId(id), name, () => `chore(leaderboard): change a player's name on the boards to ${name}, by ${user.name}`);
     if (saved.error) {
       if (did.length) { // the link's saved all the same
-        if (admin && env.PROFILES) await env.PROFILES.put(playerRulesKey(id), JSON.stringify({ ...was, admin: { ...was.admin, link: link.link } }), was.hidden ? { metadata: { hidden: true } } : {});
+        if (admin && env.PROFILES) await putRules(env, id, { ...was, admin: { ...was.admin, link: link.link } });
         ctx.waitUntil(log());
       }
       return answer(saved.status, { error: saved.error, ...now });
@@ -5581,7 +5619,7 @@ async function changePlayer(request, env, ctx) {
   }
   const rules = { ...was };
   if (env.PROFILES) {
-    for (const k of ["locked", "hidden"]) {
+    for (const k of RULE_SWITCHES) {
       if (typeof body[k] !== "boolean" || body[k] === !!was[k]) continue;
       if (body[k]) rules[k] = true;
       else delete rules[k];
@@ -5589,23 +5627,21 @@ async function changePlayer(request, env, ctx) {
     }
     if (rules.locked) rules.name = name || rules.name || nameOnBoards((await gameInfo(env, ctx)).files, id);
     else delete rules.name;
-    // What an admin leaves locked or hidden is theirs from then on, whoever did it first
+    // What an admin leaves locked, hidden, or blocked is theirs from then on, whoever did it first
     if (admin && did.length) {
-      rules.admin = { ...was.admin, ...(did.includes("name") ? { name: upper(name) } : {}), ...(did.includes("link") ? { link: link.link } : {}), locked: !!rules.locked, hidden: !!rules.hidden };
+      rules.admin = { ...was.admin, ...(did.includes("name") ? { name: upper(name) } : {}), ...(did.includes("link") ? { link: link.link } : {}), ...Object.fromEntries(RULE_SWITCHES.map((k) => [k, !!rules[k]])) };
     }
   }
   let player = null;
   if (did.length) {
-    if (env.PROFILES) {
-      rules.log = [...(Array.isArray(was.log) ? was.log : []), { at: stamp(), by: user.id, byName: user.name, did, reason }].slice(-20);
-      await env.PROFILES.put(playerRulesKey(id), JSON.stringify(rules), rules.hidden ? { metadata: { hidden: true } } : {});
-    }
+    if (env.PROFILES) await saveRules(env, id, rules, did, user, reason);
     if (did.includes("hidden")) player = await showHidden(env, id, !!rules.hidden);
     if (did.includes("locked")) lines.push(rules.locked ? "They can’t change their name or link themselves any more" : "They can change their name and link themselves again");
     if (did.includes("hidden")) lines.push(rules.hidden ? "Their Discord name and picture are hidden on the site" : "Their Discord name and picture show on the site again");
+    if (did.includes("blocked")) lines.push(rules.blocked ? BLOCKED_LINE : "They can send runs, courses, and legacy run claims again");
     ctx.waitUntil(log());
     const at = link || linksIn((await gameInfo(env, ctx)).files)[id] || {};
-    ctx.waitUntil(tellPlayer(env, id, playerChangedMessage({ did, name, link: at.link, n: at.n, locked: !!rules.locked, hidden: !!rules.hidden, reason, site: origin, staff }), "a player a moderator or admin changed"));
+    ctx.waitUntil(tellPlayer(env, id, playerChangedMessage({ did, name, link: at.link, n: at.n, locked: !!rules.locked, hidden: !!rules.hidden, blocked: !!rules.blocked, reason, site: origin, staff }), "a player a moderator or admin changed"));
   }
   return answer(200, { ok: true, ...(name !== null ? { name } : {}), ...now, ...rulesShown(env, rules), admin: admin ? [] : await adminSetNow(env, ctx, id, rules), staff: false, ...(player ? { player } : {}) });
 }
@@ -7139,6 +7175,7 @@ async function handle(request, env, ctx) {
       if (path === "/api/claim/review") return await reviewClaim(request, env, ctx);
       if (path === "/api/link") return await setLink(request, env, ctx);
       if (path === "/api/name") return await rename(request, env, ctx);
+      if (path === "/api/blocked" && request.method === "GET") return await blockedPlayers(request, env);
       if (path === "/api/player") return await changePlayer(request, env, ctx);
       if (path.startsWith("/api/player/") && request.method === "GET") return await playerNow(request, env, ctx, path);
       if (path === "/api/beaten") return await setBeaten(request, env);

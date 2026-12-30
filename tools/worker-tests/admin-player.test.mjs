@@ -26,7 +26,7 @@ test("only moderators and admins can change a player, or see what's set", async 
   const ref = (await refIn(site, "BADNAME")).slice(1);
   assert.equal((await site.ask("GET", `/api/player/${ref}`, { as: OTHER })).status, 403);
   assert.equal((await site.ask("GET", `/api/player/${ref}`, { as: MOD })).status, 200);
-  assert.deepEqual((await site.ask("GET", `/api/player/${ref}`, { as: ADMIN })).body, { locked: false, hidden: false, rules: true, last: null, admin: [], staff: false });
+  assert.deepEqual((await site.ask("GET", `/api/player/${ref}`, { as: ADMIN })).body, { locked: false, hidden: false, blocked: false, rules: true, last: null, admin: [], staff: false });
   assert.deepEqual(names(site), ["BADNAME", "OTHER"]);
 });
 

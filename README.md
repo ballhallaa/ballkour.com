@@ -317,13 +317,15 @@ For bad names and the like, moderators (`REVIEWER_ROLES` in `cloudflare/wrangler
 - **Prevent them from changing their name or link**: both stay as they are until a moderator or admin unticks it, and any run they send goes on the boards under that name, whatever they type.
 - **Hide their Discord name and picture on the site**: they show nowhere on the boards, runs, panels, or courses, just the name they play as. It's gone from the page right away in the browser it's saved from, and for everyone within a few minutes. Someone searching our Discord's members with **@** in Made by can still find them there.
 
-So moderators never type a name for anyone. They also can't change another moderator, an admin, or the owner, or undo what an admin set: a name or link an admin gave (for as long as the player still has it), or the last two boxes once an admin has ticked them or saved with them ticked. While an admin has a player locked, their name and link are the admin's to change too. Admins can change anyone.
+- **Block them from sending runs, courses, and legacy run claims**: they can't send, fix, or put back a run, claim legacy runs, send, change, or archive a course, or save a WIP course, and each form says a moderator stopped them. What they've already sent stays, and they can still take a run back. **Blocked players**, under Runs to check at ballkour.com/runs, lists everyone who's blocked, with who did it and why, and opens their panel to unblock them. Moderators and admins always see it, even with nobody on it.
+
+So moderators never type a name for anyone. They also can't change another moderator, an admin, or the owner, or undo what an admin set: a name or link an admin gave (for as long as the player still has it), or the last three boxes once an admin has ticked them or saved with them ticked. While an admin has a player locked, their name and link are the admin's to change too. Admins can change anyone.
 
 Every change needs a reason. Ballkyrie sends the player a DM with what changed, the reason, and where to open a ticket. The box shows who changed them last, when, and why, only to moderators and admins. Neither the old name nor the reason goes in the public repo's commit messages, though its history still has the old name on their runs.
 
 A name on the legacy boards that isn't linked to a Discord account has **Change** too, for just the name, with a reason that goes in the log on Discord. It can't be one another unlinked legacy player has, as the two would become one player, and a claim waiting for the old name moves to the new one.
 
-What's locked and hidden, what an admin set, and the last 20 changes, are in the `PROFILES` storage under `player:<Discord ID>`, not in the public data. Without it (the test copy), only the name and link can change. Runs already posted on Discord keep the old name, and so do pictures of boards there: delete those posts by hand. `POST /api/player` in `cloudflare/worker.js` does it all.
+Who's locked, hidden, or blocked, what an admin set, and the last 20 changes, are in the `PROFILES` storage under `player:<Discord ID>`, not in the public data. Without it (the test copy), only the name and link can change. Runs already posted on Discord keep the old name, and so do pictures of boards there: delete those posts by hand. `POST /api/player` in `cloudflare/worker.js` does it all.
 
 ### Stats on Discord profiles
 
