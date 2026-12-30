@@ -44,9 +44,10 @@ how those are worked out has to go in all three.
 - After changing English text in `index.html` or `404.html`, run `python3 tools/extract-en.py`
   and commit `locales/en.json` with it. Never edit `en.json` by hand.
 - `extract-en.py` reads any argument but `--check` as a page. Even `--help` empties `en.json`.
-- When you reword English that's already translated, update that key in every other
-  `locales/*.json` in the same branch, matching how each language already words things. New
-  text can be translated later, on [Weblate](https://hosted.weblate.org/projects/ballkour/).
+- Translate new and reworded English into every other `locales/*.json` in the same branch,
+  matching how each language already words things. Don't leave it for a separate branch. Only
+  changes to the translations themselves, and
+  [Weblate](https://hosted.weblate.org/projects/ballkour/)'s own pull requests, get their own.
 - Keep `{placeholders}` and `<fg…>` color tags as they are.
 - Write in plain language.
 - English lists of three or more take the Oxford comma ("runs, courses, and claims"), everywhere:
