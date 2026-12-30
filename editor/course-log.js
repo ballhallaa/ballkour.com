@@ -1,6 +1,7 @@
 /* What changed between two layouts of a course, for the log of a change: two saves of a WIP course, for Ballkyrie's DM to
-   its makers (textChanges, see "WIP courses" in worker.js), and a published course's layout before and after its last
-   change, for its Edit form (layoutChanges, see "Undoing a change" there). Both are compared the same way and come out as
+   its makers (textChanges, see "WIP courses" in cloudflare/worker.js), and a published course's layout before and after its
+   last change, for its Edit form (layoutChanges, see "Undoing a change" there). The page loads it too, for what's changed in
+   that form and not saved yet (see "What's changed so far" in index.html). All are compared the same way and come out as
    the same facts, which cpsInWords, hintsInWords, and settingInWords say in English for Discord, and the page says in its
    language (see scLayoutLog in index.html): keep the two in step.
    A WIP course's text is whatever a maker typed, so anything in it that isn't what it should be is read as if it wasn't

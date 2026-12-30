@@ -658,6 +658,8 @@
   "sc.savedArchived": "Gespeichert! Die Läufe von {name} sind jetzt auf einer früheren Liste. „Code holen“ gibt dir in den nächsten etwa 10 Minuten vielleicht noch das alte Layout.",
   "sc.savedBroken": "Gespeichert! {name} ist jetzt als kaputt markiert.",
   "sc.savedFixed": "Gespeichert! {name} ist jetzt als repariert markiert und zählt wieder für die Wertungen.",
+  "sc.live": "Bisher geändert, noch nicht gespeichert",
+  "sc.liveView": "Änderungen ansehen",
   "sc.last": "Letzte Änderung, {date}",
   "sc.lastRedone": "Letzte Änderung, wiederholt am {date}",
   "sc.lastUndated": "Letzte Änderung",

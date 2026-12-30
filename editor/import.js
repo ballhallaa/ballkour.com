@@ -1291,7 +1291,7 @@ rule "Checkpoints":
     const n = typeof v === "string" && Object.keys(KIND_WORDS).find((k) => KIND_WORDS[k].toLowerCase() === v.trim().toLowerCase());
     return n ? Number(n) : null;
   };
-  // What the words can't say on their own. Short lines, as the box doesn't wrap. SITE_NOTES in cloudflare/course-log.js
+  // What the words can't say on their own. Short lines, as the box doesn't wrap. SITE_NOTES in editor/course-log.js
   // has all of these too.
   const COLOR_NOTES = [
     "Colors: White, Yellow, Lime Green, Green, Turquoise, Aqua, Sky Blue, Blue,",

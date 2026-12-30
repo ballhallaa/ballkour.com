@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { COURSES, OTHER, makeSite } from "./harness.mjs";
-import { textChanges } from "../../cloudflare/course-log.js";
+import { textChanges } from "../../editor/course-log.js";
 const I = createRequire(import.meta.url)("../../editor/import.js");
 
 const text = I.courseData(I.readCourseData(JSON.stringify({ courseDataVersion: 2, name: "Fresh", author: "Someone", map: "Hanamura", mode: "Skirmish",

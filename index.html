@@ -691,6 +691,10 @@ main:focus { outline: none; }
 .sc-file:focus-within { outline: 2px solid var(--volt); outline-offset: 2px; }
 .sc-found { margin: 0; display: flex; gap: 7px; align-items: flex-start; font: 500 13.5px/1.4 var(--body); color: var(--ink-2); }
 .sc-found .icon { flex: none; width: 15px; height: 15px; margin-top: 2px; }
+/* What an export has, with View changes under it */
+.sc-found-in { flex: 1 1 260px; min-width: 0; display: grid; gap: 8px; justify-items: start; }
+.sc-found-in:not(:has(> :not([hidden]))) { display: none; }
+#sc-log-row:has(.sc-found-in > :not(.sc-found, [hidden])) { align-items: flex-start; }
 .sc-found.ok .icon { color: var(--volt); }
 .sc-found.err { color: var(--coral); }
 .sc-desc-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
@@ -867,7 +871,7 @@ main:focus { outline: none; }
 .sc-sure-box .field-label { color: var(--ink-2); }
 .sc-sure-box:focus { outline: none; }
 /* Publish course's: the course's details over its buttons, a line each (see scPublishNow) */
-#sc-sure { scroll-margin: 72px 0 16px; }
+#sc-sure, #sc-details-live { scroll-margin: 72px 0 16px; }
 .sc-sum { margin: 0; display: grid; font: 500 14px/1.45 var(--body); }
 .sc-sum > div { display: grid; grid-template-columns: min(35%, 150px) minmax(0, 1fr); gap: 2px 14px; padding: 6px 0; border-top: 1px solid var(--line); }
 .sc-sum dt { color: var(--ink-3); overflow-wrap: anywhere; }
@@ -2977,7 +2981,12 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
             <span class="field-hint path-hint" id="sc-log-linux" data-i18n="ed.dropLinux">On Linux (Steam): ~/.local/share/Steam/steamapps/compatdata/2357570/pfx/drive_c/users/steamuser/Documents/Overwatch/Workshop</span>
             <div class="sc-file-row" id="sc-log-row">
               <label class="btn btn-sm sc-file"><input type="file" id="sc-file" accept=".txt,.json,text/plain,application/json"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg><span data-i18n="sc.file">Pick the log file</span></label>
-              <p class="sc-found" id="sc-found" role="status" hidden></p>
+              <div class="sc-found-in">
+                <p class="sc-found" id="sc-found" role="status" hidden></p>
+                <!-- Down to what the export changes, under the details (see "What's changed so far") -->
+                <button class="btn btn-sm" type="button" id="sc-live-go" hidden><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg><span data-i18n="sc.liveView">View changes</span></button>
+                <span class="field-hint" id="sc-live-none" data-i18n="sc.err.nothing" hidden>Nothing’s changed yet.</span>
+              </div>
             </div>
             <!-- Leads down to the box with Update in it (see "Older details") -->
             <p class="sc-found sc-older" id="sc-older" role="status" hidden><svg class="icon" aria-hidden="true"><use href="#i-bulb"/></svg><span><span data-i18n="upd.older">These details are in an older format.</span> <button class="text-link" type="button" data-i18n="upd.go">Update them below.</button></span></p>
@@ -3080,6 +3089,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
               <textarea id="sc-details-text" rows="14" spellcheck="false" autocomplete="off" aria-labelledby="sc-details-label" aria-describedby="sc-details-text-hint sc-details-text-found"></textarea>
               <p class="sc-found err" id="sc-details-text-found" role="status" hidden></p>
             </div>
+            <!-- What the form changes, as it's typed (see "What's changed so far") -->
+            <div class="sc-last" id="sc-details-live" role="group" tabindex="-1" data-i18n-aria="sc.live" aria-label="Changed so far, not saved yet" hidden></div>
             <div class="sc-file-row">
               <button class="btn btn-sm" type="button" id="sc-details-copy" aria-describedby="sc-details-hint"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span data-i18n="sc.detailsCopy">Copy details</span></button>
               <button class="btn btn-sm" type="button" id="sc-details-paste" aria-describedby="sc-details-hint"><svg class="icon" aria-hidden="true"><use href="#i-clipboard"/></svg><span data-i18n="sc.detailsPaste">Paste details</span></button>
@@ -4033,6 +4044,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "sc.savedBroken": "Saved! {name} is marked broken now.",
   "sc.savedFixed": "Saved! {name} is marked fixed now, and counts for the ratings again.",
   "sc.undo": "Undo",
+  "sc.live": "Changed so far, not saved yet",
+  "sc.liveView": "View changes",
   "sc.last": "Last change, {date}",
   "sc.lastRedone": "Last change, redone {date}",
   "sc.lastUndated": "Last change",
@@ -12851,6 +12864,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   let scOwn = null;
   let scStepLogs = {}; // what its last change, and last undo, did to its layout ({ undo, redo }, see scLayoutLog)
   let scOwnRead = Promise.resolve(); // it being read, which a log or course data waits for
+  let scByExport = false; // whether the layout in the form came from Export, not the details
+  // What's changed so far is told from this: { of (scEdit), own (scOwn), facts, text } (see scLiveSide), or null
+  let scWas = null, scLiveDue = false;
   function scOwnStart(c) {
     scOwn = null;
     scStepLogs = {};
@@ -12866,6 +12882,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       if (c.lobby) text = lib.dataWithLobby(text, c.lobby);
       scOwn = { text, key: lib.layoutKey(text), notes, team: lib.readCourseData(text).team };
       renderScTeam();
+      renderScLive();
       if (scEx || scFromData || scf("log").value.trim()) return;
       scData = text;
       renderScFound();
@@ -13125,6 +13142,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // The text in Export (typed, pasted, or a file's) into the form
   function scUseExport(text) {
     scUpdate.hide();
+    scByExport = !!text.trim();
     const read = scLogRead = scUseLog(text).then(() => {
       if (scLogRead !== read) return;
       scHintsWith(text);
@@ -13231,7 +13249,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   const scFormNow = () => ({
     values: Object.fromEntries(["name", "author", "desc", "video", "log"].map((k) => [k, scf(k).value])), data: scData,
     chips: scMakers.chips(), map: scMap, diff: scDiff, done: scf("done").checked, hints: scHints.map((h) => ({ ...h })), hintsOpen: scHintsOpen,
-    log: scLog, ex: scEx && { ...scEx }, lobby: scLobby, fromData: scFromData, noted: scNoted, under: scUnder, putLobby: scPutLobby, other: scOther,
+    log: scLog, ex: scEx && { ...scEx }, lobby: scLobby, byExport: scByExport, fromData: scFromData, noted: scNoted, under: scUnder, putLobby: scPutLobby, other: scOther,
     // What's typed in the details' box with a mistake in it
     typed: scDetailsBad ? { text: scf("details-text").value, bad: scDetailsBad, seen: scDetailsSeen } : null,
   });
@@ -13239,7 +13257,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scPastes.push(was);
     renderScPastes();
   }
-  const renderScPastes = () => { scf("details-unpaste").hidden = !scPastes.length; };
+  const renderScPastes = () => { scf("details-unpaste").hidden = !scPastes.length; renderScLive(); };
   async function scUnpaste() {
     const editing = scEdit;
     // What's still going in first, so it doesn't after
@@ -13260,6 +13278,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scLog = was.log;
     scEx = was.ex;
     scLobby = was.lobby;
+    scByExport = was.byExport;
     scFromData = was.fromData;
     scNoted = was.noted;
     scUnder = was.under;
@@ -14089,7 +14108,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scf("done").checked = false;
     scf("archive").checked = false;
     scData = scUnder = "";
-    scFromData = scNoted = false;
+    scByExport = scFromData = scNoted = false;
+    scWas = null;
     scLog = null;
     scEx = null;
     scLobby = null;
@@ -14368,6 +14388,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       // The details' course data has no name, author, or map of its own (see scBare)
       layout = scWhole(layout);
       scData = layout;
+      scByExport = false;
       scf("log").value = "";
       scf("file").value = "";
       scf("log").removeAttribute("aria-invalid");
@@ -14391,6 +14412,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       }
     } else if (lobby && editing) {
       // As if its lobby finder's log was pasted
+      scByExport = false;
       scf("log").value = "";
       scf("file").value = "";
       scLogRead = scUseLog("");
@@ -14480,11 +14502,13 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   function showScDetails() {
     scf("details-body").hidden = !scDetailsOpen;
     scf("details-toggle").setAttribute("aria-expanded", String(scDetailsOpen));
+    renderScLive();
   }
   // The form changed: the text follows, once for all that changed
   function renderScDetails() {
     drawScWip();
     scPublishOld();
+    renderScLive();
     if (!scDetailsOpen || scDetailsDue) return;
     scDetailsDue = requestAnimationFrame(() => { scDetailsDue = 0; fillScDetails(); });
   }
@@ -14569,7 +14593,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     // Both taken out: the course's own again
     if (moved && !layout && !d.lobby) {
       scUnder = "";
-      scFromData = false; // a new course's isn't kept under the emptied Export
+      scByExport = scFromData = false; // a new course's isn't kept under the emptied Export
       scf("log").value = "";
       scf("file").value = "";
       scLogRead = scUseLog("");
@@ -14624,6 +14648,95 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scShow("err", scDetailsBad, "details-text");
     return true;
   }
+
+  /* ---------- What's changed so far ----------
+     A git-style log of everything the form changes, like its Last change's, under the details' text, drawn as it's changed
+     (user, 2026-12-30). It shows with the text closed too after Paste details, and with an export in the form, where View
+     changes by Export leads down to it (user: a second log up there was confusing). A published course is compared with how it is now. A new one has nothing to compare with
+     until it has a layout, so that's with how it was when its first came in, or when it was last saved to the WIP courses.
+     The page compares them itself, with what the Worker does it with (editor/course-log.js).
+     With a mistake in the details' text, none of it is in the form, so the log stays as it was. */
+  let scLiveRead = null;
+  const loadCourseLog = () => scLiveRead || (scLiveRead = import("/editor/course-log.js").catch((e) => { scLiveRead = null; throw e; }));
+  // Details (as scDetailsNow gives them) to compare: { facts (as scWipLog takes them), text }. or: the facts to go by when there's no layout to count.
+  function scLiveSide({ d, data }, facts, or = {}) {
+    let count = { cps: or.cps, hints: or.hints };
+    try { const ex = window.BallkourImport.readCourseData(scWhole(data)); count = { cps: ex.cps.length - 1, hints: ex.hints.length }; } catch (e) { /* as it was */ }
+    return { facts: { name: d.name, ...facts, ...count }, text: scDetailsText({ d, data }) };
+  }
+  // The form now. The text hints and the video are as they'd be saved, and a hint with nothing in it yet isn't one.
+  function scLiveNow(was) {
+    const { d, data } = scDetailsNow(), video = d.video && cleanVideo(d.video);
+    if (d.hintTexts) d.hintTexts = d.hintTexts.map((h) => ({ cp: h.cp, text: scHintText(h.text) })).filter((h) => h.cp !== null && h.text);
+    // Without the course's own layout to compare it with (it couldn't be read), only how many checkpoints it has is
+    const side = scLiveSide({ d: { ...d, video: video || d.video }, data }, { map: scMap, author: scMakers.author(false), makers: scMakers.tagged().map((m) => m.name) }, was);
+    return scEdit && !scOwn ? { ...side, text: scDetailsText({ d, data: "" }) } : side;
+  }
+  // The published course as it is
+  function scLivePublished(c) {
+    const d = { [DETAILS_MARK]: DETAILS_VERSION, course: c.n, name: c.name, makers: [], map: mapName(c.map), difficulty: c.difficulty || "", description: c.description || "", video: c.video || "",
+      ...(!scf("hints-field").hidden ? { hintTexts: (Array.isArray(c.hintTexts) ? c.hintTexts : []).map((h) => ({ cp: h.cp, text: String(h.text || "") })) } : {}),
+      ...(!scOwn && c.lobby ? { lobby: c.lobby } : {}) };
+    return scLiveSide({ d, data: scOwn ? scBare(scOwn.text) : "" }, { map: c.map, author: c.author, makers: (Array.isArray(c.makers) ? c.makers : []).map((m) => m.name) }, c);
+  }
+  // Into a box only when it's different, with the lists in it scrolled to where they were
+  function scLivePut(box, html) {
+    box.hidden = !html;
+    if (box.scLive === html) return;
+    const lists = () => $$(".sc-diff-more", box), at = new Map(lists().map((el) => [el.parentElement.getAttribute("aria-label"), el.scrollTop]));
+    box.innerHTML = box.scLive = html;
+    lists().forEach((el) => { el.scrollTop = at.get(el.parentElement.getAttribute("aria-label")) || 0; });
+  }
+  // A new course's changes start over from the form as it is
+  function scLiveFresh() {
+    if (!scEdit) scWas = null;
+    renderScLive();
+  }
+  // Once for all that changed, and once what's being read is in the form
+  async function renderScLive() {
+    if (scLiveDue) return;
+    scLiveDue = true;
+    await new Promise((done) => { requestAnimationFrame(done); });
+    for (let read = null; read !== scLogRead;) {
+      read = scLogRead;
+      await Promise.all([read, scOwnRead]).catch(() => {});
+    }
+    scLiveDue = false;
+    drawScLive();
+  }
+  async function drawScLive() {
+    const box = scf("details-live"), editing = scEdit;
+    // By Export: View changes, or that there are none ("" for neither)
+    const byExport = (say) => { scf("live-go").hidden = say !== "go"; scf("live-none").hidden = say !== "none"; };
+    if (!editing && !scLayout()) {
+      scWas = null;
+      byExport("");
+      return scLivePut(box, "");
+    }
+    if (scLogBad()) {
+      byExport("");
+      if (scByExport) scLivePut(box, "");
+      return;
+    }
+    let lib;
+    try { [lib] = await Promise.all([loadCourseLog(), loadImport()]); } catch (e) { return; }
+    if (scEdit !== editing || scLiveDue) return; // it's drawn again for that
+    if (!scWas || scWas.of !== editing || scWas.own !== scOwn) scWas = { of: editing, own: scOwn, ...(editing ? scLivePublished(editing) : scLiveNow({})) };
+    const now = scLiveNow(scWas.facts), same = now.text === scWas.text;
+    let log = null;
+    try { if (!same) log = lib.textChanges(scWas.text, now.text); } catch (e) { console.error("Couldn't compare the course's details", e); }
+    const rows = scWipLog(scWas.facts, now.facts, log);
+    const some = !!rows || (!same && !log), fromExport = scByExport && !!scEx;
+    byExport(!fromExport ? "" : some ? "go" : editing ? "none" : "");
+    scLivePut(box, !(scDetailsOpen || scPastes.length || fromExport) ? "" : some
+      ? `<p class="sc-last-head">${esc(t("sc.live"))}</p>${rows ? `<ul class="sc-last-list">${rows}</ul>` : ""}${!same && !log ? `<p class="sc-last-why">${esc(t("wip.sureUnread"))}</p>` : ""}`
+      : scDetailsOpen ? `<p class="sc-last-why">${esc(t("sc.err.nothing"))}</p>` : "");
+  }
+  scf("live-go").addEventListener("click", () => {
+    const box = scf("details-live");
+    box.scrollIntoView({ block: "start", behavior: reduced ? "auto" : "smooth" });
+    box.focus({ preventScroll: true });
+  });
 
   // Whether there's an export (pasted, from a file, or typed in as course data) that can't be used, and what's wrong
   const scLogBad = () => !scLog && !scLobby && !(scEx && scEx.same) && (!!(scEx && scEx.error) || !!scf("log").value.trim());
@@ -14943,7 +15056,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     return [...new Set([...a.keys(), ...b.keys()])].sort((x, y) => x - y).filter((cp) => a.get(cp) !== b.get(cp))
       .map((cp) => (!b.has(cp) ? ["del", a.get(cp)] : !a.has(cp) ? ["add", b.get(cp)] : ["both", a.get(cp), b.get(cp)]));
   }
-  /* What a change did to a layout, as the Worker compared the two (log, from layoutChanges in cloudflare/course-log.js,
+  /* What a change did to a layout, as the two were compared (log, from layoutChanges in editor/course-log.js,
      which says what each part is, and says the same in English for Ballkyrie's DMs: keep the two in step), or null when
      it couldn't: how many checkpoints it has (from and to: the course's fields) with what changed at each under them, then
      the same for its recorded hints, and its spawn, control point, and own sizes and colors, a diff each. Counts are left
@@ -15510,6 +15623,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   function scWipFrom(x) {
     scWip = x ? { ...x, name: (scEx && !scEx.error && scEx.name) || x.name } : null;
     drawScWip();
+    scLiveFresh();
   }
   // Once it's known who's signed in, and which courses there are
   async function scTakeKept() {
@@ -17109,6 +17223,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         // Only its owner's leaves the list once it's published, by the name its layout has, as the form's can change
         else if (scEdit === editing) {
           scWip = out.course.mine ? { id: out.course.id, v: out.course.v, name: (scEx && scEx.name) || name, blank } : null;
+          if (scDraftText() === draft) scLiveFresh();
           drafts.settle("submit", draft);
           if (scMade) drafts.settle("make", scMade.from);
         }

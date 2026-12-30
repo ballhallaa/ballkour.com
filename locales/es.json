@@ -658,6 +658,8 @@
   "sc.savedArchived": "¡Guardado! Las carreras de {name} ya están en una clasificación anterior. Puede que Obtener código todavía dé el diseño antiguo durante unos 10 minutos.",
   "sc.savedBroken": "¡Guardado! {name} ya está marcado como roto.",
   "sc.savedFixed": "¡Guardado! {name} ya está marcado como arreglado y vuelve a contar para las puntuaciones.",
+  "sc.live": "Cambios hasta ahora, aún sin guardar",
+  "sc.liveView": "Ver cambios",
   "sc.last": "Último cambio, {date}",
   "sc.lastRedone": "Último cambio, rehecho el {date}",
   "sc.lastUndated": "Último cambio",

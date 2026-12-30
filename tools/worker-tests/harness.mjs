@@ -21,13 +21,15 @@ export const SITE = "https://ballkour.com";
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "ballkour-worker-"));
 process.on("exit", () => fs.rmSync(tmp, { recursive: true, force: true }));
 fs.writeFileSync(path.join(tmp, "package.json"), '{"type":"module"}');
+for (const dir of ["cloudflare", "editor"]) fs.mkdirSync(path.join(tmp, dir));
+fs.copyFileSync(path.join(ROOT, "editor/course-log.js"), path.join(tmp, "editor/course-log.js")); // which the page has too
 for (const f of fs.readdirSync(path.join(ROOT, "cloudflare")).filter((x) => x.endsWith(".js"))) {
-  fs.writeFileSync(path.join(tmp, f), fs.readFileSync(path.join(ROOT, "cloudflare", f), "utf8")
+  fs.writeFileSync(path.join(tmp, "cloudflare", f), fs.readFileSync(path.join(ROOT, "cloudflare", f), "utf8")
     .replace('import { DurableObject } from "cloudflare:workers";', "class DurableObject { constructor(ctx, env) { this.ctx = ctx; this.env = env; } }")
     // As a deploy fills it in (cloudflare/compiler.js)
     .replace('COMPILER = ""', 'COMPILER = "test"').replace('PREMADE = ""', 'PREMADE = "test"'));
 }
-const worker = (await import(pathToFileURL(path.join(tmp, "worker.js")).href)).default;
+const worker = (await import(pathToFileURL(path.join(tmp, "cloudflare/worker.js")).href)).default;
 
 const b64 = (s) => Buffer.from(s, "utf8").toString("base64");
 const unb64 = (s) => Buffer.from(s, "base64").toString("utf8");
