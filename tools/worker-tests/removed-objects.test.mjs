@@ -26,6 +26,6 @@ test("older course data with them can still be pasted", () => {
   const { grapples, piledriver, ...first } = data.checkpoints[0];
   assert.deepEqual([grapples, piledriver], ["Unlimited", true]);
   data.checkpoints[0] = { ...first, bot: [8, 3, 2], abilities: [7, 1, 1] };
-  data.checkpoints[0].objects.push({ kind: 9, size: 2, at: [6, 3, 2], value: 15 });
+  data.checkpoints[0].objects = [{ kind: 9, size: 2, at: [6, 3, 2], value: 15 }];
   assert.equal(I.courseData(I.readCourseData(JSON.stringify(data))), I.courseData(ex));
 });

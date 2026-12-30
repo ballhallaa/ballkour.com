@@ -88,10 +88,8 @@ test("a checkpoint is a few short lines, with its orbs and objects one to a line
       "cp": 1, "at": [10, 1, 2],
       "grapples": "Unlimited", "piledriver": false,
       "bhops": 0,
-      "objects": [
-        { "kind": "Anti-Orb", "size": 8, "at": [1, 2, 3] },
-        { "kind": "Freewalk Cloud", "size": 2, "at": [4, 5, 6] }
-      ]
+      "antiOrbs": [{ "at": [1, 2, 3], "size": 8 }],
+      "freewalkClouds": [{ "at": [4, 5, 6], "size": 2 }]
     },
 `), now);
   assert.ok(now.endsWith(`    {
@@ -134,7 +132,7 @@ test("a checkpoint's abilities, freewalk, bhops, colors, and objects are in word
   const words = I.courseData(I.readCourseData(NUMBERS));
   assert.deepEqual(cpLines(words), [
     '{ "cp": 0, "at": [0, 1, 2], "grapples": 1, "cooldown": 5, "piledriver": true, "ring": 3, "freewalk": "Grapple/Fireball", "colors": { "ring": "Red", "lightShaft": "None" } }',
-    '{ "cp": 1, "at": [10, 1, 2], "grapples": "Unlimited", "piledriver": false, "bhops": 0, "objects": [{ "kind": "Anti-Orb", "size": 8, "at": [1, 2, 3] }, { "kind": "Freewalk Cloud", "size": 2, "at": [4, 5, 6] }] }',
+    '{ "cp": 1, "at": [10, 1, 2], "grapples": "Unlimited", "piledriver": false, "bhops": 0, "antiOrbs": [{ "at": [1, 2, 3], "size": 8 }], "freewalkClouds": [{ "at": [4, 5, 6], "size": 2 }] }',
     '{ "cp": 2, "at": [20, 1, 2], "grapples": 0, "piledriver": true, "freewalk": "Grapple/Fireball", "bhops": 0 }',
     '{ "cp": 3, "at": [30, 1, 2], "colors": { "ring": "Yellow" } }',
   ]);
@@ -212,8 +210,8 @@ test("what's typed around the numbers stays, and so do numbers the words can't s
 });
 
 test("an object's size is only its size: the value it had again until 2026-12-29 is taken out, and does nothing", () => {
-  const objects = (list) => I.numberCps(NUMBERS).replace(/"objects": \[[^]*?\n {6}\]/, `"objects": [${list}]`);
-  const now = objects('{ "kind": "Anti-Orb", "size": 9, "at": [1, 2, 3] }');
+  const lists = (put) => I.numberCps(NUMBERS).replace(/"antiOrbs": .*\n.*"freewalkClouds": .*/, put), objects = (list) => lists(`"objects": [${list}]`);
+  const now = lists('"antiOrbs": [{ "at": [1, 2, 3], "size": 9 }]');
   for (const was of ['{ "kind": "Anti-Orb", "size": 9, "at": [1, 2, 3], "value": 8 }', '{ "value": 8, "kind": "Anti-Orb", "size": 9, "at": [1, 2, 3] }', '{ "kind": "Anti-Orb", "size": 9, "value": 9, "at": [1, 2, 3] }']) {
     const old = objects(was), log = textChanges(old, now);
     assert.deepEqual([I.isOldFormat(old), I.numberCps(old), I.isOldFormat(now)], [true, now, false]);
@@ -225,6 +223,49 @@ test("an object's size is only its size: the value it had again until 2026-12-29
   const noted = objects('{ "kind": "Anti-Orb", "size": 9, "at": [1, 2, 3], "value": /* mine */ 9 }');
   assert.deepEqual([I.numberCps(noted), I.isOldFormat(noted)], [noted, false]);
   assert.throws(() => I.readCourseData(objects('{ "kind": "Anti-Orb", "sise": 9, "at": [1, 2, 3] }')), (e) => /has "sise", which isn't one of "kind", "size", "at"$/.test(e.detail));
+});
+
+test("each kind of object has its own list, and the one list they shared until 2026-12-29 is split into them", () => {
+  const cp = (lists) => I.numberCps(NUMBERS).replace(/"antiOrbs": .*\n.*"freewalkClouds": .*/, lists);
+  const old = cp(`"objects": [
+        { "kind": "Freewalk Cloud", "size": 2, "at": [4, 5, 6] },
+        { "kind": "anti-orb", "size": 8, "at": [1, 2, 3] },
+        { "kind": "Anti-Grapple Orb", "size": 3, "at": [7, 8, 9] },
+        { "kind": 10, "size": 4, "at": [7, 7, 7] },
+        { "kind": "Anti-Orb", "size": 5, "at": [3, 2, 1] }
+      ]`);
+  const now = cp(`"antiOrbs": [
+        { "at": [1, 2, 3], "size": 8 },
+        { "at": [3, 2, 1], "size": 5 }
+      ],
+      "grappleOrbs": [{ "at": [7, 7, 7], "size": 4 }],
+      "antiGrappleOrbs": [{ "at": [7, 8, 9], "size": 3 }],
+      "freewalkClouds": [{ "at": [4, 5, 6], "size": 2 }]`);
+  assert.deepEqual([I.isOldFormat(old), I.numberCps(old), I.isOldFormat(now)], [true, now, false]);
+  assert.equal(I.numberCps(old.replace(/\n/g, "\r\n")), now.replace(/\n/g, "\r\n"));
+  // The same course, whatever order they were in
+  assert.deepEqual(I.readCourseData(old), I.readCourseData(now));
+  assert.deepEqual([I.layoutKey(old), I.courseData(I.readCourseData(old))], [I.layoutKey(now), now]);
+  const log = textChanges(old, now);
+  assert.deepEqual([log.settings, log.cps, log.notes], [[], { gone: [], added: [], changed: [] }, null]);
+  // The comment they had says the new lists instead, and isn't a maker's
+  const kinds = '  // objects\' kind: "Anti-Orb", "Grapple Orb", "Anti-Grapple Orb", or "Freewalk Cloud"';
+  const noted = old.replace(/ {2}\/\/ goalOrbs, antiOrbs.*\n.*/, kinds);
+  assert.ok(noted.includes(kinds));
+  assert.equal(I.numberCps(noted), now);
+  assert.equal(textChanges(noted, now).notes, null);
+  // A kind that's gone stays in "objects", and so does a wrong one, for its mistake to be said
+  const gone = I.numberCps(cp('"objects": [{ "kind": 5, "size": 1, "at": [1, 1, 1] }, { "kind": 0, "size": 8, "at": [1, 2, 3] }, { "kind": "Orb", "size": 1, "at": [1, 1, 1] }]'));
+  assert.ok(gone.includes(`      "antiOrbs": [{ "at": [1, 2, 3], "size": 8 }],
+      "objects": [
+        { "kind": 5, "size": 1, "at": [1, 1, 1] },
+        { "kind": "Orb", "size": 1, "at": [1, 1, 1] }
+      ]
+`), gone);
+  assert.throws(() => I.readCourseData(gone), (e) => /object 1's "kind" should be/.test(e.detail));
+  for (const [list, says] of [['[{ "at": [1, 2, 3] }]', /^Checkpoint 1's anti-orb 0's "size" should be a number of 0 or more$/], ['[{ "at": [1, 2, 3], "size": 1, "kind": 0 }]', /^Checkpoint 1's anti-orb 0 has "kind", which isn't one of "at", "size"$/], ["{}", /^Checkpoint 1's "antiOrbs" should be a list/]])
+    assert.throws(() => I.readCourseData(cp(`"antiOrbs": ${list}`)), (e) => says.test(e.detail) || assert.fail(e.detail));
+  assert.throws(() => I.readCourseData(cp('"antiOrb": []')), (e) => /has "antiOrb", which isn't one of .*"antiOrbs"/.test(e.detail) && !/"objects"/.test(e.detail));
 });
 
 test("words are read in any case, and a wrong one says what it should be", () => {
@@ -254,7 +295,7 @@ test("the log of a WIP course's change reads the words like the numbers, and lea
   assert.deepEqual([none.settings, none.cps, none.notes], [[], { gone: [], added: [], changed: [] }, null]);
   assert.deepEqual(textChanges(NUMBERS, I.withoutNotes(words)).notes, null);
   assert.deepEqual(textChanges(words, I.withoutNotes(NUMBERS)).notes, null);
-  const more = words.replace('"grapples": 1, "cooldown": 5', '"grapples": "Unlimited"').replace('"freewalk": "Grapple/Fireball",\n      "colors": { "ring": "Red"', '"freewalk": "On", "bhops": 3,\n      "colors": { "ring": "Blue"').replace('"kind": "Anti-Orb"', '"kind": "grapple orb"')
+  const more = words.replace('"grapples": 1, "cooldown": 5', '"grapples": "Unlimited"').replace('"freewalk": "Grapple/Fireball",\n      "colors": { "ring": "Red"', '"freewalk": "On", "bhops": 3,\n      "colors": { "ring": "Blue"').replace('"antiOrbs"', '"grappleOrbs"')
     .replace('"lightShaft": "None" },\n  //', '"lightShaft": "Black" }, // mine\n  //');
   const { settings, cps, notes } = textChanges(NUMBERS, more);
   assert.deepEqual(settings, [["lightShaftColor", 15, 14]]);
