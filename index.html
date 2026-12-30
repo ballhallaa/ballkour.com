@@ -13879,8 +13879,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   }
   function scDetailsText(now = scDetailsNow()) {
     const { hintTexts, ...rest } = now.d, data = now.data;
-    if (!data) return JSON.stringify(now.d, null, 2) + "\n";
-    const part = (o) => JSON.stringify(o, null, 2).slice(2, -2); // its lines, without the { } around them
+    // Each tagged maker on one line, and a list of only one on its own, as stackedMakers in editor/import.js has them,
+    // which may not be loaded yet
+    const lines = (o) => JSON.stringify(o, null, 2).replace(/\{\n {6}("id": .*)\n {6}("name": .*)\n {4}\}/g, "{ $1 $2 }").replace(/("makers": \[)\n {4}(.*)\n {2}\]/, "$1$2]");
+    if (!data) return lines(now.d) + "\n";
+    const part = (o) => lines(o).slice(2, -2); // its lines, without the { } around them
     // As it's written, comments and all, a step further in, or in quotes when it isn't JSON, which would break the rest
     let inside = JSON.stringify(data);
     try { if (/^\{/.test(data) && JSON.parse(window.BallkourImport.withoutNotes(data))) inside = data.replace(/\n(?=.)/g, "\n  "); } catch (e) { /* in quotes */ }

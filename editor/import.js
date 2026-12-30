@@ -1349,18 +1349,21 @@ rule "Checkpoints":
   // A list with each thing in it on its own line, or on the same one when there's only one. pad: the spaces its line starts with
   const stacked = (list, pad) => (Array.isArray(list) && list.length > 1 ? `[\n${list.map((v) => `${pad}  ${inline(v)}`).join(",\n")}\n${pad}]` : inline(list));
   // Which of a checkpoint's settings share a line. Its objects come after them, a list for each kind, one to a line.
-  const CP_LINES = [["cp", "at"], ["grapples", "cooldown", "piledriver", "abilities"], ["ring", "endRing", "landing"], ["freewalk", "bhops", "rules"], ["colors"]];
+  const CP_LINES = [["cp", "at"], ["grapples", "cooldown", "abilities"], ["piledriver"], ["ring", "endRing"], ["landing"], ["freewalk", "bhops", "rules"], ["colors"]];
+  // Until later on 2026-12-29, piledriver and landing were at the end of the line before theirs (see withBlocks)
+  const OLD_CP_LINES = [["cp", "at"], ["grapples", "cooldown", "piledriver", "abilities"], ["ring", "endRing", "landing"], ["freewalk", "bhops", "rules"], ["colors"]];
   const CP_LISTS = ["goalOrbs", ...Object.keys(OBJECT_LISTS), "objects"];
   /* A checkpoint, or a recorded hint, over a few short lines (user, 2026-12-29: until then each was on one line, of up
      to 550 characters for a checkpoint). A hint has a line for each part of it. */
   const block = (lines, pad) => `{\n${lines.map((l) => `${pad}  ${l}`).join(",\n")}\n${pad}}`;
   const pairs = (row, keys) => keys.filter((k) => row[k] !== undefined).map((k) => `${JSON.stringify(k)}: ${inline(row[k])}`).join(", ");
-  function cpBlock(row, pad) {
-    const known = [...CP_LINES.flat(), ...CP_LISTS, "hintText"];
+  function cpBlock(row, pad, lines = CP_LINES) {
+    const known = [...lines.flat(), ...CP_LISTS, "hintText"];
     // Its text hint is last
-    return block([...CP_LINES.map((keys) => pairs(row, keys)), pairs(row, Object.keys(row).filter((k) => !known.includes(k))),
+    return block([...lines.map((keys) => pairs(row, keys)), pairs(row, Object.keys(row).filter((k) => !known.includes(k))),
       ...CP_LISTS.map((k) => (row[k] === undefined ? "" : `${JSON.stringify(k)}: ${stacked(row[k], `${pad}  `)}`)), pairs(row, ["hintText"])].filter(Boolean), pad);
   }
+  const oldCpBlock = (row, pad) => cpBlock(row, pad, OLD_CP_LINES);
   const hintBlock = (row, pad) => block(Object.keys(row).map((k) => pairs(row, [k])).filter(Boolean), pad);
   function courseData(ex) {
     const d = (i) => (typeof ex.defaults[i] === "number" ? ex.defaults[i] : TEMPLATE_DEFAULTS[i]);
@@ -1419,12 +1422,12 @@ rule "Checkpoints":
     }
     return found;
   }
-  // Course data with another lobby, or team (1 or 2), the rest as it's written
+  // Course data with another lobby, or team (1 or 2), or a form's details with other makers, the rest as it's written
   function dataWith(text, key, value) {
-    const at = valueAt(text, key);
-    if (at) return text.slice(0, at[0]) + inline(value) + text.slice(at[1]);
+    const at = valueAt(text, key), put = key === "makers" ? stacked(value, "  ") : inline(value);
+    if (at) return text.slice(0, at[0]) + put + text.slice(at[1]);
     const open = withoutNotes(text).indexOf("{") + 1;
-    return `${text.slice(0, open)}\n  "${key}": ${inline(value)},${text.slice(open)}`;
+    return `${text.slice(0, open)}\n  "${key}": ${put},${text.slice(open)}`;
   }
   const dataWithLobby = (text, lobby) => dataWith(text, "lobby", lobby);
   const dataWithTeam = (text, team) => dataWith(text, "team", team);
@@ -1670,7 +1673,18 @@ rule "Checkpoints":
   const saysMakers = (text) => isDetails(text) && ["makers", "author"].some((k) => valueAt(text, k));
   // Course data, or a form's details with it in them, as it's shown: its checkpoints' numbers put right (numberCps), and
   // its name, makers, and map only once, with its text hints in their checkpoints
-  const tidyText = (text) => { const once = saysMakers(text); return placeHints(saidOnce(newDetails(withData(text, (data) => numberCps(once ? withoutAuthor(data) : data))))); };
+  const tidyText = (text) => { const once = saysMakers(text); return placeHints(saidOnce(stackedMakers(newDetails(withData(text, (data) => numberCps(once ? withoutAuthor(data) : data)))))); };
+  // A form's details with each of their makers on a line of its own (user, 2026-12-29), or on the list's line when there's
+  // only one. A list with a comment in it, or that doesn't start on a line of its own, stays as it's written.
+  function stackedMakers(text) {
+    const at = isDetails(text) && valueAt(text, "makers"), was = at && text.slice(...at);
+    if (!at || withoutNotes(was) !== was || !/(?:^|\n)[ \t]*"makers"\s*:\s*$/.test(text.slice(0, at[0]))) return text;
+    let makers;
+    try { makers = JSON.parse(was); } catch (e) { return text; }
+    if (!Array.isArray(makers)) return text;
+    const [pad] = /[ \t]*(?="makers"\s*:\s*$)/.exec(text.slice(0, at[0]));
+    return text.slice(0, at[0]) + stacked(makers, pad).replace(/\n/g, text.includes("\r\n") ? "\r\n" : "\n") + text.slice(at[1]);
+  }
   // A form's details with their mark by its name now, and whoever "author" said in their makers (see detailsAuthor)
   function newDetails(text) {
     if (!isDetails(text)) return text;
@@ -1683,7 +1697,7 @@ rule "Checkpoints":
     const makers = splitNames(detailsAuthor(d)).map((name) => tagged.find((m) => makerName(m).toLowerCase() === name.toLowerCase()) || name);
     if (d.makers !== undefined) return dataWith(withoutAuthor(text), "makers", makers);
     const at = valueAt(text, "author"), from = withoutNotes(text).lastIndexOf('"author"', at[0] - 1);
-    return `${text.slice(0, from)}"makers": ${inline(makers)}${text.slice(at[1])}`;
+    return `${text.slice(0, from)}"makers": ${stacked(makers, "  ")}${text.slice(at[1])}`;
   }
   /* Whether the text is course data, or a form's details, written the way they were before: tidyText changes more in it
      than its checkpoints' numbers, and a text hint typed in the course data's list, which are put right in new text too.
@@ -1722,7 +1736,7 @@ rule "Checkpoints":
   }
   // Course data in a form's details, with these makers, and its name and map as theirs
   const inDetails = (text, makers, n) =>
-    saidOnce(`{\n  "detailsVersion": 1,\n  "course": ${n >= 0 ? n : null},\n  "makers": ${inline(makers)},\n  "courseData": ${withoutAuthor(text).trim().replace(/\n(?=.)/g, "\n  ")}\n}\n`);
+    saidOnce(`{\n  "detailsVersion": 1,\n  "course": ${n >= 0 ? n : null},\n  "makers": ${stacked(makers, "  ")},\n  "courseData": ${withoutAuthor(text).trim().replace(/\n(?=.)/g, "\n  ")}\n}\n`);
   // The text with these of a form's fields too ({ difficulty, description, video }), where it has none of its own. Course
   // data on its own goes in a form's details for them, with these makers.
   function textWithFields(text, fields, makers, n = -1) {
@@ -1859,15 +1873,19 @@ rule "Checkpoints":
   const isRows = (rows) => Array.isArray(rows) && rows.every((r) => r && typeof r === "object" && !Array.isArray(r) && Object.keys(r).length);
   /* A list from when each checkpoint and recorded hint was on one line (until 2026-12-29), over a few lines each, as
      courseData writes them now. Once any of them is, the list is a new one, and a line typed into it stays as it's
-     written. So does one with a comment in it, or with something else before it on its line. */
-  function withBlocks(text, key, rows, put) {
-    let old = isRows(rows) && rows.length > 0;
-    if (old) withRows(text, key, (row) => { if (row.includes("\n")) old = false; return row; });
-    if (!old) return text;
+     written, but one that's just as they were written before (old) is written as they are now. One with a comment in it,
+     or with something else before it on its line, stays too. */
+  function withBlocks(text, key, rows, put, old = null) {
+    if (!isRows(rows) || !rows.length) return text;
+    let short = true;
+    withRows(text, key, (row) => { if (row.includes("\n")) short = false; return row; });
+    if (!short && !old) return text;
     const end = text.includes("\r\n") ? "\r\n" : "\n";
     return withRows(text, key, (row, i, start) => {
       const pad = text.slice(text.lastIndexOf("\n", start - 1) + 1, start);
-      return /\S/.test(pad) || withoutNotes(row) !== row ? row : put(JSON.parse(row), pad).replace(/\n/g, end);
+      if (/\S/.test(pad) || withoutNotes(row) !== row) return row;
+      const its = JSON.parse(row);
+      return short || old(its, pad) === row.replace(/\r\n/g, "\n") ? put(its, pad).replace(/\n/g, end) : row;
     });
   }
   // A recorded hint's text with null for each action with no anchor (see anchorOf), which could say [0, 0, 0] until
@@ -1898,7 +1916,7 @@ rule "Checkpoints":
     });
     const hints = data[HINTS_KEY] || data[OLD_HINTS_KEY];
     if (isRows(hints) && valueAt(text, HINTS_KEY)) text = withRows(text, HINTS_KEY, nullAnchors);
-    return withBlocks(withBlocks(text, "checkpoints", rows, cpBlock), HINTS_KEY, hints, hintBlock);
+    return withBlocks(withBlocks(text, "checkpoints", rows, cpBlock, oldCpBlock), HINTS_KEY, hints, hintBlock);
   }
   // What course data's layout is, the same for two with the same one, whatever comments, name, maker, and map they have
   const layoutKey = (text) => JSON.stringify(exportLines(readCourseData(text)).filter(([kind]) => !["course", "author", "map"].includes(kind)));

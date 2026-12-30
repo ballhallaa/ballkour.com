@@ -45,15 +45,15 @@ test("a course that's only been started has them before its hintEffects, even wh
 
 const inForm = (data) => I.inDetails(data, ["Someone"], -1);
 test("each is in its checkpoint, as its last line, and out again leaves the text as it was", () => {
-  const hints = [{ cp: 0, text: 'Say "go"' }, { cp: 1, text: "Jump\nnow" }], noted = text.replace('"team": 1,', '"team": 1, // mine').replace('"grapples": 1, "piledriver": true', '$& // the start').replace('"hintEffects"', "// recorded\n  $&");
-  const oneRow = text.replace(/\{\n\s+"cp": 1, (.*)\n\s+(.*)\n\s+\}/, '{ "cp": 1, $1 $2 }'), bare = text.replace(/("at": \[10, 1, 2\]),\n.*\n/, "$1\n");
+  const hints = [{ cp: 0, text: 'Say "go"' }, { cp: 1, text: "Jump\nnow" }], noted = text.replace('"team": 1,', '"team": 1, // mine').replace(/"grapples": 1,\n +"piledriver": true/, "$& // the start").replace('"hintEffects"', "// recorded\n  $&");
+  const oneRow = text.replace(/\{\n\s+"cp": 1, (.*)\n\s+(.*)\n\s+(.*)\n\s+\}/, '{ "cp": 1, $1 $2 $3 }'), bare = text.replace(/("at": \[10, 1, 2\]),\n.*\n.*\n/, "$1\n");
   for (const data of [text, noted, oneRow, bare]) for (const t of [data, inForm(data), data.replace(/\n/g, "\r\n")]) {
     const some = I.putHints(t, hints), rows = (I.isDetails(some) ? read(some).courseData : read(some)).checkpoints;
     assert.deepEqual([rows.map((r) => r.hintText), I.detailsHints(some)], [['Say "go"', "Jump\nnow", undefined], hints]);
     assert.deepEqual([I.takeHints(some), I.takeHints(I.putHints(t, [], true)), I.takeHints(t)], [t, t, t]);
     assert.equal(I.isOldFormat(some), I.isOldFormat(t));
   }
-  assert.match(I.putHints(inForm(text), hints), /\n {8}"cp": 0, "at": \[0, 1, 2\],\n {8}"grapples": 1, "piledriver": true,\n {8}"hintText": "Say \\"go\\""\n {6}\}/);
+  assert.match(I.putHints(inForm(text), hints), /\n {8}"cp": 0, "at": \[0, 1, 2\],\n {8}"grapples": 1,\n {8}"piledriver": true,\n {8}"hintText": "Say \\"go\\""\n {6}\}/);
   // They're no part of the layout, and the log has none
   const some = I.putHints(text, hints);
   assert.deepEqual([I.layoutKey(some), I.latestExport(some), I.readCourseData(some)], [I.layoutKey(text), I.latestExport(text), I.readCourseData(text)]);

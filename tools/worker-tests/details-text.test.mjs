@@ -101,13 +101,13 @@ test("the checkpoints are numbered inside the details too", () => {
 
 test("the course data in the details has no name or author, and is read with theirs", () => {
   const now = I.tidyText(details), without = JSON.parse(I.withoutNotes(now)).courseData;
-  const numbered = (text) => I.withData(text, I.numberCps).replace('"name": "Old", ', "").replace(/,\n {2}"hintTexts": .*/, "").replace('"grapples": "Unlimited", "piledriver": true', '$&,\n        "hintText": "Kept too"');
+  const numbered = (text) => I.withData(text, I.numberCps).replace('"name": "Old", ', "").replace(/,\n {2}"hintTexts": .*/, "").replace(/"makers": .*,/, `"makers": [\n    ${JSON.stringify(TAGGED).replace(/[:,]/g, "$& ").replace("{", "{ ").replace("}", " }")},\n    "C",\n    "D"\n  ],`).replace(/"grapples": "Unlimited",\n +"piledriver": true/, '$&,\n        "hintText": "Kept too"');
   assert.equal(now, numbered(details).replace('    "author": "A",\n', ""));
   assert.deepEqual([without.author, without.name, I.readCourseData(now).name], [undefined, undefined, "New"]);
   assert.equal(I.tidyText(now), now);
   for (const read of [I.readCourseData(now), I.readCourseData(I.plainData(now, () => ""))]) assert.equal(read.author, "B, C, & D");
   assert.ok(I.latestExport(now).some(([kind, rest]) => kind === "author" && rest === "B, C, & D"));
-  assert.equal(I.readCourseData(now.replace(/"makers": .*,/, '"makers": [],')).author, "");
+  assert.equal(I.readCourseData(now.replace(/"makers": [^\]]*\],/, '"makers": [],')).author, "");
   // With nobody else saying it, it stays: course data on its own, and details with no makers
   assert.equal(I.tidyText(data), I.numberCps(data));
   const unsaid = details.replace(/"makers": .*,\n {2}/, "");
@@ -272,4 +272,22 @@ test("a course's name can be another one than its log or code has", () => {
   assert.equal(define(I.newCourseFiles({ name: "" })), '"New Course"');
   assert.equal(define(I.courseFiles(data, { name: "Canal" })), '"Canal"');
   assert.equal(define(I.courseFiles(data)), JSON.stringify(I.readCourseData(data).name));
+});
+
+test("each maker is on a line of its own, and a list of only one on its own line", () => {
+  const list = (text) => /\n  "makers": ([^]*?\]),\n/.exec(text)[1], more = ["C", TAGGED];
+  const two = '[\n    "C",\n    { "id": "123456789012345678", "name": "B" }\n  ]';
+  const made = I.textWithMakers(data, more);
+  assert.deepEqual([list(made), list(I.textWithMakers(made, more)), list(I.textWith(made, "author", "C & B"))], [two, two, two]);
+  assert.equal(list(I.textWithMakers(made, [TAGGED])), '[{ "id": "123456789012345678", "name": "B" }]');
+  // However they were laid out
+  for (const was of [JSON.stringify(more), JSON.stringify(more, null, 2).replace(/\n/g, "\n  ")]) {
+    const old = made.replace(two, was);
+    assert.deepEqual([I.tidyText(old), I.isOldFormat(old)], [I.tidyText(made), true]);
+    assert.equal(I.tidyText(old.replace(/\n/g, "\r\n")), I.tidyText(made).replace(/\n/g, "\r\n"));
+  }
+  assert.equal(I.isOldFormat(I.tidyText(made)), false);
+  // One with a comment stays
+  const noted = made.replace(two, '["C", /* me */ "B"]');
+  assert.equal(list(I.tidyText(noted)), '["C", /* me */ "B"]');
 });
