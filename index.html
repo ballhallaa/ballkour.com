@@ -552,6 +552,7 @@ main:focus { outline: none; }
 /* The one form, right under the text above it, and the line between its two ways to begin */
 .mc-body > #mc-form { padding-top: 0; border-top: 0; }
 #mc-form:focus { outline: none; }
+.mc-open-name { line-height: 1.15; overflow-wrap: anywhere; }
 .mc-or { padding-top: 16px; border-top: 1px solid var(--line); }
 .mc-title { margin: 0; font: italic 700 20px/1 var(--display); letter-spacing: .02em; text-transform: uppercase; color: var(--ink); }
 .mc-sub { margin: 0; font: 600 15.5px/1.25 var(--body); color: var(--ink); }
@@ -2609,9 +2610,13 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
 
           <!-- One form for a course that's being started and one that's been built, as both ask for the same things (user,
                2026-12-29: they were two tabs with the same boxes). What's only for one of them says which (data-mc-only: "new" or
-               "course"), and shows only then (see showParts). -->
+               "course", "open" for a course or a WIP course with nothing built yet, or "empty" for neither), and shows
+               only then (see showParts). -->
           <section class="sub-form mc-part" id="mc-form" tabindex="-1" aria-label="Make a course" data-i18n-aria="make.open">
-            <h4 class="mc-title field-wide" data-mc-only="new" data-i18n="ed.have">Already have a course?</h4>
+            <h4 class="mc-title field-wide" data-mc-only="empty" data-i18n="ed.have">Already have a course?</h4>
+            <!-- With one open, its name's there instead, and for one with nothing built yet, what's next (see showParts) -->
+            <h4 class="mc-title mc-open-name field-wide" id="mc-open-name" data-mc-only="open" dir="auto" hidden></h4>
+            <p class="mc-text field-wide" id="mc-open-next" hidden></p>
             <!-- A log, or a course's Workshop code, read back into its course and compiled again with the newest engine
                  (BallkourImport.parseCode). Details as text go in here too. -->
             <div class="field field-wide" id="mc-drop">
@@ -2663,8 +2668,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
                 <p class="sc-found" id="mc-data-said" role="status" hidden></p>
               </div>
             </div>
-            <!-- Back to starting one, with a course in here -->
-            <div class="field field-wide" data-mc-only="course" hidden>
+            <!-- Back to starting one, with one open -->
+            <div class="field field-wide" data-mc-only="open" hidden>
               <div class="sc-file-row"><button class="btn btn-sm" type="button" id="mc-restart"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg><span data-i18n="ed.restart">Start a new course</span></button></div>
               <div class="rev-ask" id="mc-restart-ask" role="group" aria-labelledby="mc-restart-q" hidden>
                 <span class="rev-q" id="mc-restart-q" data-i18n="ed.restartAsk">Start a new course? The one that’s in here now has changes that aren’t saved, and they’ll be gone.</span>
@@ -2673,7 +2678,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
               </div>
             </div>
             <!-- A blank course on a map, to make it in the game's editor (tools/editor.py new) -->
-            <h4 class="mc-title mc-or field-wide" data-mc-only="new" data-i18n="ed.orNew">Or start a new one</h4>
+            <h4 class="mc-title mc-or field-wide" data-mc-only="empty" data-i18n="ed.orNew">Or start a new one</h4>
             <!-- Left empty, it's the map's name, in English, or "New Course" with no map picked yet (see courseNameFor) -->
             <div class="field">
               <span class="sc-desc-head"><label class="field-label" for="mc-name" data-i18n="sc.name">Course name</label><span class="sc-count" id="mc-name-count" aria-hidden="true">0/25</span></span>
@@ -14989,9 +14994,16 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     function showParts() {
       // From a private link it's only that course, with no details or code to show for one that's only started
       mc("form").hidden = !!view && (!view.course || isBlank(view.course));
-      $$("[data-mc-only]", mc("form")).forEach((el) => { el.hidden = (el.dataset.mcOnly === "course") !== built; });
+      // A WIP course that's only started is one they have too, so nothing about starting one (user, 2026-12-29)
+      const started = !built && !!me && !!blankTarget(), open = built || started;
+      const shown = { new: !built, course: built, open, empty: !open };
+      $$("[data-mc-only]", mc("form")).forEach((el) => { el.hidden = !shown[el.dataset.mcOnly]; });
+      const name = scLine(courseName.value) || courseName.placeholder;
+      mc("open-name").textContent = open ? name : "";
+      mc("open-next").hidden = !started;
+      mc("open-next").textContent = started ? t("wip.openedNew", { name }) : "";
       results.hidden = !state.course;
-      if (!built) askRestart(false);
+      if (!open) askRestart(false);
     }
     // To its top, for what was just opened
     function toForm() {
@@ -15961,6 +15973,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       if (Array.isArray(list)) wips = list.map(wipNamed);
       renderWips();
       renderWipSave();
+      showParts();
     }
     const wipFocus = (act, id) => { const b = $(`[data-wip-${act}="${id}"]`, wipBox); if (b) b.focus({ preventScroll: true }); };
     // What's saved: the details as they are, with the difficulty, description, and video the open one has when they were
@@ -16076,7 +16089,12 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         else if (scEdit === editing) scWip = out.course.mine ? { id: out.course.id, v: out.course.v, name: (scEx && scEx.name) || name, blank } : null;
         // What it kept from before shows here too
         if (!inForm && !blank && text !== had && dataText.value === had) { state.text = text; showData(); }
+        // What's above changes with it (the list, and the form's top for one that's open now), so the boxes stay where
+        // they are on the screen
+        const low = mc("data-low"), top = low.getBoundingClientRect().top;
         drawWips(out.courses);
+        const by = inForm ? 0 : low.getBoundingClientRect().top - top;
+        if (by) window.scrollBy({ top: by, behavior: "instant" });
         return sayWip("ok", "wip.saved", { name });
       }
       if (out.error === "login") {
@@ -16120,7 +16138,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       wipPart = "wip";
       wipFields = id;
       drawWips();
-      sayWip("ok", blank ? "wip.openedNew" : "wip.opened", { name: wipNamed(out.course).name });
+      if (!blank) sayWip("ok", "wip.opened", { name: wipNamed(out.course).name }); // one that's only started says it at the top
       toForm();
     }
     async function deleteWip(id) {
