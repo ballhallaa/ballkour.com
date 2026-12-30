@@ -1003,6 +1003,16 @@ main:focus { outline: none; }
 .wip-list .rev-list { gap: 10px; }
 .wip-list .wip-view-by { margin: 0; font-size: 13px; }
 .wip-list .sc-found { margin: 0; }
+/* Selecting several to delete: the button for it, a tick box by each one's name, and the bar with Delete selected, which
+   stays at the bottom of the screen while the list is longer than that */
+.wip-pick-go { margin-top: 10px; }
+.wip-tick { justify-self: start; }
+/* Tabbed to, clear of the bar */
+.wip-tick input { scroll-margin-block: 80px 180px; }
+.wip-list .rev-run.ticked { border-color: rgba(255, 106, 79, .6); }
+.wip-pick-bar { position: sticky; bottom: 8px; z-index: 2; display: grid; gap: 8px; margin-top: 10px; padding: 10px 12px; border: 1px solid var(--line-hi); border-radius: 10px; background: #0b1210; }
+.wip-pick-bar .sc-del { margin-top: 0; }
+.wip-pick-names { max-height: 8em; overflow-y: auto; margin: 0; font: 500 13px/1.4 var(--body); color: var(--ink-2); overflow-wrap: anywhere; }
 /* On a private link's page, under the course: the others on their list */
 #wip-others { padding-top: 16px; border-top: 1px solid var(--line); }
 #wip-others[hidden] { display: none; }
@@ -4470,6 +4480,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "wip.delete": "Delete",
   "wip.deleteLabel": "Delete {name}",
   "wip.deleteAsk": "Delete {name} for good? Anyone tagged in it loses it too.",
+  "wip.pick": "Select several to delete",
+  "wip.pickAll": "Select all",
+  "wip.pickMine": "Only the courses you saved first can be deleted.",
+  "wip.pickDelete": "Delete selected ({count})",
+  "wip.pickAsk": "Delete these WIP courses for good? Anyone tagged in them loses them too.",
   "wip.from": "Shared by {name}",
   "wip.with": "Shared with {names}",
   "wip.link": "Private link",
@@ -4507,6 +4522,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "wip.err.save": "Couldn’t save it just now. Try again in a minute.",
   "wip.err.open": "Couldn’t open it just now. Try again in a minute.",
   "wip.err.delete": "Couldn’t delete it just now. Try again in a minute.",
+  "wip.err.deletes": "Couldn’t delete them just now. Try again in a minute.",
   "ed.found": "{name}: {cps} checkpoints, {hints} hints, and {objects} objects, on {map}",
   "ed.foundSameMap": "{name}: {cps} checkpoints, {hints} hints, and {objects} objects",
   "ed.language.game": "My game’s language",
@@ -16314,6 +16330,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     let wipFields = ""; // the id of the open one whose difficulty, description, and video are in the boxes
     let wipBusy = false;
     let wipAsk = { id: "", act: "", err: "" }; // the one being asked about on the list: "open", "delete", or "link" (a new private link, done: it has it). ready: when Delete for good can be pressed (see tickWipDel)
+    let wipPicks = null; // the ids ticked while selecting several to delete, or null
+    let wipPickAsk = null; // Delete selected's box, while it's open: { ready (as wipAsk's), err }
     let wipOver = ""; // the one someone else saved meanwhile, which the next press goes over
     let wipKept = null; // the course from before signing in
     let wipChecking = false; // while it's busy: whether it's what changed that's being asked for
@@ -16497,14 +16515,15 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const wipBy = (c) => `<p class="wip-view-by">${esc(t("wip.viewBy", { names: "\u0000" })).replace("\u0000", () => makersIn(c.author, c.makers).map((m) => (typeof m === "string" ? esc(m) : wipWho(m))).join(", ") || esc(NOBODY))}</p>`;
     /* One on a list: its name, makers, map (user, 2026-12-29: makers before the map, everywhere), when it was saved, how many checkpoints, hints, and objects it has, and its lobby
        once that's been moved, to see at a glance (user, 2026-12-29). One saved before then only has its checkpoints' number, until it's saved again.
-       top goes under its name, and more over when it was saved. */
-    function wipCard(c, top, more = "") {
+       top goes under its name, more over when it was saved, and tick (a tick box) before its name. */
+    function wipCard(c, top, more = "", tick = "") {
       const [flag, map] = MAP_FLAGS[c.map] || ["", ""], day = wipDay(c), counted = Array.isArray(c.objects), n = (x) => x.toLocaleString(htmlLang());
       const kinds = counted ? c.objects.filter(([key, count]) => EN[key] && count) : [];
       const what = [map && `${flag} ${map}`, !counted && !isBlank(c) && t(c.cps === 1 ? "sc.cps.one" : "sc.cps.other", { count: n(c.cps) })].filter(Boolean).join(" · ");
       const put = (key, vars, html) => esc(t(key, { ...vars, [key === "wip.with" ? "names" : "name"]: "\u0000" })).replace("\u0000", () => html);
       const about = [c.by ? put("wip.atBy", { date: day }, wipWho(c.by)) : esc(t("wip.at", { date: day })), c.with.length ? put("wip.with", {}, c.with.map(wipWho).join(", ")) : ""].filter(Boolean).join(" · ");
-      return `<li><div class="rev-run"><b class="rev-name" dir="auto">${esc(c.name)}</b>` + wipBy(c) + (what ? `<span class="rev-course">${esc(what)}</span>` : "") +
+      const called = `<b class="rev-name" dir="auto">${esc(c.name)}</b>`;
+      return `<li><div class="rev-run${tick && wipPicks.has(c.id) ? " ticked" : ""}">${tick ? `<label class="cc-check wip-tick">${tick}${called}</label>` : called}` + wipBy(c) + (what ? `<span class="rev-course">${esc(what)}</span>` : "") +
         (isBlank(c) ? `<p class="mc-text">${esc(t("wip.blank"))}</p>` : counted ? `<p class="sc-found ok">${icon("check")}<span>${esc(t("ed.foundSameMap", { name: c.name, cps: n(c.cps), hints: n(c.hints), objects: n(kinds.reduce((sum, [, count]) => sum + count, 0)) }))}` +
           (kinds.length ? `<br>${kinds.map(([key, count]) => esc(t("ed.objCount", { count: n(count), name: t(key) }))).join(" · ")}` : "") + (lobbyMoved(c.lobby) ? `<br>${esc(lobbySaid(c.lobby))}` : "") + `</span></p>` : "") +
         (c.mine ? "" : `<span class="rev-line"><span class="tag tag-run">${put("wip.from", {}, wipWho(c.from))}</span></span>`) + top + more + `<span class="rev-meta">${about}</span></div></li>`;
@@ -16514,7 +16533,13 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       renderOthers();
       wipBox.hidden = !me || !wips.length;
       if (wipBox.hidden) { wipBox.innerHTML = ""; return; }
+      const own = wips.filter((c) => c.mine);
+      if (wipPicks) wipPicks = new Set(own.filter((c) => wipPicks.has(c.id)).map((c) => c.id));
+      if (!own.length) wipPicks = null;
+      if (!wipPicks || !wipPicks.size) wipPickAsk = null;
       const row = (c) => {
+        // Selecting several, each is only what it is and its tick box
+        if (wipPicks) return wipCard(c, "", "", c.mine ? `<input type="checkbox" data-wip-tick="${esc(c.id)}"${wipPicks.has(c.id) ? " checked" : ""}${wipBusy ? " disabled" : ""}>` : "");
         const asked = wipAsk.id === c.id, name = c.name;
         const btn = (act, ic, key, label) => `<button class="btn btn-sm" type="button" data-wip-${act}="${esc(c.id)}"${label ? ` aria-label="${esc(t(label, { name }))}"` : ""}${wipBusy ? " disabled" : ""}>${icon(ic)}<span>${esc(t(key))}</span></button>`;
         const left = delLeft(wipAsk.ready);
@@ -16534,7 +16559,48 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
             (c.mine ? btn("link", "link", "wip.linkNew", "wip.linkNewLabel") : "") + `</div>` : "") +
           (asked && wipAsk.done ? `<p class="sc-found ok" role="status">${icon("check")}<span>${esc(t("wip.linkMade"))}</span></p>` : ""));
       };
-      wipBox.innerHTML = `${wipTitle("wip.title", wips.length)}<p class="wip-hint">${esc(t("wip.linkHint"))}</p><ul class="rev-list">${wips.map(row).join("")}</ul>`;
+      wipBox.innerHTML = `${wipTitle("wip.title", wips.length)}<p class="wip-hint">${esc(t("wip.linkHint"))}</p>` +
+        (!wipPicks && own.length > 1 ? `<button class="btn btn-sm wip-pick-go" type="button" data-wip-pick${wipBusy ? " disabled" : ""}>${icon("check")}<span>${esc(t("wip.pick"))}</span></button>` : "") +
+        `<ul class="rev-list">${wips.map(row).join("")}</ul>` + (wipPicks ? `<div class="wip-pick-bar"></div>` : "");
+      renderWipBar();
+    }
+    /* Selecting several to delete (user, 2026-12-30): a tick box on each of theirs, and a bar under the list with Select all,
+       Delete selected, and Cancel. Delete selected opens the box in the bar, which names them and has the same 3-second
+       wait as for one (see tickWipDel). Ticking another closes it, so what it names is always what's deleted. */
+    function renderWipBar() {
+      const bar = $(".wip-pick-bar", wipBox);
+      if (!bar) return;
+      const own = wips.filter((c) => c.mine), picked = own.filter((c) => wipPicks.has(c.id)), off = wipBusy ? " disabled" : "", left = wipPickAsk ? delLeft(wipPickAsk.ready) : 0;
+      const cancel = (act) => `<button class="btn btn-sm" type="button" data-wip-${act}${off}><span>${esc(t("rev.cancel"))}</span></button>`;
+      const one = picked.length === 1, ask = wipPickAsk ? t(one ? "wip.deleteAsk" : "wip.pickAsk", { name: one ? picked[0].name : "" }) : "";
+      bar.innerHTML = wipPickAsk
+        ? `<div class="sc-del" role="group" aria-label="${esc(ask)}"><p class="sc-del-q">${esc(ask)}</p>` +
+          (one ? "" : `<p class="wip-pick-names" tabindex="0">${picked.map((c) => `<bdi>${esc(c.name)}</bdi>`).join(" · ")}</p>`) +
+          (wipPickAsk.err ? `<p class="sc-del-err" role="alert">${esc(t(wipPickAsk.err))}</p>` : "") +
+          `<div class="sc-del-act"><button class="btn btn-sm sc-del-yes" type="button" data-wip-picks-yes${wipBusy || left ? " disabled" : ""}>${icon("x")}<span>${esc(wipDelWords(left))}</span></button>${cancel("picks-no")}</div></div>`
+        : `<label class="cc-check"><input type="checkbox" data-wip-tick-all${picked.length === own.length ? " checked" : ""}><span>${esc(t("wip.pickAll"))}</span></label>` +
+          (own.length < wips.length ? `<span class="field-hint">${esc(t("wip.pickMine"))}</span>` : "") +
+          `<div class="sc-del-act"><button class="btn btn-sm sc-del-go" type="button" data-sc-del-purge data-wip-picks${picked.length ? "" : " disabled"}>${icon("x")}<span>${esc(t("wip.pickDelete", { count: picked.length.toLocaleString(htmlLang()) }))}</span></button>${cancel("pick-no")}</div>`;
+      const all = $("[data-wip-tick-all]", bar);
+      if (all) all.indeterminate = picked.length > 0 && picked.length < own.length;
+    }
+    async function deletePicked() {
+      const ids = [...wipPicks];
+      wipBusy = true;
+      renderWips();
+      const out = await askWip({ action: "delete", ids });
+      wipBusy = false;
+      if (Array.isArray(out.courses) || out.error === "gone") {
+        wipPicks = wipPickAsk = null;
+        if (wip && ids.includes(wip.id)) { wip = null; sayWip(""); }
+        drawWips(out.courses || wips.filter((c) => !ids.includes(c.id)));
+        const go = $("[data-wip-pick]", wipBox);
+        if (go) go.focus({ preventScroll: true });
+        return;
+      }
+      if (wipPickAsk) wipPickAsk = { ready: 0, err: out.error === "rate" ? "wip.err.rate" : "wip.err.deletes" };
+      drawWips();
+      if (out.error === "login") signedIn(null);
     }
     /* Delete opens the same box a published course's does (see "Archive and Delete"): Delete for good can't be pressed for
        its first 3 seconds, with the ones left on it (user, 2026-12-30). Every quarter second until it can, or until the
@@ -16544,7 +16610,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     function tickWipDel() {
       clearInterval(wipDelTimer);
       wipDelTimer = setInterval(() => {
-        const left = delLeft(wipAsk.ready), b = wipAsk.act === "delete" && $("[data-wip-yes]", wipBox);
+        const left = delLeft((wipPickAsk || wipAsk).ready), b = $(".sc-del-yes", wipBox);
         if (b) {
           b.disabled = wipBusy || left > 0;
           $("span", b).textContent = wipDelWords(left);
@@ -16953,9 +17019,35 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       sayWip("ok", "wip.viewCopied", { name });
       toForm();
     });
+    wipBox.addEventListener("change", (e) => {
+      const { wipTick, wipTickAll } = e.target.dataset;
+      if (!wipPicks || wipBusy || (!wipTick && wipTickAll === undefined)) return;
+      if (wipTick) wipPicks[e.target.checked ? "add" : "delete"](wipTick);
+      else wipPicks = new Set(e.target.checked ? wips.filter((c) => c.mine).map((c) => c.id) : []);
+      wipPickAsk = null;
+      // Only what changed, so the one that was pressed keeps its focus
+      $$("[data-wip-tick]", wipBox).forEach((x) => { x.checked = wipPicks.has(x.dataset.wipTick); x.closest(".rev-run").classList.toggle("ticked", x.checked); });
+      renderWipBar();
+      if (!wipTick) $("[data-wip-tick-all]", wipBox).focus({ preventScroll: true });
+    });
     wipBox.addEventListener("click", (e) => {
       const b = e.target.closest("button");
       if (!b || wipBusy) return;
+      const has = (act) => b.hasAttribute(`data-wip-${act}`), to = (sel) => { const x = $(sel, wipBox); if (x) x.focus({ preventScroll: true }); };
+      if (has("pick") || has("pick-no")) {
+        wipPicks = has("pick") ? new Set() : null;
+        wipPickAsk = null;
+        wipAsk = { id: "", act: "", err: "" };
+        renderWips();
+        return to(wipPicks ? "[data-wip-tick]" : "[data-wip-pick]");
+      }
+      if (has("picks") || has("picks-no")) {
+        wipPickAsk = has("picks") ? { ready: Date.now() + SC_DEL_WAIT, err: "" } : null;
+        renderWipBar();
+        if (wipPickAsk) tickWipDel();
+        return to(wipPickAsk ? "[data-wip-picks-no]" : "[data-wip-picks]");
+      }
+      if (has("picks-yes")) return deletePicked();
       const { wipOpen, wipDelete, wipLink, wipYes, wipNo } = b.dataset;
       if (!wipOpen && !wipDelete && !wipLink && !wipYes && !wipNo) return; // someone's name, which opens their profile, or a link to copy
       if (wipOpen && !wipUnsaved()) return openWip(wipOpen);
@@ -17001,7 +17093,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       if (x && typeof x.text === "string" && Date.now() - x.at < 60 * 60 * 1000) wipKept = x.text;
     } catch (e) { /* none */ }
     async function wipSignedIn() {
-      if (!me) { wips = []; wip = null; wipOver = ""; wipSure = wipStepAsk = null; wipLogs.clear(); wipAsk = { id: "", act: "", err: "" }; }
+      if (!me) { wips = []; wip = wipPicks = wipPickAsk = null; wipOver = ""; wipSure = wipStepAsk = null; wipLogs.clear(); wipAsk = { id: "", act: "", err: "" }; }
       drawWips();
       renderView();
       const text = wipKept;

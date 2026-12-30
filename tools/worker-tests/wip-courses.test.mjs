@@ -127,6 +127,31 @@ test("the list says where a moved lobby is, for one saved before its line had it
   assert.equal(reads, 1);
 });
 
+test("several can be deleted at once, with every version's text, in one commit", async () => {
+  const site = makeSite(), a = await save(site, PLAYER), b = await save(site, PLAYER, { name: "Sea" }), kept = await save(site, PLAYER, { name: "Kept" });
+  await save(site, PLAYER, { id: a.id, v: 1, name: "Sky 2", text: TEXT.replace("mine", "newer") });
+  assert.equal(texts(site).length, 4);
+  // One that's gone already doesn't stop the rest, and neither does something saved in between
+  const before = site.commits.length;
+  let moved = false;
+  site.intercept = (url, init) => { if (!moved && url.pathname === "/graphql" && init.body.includes("createCommitOnBranch")) { moved = true; site.write("other.json", {}, PRIVATE_REPO); } return null; };
+  const { status, body } = await site.post(API, PLAYER, { action: "delete", ids: [a.id, b.id, a.id, "0".repeat(12)] });
+  assert.deepEqual([status, body.courses.map((c) => c.id), moved], [200, [kept.id], true]);
+  assert.equal(texts(site).length, 1);
+  assert.equal((await open(site, PLAYER, kept.id)).body.text, TEXT);
+  assert.deepEqual(site.commits.slice(before).map((c) => [c.message, c.files.length]), [["chore: delete 2 WIP courses", 1], ["chore: take out deleted WIP courses' texts", 3]]);
+});
+
+test("deleting several takes all of them being yours", async () => {
+  const site = makeSite(), theirs = await save(site, PLAYER, tagged), own = await save(site, OTHER, { name: "Own" });
+  assert.deepEqual((await site.post(API, OTHER, { action: "delete", ids: [own.id, theirs.id] })).body, { error: "mine" });
+  assert.equal((await list(site, OTHER)).length, 2);
+  // One they can't see is the same as one that was never there
+  assert.deepEqual((await site.post(API, MOD, { action: "delete", ids: [theirs.id] })).body, { error: "gone" });
+  for (const ids of [[], "x", [1], Array.from({ length: 51 }, (_, i) => String(i))]) assert.deepEqual((await site.post(API, OTHER, { action: "delete", ids })).body, { error: "bad" });
+  assert.equal(texts(site).length, 2);
+});
+
 test("a published one only leaves the list when nobody saved it since", async () => {
   const site = makeSite(), c = await save(site, PLAYER, tagged);
   await save(site, OTHER, { ...tagged, id: c.id, v: 1 });
