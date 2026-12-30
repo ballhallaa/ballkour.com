@@ -44,7 +44,7 @@
   "sc.hintTextsHint": "Cada una aparece arriba en la pantalla en su punto de control, mientras las pistas estén activadas, en líneas de hasta 70 caracteres. En el juego, todo el texto aparece automáticamente en mayúsculas. Un nuevo diseño del mismo recorrido mueve cada pista al punto de control que esté en el mismo sitio (p. ej., borrar el CP 4 mueve la pista del CP 5 al CP 4).",
   "sc.pasteUndo": "Deshacer pegado",
   "sc.detailsView": "Ver o editar detalles",
-  "sc.detailsViewHint": "Los detalles del formulario y el diseño, en texto. Si los cambias aquí, el formulario también cambia. Los comentarios (después de //) van dentro de courseData: se guardan con el recorrido y solo los ven quienes pueden cambiar este recorrido. Si hay un error que no encuentras, vacía este cuadro y haz clic fuera: se rellena de nuevo con lo del formulario.",
+  "sc.detailsViewHint": "Los detalles del formulario y el diseño, en texto. Si los cambias aquí, el formulario también cambia. Los comentarios (después de //) van dentro de courseData: se guardan con el recorrido y, una vez publicado, los ve cualquiera que copie sus detalles. Si hay un error que no encuentras, vacía este cuadro y haz clic fuera: se rellena de nuevo con lo del formulario.",
   "sc.detailsCopy": "Copiar detalles",
   "sc.detailsPaste": "Pegar detalles",
   "sc.detailsHint": "Los detalles del recorrido, el mapa, las pistas y los datos del recorrido (diseño y ajustes) de este formulario, en texto. Puedes volver a pegarlo más tarde, en cualquier navegador, o en el formulario de otro recorrido. Para terminar el recorrido más tarde, también puedes simplemente guardarlo en Recorridos WIP.",

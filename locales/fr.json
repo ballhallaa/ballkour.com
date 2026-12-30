@@ -44,7 +44,7 @@
   "sc.hintTextsHint": "Chacun s’affiche en haut de l’écran sur son point de contrôle, quand les indices sont activés, en lignes de 70 caractères au plus. En jeu, tout le texte s’affiche automatiquement en majuscules. Un nouveau tracé du même parcours déplace chaque indice vers le point de contrôle au même endroit (par ex. supprimer le CP 4 déplace l’indice du CP 5 vers le CP 4).",
   "sc.pasteUndo": "Annuler le collage",
   "sc.detailsView": "Voir ou modifier les détails",
-  "sc.detailsViewHint": "Les détails du formulaire et le tracé, sous forme de texte. Modifiez-les ici, et le formulaire change aussi. Les commentaires (après //) vont dans courseData : ils sont enregistrés avec le parcours, et seules les personnes qui peuvent modifier ce parcours les voient. Si vous ne trouvez pas une erreur, videz ce champ et cliquez en dehors : il se remplit à nouveau à partir du formulaire.",
+  "sc.detailsViewHint": "Les détails du formulaire et le tracé, sous forme de texte. Modifiez-les ici, et le formulaire change aussi. Les commentaires (après //) vont dans courseData : ils sont enregistrés avec le parcours, et une fois celui-ci publié, toute personne qui copie ses détails les voit. Si vous ne trouvez pas une erreur, videz ce champ et cliquez en dehors : il se remplit à nouveau à partir du formulaire.",
   "sc.detailsCopy": "Copier les détails",
   "sc.detailsPaste": "Coller les détails",
   "sc.detailsHint": "Les détails du parcours, la carte, les indices et les données du parcours (tracé et paramètres) de ce formulaire, sous forme de texte. Vous pouvez le recoller plus tard, dans n’importe quel navigateur, ou dans le formulaire d’un autre parcours. Pour finir le parcours plus tard, vous pouvez aussi simplement l’enregistrer dans Parcours WIP.",

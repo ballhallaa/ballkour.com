@@ -44,7 +44,7 @@
   "sc.hintTextsHint": "Każda pojawia się u góry ekranu na swoim punkcie kontrolnym, gdy podpowiedzi są włączone, w wierszach do 70 znaków. W grze cały tekst automatycznie wyświetla się wielkimi literami. Nowy układ tej samej trasy przenosi każdą podpowiedź na punkt kontrolny w tym samym miejscu (np. usunięcie CP 4 przenosi podpowiedź z CP 5 na CP 4).",
   "sc.pasteUndo": "Cofnij wklejenie",
   "sc.detailsView": "Zobacz lub edytuj szczegóły",
-  "sc.detailsViewHint": "Szczegóły z formularza i układ w postaci tekstu. Gdy zmienisz je tutaj, zmieni się też formularz. Komentarze (po //) wpisuj w courseData: zapisują się razem z trasą i widzą je tylko osoby, które mogą zmieniać tę trasę. Jeśli nie możesz znaleźć błędu, wyczyść to pole i kliknij poza nim: wypełni się ponownie danymi z formularza.",
+  "sc.detailsViewHint": "Szczegóły z formularza i układ w postaci tekstu. Gdy zmienisz je tutaj, zmieni się też formularz. Komentarze (po //) wpisuj w courseData: zapisują się razem z trasą a po jej opublikowaniu widzi je każdy, kto skopiuje jej szczegóły. Jeśli nie możesz znaleźć błędu, wyczyść to pole i kliknij poza nim: wypełni się ponownie danymi z formularza.",
   "sc.detailsCopy": "Kopiuj szczegóły",
   "sc.detailsPaste": "Wklej szczegóły",
   "sc.detailsHint": "Szczegóły trasy, mapa, podpowiedzi i dane toru (układ i ustawienia) z tego formularza w postaci tekstu. Możesz wkleić go później w dowolnej przeglądarce albo w formularzu innej trasy. Żeby dokończyć trasę później, możesz też po prostu zapisać ją w Trasach WIP.",

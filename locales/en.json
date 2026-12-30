@@ -97,7 +97,7 @@
   "sc.author": "Made by",
   "sc.authorHint": "Left blank, it says Anonymous. Everyone you tag with @ can edit the course too, and gets the Map Maker role on our Discord and a ping when it’s posted. Tag yourself to get the role too. Press a tagged name to change how it’s shown in-game. All text in-game is automatically capitalized.",
   "sc.map": "Map",
-  "sc.detailsViewHint": "The form’s details and layout, as text. Change them here, and the form changes too. Comments (after //) go inside courseData: they’re saved with the course, and only people who can change this course see them. If there’s a mistake you can’t find, empty this box and click outside it, and it fills in from the form again.",
+  "sc.detailsViewHint": "The form’s details and layout, as text. Change them here, and the form changes too. Comments (after //) go inside courseData: they’re saved with the course, and once it’s published, anyone who copies its details sees them. If there’s a mistake you can’t find, empty this box and click outside it, and it fills in from the form again.",
   "sc.pasteUndo": "Undo paste",
   "sc.detailsHint": "The course details, map, hints, and course data (layout and settings) in this form, as text. You can paste it back later, in any browser, or into another course’s form. To finish the course later, you can also just save it to WIP courses.",
   "sc.broken": "It’s broken",
