@@ -14,7 +14,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 export const REPO = "ballhallaa/ballkour", PRIVATE_REPO = "ballhallaa/ballkour-private";
 export const RUNS = "leaderboards/runs.json", HISTORY = "leaderboards/history.json", COURSES = "courses.json", LINKS = "links.json", BROKEN = "leaderboards/broken.json";
-const GUILD = "1212553452283101245";
+export const GUILD = "1212553452283101245";
 export const SITE = "https://ballkour.com";
 
 // The Worker, with Cloudflare's own module (only there on Cloudflare) swapped for an empty class
@@ -41,7 +41,7 @@ export const ADMIN = { id: "100000000000000004", name: "Admin" };
 const ROLES = { [MOD.id]: ["1"], [ADMIN.id]: ["2"] };
 
 /* A site of its own, with these files on the data branch ({ path: an object or text }): two courses unless it says
-   otherwise, 1 (Remake) and 100 (Hundred), sent by PLAYER. */
+   otherwise, 1 (Remake) and 100 (Hundred). sent: the ones PLAYER sent. */
 export const course = (n, name, more = {}) => ({
   id: String(n), status: "approved", name, author: "Someone", map: "hanamura", difficulty: "", sentAt: "2026-06-01T00:00:00Z", cps: 10, hints: 0, hinted: 0,
   export: "a".repeat(32), shape: `shape-${n}`, n, slug: `${n}-${name.toLowerCase()}`, flag: "🇯🇵", ...more,
@@ -49,7 +49,7 @@ export const course = (n, name, more = {}) => ({
 export const run = (who, time, id, more = {}) => ({
   name: who.name.toUpperCase(), discord: who.id, time, mistakes: 0, date: "2026-06-02", video: "https://youtu.be/aaaaaaaaaaa", id: String(id), sentAt: "2026-06-02T00:00:00Z", ...more,
 });
-export function makeSite({ files = {}, env = {} } = {}) {
+export function makeSite({ files = {}, env = {}, sent = [1, 100] } = {}) {
   const text = (v) => (typeof v === "string" ? v : JSON.stringify(v));
   const data = new Map(Object.entries({
     [RUNS]: { runs: {}, pending: {}, declined: {}, removed: {}, archived: {}, lastId: 100 },
@@ -61,11 +61,12 @@ export function makeSite({ files = {}, env = {} } = {}) {
   }).map(([k, v]) => [k, text(v)]));
   const repos = {
     [REPO]: data,
-    [PRIVATE_REPO]: new Map([["courses.json", text({ courses: { 1: { sender: PLAYER.id }, 100: { sender: PLAYER.id } } })]]),
+    [PRIVATE_REPO]: new Map([["courses.json", text({ courses: Object.fromEntries(sent.map((n) => [n, { sender: PLAYER.id }])) })]]),
   };
   const site = {
     files: (repo = REPO) => [...repos[repo].keys()],
     commits: [], posts: [], edits: [], dms: [], workflows: [], calls: [],
+    channels: [], roles: [], onboarding: { prompts: [], default_channel_ids: [], enabled: true, mode: 0 }, // the Discord server's, as Discord has them
     // Called before each request goes out: return a Response to answer it instead (say, to have GitHub fail)
     intercept: null,
     read: (file, repo = REPO) => { const v = repos[repo].get(file); return v === undefined ? null : v.startsWith("{") || v.startsWith("[") ? JSON.parse(v) : v; },
@@ -131,16 +132,32 @@ export function makeSite({ files = {}, env = {} } = {}) {
   function discord(url, init) {
     const at = url.pathname.replace(/^\/api\/v10/, "");
     let m;
+    if (at === "/users/@me") return reply({ id: site.env.DISCORD_CLIENT_ID });
+    if (at === `/guilds/${GUILD}/channels`) return reply(site.channels);
+    if (at === `/guilds/${GUILD}/roles`) return reply(site.roles);
+    if ((m = new RegExp(`^/guilds/${GUILD}/roles/(\\d+)$`).exec(at)) && init.method === "PATCH") return reply(Object.assign(site.roles.find((r) => r.id === m[1]), JSON.parse(init.body)));
+    if (at === `/guilds/${GUILD}/onboarding`) {
+      // It takes an answer's emoji as fields, and gives it back as an object
+      if (init.method === "PUT") site.onboarding = { ...JSON.parse(init.body), prompts: JSON.parse(init.body).prompts.map((p) => ({ ...p, options: p.options.map(({ emoji_id, emoji_name, emoji_animated, ...o }) => ({ ...o, emoji: { id: emoji_id, name: emoji_name, animated: emoji_animated } })) })) };
+      return reply(site.onboarding);
+    }
+    if ((m = /^\/channels\/([^/]+)$/.exec(at)) && init.method === "PATCH") return reply(Object.assign(site.channels.find((c) => c.id === m[1]), JSON.parse(init.body)));
     if (at === "/users/@me/channels") return reply({ id: `dm-${JSON.parse(init.body).recipient_id}` });
     if ((m = /^\/channels\/([^/]+)\/messages$/.exec(at)) && init.method === "POST") {
       const post = { channel: m[1], id: `m${++message}`, ...JSON.parse(init.body) };
       if (m[1].startsWith("dm-")) site.dms.push({ to: m[1].slice(3), ...post }); else site.posts.push(post);
       return reply({ id: post.id });
     }
+    if ((m = /^\/channels\/([^/]+)\/messages\/([^/]+)$/.exec(at)) && (init.method || "GET") === "GET") {
+      const post = site.posts.find((p) => p.channel === m[1] && p.id === m[2]);
+      return post ? reply({ author: { id: site.env.DISCORD_CLIENT_ID }, timestamp: new Date().toISOString(), ...post }) : reply({}, 404);
+    }
+    m = /^\/channels\/([^/]+)\/messages$/.exec(at);
     // The newest posts in a channel, first
-    if (m && (init.method || "GET") === "GET") return reply(site.posts.filter((p) => p.channel === m[1]).reverse());
+    if (m && (init.method || "GET") === "GET") return reply(site.posts.filter((p) => p.channel === m[1]).reverse().map((p) => ({ author: { id: site.env.DISCORD_CLIENT_ID }, timestamp: new Date().toISOString(), ...p })));
     if ((m = /^\/channels\/([^/]+)\/messages\/([^/]+)$/.exec(at)) && init.method === "PATCH") {
-      const change = JSON.parse(init.body);
+      const form = init.body instanceof FormData ? init.body : null, change = JSON.parse(form ? form.get("payload_json") : init.body);
+      if (form) change.attachments = change.attachments.map((a) => ({ ...a, url: `https://cdn.discordapp.com/${a.filename}`, file: form.get(`files[${a.id}]`) }));
       site.edits.push({ channel: m[1], id: m[2], ...change });
       Object.assign(site.posts.find((p) => p.channel === m[1] && p.id === m[2]) || {}, change);
       return reply({ id: m[2] });
@@ -171,9 +188,9 @@ export function makeSite({ files = {}, env = {} } = {}) {
   const kept = new Map(), about = new Map(); // about: each key's metadata
   const storage = {
     map: kept,
-    get: async (k, type) => { const v = kept.get(k); return v === undefined ? null : (type === "json" || (type && type.type === "json")) ? JSON.parse(v) : v; },
+    get: async (k, type) => { const v = kept.get(k); return v === undefined ? null : v instanceof ArrayBuffer ? v : (type === "json" || (type && type.type === "json")) ? JSON.parse(v) : v; },
     getWithMetadata: async (k, type) => ({ value: await storage.get(k, type), metadata: null }),
-    put: async (k, v, { metadata } = {}) => { kept.set(k, String(v)); if (metadata) about.set(k, metadata); else about.delete(k); },
+    put: async (k, v, { metadata } = {}) => { kept.set(k, v instanceof ArrayBuffer ? v : String(v)); if (metadata) about.set(k, metadata); else about.delete(k); },
     delete: async (k) => { kept.delete(k); about.delete(k); },
     list: async ({ prefix = "" } = {}) => ({ keys: [...kept.keys()].filter((k) => k.startsWith(prefix)).map((name) => ({ name, ...(about.has(name) ? { metadata: about.get(name) } : {}) })), list_complete: true }),
   };

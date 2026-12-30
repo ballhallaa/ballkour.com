@@ -596,11 +596,11 @@ main:focus { outline: none; }
 .sc-body:has(:is(#sc-want, #sc-editing):not([hidden])) .sc-top { display: none; }
 .sc-body .sub-signin { padding-top: 2px; }
 .sc-how { margin: 0; padding: 0 18px 16px; font: 400 14px/1.45 var(--body); color: var(--ink-2); }
-.sc-form textarea { width: 100%; min-height: 76px; padding: 10px 12px; border: 1px solid var(--line-hi); border-radius: 10px; background: rgba(0, 0, 0, .3); color: var(--ink); font: 400 13px/1.4 var(--mono); resize: vertical; transition: border-color .15s; }
+:is(.sc-form, .sc-del, .why-box) textarea { width: 100%; min-height: 76px; padding: 10px 12px; border: 1px solid var(--line-hi); border-radius: 10px; background: rgba(0, 0, 0, .3); color: var(--ink); font: 400 13px/1.4 var(--mono); resize: vertical; transition: border-color .15s; }
 .sc-form #sc-desc { min-height: 60px; font: 500 15px/1.4 var(--body); }
-.sc-form textarea::placeholder { color: var(--ink-3); opacity: 1; }
-@media (hover: hover) { .sc-form textarea:hover { border-color: rgba(196, 255, 232, .42); } }
-.sc-form textarea:focus-visible { outline: 2px solid var(--volt); outline-offset: 1px; border-color: var(--volt); }
+:is(.sc-form, .sc-del, .why-box) textarea::placeholder { color: var(--ink-3); opacity: 1; }
+@media (hover: hover) { :is(.sc-form, .sc-del, .why-box) textarea:hover { border-color: rgba(196, 255, 232, .42); } }
+:is(.sc-form, .sc-del, .why-box) textarea:focus-visible { outline: 2px solid var(--volt); outline-offset: 1px; border-color: var(--volt); }
 .sc-form .field.over textarea { border-color: var(--volt); background: rgba(0, 223, 176, .06); }
 .sc-file-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 /* Turn the game's log on before editing: Get code's warning (#cc-warn-home), in the ember orange, with the clip of
@@ -733,11 +733,13 @@ main:focus { outline: none; }
 .sc-del-act { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
 /* Archive is the plain one, with Retired's flag; Delete, which leaves nothing behind, is red */
 .sc-del-go[data-sc-del-purge], .sc-del-yes { color: var(--coral); border-color: rgba(255, 106, 79, .45); }
+.sc-del-act .icon { width: 15px; height: 15px; }
 .sc-del-yes:disabled { opacity: .55; cursor: not-allowed; }
 .sc-del { display: grid; gap: 8px; margin-top: 10px; padding: 12px; border: 1px dashed rgba(255, 106, 79, .45); border-radius: 10px; }
 .sc-del-q { margin: 0; font: 600 14px/1.35 var(--body); color: var(--ink); }
-.sc-del textarea { width: 100%; min-height: 54px; font: 500 14px/1.4 var(--body); }
-.sc-del .field-label { color: var(--coral); }
+.why-box { display: grid; gap: 8px; width: 100%; }
+:is(.sc-del, .why-box) textarea { min-height: 54px; font: 500 14px/1.4 var(--body); }
+:is(.sc-del, .why-box) .field-label { color: var(--coral); }
 .sc-del-err { margin: 0; font: 500 13px/1.4 var(--body); color: var(--coral); }
 .sc-del-form { margin-top: 6px; padding-top: 16px; border-top: 1px dashed rgba(255, 106, 79, .35); }
 /* Edit, under a course's Get code: only for whoever sent it and admins (see
@@ -879,6 +881,10 @@ main:focus { outline: none; }
 .codes { display: grid; grid-template-columns: auto; justify-content: end; gap: 6px; }
 .course.two .codes { grid-template-columns: auto auto; }
 .codes .course-edit { grid-row: 2; grid-column: -2 / -1; }
+.codes .course-hide { grid-row: 3; border-color: rgba(255, 106, 79, .45); background: rgba(255, 106, 79, .1); color: var(--coral); }
+@media (hover: hover) { .course-hide:hover { background: rgba(255, 106, 79, .2); } }
+.course > .sc-del { grid-column: 1 / -1; min-width: 0; margin-top: 0; }
+.hid-act { margin-top: 3px; }
 /* Below the full column width, a row's two codes (a remake's, or a classic's and its Beta) move under the name */
 @media (max-width: 699px) {
   .course.two { grid-template-columns: minmax(0, 1fr); }
@@ -4140,6 +4146,19 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "sc.purgeYes": "Delete for good",
   "sc.purgeDone": "{name} is deleted completely. Course {n} is off the list, and its runs are off every board.",
   "sc.purgedTag": "Deleted",
+  "hid.hide": "Hide",
+  "hid.hideLabel": "Hide {name}",
+  "hid.ask": "Hide course {n} {map} ({name})?",
+  "hid.hint": "It comes off the courses list and the boards, with its runs, until an admin puts it back or deletes it. On our Discord, its two forums go private, so only moderators and admins see them, and its role, Onboarding answer, and posts say Invalid Name in place of its name. Whoever sent it gets a DM with your reason.",
+  "hid.block": "Block whoever sent it from sending runs, courses, and legacy run claims",
+  "hid.yes": "Yes, hide it",
+  "hid.adminOnly": "Only an admin can hide this course.",
+  "hid.title": "Hidden courses",
+  "hid.none": "No courses are hidden right now.",
+  "hid.on": "Hidden by {name} on {date}",
+  "hid.blocked": "Whoever sent it is blocked.",
+  "hid.wait": "An admin can put it back or delete it.",
+  "hid.tag": "Hidden",
   "sc.err.delReason": "Say why, in up to 300 characters. Its maker gets it on Discord.",
   "sc.err.login": "You’re signed out. Sign in with Discord again, then send it.",
   "sc.err.off": "Couldn’t send it just now. Try again in a minute.",
@@ -4708,21 +4727,23 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   /* Under a course's name, a line each, so a long name or map never jumbles them: who made it ("Made by: Spiz &
      ballhallaa", as the game credits them); the map it's on, its checkpoints, and how many have a hint (a dot between
      each); its difficulty and video; then its description. */
-  const courseMeta = (c) => {
-    const hints = Number.isInteger(c.cps) && Number.isInteger(c.hinted)
-      ? `<span class="cm" title="${esc(t("course.hintsTitle", { hinted: c.hinted.toLocaleString(htmlLang()), total: c.cps.toLocaleString(htmlLang()) }))}">` +
-        `${esc(t("course.hints", { hinted: c.hinted.toLocaleString(htmlLang()), total: c.cps.toLocaleString(htmlLang()) }))}</span>`
-      : "";
-    // As the game credits them: credit (its Made by), or else by, on a line of its own, as it can be long
-    // Each linked maker a button to their profile (see "Players' names on the course list"), the "&"s and commas between
-    // them as they are
-    const makers = String(c.credit || c.by || "");
+  // As the game credits them: credit (its Made by), or else by, on a line of its own, as it can be long. Each linked maker
+  // a button to their profile (see "Players' names on the course list"), the "&"s and commas between them as they are.
+  const makersHtml = (c, makers) => {
     const names = makers.split(/(\s*(?:,\s*&|,|&)\s*)/).map((part, i) => {
       if (i % 2) return esc(part);
       const ref = part.trim() && makerRef(c, part);
       return ref ? whoLink(ref, part) : esc(part);
     }).join("");
-    const madeBy = makers ? `<p class="course-meta"><span class="cm">${esc(t("course.madeBy", { makers: "\u0000" })).replace("\u0000", names)}</span></p>` : "";
+    return makers && esc(t("course.madeBy", { makers: "\u0000" })).replace("\u0000", () => names);
+  };
+  const courseMeta = (c) => {
+    const hints = Number.isInteger(c.cps) && Number.isInteger(c.hinted)
+      ? `<span class="cm" title="${esc(t("course.hintsTitle", { hinted: c.hinted.toLocaleString(htmlLang()), total: c.cps.toLocaleString(htmlLang()) }))}">` +
+        `${esc(t("course.hints", { hinted: c.hinted.toLocaleString(htmlLang()), total: c.cps.toLocaleString(htmlLang()) }))}</span>`
+      : "";
+    const made = makersHtml(c, String(c.credit || c.by || ""));
+    const madeBy = made ? `<p class="course-meta"><span class="cm">${made}</span></p>` : "";
     const facts = [MAP_FLAGS[c.map] && `<span class="cm">${esc(t("course.map", { map: MAP_FLAGS[c.map][1] }))}</span>`,
       Number.isInteger(c.cps) && `<span class="cm">${esc(t(c.cps === 1 ? "sc.cps.one" : "sc.cps.other", { count: c.cps.toLocaleString(htmlLang()) }))}</span>`,
       hints].filter(Boolean);
@@ -5725,6 +5746,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // Edit, under Get code, for whoever can change the course (see scEditStyle). Not on a retired one, which can't be
   // changed any more (see "Deleting a course" in cloudflare/worker.js)
   const editButton = (c) => (!c.retired && /^\d{1,9}$/.test(c.id) ? `<button class="course-edit" type="button" data-sc-edit="${c.id}" data-course-id="${c.id}" data-owner="${esc(c.owner)}" aria-label="${esc(t("sc.editLabel", { name: c.name }))}">${icon("pencil")}<span>${esc(t("sc.edit"))}</span></button>` : "");
+  // Hide, under it, on the course's own page, for moderators and admins (see scEditStyle), and the box it opens (see "Hiding a course")
+  const hideButton = (c) => (coursePage === c.n && /^\d{1,9}$/.test(c.id) ? `<button class="course-edit course-hide" type="button" data-hide="${c.id}" aria-label="${esc(t("hid.hideLabel", { name: c.name }))}">${icon("x")}<span>${esc(t("hid.hide"))}</span></button>` : "");
   // A remake with no working latest code (see latestCode) shows only its Beta code
   // A course with its files in the game repo gets Get code (see "Get code"), compiled with the host's settings, in place
   // of share codes. A broken one says Broken beside it, for those who want to try it anyway.
@@ -5745,7 +5768,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const name = `${courseNoHtml(c.n)} <span class="flag" aria-hidden="true">${c.flag}</span> ${esc(c.name)}`;
     return `<li class="course${two ? " two" : ""}" id="course-${c.n}">` +
       `<div class="course-info">${coursePage === c.n ? `<h2 class="course-name">${name}</h2>` : `<p class="course-name"><a class="course-link" href="${courseUrl(c.n)}" data-course-page="${c.n}">${name}</a></p>`}${courseMeta(c)}${recordButton(c)}</div>` +
-      `<div class="codes">${codes}${editButton(c)}</div>` +
+      `<div class="codes">${codes}${editButton(c)}${hideButton(c)}</div>` + (coursePage === c.n ? hideBoxHtml(c) : "") +
       `<div class="course-board" id="board-${c.n}"${openCourse === c.n ? "" : " hidden"}>${openCourse === c.n ? boardHtml(c) : ""}</div></li>`;
   }
   // Where keyboard focus sat inside a course row, so a redraw can put it back
@@ -11992,6 +12015,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   pl.addEventListener("close", () => { statList = ""; statListBack = ""; statWho = ""; statWhoBack = ""; });
   async function loadReview() {
     loadBlocked();
+    loadHidden();
     if (!me || !me.reviewer) { renderReview(); return; }
     try {
       const d = await fetch("/api/pending", { cache: "no-store" }).then((r) => r.json());
@@ -12014,9 +12038,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   let reviewScrolled = false;
   function renderReview(note) {
     const box = $("#sub-review");
-    // Moderators check runs; an admin who isn't one too only sees who's blocked here
+    // Moderators check runs; an admin who isn't one too only sees the hidden courses and who's blocked here
     const checks = !!me && !!me.reviewer;
-    box.hidden = !checks && !blockedList;
+    box.hidden = !checks && !blockedList && !hiddenList;
     sentShown();
     if (box.hidden) return;
     // What approving it would do, as on its page (If approved now), once the boards are in
@@ -12045,7 +12069,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     box.innerHTML = (checks ? `<p class="rev-title">${icon("eye")}<span>${esc(t("rev.title"))}</span><span class="rev-count">${reviewRuns.length}</span></p>` +
       (note ? `<p class="rev-note">${note}</p>` : "") +
       (reviewRuns.length ? `<ul class="rev-list">${reviewRuns.map(row).join("")}</ul>` : `<p class="rev-empty">${esc(t("rev.none"))}</p>`) +
-      claimsHtml() : "") + blockedListHtml(!checks);
+      claimsHtml() : "") + hiddenListHtml(!checks) + blockedListHtml(!checks && !hiddenList);
     const picked = checkParam && !reviewScrolled && box.querySelector(".rev-run.picked");
     if (picked) { reviewScrolled = true; picked.scrollIntoView({ block: "center" }); }
   }
@@ -12382,6 +12406,118 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     return `<p class="rev-title${first ? "" : " rev-title-next"}">${icon("x")}<span>${esc(t("adm.blocked"))}</span><span class="rev-count">${blockedList.length}</span></p>` +
       (blockedList.length ? `<ul class="rev-list">${blockedList.map(row).join("")}</ul>` : `<p class="rev-empty">${esc(t("adm.blockedNone"))}</p>`);
   }
+  /* A box asking why, which has to be filled in, with how long it is so far, and what's wrong under it. ask is what its
+     question keeps: { reason, err (a string's key) }, so it's still there when it's drawn again. whyTyped goes with each
+     letter typed in it. */
+  const whyBox = (id, { reason, err }) => `<span class="why-box"><span class="sc-desc-head"><label class="field-label" for="${id}">${esc(t("run.reason"))}</label>` +
+    `<span class="sc-count" aria-hidden="true">${reason.length}/${ADM_REASON_MOST}</span></span>` +
+    `<textarea id="${id}" name="reason" rows="2" maxlength="${ADM_REASON_MOST}" dir="auto" aria-required="true"${err === "run.err.reason" ? ` aria-invalid="true" aria-describedby="${id}-err"` : ""}>${esc(reason)}</textarea>` +
+    (err ? `<span class="sc-del-err" id="${id}-err" role="alert">${esc(t(err))}</span>` : "") + `</span>`;
+  function whyTyped(area, ask) {
+    const box = area.closest(".why-box"), err = box.querySelector(".sc-del-err");
+    ask.reason = area.value;
+    ask.err = "";
+    box.querySelector(".sc-count").textContent = `${area.value.length}/${ADM_REASON_MOST}`;
+    if (err) err.remove();
+    area.removeAttribute("aria-invalid");
+    area.removeAttribute("aria-describedby");
+  }
+  /* ---------- Hiding a course ----------
+     Moderators and admins can take a course off the site, say for a bad name, until an admin puts it back or deletes it
+     (see "Hiding a course" in cloudflare/worker.js, which also says whose they can't). Hide is on the course's own page,
+     under Edit, and opens a box there that asks why. The hidden ones are listed under Runs to check, for both (even when there are none, so they know where
+     it is), with Put it back and Delete for admins. Both load the page again after, as every rating changes with it. */
+  let hideAsk = null; // { id, reason, block, err, busy } while its box is open
+  let hiddenList = null; // as GET /api/courses/hidden has them, or null for not known yet
+  let hidErr = "";
+  const mapFlagged = (c) => (MAP_FLAGS[c.map] || ["", c.map]).slice(0, 2).join(" ").trim();
+  function hideBoxHtml(c) {
+    if (!hideAsk || hideAsk.id !== c.id) return "";
+    const { block, busy } = hideAsk, off = busy ? " disabled" : "";
+    return `<form class="sc-del" data-hide-form novalidate aria-labelledby="hide-ask"><p class="sc-del-q" id="hide-ask">${esc(t("hid.ask", { n: c.n, map: mapFlagged(c), name: c.name }))}</p>` +
+      `<span class="field-hint">${esc(t("hid.hint"))}</span>` +
+      `<label class="cc-check"><input type="checkbox" name="block"${block ? " checked" : ""}><span>${esc(t("hid.block"))}</span></label>` +
+      whyBox("hide-reason", hideAsk) +
+      `<div class="sc-del-act"><button class="btn btn-sm sc-del-yes" type="submit"${off}>${icon("x")}<span>${esc(t("hid.yes"))}</span></button>` +
+      `<button class="btn btn-sm" type="button" data-hide-no${off}>${esc(t("rev.cancel"))}</button></div></form>`;
+  }
+  // Draws the row again, with what to focus in it
+  function renderHide(focus) {
+    const c = course(coursePage);
+    if (c) drawRow(c);
+    const el = focus && $(focus);
+    if (el) el.focus();
+  }
+  const sendHide = async (body) => {
+    try {
+      const res = await fetch("/api/courses/hide", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      return await res.json();
+    } catch (e) { return {}; }
+  };
+  document.addEventListener("click", (e) => {
+    const go = e.target.closest("[data-hide]");
+    if (go) { hideAsk = { id: go.dataset.hide, reason: "", block: false, err: "", busy: false }; renderHide("#hide-reason"); return; }
+    if (hideAsk && e.target.closest("[data-hide-no]")) { hideAsk = null; renderHide("[data-hide]"); }
+  });
+  document.addEventListener("input", (e) => {
+    if (!hideAsk || !e.target.closest("[data-hide-form]")) return;
+    if (e.target.name === "block") hideAsk.block = e.target.checked;
+    else whyTyped(e.target, hideAsk);
+  });
+  document.addEventListener("submit", async (e) => {
+    if (!hideAsk || !e.target.closest("[data-hide-form]")) return;
+    e.preventDefault();
+    if (hideAsk.busy) return;
+    const ask = hideAsk;
+    if (!ask.reason.trim()) { ask.err = "run.err.reason"; renderHide("#hide-reason"); return; }
+    ask.busy = true;
+    ask.err = "";
+    renderHide();
+    const out = await sendHide({ id: ask.id, reason: ask.reason, block: ask.block });
+    if (out.ok) { location.href = "/runs"; return; } // where it's listed now
+    if (out.error === "login") { hideAsk = null; signedIn(null); openSignIn("mine"); return; }
+    ask.busy = false;
+    ask.err = { admin: "hid.adminOnly", gone: "sc.err.gone", reason: "run.err.reason", rate: "link.rate" }[out.error] || "rev.fail";
+    renderHide("#hide-reason");
+  });
+  async function loadHidden() {
+    const had = hiddenList;
+    if (!isStaff()) hiddenList = null;
+    else try {
+      const d = await fetch("/api/courses/hidden", { cache: "no-store" }).then((r) => r.json());
+      hiddenList = (Array.isArray(d.courses) ? d.courses : []).filter((c) => c && Number.isInteger(c.n));
+    } catch (e) { /* the list stays as it was */ }
+    if (had || hiddenList) renderReview();
+  }
+  function hiddenListHtml(first) {
+    if (!hiddenList) return "";
+    const err = hidErr;
+    hidErr = "";
+    const row = (c) => {
+      const asking = scDel.id === c.id && scDel.where === "hidden";
+      return `<li class="rev-run"><span class="rev-course">${esc(`${courseNo(c.n)} · ${mapFlagged(c)}`)}</span><b class="rev-name">${esc(c.name)}</b>` +
+        `<span class="rev-meta">${makersHtml(c, String(c.author || ""))}</span>` +
+        `<span class="rev-meta">${withDate("hid.on", { name: c.byName, ref: PLAYERS.has(c.by) ? c.by : "", date: formatDate(String(c.at).slice(0, 10)) })}</span>` +
+        (c.reason ? `<span class="rev-meta">${esc(t("run.why", { reason: c.reason }))}</span>` : "") +
+        (c.blocked ? `<span class="rev-meta">${esc(t("hid.blocked"))}</span>` : "") +
+        (!me.admin ? `<span class="rev-meta">${esc(t("hid.wait"))}</span>`
+          : asking ? scDelBoxHtml(c, "hidden")
+          : `<div class="rev-actions hid-act"><button class="btn btn-sm" type="button" data-hide-back="${esc(c.id)}">${icon("undo")}<span>${esc(t("run.putBack"))}</span></button>${scDelGoHtml(c, "hidden")}</div>`) + `</li>`;
+    };
+    return `<p class="rev-title${first ? "" : " rev-title-next"}">${icon("flag")}<span>${esc(t("hid.title"))}</span><span class="rev-count">${hiddenList.length}</span></p>` +
+      (err ? `<p class="rev-note" role="alert">${esc(t(err))}</p>` : "") +
+      (hiddenList.length ? `<ul class="rev-list">${hiddenList.map(row).join("")}</ul>` : `<p class="rev-empty">${esc(t("hid.none"))}</p>`);
+  }
+  document.addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-hide-back]"), c = b && hiddenList && hiddenList.find((x) => x.id === b.dataset.hideBack);
+    if (!c) return;
+    $$("button", b.parentElement).forEach((x) => { x.disabled = true; });
+    const out = await sendHide({ id: c.id, show: true });
+    if (out.ok) { location.href = courseUrl(c.n); return; }
+    if (out.error === "login") { signedIn(null); openSignIn("mine"); return; }
+    hidErr = { gone: "sc.err.gone", rate: "link.rate" }[out.error] || "rev.fail";
+    renderReview();
+  });
   /* Legacy runs to check, under Runs to check, while there are any: each claim to a name from the legacy boards (see
      "Claiming legacy runs"), with its legacy runs (the ones nobody's linked yet), who it's from and the names they go
      by on the boards now, View runs (the name's panel), Link, and Turn down. Link and Turn down ask first, like a run's.
@@ -13677,8 +13813,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   document.head.append(scEditStyle);
   const renderScEditStyle = () => {
     const ids = !me ? [] : [...(Array.isArray(me.courses) ? me.courses : []), ...[...scList, ...scSent].filter(taggedMe).map((x) => x.id), ...scSent.map((x) => x.id)].filter((id) => /^\d{1,9}$/.test(String(id)));
-    scEditStyle.textContent = !me ? "" : me.admin ? "button.course-edit { display: inline-flex; }"
-      : [`.course-edit[data-owner="${me.id}"]`, ...ids.map((id) => `.course-edit[data-course-id="${id}"]`)].join(", ") + " { display: inline-flex; }";
+    scEditStyle.textContent = !me ? "" : (isStaff() ? "button.course-hide { display: inline-flex; } " : "") + (me.admin ? "button.course-edit { display: inline-flex; }"
+      : [`.course-edit[data-owner="${me.id}"]`, ...ids.map((id) => `.course-edit[data-course-id="${id}"]`)].join(", ") + " { display: inline-flex; }");
   };
   // A new layout needs a reason
   // A new layout or map needs a reason (and can archive its runs)
@@ -13740,10 +13876,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   const SC_DEL_WAIT = 3000;
   let scDel = { id: "", where: "", purge: false, ready: 0, reason: "", err: "" };
   let scDelTimer = 0;
-  const scDelCourse = () => [...scSent, ...scList].find((x) => x && x.id === scDel.id && x.status === "approved") || null;
+  const scDelCourse = () => (scDel.where === "hidden" && hiddenList && hiddenList.find((x) => x.id === scDel.id)) || [...scSent, ...scList].find((x) => x && x.id === scDel.id && x.status === "approved") || null;
   // The words that change between Archive and Delete
   const scDelKey = (k) => (scDel.purge ? k.replace("sc.del", "sc.purge") : k);
-  const scDelGoHtml = (c, where) => [false, ...(me && me.admin ? [true] : [])].map((purge) => {
+  const scDelGoHtml = (c, where) => [...(where === "hidden" ? [] : [false]), ...(me && me.admin ? [true] : [])].map((purge) => {
     const k = purge ? "sc.purge" : "sc.del";
     return `<button class="btn btn-sm sc-del-go" type="button" data-sc-del="${esc(c.id)}" data-sc-del-where="${where}"${purge ? " data-sc-del-purge" : ""} ` +
       `aria-label="${esc(t(k + "Label", { name: c.name }))}">${icon(purge ? "x" : "flag")}<span>${esc(t(k))}</span></button>`;
@@ -13774,9 +13910,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (back) back.focus();
   }
   function renderScDel() {
-    if (scDel.where === "form") renderScDelForm();
-    else renderScMine();
+    drawScDel(scDel.where);
   }
+  const drawScDel = (where) => (where === "form" ? renderScDelForm() : where === "hidden" ? renderReview() : renderScMine()); // where its box is
   // Delete for good's words and whether it can be pressed yet, every quarter second until it can
   function tickScDel() {
     clearInterval(scDelTimer);
@@ -13793,7 +13929,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const { id, where } = scDel;
     scDel = { id: "", where: "", purge: false, ready: 0, reason: "", err: "" };
     clearInterval(scDelTimer);
-    if (where === "form") renderScDelForm(); else renderScMine();
+    drawScDel(where);
     if (focusGo) { const b = document.querySelector(`[data-sc-del="${id}"][data-sc-del-where="${where}"]`); if (b) b.focus(); }
   }
   document.addEventListener("click", async (e) => {
@@ -13802,7 +13938,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       const was = scDel.where;
       scDel = { id: go.dataset.scDel, where: go.dataset.scDelWhere, purge: "scDelPurge" in go.dataset, ready: Date.now() + SC_DEL_WAIT, reason: "", err: "" };
       // Only one box at a time
-      if (was && was !== scDel.where) { if (was === "form") renderScDelForm(); else renderScMine(); }
+      if (was && was !== scDel.where) drawScDel(was);
       renderScDel();
       tickScDel();
       const area = document.querySelector(`[data-sc-del-box="${scDel.id}"] [data-sc-del-reason]`);
@@ -13832,6 +13968,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scBusy = false;
     if (res && res.ok && out.ok && out.course) {
       const done = out.course;
+      if (hiddenList) hiddenList = hiddenList.filter((x) => x.id !== done.id);
       scList = scList.filter((x) => x.id !== done.id).concat(done);
       scSent = scSent.map((x) => (x.id === done.id ? done : x));
       // Still on the list, retired, with its runs on a legacy board: the boards from the Worker's copy, which has it.
@@ -13842,8 +13979,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         const a = ACOURSES.findIndex((x) => x.n === done.n);
         if (a >= 0) ACOURSES.splice(a, 1);
       } else if (on) Object.assign(on, { retired: true, retiredAt: String(done.downAt || "").slice(0, 10), runs: [] });
-      const editing = scEdit && scEdit.id === done.id;
+      const editing = scEdit && scEdit.id === done.id, hid = scDel.where === "hidden";
       closeScDel(false);
+      if (hid) return; // it's gone from the list it was in
       if (editing) scClear();
       renderScMine();
       renderCourses();
@@ -14989,6 +15127,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         : c.status === "deleted" && c.purged ? `<span class="tag tag-run declined">${esc(t("sc.purgedTag"))}</span>`
         // Archived: out of the game, but still on the list, retired
         : c.status === "deleted" && Number.isInteger(c.n) ? `<a class="tag tag-run" href="/courses/${c.n}" data-course-page="${c.n}">${esc(t("sc.retiredTag", { n: c.n }))}</a>`
+        : c.status === "hidden" ? `<span class="tag tag-run declined">${esc(t("hid.tag"))}</span>`
         : `<span class="tag tag-run pending">${esc(t("run.pending"))}</span>`;
       const live = c.status === "approved" && Number.isInteger(c.n);
       const edit = live
