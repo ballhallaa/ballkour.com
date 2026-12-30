@@ -195,7 +195,7 @@ test("someone newly tagged gets one DM, with the course's private link", async (
   const [{ embeds: [embed], components }] = site.dms, [mine] = await list(site, PLAYER);
   assert.equal(embed.title, "You're tagged in a WIP course: 🇮🇹 Sky");
   assert.equal(embed.fields[0].value, `<@${PLAYER.id}>`);
-  assert.deepEqual(embed.fields.slice(1).map((f) => [f.name, f.value]), [["Map", "Rialto"], ["Made by", `<@${OTHER.id}> & Player`]]);
+  assert.deepEqual(embed.fields.slice(1).map((f) => [f.name, f.value]), [["Made by", `<@${OTHER.id}> & Player`], ["Map", "Rialto"]]);
   assert.match(embed.description, /\[ballkour\.com\]\(https:\/\/ballkour\.com\/make-course\)/);
   assert.equal(components[0].components[0].url, `https://ballkour.com/courses/wip/${mine.key}`);
   // Not for their own save, the next one, or a tag that was off for a while. Whoever they add gets one, not the owner.
@@ -297,7 +297,7 @@ test("whoever saves a new one gets a DM with its private link", async () => {
   assert.deepEqual(site.dms.map((d) => [d.to, d.embeds[0].title]).sort(), [[PLAYER.id, "New WIP course: 🇮🇹 Sky"], [OTHER.id, "You're tagged in a WIP course: 🇮🇹 Sky"]]);
   const mine = site.dms.find((d) => d.to === PLAYER.id), [{ key }] = await list(site, PLAYER);
   assert.equal(mine.components[0].components[0].url, `https://ballkour.com/courses/wip/${key}`);
-  assert.deepEqual(mine.embeds[0].fields.map((f) => f.name), ["Map", "Made by"]);
+  assert.deepEqual(mine.embeds[0].fields.map((f) => f.name), ["Made by", "Map"]);
   // Tagging themselves doesn't get them another
   const own = makeSite();
   await save(own, PLAYER, { author: "@Player", makers: [{ id: PLAYER.id, name: "Player" }] });

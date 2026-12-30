@@ -3307,8 +3307,8 @@ function wipPost(c, user, link, site, mine = false) {
       description: `${mine ? "It's saved, and nobody else can see it but the makers you tag and whoever has its private link." : "You can open it, change it, and save your changes."} It's under **WIP courses**, at the top of **Make a course** on [ballkour.com](${site}/make-course), once you're signed in with Discord. You'll get a message here each time it changes, with what's different.`,
       fields: [
         ...(mine ? [] : [{ name: "Tagged by", value: `<@${user.id}>`, inline: true }]),
-        ...(map ? [{ name: "Map", value: map, inline: true }] : []),
         { name: "Made by", value: madeBy(c), inline: true },
+        ...(map ? [{ name: "Map", value: map, inline: true }] : []),
       ],
       timestamp: new Date().toISOString(),
     }],
