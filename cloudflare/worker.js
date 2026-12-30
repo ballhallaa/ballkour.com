@@ -3122,15 +3122,36 @@ function loadWip(raw) {
   return data;
 }
 const dumpWip = (data) => `{\n  "courses": [${data.courses.length ? "\n" + data.courses.map((c) => "    " + JSON.stringify(c)).join(",\n") + "\n  " : ""}]\n}\n`;
-const putWip = (text) => caches.default.put(cacheKey("wip-courses"), new Response(text, { headers: { "Cache-Control": "public, max-age=60" } })).catch(() => {});
+// Kept for a minute to answer with, and for longer (see stored) only to tell openWipText where a text likely is
+const putWip = (text) => Promise.all([[false, 60], [true, STALE_FOR]].map(([stale, keep]) =>
+  caches.default.put(cacheKey("wip-courses", stale), new Response(text, { headers: { "Cache-Control": `public, max-age=${keep}` } })))).catch(() => {});
 // The list, from here when it's at most a minute old, as the page asks for it each time it opens (fresh: from GitHub)
-async function readWip(env, fresh = false) {
+async function readWip(env, fresh = false, headers = null) {
   const hit = fresh ? null : await caches.default.match(cacheKey("wip-courses")).catch(() => null);
   if (hit) return loadWip(await hit.text());
-  const { raw } = await readData(env, await runsApi(env), WIP_FILE, privateWhere(env));
+  const { raw } = await readData(env, headers || await runsApi(env), WIP_FILE, privateWhere(env));
   const data = loadWip(raw);
   await putWip(dumpWip(data));
   return data;
+}
+/* One of them with its text, as they are on GitHub now → { c, raw }, or null when find (the list → its line, only if
+   whoever asks may see it) has none. GitHub is slow to answer, so its text is asked for along with the list, from where
+   the last list kept here says it is. Whether it's shown, and which text is its newest, still only goes by the list as
+   it is now: a text from somewhere else is thrown away, and the right one is asked for. */
+async function openWipText(env, find) {
+  const headers = await runsApi(env), where = { ...privateWhere(env), asIs: true };
+  const read = (path) => readData(env, headers, path, where).then((x) => x.raw);
+  let likely = "", early = null;
+  try {
+    const had = await stored("wip-courses"), c = had && (await find(loadWip(had)));
+    if (c) { likely = wipPath(c.owner, c.file); early = read(likely).catch(() => null); }
+  } catch (e) { /* it's only a head start */ }
+  const c = await find(await readWip(env, true, headers));
+  if (!c) return null;
+  const path = wipPath(c.owner, c.file);
+  const raw = (path === likely ? await early : null) ?? (await read(path));
+  if (raw === null) throw new Error(`${c.file} isn't there`);
+  return { c, raw };
 }
 async function editWip(env, edit) {
   const saved = await editData(env, WIP_FILE, loadWip, dumpWip, edit, privateWhere(env));
@@ -3197,11 +3218,8 @@ async function wipByLink(request, env, key) {
   if (env.MEMBERS_LIMIT && !(await env.MEMBERS_LIMIT.limit({ key: `wip-link:${request.headers.get("CF-Connecting-IP") || ""}` })).success) return answer(429, { error: "rate" });
   const user = await readSession(request, env);
   // From GitHub each time, not the list from here, which can be a minute old: a link that was replaced stops working right away
-  const c = (await readWip(env, true)).courses.find((x) => x.id === m[1]);
-  if (!c || key !== (await wipKey(env, c))) return answer(404, { error: "gone" });
-  const { raw } = await readData(env, await runsApi(env), wipPath(c.owner, c.file), { ...privateWhere(env), asIs: true });
-  if (raw === null) throw new Error(`${c.file} isn't there`);
-  return answer(200, { course: await wipShown(env, c, user), text: raw });
+  const got = await openWipText(env, async (data) => { const c = data.courses.find((x) => x.id === m[1]); return c && key === (await wipKey(env, c)) ? c : null; });
+  return got ? answer(200, { course: await wipShown(env, got.c, user), text: got.raw }) : answer(404, { error: "gone" });
 }
 // The DM to someone who was just tagged in one, or (mine) to whoever just saved it as a new one
 function wipPost(c, user, link, site, mine = false) {
@@ -3337,10 +3355,8 @@ async function wipCourses(request, env, ctx) {
     }
     if (env.MEMBERS_LIMIT && !(await env.MEMBERS_LIMIT.limit({ key: `wip:${user.id}` })).success) return answer(429, { error: "rate" });
     try {
-      const c = (await readWip(env, true)).courses.find((x) => x.id === id);
-      if (!c || !maySeeWip(c, user)) return answer(404, { error: "gone" });
-      const { raw } = await readData(env, await runsApi(env), wipPath(c.owner, c.file), { ...privateWhere(env), asIs: true });
-      return raw === null ? off(new Error(`${c.file} isn't there`)) : answer(200, { course: wipLine(c, user), text: raw });
+      const got = await openWipText(env, (data) => data.courses.find((x) => x.id === id && maySeeWip(x, user)));
+      return got ? answer(200, { course: wipLine(got.c, user), text: got.raw }) : answer(404, { error: "gone" });
     } catch (e) { return off(e); }
   }
 
