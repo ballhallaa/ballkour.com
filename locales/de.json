@@ -64,7 +64,7 @@
   "sc.reason": "Warum es sich geändert hat",
   "sc.reasonHint": "Nötig bei neuem Layout oder neuer Karte. Es wird mit der Änderung auf unserem Discord gepostet.",
   "sc.archive": "Ihre Läufe auf eine frühere Liste verschieben",
-  "sc.archiveHint": "Ihre Listen fangen leer von vorn an. Die heutigen Läufe bleiben auf einer eigenen früheren Liste, mit den Tagen, an denen sie gelaufen wurden, und zählen weiter für die frühere Wertung. Am besten, wenn sich das neue Layout anders spielt.",
+  "sc.archiveHint": "Ihre Listen fangen leer von vorn an. Alle ihre bisherigen Läufe kommen auf eine eigene frühere Liste, auf der ihr Zeitraum steht, und zählen weiter für die frühere Wertung. Am besten, wenn sich das neue Layout anders spielt.",
   "sc.ok": "Ich habe diese Strecke gebaut, oder ihr Ersteller hat mir erlaubt, sie einzureichen",
   "sc.done": "Jemand hat geprüft, dass diese Strecke zu schaffen ist",
   "sc.send": "Strecke veröffentlichen",

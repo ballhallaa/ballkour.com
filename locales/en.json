@@ -104,7 +104,7 @@
   "sc.brokenReasonHint": "Needed. It’s shown on the site and posted on our Discord.",
   "sc.reasonHint": "Needed for a new layout or map. It’s posted on our Discord with the change.",
   "sc.archive": "Move its runs to a legacy board",
-  "sc.archiveHint": "Its boards start over, empty. Today’s runs stay on a legacy board of their own, with the days they were run, and still count for the Legacy rating. Best when the new layout plays differently.",
+  "sc.archiveHint": "Its boards start over, empty. All its runs so far move to their own legacy board, labeled with the dates it covers, and still count for the Legacy rating. Best when the new layout plays differently.",
   "sc.ok": "I made this course, or its maker said I can send it",
   "sc.done": "Someone has verified this course can be finished",
   "sc.undo": "Undo",

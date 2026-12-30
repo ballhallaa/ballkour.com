@@ -64,7 +64,7 @@
   "sc.reason": "Por qué cambió",
   "sc.reasonHint": "Necesario para un diseño o mapa nuevo. Se publica en nuestro Discord con el cambio.",
   "sc.archive": "Pasar sus carreras a una clasificación anterior",
-  "sc.archiveHint": "Sus clasificaciones empiezan de nuevo, vacías. Las carreras de hoy se quedan en una clasificación anterior propia, con los días en que se corrieron, y siguen contando para la puntuación anterior. Lo mejor cuando el nuevo diseño se juega distinto.",
+  "sc.archiveHint": "Sus clasificaciones empiezan de nuevo, vacías. Todas sus carreras hasta ahora pasan a su propia clasificación anterior, que indica las fechas que abarca, y siguen contando para la puntuación anterior. Lo mejor cuando el nuevo diseño se juega distinto.",
   "sc.ok": "Hice este recorrido, o su creador me dio permiso para enviarlo",
   "sc.done": "Alguien ha comprobado que este recorrido se puede terminar",
   "sc.send": "Publicar recorrido",

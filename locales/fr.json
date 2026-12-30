@@ -64,7 +64,7 @@
   "sc.reason": "Pourquoi ça a changé",
   "sc.reasonHint": "Obligatoire pour un nouveau tracé ou une nouvelle carte. C’est publié sur notre Discord avec la modification.",
   "sc.archive": "Déplacer ses parties vers un ancien classement",
-  "sc.archiveHint": "Ses classements repartent de zéro, vides. Les parties d’aujourd’hui restent sur un ancien classement à part, avec les jours où elles ont été jouées, et comptent toujours pour l’ancien score. Idéal quand le nouveau tracé se joue autrement.",
+  "sc.archiveHint": "Ses classements repartent de zéro, vides. Toutes ses parties jusqu’ici passent sur un ancien classement à part, qui indique les dates qu’il couvre, et comptent toujours pour l’ancien score. Idéal quand le nouveau tracé se joue autrement.",
   "sc.ok": "J’ai fait ce parcours, ou son créateur m’a autorisé à l’envoyer",
   "sc.done": "Quelqu’un a vérifié que ce parcours peut être terminé",
   "sc.send": "Publier le parcours",

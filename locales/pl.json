@@ -64,7 +64,7 @@
   "sc.reason": "Dlaczego to się zmieniło",
   "sc.reasonHint": "Wymagane przy nowym układzie lub mapie. Trafia na nasz Discord razem ze zmianą.",
   "sc.archive": "Przenieś jej przejścia na dawną tablicę",
-  "sc.archiveHint": "Jej tablice zaczynają od nowa, puste. Dzisiejsze przejścia zostają na własnej dawnej tablicy, z dniami, w których je zrobiono, i dalej liczą się do dawnego rankingu. Najlepsze, gdy nowy układ gra się inaczej.",
+  "sc.archiveHint": "Jej tablice zaczynają od nowa, puste. Wszystkie jej dotychczasowe przejścia trafiają na osobną dawną tablicę, podpisaną datami, które obejmuje, i dalej liczą się do dawnego rankingu. Najlepsze, gdy nowy układ gra się inaczej.",
   "sc.ok": "Zrobiłem tę trasę albo jej autor pozwolił mi ją wysłać",
   "sc.done": "Ktoś sprawdził, że tę trasę da się ukończyć",
   "sc.send": "Opublikuj trasę",
