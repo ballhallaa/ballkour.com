@@ -998,8 +998,10 @@ const editRuns = (env, edit) => editData(env, RUNS_FILE, loadRuns, dumpRuns, edi
    main branch is the real one, and the test copy uses its DATA_BRANCH there too (privateBranch). For now it has who
    sent each course and who changed or deleted it, so their Discord IDs aren't in the course list (courses.json there):
      courses.json   { "courses": { "<course id>": { "sender": "<Discord ID>",
-                      "log": [{ "at", "by" (their Discord ID), "did": "edit", "delete", "broken", "fixed", "undo", or "redo" }]
-                      (the last 50) } } }
+                      "log": [{ "at", "by" (their Discord ID), "did": "edit", "delete", "broken", "fixed", "undo", "redo", "hide", or "show" }]
+                      (the last 50), and while it's hidden, "hidden": { "at", "by" (their Discord ID), "byName", "reason" } (see "Hiding a course"),
+                      and "discord": { "forums": [{ "id", "was" (its permissions) }], "role": { "id", "name" }, "answer": { "title", "description" } },
+                      what those were before (see "A hidden course on Discord") } } }
    Ballkour's first courses (1–15) weren't sent from the website: their sender is who can change them besides admins
    (Senimar on 8–15), and one without a line has nobody but admins.
    Beside it, course-data/ has layouts' course data with their makers' comments (see "Comments in the course data"), and
@@ -1048,14 +1050,16 @@ const senderIn = (priv, c) => String((priv.courses[c.id] && priv.courses[c.id].s
 // Who did something to it, kept privately: a change ("edit"), a deletion ("delete"), marking it broken ("broken")
 // or fixed ("fixed", see "Marking a course broken"), or undoing or redoing a change ("undo", "redo", see "Undoing a
 // change")
-const DID = { edit: "changed", delete: "deleted", broken: "marked broken", fixed: "marked fixed", undo: "undid a change to", redo: "redid a change to" };
-async function logPrivately(env, c, sender, user, at, did) {
+const DID = { edit: "changed", delete: "deleted", broken: "marked broken", fixed: "marked fixed", undo: "undid a change to", redo: "redid a change to", hide: "hid", show: "put back" };
+// (more: what else to keep on its line, or undefined to take something off)
+async function logPrivately(env, c, sender, user, at, did, more = {}) {
   const saved = await editPrivateCourses(env, (data) => {
     const was = data.courses[c.id] || {};
-    data.courses[c.id] = { sender: was.sender || sender, log: [...(Array.isArray(was.log) ? was.log : []), { at, by: user.id, did }].slice(-50) };
+    data.courses[c.id] = { ...was, sender: was.sender || sender, ...more, log: [...(Array.isArray(was.log) ? was.log : []), { at, by: user.id, did }].slice(-50) };
     return { message: `chore: ${user.id === sender ? "its sender" : user.name} ${DID[did]} course ${c.n}` };
   });
   if (saved.error) console.error(`course ${c.id}: couldn't keep who ${DID[did]} it in ${PRIVATE_REPO}`);
+  return !saved.error;
 }
 // The site shows a saved run straight away: the cached game data gets the new runs.json (and history.json, when that
 // changed too: see "Claiming legacy runs"), and the player's Discord name and picture go in until the next lookup has
@@ -1815,8 +1819,9 @@ async function tellDiscord(env, method, route, body) {
   for (let attempt = 0; ; attempt++) {
     const res = await fetch(DISCORD_API + route, {
       method,
-      headers: { "Content-Type": "application/json", Authorization: `Bot ${env.DISCORD_BOT_TOKEN}` },
-      body: JSON.stringify(body),
+      // With a file in it, it's a form, which says its own type
+      headers: { ...(body instanceof FormData ? {} : { "Content-Type": "application/json" }), Authorization: `Bot ${env.DISCORD_BOT_TOKEN}` },
+      body: body instanceof FormData ? body : JSON.stringify(body),
       signal: AbortSignal.timeout(5000),
     }).catch((e) => ({ ok: false, status: 0, headers: new Headers(), text: async () => String((e && e.message) || e) }));
     const wait = res.status === 429 ? Number(res.headers.get("Retry-After")) || 1 : 1 + attempt;
@@ -1842,8 +1847,8 @@ async function sendIn(env, channel, message, what) {
    LOG_CHANNEL (wrangler.toml) gets a copy of everything Ballkyrie posts in the site's other channels (LOGGED): runs sent,
    checked, and taken off, claims, courses published, changed, archived, and marked broken, and beaten times. The copies ping
    nobody, and stay as they were when the post they're of is changed, struck through, or gets its picture. What has no post
-   of its own gets one just there (logLine): a run taken back, put back, or fixed, and a name or link changed, by its
-   player, a moderator, or an admin (with their reason). DMs aren't copied: they're about what isn't for everyone, like WIP courses, or who sent a course
+   of its own gets one just there (logLine): a run taken back, put back, or fixed, a course hidden or put back, and a
+   name or link changed, by its player, a moderator, or an admin (with their reason). DMs aren't copied: they're about what isn't for everyone, like WIP courses, or who sent a course
    that says Anonymous. Without LOG_CHANNEL (the test copy), there's no log. */
 const LOGGED = ["RUNS_CHANNEL", "CLAIMS_CHANNEL", "COURSES_CHANNEL", "COURSE_EDITS_CHANNEL", "VERIFICATIONS_CHANNEL", "BEATEN_CHANNEL"];
 const inLog = (env, channel) => !!env.LOG_CHANNEL && channel !== env.LOG_CHANNEL && LOGGED.some((k) => env[k] === channel);
@@ -2730,7 +2735,7 @@ async function reviewClaim(request, env, ctx) {
    one. It's never taken away, and the test copy never gives it.
    COURSES_CHANNEL (wrangler.toml) is where Ballkyrie posts each course as it's published, with its number, name, map, maker,
    and who sent it (Anonymous, unless they tagged themselves as a maker, see senderOf), and a button to it. Without it, nothing is posted. courses.json:
-     { "lastId": 3, "courses": [{ "id", "status": "approved" or "deleted"
+     { "lastId": 3, "courses": [{ "id", "status": "approved", "hidden" (see "Hiding a course", with "hiddenAt" and "was"), or "deleted"
        (see "Deleting a course", where "purged": true says it was deleted completely) (and, from before December 2026, "pending" or "declined"),
        "name", "author", "makers" (the makers it tags, [{ id, name }], see readMakers), "map" (OverPy's settings key), "difficulty" ("", one of DIFFICULTIES, or a Progressive
        course's floor and ceiling, "easy-hard"), "description", "video", "sentAt", "cps",
@@ -2978,6 +2983,8 @@ const isApproved = (c) => !!c && c.status === "approved" && Number.isInteger(c.n
 const isRetired = (c) => !!c && c.status === "deleted" && !c.purged && Number.isInteger(c.n) && SLUG_OK.test(c.slug || "") && !!MAP_FLAGS[c.map];
 // One an admin deleted completely, which is on no list at all
 const isPurged = (c) => !!c && c.status === "deleted" && !!c.purged && Number.isInteger(c.n);
+// Nor is one a moderator or admin hid, until an admin puts it back (see "Hiding a course")
+const isHidden = (c) => !!c && c.status === "hidden" && Number.isInteger(c.n) && SLUG_OK.test(c.slug || "") && !!MAP_FLAGS[c.map];
 
 // A course's in-game top 10: its line's file (Paraíso, 8, has a .json one), or else leaderboards/<slug>.opy
 const boardOf = (c) => (typeof c.file === "string" && /^leaderboards\/[^/]+\.(opy|json)$/u.test(c.file) ? c.file : `leaderboards/${c.slug}.opy`);
@@ -2986,14 +2993,14 @@ const boardOf = (c) => (typeof c.file === "string" && /^leaderboards\/[^/]+\.(op
    added yet, so it's on the courses list, takes runs, and counts for the ratings as soon as it's published, before
    course.yml has added its files. A course on Ballkour's engine is a remake; one with a Workshop code of its own
    (Paraíso, 8) isn't, and its broken is its code's. A deleted one stays too, with retired: true (see "Deleting a
-   course"), and one deleted completely comes off, with its in-game top 10, as a cached copy from before still has it. */
+   course"), and one deleted completely or hidden comes off, with its in-game top 10, as a cached copy from before still has it. */
 function withList(d) {
   const lines = listOf(d.files).courses;
   d.courses = [];
   d.names = {};
   d.flags = {};
   d.info = {};
-  for (const c of lines.filter(isPurged)) if (SLUG_OK.test(c.slug || "")) delete d.files[boardOf(c)];
+  for (const c of lines.filter((x) => isPurged(x) || isHidden(x))) if (SLUG_OK.test(c.slug || "")) delete d.files[boardOf(c)];
   for (const c of lines.filter((x) => isApproved(x) || isRetired(x)).sort((x, y) => x.n - y.n)) {
     const file = boardOf(c);
     d.courses.push({ n: c.n, file, broken: !!c.broken, remake: !c.code, ...(isRetired(c) ? { retired: true } : {}) });
@@ -3768,12 +3775,13 @@ async function submitCourse(request, env, ctx) {
 }
 
 // The cached game data with the new courses.json (and so, through withList, a new course on the
-// list), straight away, like showSaved
-async function showList(env, text, user) {
+// list), straight away, like showSaved. files: any others that go in it with them ({ path: text }).
+async function showList(env, text, user, files = {}) {
   const copy = text && (await latestCopy(env, "game"));
   if (copy) {
     const d = JSON.parse(copy);
     d.files[COURSES_FILE] = text;
+    Object.assign(d.files, files);
     await saveCopy(env, "game", 60, JSON.stringify(withBroken(withList(d))));
   }
   if (user) await showSaved(env, null, user);
@@ -3980,6 +3988,7 @@ async function editCourse(request, env, ctx) {
     delete course.discord;
     for (const [k, v] of [["description", description], ["video", video]]) { if (v) course[k] = v; else delete course[k]; }
     if (!makers.length) delete course.makers;
+    if (!admin) delete course.shown; // an admin put it back as it was then (see "Hiding a course")
     // What Undo puts back (see "Undoing a change"), and nothing left to redo
     course.undo = [...(Array.isArray(c.undo) ? c.undo : []), stepOf(c, done, edit.at, archived ? { i: archived.i } : null)].slice(-UNDO_STEPS);
     delete course.redo;
@@ -4061,7 +4070,9 @@ async function deleteCourse(request, env, ctx) {
     priv = await privateCourses(env, true);
   } catch (e) { console.error(`course delete: ${e.message}`); return answer(502, { error: "off" }); }
   const before = list.courses.find((c) => c && c.id === id);
-  if (!isApproved(before)) return answer(404, { error: "gone" });
+  // A hidden one can only be deleted completely (see "Hiding a course")
+  const live = (c) => isApproved(c) || (purge && isHidden(c)), hid = isHidden(before);
+  if (!live(before)) return answer(404, { error: "gone" });
   const sender = senderIn(priv, before), mine = sender === user.id;
   // Its records on the data branch name its sender as just that (see "Private data")
   const who = mine ? { ...user, name: "its sender" } : user;
@@ -4077,9 +4088,9 @@ async function deleteCourse(request, env, ctx) {
   let course = null;
   const saved = await editData(env, COURSES_FILE, loadList, dumpList, (data) => {
     const at = data.courses.findIndex((c) => c && c.id === id);
-    if (!isApproved(data.courses[at])) return { error: "gone", status: 404 };
+    if (!live(data.courses[at])) return { error: "gone", status: 404 };
     course = data.courses[at] = { ...data.courses[at], status: "deleted", ...(reason ? { reason } : {}), downBy: mine ? "sender" : "admin", downAt: stamp(), ...(purge ? { purged: true } : { archived: archived.i }) };
-    delete course.discord;
+    for (const k of ["discord", "was", "shown", "hiddenAt"]) delete course[k];
     return { message: `chore(courses): delete course ${course.n} ${course.name}${purge ? " completely" : ""}, from ballkour.com by ${who.name}` };
   });
   if (saved.error) {
@@ -4089,10 +4100,15 @@ async function deleteCourse(request, env, ctx) {
     return answer(saved.status, { error: saved.error });
   }
   const removed = purged.length;
-  await logPrivately(env, course, sender, user, course.downAt, "delete");
+  await logPrivately(env, course, sender, user, course.downAt, "delete", { hidden: undefined, discord: undefined });
+  // Nobody can put it back now, so its name stays off Discord
+  if (hid && env.PROFILES) {
+    await forgetPosts(env, id).catch((e) => console.error(`course ${id}: couldn't forget its posts: ${(e && e.message) || e}`));
+  }
   await showList(env, saved.text, null).catch((e) => console.error(`course delete: couldn't update the cached copy: ${(e && e.message) || e}`));
-  ctx.waitUntil(startCourseWorkflow(env, course, "delete"));
-  ctx.waitUntil(afterDelete(env, { ...course, discord: sender }, user, archived, removed, url.origin).catch((e) => console.error(`course ${id}: couldn't post that it's deleted: ${(e && e.message) || e}`)));
+  // One that was archived before it was hidden has its files gone already
+  if (before.was !== "deleted") ctx.waitUntil(startCourseWorkflow(env, course, "delete"));
+  ctx.waitUntil(afterDelete(env, { ...course, discord: sender }, user, archived, removed, url.origin, hid).catch((e) => console.error(`course ${id}: couldn't post that it's deleted: ${(e && e.message) || e}`)));
   return answer(200, { ok: true, course, ...(purge ? { removed } : { archived }) });
 }
 // Takes course c's runs off every board for a complete deletion (see above): its runs, the ones waiting for a check, and
@@ -4154,10 +4170,459 @@ function deletePost(c, user, admin, archived, removed, site, mine) {
     }],
   };
 }
-async function afterDelete(env, c, user, archived, removed, site) {
+// hid: whether it was hidden, so its name only goes in the log and the DM, not in a channel everyone sees
+async function afterDelete(env, c, user, archived, removed, site, hid = false) {
   const admin = user.id !== c.discord;
-  if (editsChannel(env) && env.DISCORD_BOT_TOKEN) await postIn(env, editsChannel(env), deletePost(c, user, admin, archived, removed, site, false), `course ${c.id}`);
-  if (admin && !senderTagged(c)) await tellPlayer(env, c.discord, deletePost(c, user, admin, archived, removed, site, true), `course ${c.id}`);
+  if (hid) await logCopy(env, deletePost(c, user, admin, archived, removed, site, false), `course ${c.id}`);
+  else if (editsChannel(env) && env.DISCORD_BOT_TOKEN) await postIn(env, editsChannel(env), deletePost(c, user, admin, archived, removed, site, false), `course ${c.id}`);
+  if (admin && (hid || !senderTagged(c))) await tellPlayer(env, c.discord, deletePost(c, user, admin, archived, removed, site, true), `course ${c.id}`);
+}
+
+/* ---------- A hidden course on Discord ----------
+   While a course is hidden, nothing everyone sees on our Discord has its name (user, 2026-12-29):
+     - Its two forums, one under Leaderboards and one under Courses, whose names start with its number (the game repo's
+       course-discord.mjs makes them), are private: only moderators and admins see them, and Ballkyrie, or it couldn't
+       change them back. Everyone else loses View Channel there, whoever has the course's role too.
+     - Its role ("16 🇮🇹 …") and its answer in Onboarding ("… (Course 16)", "By …") say Invalid Name and By Invalid. The
+       number stays, which is how course-discord.mjs finds them if it's deleted.
+     - Ballkyrie's posts about it say Invalid Name, and Course Maker: Invalid: the ones about the course, without what
+       else its maker wrote in them, and the ones about its runs, without their pictures, which have the name in them.
+   The log keeps the name. What each of them was is kept, the forums', role's, and answer's with the course privately
+   ("discord", see "Private data") and the posts' in PROFILES (hidden-posts:<id>:<message>, a few in each, and each
+   picture in hidden-picture:<message>), so putting the course back puts them back too. Ballkyrie needs Manage Channels,
+   Manage Roles, and Manage Server, as for making them. The test copy, on the same server, leaves them all alone
+   (NOTIFY_PLAYERS).
+   It isn't all done at once, as Cloudflare only lets a run make so many calls: hideCourse does the first part, and the
+   every-minute cron the rest, a part at a time (workOnHiding, every third minute, in place of a refresh), back to when the course
+   was sent. What Discord wouldn't change is tried again each time, for an hour (HIDE_FOR). HIDE_AGAIN after it was
+   hidden, the newest posts are looked at once more, as a run's picture can go in its post, with the text from before,
+   just after (see "Run pictures"), and a new course's role and forums can be made just after too. What's left to do is in
+   PROFILES (HIDING), and whether to hide or put back is what the course's line says by then. The log gets a line at first
+   and, when it took longer, one once it's done, or with links to what has to be done by hand. */
+const VIEW_CHANNEL = 1n << 10n;
+const FORUM_PLACES = ["leaderboards", "courses"]; // the categories, without the emoji their names start with
+const NO_NAME = "Invalid Name", NO_MAKER = "Invalid";
+const HIDING = "hiding"; // [{ id, hide, from, at, before: { channel: message, or "" for done }, failed, done, left, more, again }]
+const HIDE_FOR = 60 * 60e3, HIDE_AGAIN = 5 * 60e3;
+const HIDE_CALLS = { hide: 10, show: 20, cron: 26 }; // for the posts: right away, and in the cron; the rest takes about as many again
+const HIDE_CHANNELS = ["COURSES_CHANNEL", "COURSE_EDITS_CHANNEL", "RUNS_CHANNEL", "VERIFICATIONS_CHANNEL", "BEATEN_CHANNEL"];
+const hiddenPicture = (message) => `hidden-picture:${message}`;
+const hiddenPosts = (id) => `hidden-posts:${id}:`;
+// "its role, its Onboarding answer, and 3 posts"
+const listed = (all) => (all.length < 3 ? all.join(" and ") : `${all.slice(0, -1).join(", ")}, and ${all[all.length - 1]}`);
+const answersFor = (n, role) => (o) => (!!role && (o.role_ids || []).includes(role)) || String(o.title || "").includes(`(Course ${n})`);
+// What course n has on Discord now → { bot (Ballkyrie's ID), was: { forums, role, answer },
+// missed (what couldn't be read), off (what still has its name, or can be seen) }.
+// kept: what they were from before, if they couldn't be put back then, which counts more than what they are now
+async function readDiscord(env, n, kept) {
+  const missed = [], off = [];
+  const [me, channels, roles, onboarding] = await Promise.all(["/users/@me", `/guilds/${GUILD_ID}/channels`, `/guilds/${GUILD_ID}/roles`, `/guilds/${GUILD_ID}/onboarding`]
+    .map((route) => discord(env.DISCORD_BOT_TOKEN, route).catch((e) => { console.error(`course ${n} on Discord: ${(e && e.message) || e}`); return null; })));
+  const was = {}, bot = String((me && me.id) || "");
+  if (bot && Array.isArray(channels)) {
+    const places = new Set(channels.filter((c) => c.type === 4 && FORUM_PLACES.includes(String(c.name).replace(/^[^\p{L}\p{N}]+/u, "").trim().toLowerCase())).map((c) => c.id));
+    const theirs = channels.filter((c) => c.type === 15 && places.has(c.parent_id) && Number((/^(\d+)[│|｜-]/u.exec(c.name) || [])[1]) === n);
+    if (theirs.some((c) => !(c.permission_overwrites || []).some((o) => o.id === GUILD_ID && BigInt(o.deny) & VIEW_CHANNEL))) off.push("forums");
+    const forums = theirs.map((c) => (kept.forums || []).find((k) => k.id === c.id) || { id: c.id, was: (c.permission_overwrites || []).map(({ id, type, allow, deny }) => ({ id, type, allow, deny })) });
+    if (forums.length) was.forums = forums;
+  } else missed.push("forums");
+  let role = null;
+  if (Array.isArray(roles)) {
+    role = roles.find((r) => Number((/^(\d+)\s/.exec(r.name) || [])[1]) === n) || null;
+    if (role && !role.name.endsWith(` ${NO_NAME}`)) off.push("role");
+    if (role) was.role = kept.role && kept.role.id === role.id ? kept.role : { id: role.id, name: role.name };
+  } else missed.push("role");
+  if (onboarding && Array.isArray(onboarding.prompts)) {
+    const answer = onboarding.prompts.flatMap((p) => p.options || []).find(answersFor(n, role && role.id));
+    if (answer && !String(answer.title).startsWith(`${NO_NAME} (`)) off.push("answer");
+    if (answer) was.answer = kept.answer || { title: answer.title, description: answer.description || "" };
+  } else missed.push("answer");
+  return { bot, was, missed, off };
+}
+function staffOnly(env, was, bot) {
+  const staff = new Set([...idList(env.REVIEWER_ROLES), ...idList(env.ADMIN_ROLES), bot]);
+  const all = new Map(was.map((o) => [o.id, o]));
+  for (const id of [GUILD_ID, ...staff]) if (!all.has(id)) all.set(id, { id, type: id === bot ? 1 : 0, allow: "0", deny: "0" }); // GUILD_ID: @everyone
+  return [...all.values()].map((o) => {
+    const allow = BigInt(o.allow) & ~VIEW_CHANNEL, deny = BigInt(o.deny);
+    return staff.has(o.id) ? { ...o, allow: String(allow | VIEW_CHANNEL), deny: String(deny & ~VIEW_CHANNEL) }
+      : { ...o, allow: String(allow), deny: String(o.id === GUILD_ID ? deny | VIEW_CHANNEL : deny) };
+  });
+}
+// Changes one thing on Discord → whether it took
+async function changeOn(env, method, route, body, what) {
+  const res = await tellDiscord(env, method, route, body);
+  if (!res.ok) console.error(`${what}: couldn't change it on Discord, which said ${res.status} ${(await res.text()).slice(0, 200)}`);
+  return res.ok;
+}
+// Gives course n's Onboarding answer this title and description, leaving everything else there as it is
+async function setAnswer(env, n, role, to) {
+  const now = await discord(env.DISCORD_BOT_TOKEN, `/guilds/${GUILD_ID}/onboarding`);
+  if (!now || !Array.isArray(now.prompts)) return false;
+  const is = answersFor(n, role);
+  // Discord hands answers' emoji back as an object, and takes them as these fields
+  const prompts = now.prompts.map((p) => ({ ...p, options: (p.options || []).map(({ emoji, ...o }) => ({ ...o, ...(is(o) ? to : {}),
+    emoji_id: (emoji && emoji.id) || null, emoji_name: (emoji && emoji.name) || null, emoji_animated: !!(emoji && emoji.animated) })) }));
+  return changeOn(env, "PUT", `/guilds/${GUILD_ID}/onboarding`, { prompts, default_channel_ids: now.default_channel_ids, enabled: now.enabled, mode: now.mode }, `course ${n}'s Onboarding answer`);
+}
+// Hides or puts back a course's forums, role, and answer (was, from readDiscord or kept) → the keys of the ones that took
+async function setDiscord(env, c, was, bot, show) {
+  const n = c.n, role = was.role && was.role.id, took = [];
+  const jobs = {
+    forums: async () => (await Promise.all(was.forums.map((f) => changeOn(env, "PATCH", `/channels/${f.id}`, { permission_overwrites: show ? f.was : staffOnly(env, f.was, bot) }, `course ${n}'s forum`)))).every(Boolean),
+    role: () => changeOn(env, "PATCH", `/guilds/${GUILD_ID}/roles/${role}`, { name: show ? was.role.name : `${n} ${MAP_FLAGS[c.map][0]} ${NO_NAME}` }, `course ${n}'s role`),
+    answer: () => setAnswer(env, n, role, show ? was.answer : { title: `${NO_NAME} (Course ${n})`, description: `By ${NO_MAKER}` }),
+  };
+  await Promise.all(Object.keys(jobs).filter((k) => was[k]).map(async (k) => {
+    if (await jobs[k]().catch((e) => { console.error(`course ${n}'s ${k}: ${(e && e.message) || e}`); return false; })) took.push(k);
+  }));
+  return took;
+}
+const ON_DISCORD = { forums: "its forums", role: "its role", answer: "its Onboarding answer" };
+// A post's embed, as Discord takes it back, without its picture
+const plainEmbed = ({ title, url, description, color, fields, footer, timestamp }) => ({
+  title, url, description, color, timestamp, ...(footer ? { footer: { text: footer.text } } : {}),
+  ...(fields ? { fields: fields.map(({ name, value, inline }) => ({ name, value, inline })) } : {}),
+});
+// A post about course c, without its name → what to change on it, or null when it isn't about it, or has it off already
+function withoutName(post, c) {
+  const e = plainEmbed(post.embeds[0]), title = String(e.title || ""), text = String(e.description || "");
+  const own = new RegExp(`^((?:New course|Course|Change to course) ${c.n}(?!\\d)[^:]*):`).exec(title);
+  if (own) {
+    if (title === `${own[1]}: ${NO_NAME}`) return null;
+    // A new course's keeps what's only numbers and picks
+    const fields = /^New course/.test(title) ? (e.fields || []).filter((f) => ["Map", "Difficulty", "Checkpoints", "Hints", "Elements"].includes(f.name)) : [];
+    return { content: `Course Maker: ${NO_MAKER}`, embeds: [{ ...e, title: `${own[1]}: ${NO_NAME}`, description: "", fields }] };
+  }
+  if (!new RegExp(`Course ${c.n}(?!\\d)`).test(`${title}\n${text}`)) return null;
+  const said = `Course ${c.n} ${MAP_FLAGS[c.map][0]} ${NO_NAME}`;
+  const names = [...new Set([mdSafe(c.name), titleSafe(c.name), c.name])].sort((a, b) => b.length - a.length).map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
+  const swap = (s) => s.replace(new RegExp(`\\*\\*Course ${c.n}(?!\\d).*?\\*\\*(?= ·|\\n|$)`, "g"), () => `**${said}**`).replace(new RegExp(`Course ${c.n} (?:\\S+ )?(?:${names})`, "g"), () => said);
+  if (swap(title) === title && swap(text) === text) return null;
+  return { embeds: [{ ...e, title: swap(title), description: swap(text) }], attachments: [] };
+}
+// The picture in a run's post (see "Run pictures"), and keeping it while its course is hidden → { filename, description }
+// Discord may only list a picture that's in an embed there, not with the post's files.
+function pictureOf(post) {
+  const image = (post.embeds[0] || {}).image || {}, file = (post.attachments || [])[0] || {}, url = file.url || image.url || "";
+  if (!/^https:\/\/(?:cdn|media)\.discordapp\.(?:com|net)\//.test(url)) return null;
+  return { url, filename: file.filename || new URL(url).pathname.split("/").pop() || "run.png", description: file.description || image.description || "" };
+}
+async function keepPicture(env, post) {
+  const p = pictureOf(post);
+  if (!p) return null;
+  const res = await fetch(p.url, { signal: AbortSignal.timeout(5000) });
+  if (!res.ok) throw new Error(`Discord said ${res.status}`);
+  await env.PROFILES.put(hiddenPicture(post.id), await res.arrayBuffer());
+  return { filename: p.filename, description: p.description };
+}
+// A post as it was, with its picture in it again if it's kept
+async function asItWas(env, { id, content, embeds, picture }) {
+  const message = { content, embeds, allowed_mentions: { parse: [] } };
+  const file = picture && (await env.PROFILES.get(hiddenPicture(id), "arrayBuffer"));
+  if (!file) return message;
+  const form = new FormData();
+  form.append("payload_json", JSON.stringify({ ...message, embeds: [{ ...embeds[0], image: { url: `attachment://${picture.filename}` } }], attachments: [{ id: 0, filename: picture.filename, description: picture.description }] }));
+  form.append("files[0]", new Blob([file], { type: "image/png" }), picture.filename);
+  return form;
+}
+// The next part of taking a hidden course's name out of Ballkyrie's posts, newest first in each channel, for as many
+// calls as there are. It's kept in the job where it got to, and which ones Discord wouldn't change.
+async function hidePosts(env, c, job, bot, calls) {
+  const token = env.DISCORD_BOT_TOKEN;
+  // The second look only goes back to a little before it was hidden
+  const since = job.again ? job.from - HIDE_AGAIN : Date.parse(c.sentAt || "") || 0;
+  const change = async (channel, posts) => {
+    const all = [];
+    for (const post of posts) {
+      const to = post.author && post.author.id === bot && post.embeds && post.embeds[0] && withoutName(post, c), cost = to ? (pictureOf(post) ? 3 : 1) : 0;
+      if (cost > calls.left - 1) break; // 1: keeping what they were
+      calls.left -= cost;
+      all.push({ post, to });
+    }
+    const about = all.filter((x) => x.to);
+    if (about.length) {
+      calls.left--;
+      // Not for a course that's deleted: it can't be put back
+      if (!isPurged(c)) await env.PROFILES.put(hiddenPosts(c.id) + about[0].post.id, JSON.stringify(await Promise.all(about.map(async ({ post }) => {
+        const picture = await keepPicture(env, post).catch((e) => { console.error(`course ${c.n}: couldn't keep a post's picture: ${(e && e.message) || e}`); return null; });
+        return { channel, id: post.id, content: post.content || "", embeds: [plainEmbed(post.embeds[0])], ...(picture ? { picture } : {}) };
+      }))));
+      for (const { post, to } of about) {
+        const took = await changeOn(env, "PATCH", `/channels/${channel}/messages/${post.id}`, { ...to, allowed_mentions: { parse: [] } }, `a post about course ${c.n}`);
+        job.failed = job.failed.filter((f) => f.id !== post.id);
+        if (took) job.done++; else job.failed.push({ channel, id: post.id, tried: job.at });
+      }
+    }
+    return all.length;
+  };
+  for (const channel of new Set(HIDE_CHANNELS.map((k) => env[k]).filter(Boolean))) {
+    while (job.before[channel] !== "" && calls.left > 1) {
+      calls.left--;
+      const page = await discord(token, `/channels/${channel}/messages?limit=100${job.before[channel] ? `&before=${job.before[channel]}` : ""}`).catch(() => null);
+      if (!Array.isArray(page)) { job.stuck = true; break; } // it's read again next time
+      const looked = await change(channel, page);
+      if (looked < page.length) { if (looked) job.before[channel] = page[looked - 1].id; break; }
+      const last = page[page.length - 1];
+      job.before[channel] = page.length < 100 || Date.parse(last.timestamp) < since ? "" : last.id;
+    }
+  }
+  // The ones it wouldn't change before. One that's gone since needs nothing.
+  for (const f of [...job.failed]) {
+    if (f.tried === job.at || calls.left < 6) continue;
+    calls.left--;
+    const post = await discord(token, `/channels/${f.channel}/messages/${f.id}`).catch(() => f);
+    if (post === f) continue;
+    job.failed = job.failed.filter((x) => x.id !== f.id);
+    if (post) await change(f.channel, [post]);
+  }
+  return !job.failed.length && [...new Set(HIDE_CHANNELS.map((k) => env[k]).filter(Boolean))].every((channel) => job.before[channel] === "");
+}
+// The next part of putting them back as they were → whether they all are
+async function showPosts(env, c, job, calls) {
+  calls.left--;
+  const { keys } = await env.PROFILES.list({ prefix: hiddenPosts(c.id) });
+  job.failed = [];
+  let all = true;
+  for (const { name } of keys) {
+    if (calls.left < 7) return false;
+    calls.left -= 2; // reading them, and saving what's left
+    const kept = (await env.PROFILES.get(name, "json")) || [], back = [];
+    for (const k of kept) {
+      const cost = k.picture ? 3 : 1;
+      if (cost > calls.left) break;
+      calls.left -= cost;
+      if (await changeOn(env, "PATCH", `/channels/${k.channel}/messages/${k.id}`, await asItWas(env, k), `a post about course ${c.n}`)) back.push(k); else job.failed.push({ channel: k.channel, id: k.id });
+    }
+    const left = kept.filter((k) => !back.includes(k));
+    await (left.length ? env.PROFILES.put(name, JSON.stringify(left)) : env.PROFILES.delete(name));
+    await Promise.all(back.filter((k) => k.picture).map((k) => env.PROFILES.delete(hiddenPicture(k.id)).catch(() => {})));
+    job.done += back.length;
+    if (left.length) all = false;
+  }
+  return all;
+}
+// Forgets what a course's posts were, once nobody can put it back
+async function forgetPosts(env, id) {
+  if (!env.PROFILES) return;
+  for (const { name } of (await env.PROFILES.list({ prefix: hiddenPosts(id) })).keys) {
+    await Promise.all(((await env.PROFILES.get(name, "json")) || []).filter((k) => k.picture).map((k) => env.PROFILES.delete(hiddenPicture(k.id))));
+    await env.PROFILES.delete(name);
+  }
+}
+const newJob = (id, hide) => ({ id, hide, from: Date.now(), at: 0, before: {}, failed: [], done: 0, took: [], left: [], more: false, again: false });
+// Does the next part of hiding course c on Discord, or putting it back → { took (of ON_DISCORD, this time), all (whether
+// everything's done for now) }, with where it got to in the job
+async function hideOnDiscord(env, c, job, most) {
+  const calls = { left: most };
+  job.at = Date.now();
+  job.stuck = false;
+  const kept = ((await privateCourses(env, true)).courses[c.id] || {}).discord || {};
+  const keep = async (discord) => {
+    const saved = await editPrivateCourses(env, (data) => {
+      const { discord: old, ...rest } = data.courses[c.id] || {};
+      data.courses[c.id] = { ...rest, ...(Object.keys(discord).length ? { discord } : {}) };
+      return { message: `chore: what course ${c.n} was on Discord` };
+    });
+    if (saved.error) throw new Error("couldn't keep what it was on Discord");
+  };
+  let took = [], bot = "";
+  if (job.hide) {
+    const read = await readDiscord(env, c.n, kept), was = { ...kept, ...read.was };
+    bot = read.bot;
+    // What they were is kept before any of it's changed. Not for one that's deleted: it can't be put back.
+    if (!isPurged(c) && JSON.stringify(was) !== JSON.stringify(kept)) await keep(was);
+    took = await setDiscord(env, c, Object.fromEntries(Object.entries(read.was).map(([k, v]) => [k, read.off.includes(k) || (k === "role" && read.off.includes("answer")) ? v : null])), bot, false);
+    job.left = [...read.missed, ...read.off.filter((k) => !took.includes(k))];
+    took = took.filter((k) => read.off.includes(k));
+  } else if (Object.keys(kept).length) {
+    took = await setDiscord(env, c, kept, "", true);
+    const left = Object.fromEntries(Object.entries(kept).filter(([k]) => !took.includes(k)));
+    if (took.length) await keep(left);
+    job.left = Object.keys(left);
+  } else job.left = [];
+  job.took = [...new Set([...job.took, ...took])];
+  const posts = !env.PROFILES || (job.hide ? !!bot && (await hidePosts(env, c, job, bot, calls)) : await showPosts(env, c, job, calls));
+  return { took, all: posts && !job.left.length && !job.stuck };
+}
+async function saveJob(env, job, done = false) {
+  if (!env.PROFILES) return;
+  const all = ((await env.PROFILES.get(HIDING, "json").catch(() => null)) || []).filter((j) => j.id !== job.id).concat(done ? [] : [job]);
+  await (all.length ? env.PROFILES.put(HIDING, JSON.stringify(all)) : env.PROFILES.delete(HIDING));
+}
+// The cron's part: the next one of the courses there's something left to do for → whether there was one
+async function workOnHiding(env) {
+  if (!env.PROFILES || env.NOTIFY_PLAYERS !== "on" || !env.DISCORD_BOT_TOKEN) return false;
+  const jobs = await env.PROFILES.get(HIDING, "json");
+  if (!Array.isArray(jobs) || !jobs.length) return false;
+  if (Date.now() < (Number(await env.PROFILES.get(DISCORD_WAIT)) || 0)) return false; // Discord asked to be left alone
+  let job = jobs.reduce((a, b) => (b.at < a.at ? b : a));
+  const { raw } = await readData(env, await runsApi(env), COURSES_FILE);
+  const c = loadList(raw).courses.find((x) => x && x.id === job.id);
+  if (!c) { await saveJob(env, job, true); return true; }
+  const hide = isHidden(c) || isPurged(c);
+  if (hide !== job.hide) job = newJob(job.id, hide); // hidden or put back since
+  const { all } = await hideOnDiscord(env, c, job, HIDE_CALLS.cron).catch((e) => { console.error(`course ${job.id} on Discord: ${(e && e.message) || e}`); return { all: false }; });
+  const old = Date.now() - job.from;
+  const looked = Object.keys(job.before).length > 0 && Object.values(job.before).every((x) => x === "") && !job.stuck;
+  if (job.hide && !job.again && looked && old >= HIDE_AGAIN) Object.assign(job, { again: true, before: {} }); // the second look
+  else if (all && (job.again || !job.hide) && old >= HIDE_AGAIN) { await saveJob(env, job, true); return finishHiding(env, c, job, true); }
+  else if (old >= HIDE_FOR && (job.failed.length || job.left.length || job.stuck)) { await saveJob(env, job, true); return finishHiding(env, c, job, false); }
+  if (!all) job.more = true;
+  await saveJob(env, job);
+  return true;
+}
+// The log's last line about it, when there was more to do than what the first one says
+async function finishHiding(env, c, job, all) {
+  if (!all || job.more) await logLine(env, `course ${c.id}`, {
+    title: `Course ${c.n} ${job.hide ? "hidden" : "put back"} on Discord${all ? "" : ", but not all of it"}: ${titleSafe(c.name)}`,
+    color: all ? GREEN : RED,
+    description: discordSaid(job, job.took, all ? "" : "failed").slice(0, 4000),
+  });
+  return true;
+}
+// What the log says about it. took: of ON_DISCORD; then: "more" when the rest is still to come, or "failed" when it's given up on
+function discordSaid(job, took, then) {
+  const posts = job.done ? [`${job.done} post${job.done === 1 ? "" : "s"}`] : [], others = ["role", "answer"].filter((k) => took.includes(k)).map((k) => ON_DISCORD[k]);
+  const back = [...(took.includes("forums") ? [ON_DISCORD.forums] : []), ...others, ...posts];
+  const links = job.failed.map((f) => `https://discord.com/channels/${GUILD_ID}/${f.channel}/${f.id}`);
+  return [
+    ...(job.hide ? [took.includes("forums") && "Its forums on Discord are private: only moderators and admins see them", (others.length || posts.length) && `On Discord, “${NO_NAME}” now: ${listed([...others, ...posts])}`]
+      : [back.length && `Back as they were on Discord: ${listed(back)}`]),
+    then === "more" && "Still working on the rest. There’ll be another line here once it’s done.",
+    then === "failed" && `⚠️ Couldn’t change this in an hour of trying, so do it by hand: ${listed([...job.left.map((k) => ON_DISCORD[k]), ...(links.length ? ["these posts"] : []), ...(!links.length && !job.left.length ? ["its older posts"] : [])])}`,
+    then === "failed" && links.slice(0, 20).join("\n"),
+  ].filter(Boolean).join("\n");
+}
+
+/* ---------- Hiding a course ----------
+   A course is published as soon as it's sent, so when one has a bad name, say, moderators can take it off the site until
+   an admin looks at it: Hide, on its own page, with a reason. Its line's status is "hidden" then, with "hiddenAt", and
+   "was": "deleted" on one that was archived already. The site, the ratings, and the game repo's tools only take the
+   courses with "approved" (or "deleted", for the archived ones), so it's off the courses list, its page, and its boards,
+   nobody can send runs for it or change it, and its runs count for nothing. They stay in runs.json, so it's all back as
+   it was once an admin puts it back. An admin can delete it completely instead (deleteCourse, with purge).
+   Moderators can't hide one that's a moderator's, an admin's, or the owner's (sent by them, or tagging them), one of
+   Ballkour's own that nobody sent, or one an admin put back ("shown": true on its line, until its sender or a maker
+   changes it). Who hid it and why are kept privately (see "Private data"). Nothing's posted where everyone sees it, as
+   the name may be why: it goes in the log on Discord (see "The log"), and whoever sent it gets a DM. Its forums there
+   go private, and its name comes off everything else there (see "A hidden course on Discord").
+   With block: true, whoever sent it is blocked too (see "What moderators and admins can change about a player"), without
+   saying who that is, as a course that says Anonymous has nobody to open the panel of.
+     POST /api/courses/hide     { id, reason, block } → { ok, blocked } or { error }: login, bad (not a moderator or admin),
+                                gone (not on the list), reason (needed, up to 300 characters), admin (only an admin can hide it), rate, or off
+                                { id, show: true } (admins) puts it back → { ok }
+     GET  /api/courses/hidden   → { courses: [{ id, n, name, author, makers, map, at, by, byName, reason, blocked (whether whoever
+                                sent it is) }] }, for moderators and admins */
+async function hideCourse(request, env, ctx) {
+  if (request.method !== "POST") return answer(405, { error: "bad" });
+  const { origin } = new URL(request.url);
+  if (request.headers.get("Origin") !== origin) return answer(403, { error: "bad" });
+  const user = await readSession(request, env);
+  if (!user) return answer(401, { error: "login" });
+  // Discord is asked right then, so taking the role away takes this away too
+  const staff = await staffOf(env, user), admin = staff === "admin";
+  if (!staff) return answer(403, { error: "bad" });
+  if (env.SUBMIT_LIMIT && !(await env.SUBMIT_LIMIT.limit({ key: `course:${user.id}` })).success) return answer(429, { error: "rate" });
+  let body;
+  try { body = JSON.parse(await request.text()); } catch (e) { body = null; }
+  if (!body || typeof body !== "object") return answer(400, { error: "bad" });
+  const id = String(body.id || ""), show = body.show === true, reason = oneLine(body.reason, 301);
+  if (!/^\d{1,9}$/.test(id)) return answer(400, { error: "bad" });
+  if (show && !admin) return answer(403, { error: "admin" });
+  if (!show && (!reason || reason.length > 300)) return answer(400, { error: "reason" });
+  let headers, list, priv;
+  try {
+    headers = await runsApi(env);
+    list = loadList((await readData(env, headers, COURSES_FILE)).raw).courses;
+    priv = await privateCourses(env, true);
+  } catch (e) { console.error(`course hide: ${e.message}`); return answer(502, { error: "off" }); }
+  const right = show ? isHidden : (c) => isApproved(c) || isRetired(c);
+  const before = list.find((c) => c && c.id === id);
+  if (!right(before)) return answer(404, { error: "gone" });
+  const sender = senderIn(priv, before);
+  if (!admin) {
+    if (!sender || before.shown) return answer(403, { error: "admin" });
+    let theirs;
+    try { theirs = (await Promise.all([...new Set([sender, ...(before.makers || []).map((m) => m.id)])].map((x) => isStaff(env, x)))).some(Boolean); } catch (e) {
+      console.error(`course ${id}: couldn't tell if it's a moderator's or admin's: ${(e && e.message) || e}`);
+      return answer(502, { error: "off" });
+    }
+    if (theirs) return answer(403, { error: "admin" });
+  }
+  // Its in-game top 10, which the cached copy hasn't while it's hidden
+  let board = null;
+  if (show) try { board = (await readData(env, headers, boardOf(before))).raw; } catch (e) { console.error(`course ${id}: couldn't read its board: ${e.message}`); return answer(502, { error: "off" }); }
+  let course = null;
+  const at = stamp();
+  const saved = await editData(env, COURSES_FILE, loadList, dumpList, (data) => {
+    const i = data.courses.findIndex((c) => c && c.id === id), c = data.courses[i];
+    if (!right(c)) return { error: "gone", status: 404 };
+    const { was, hiddenAt, shown, discord: old, ...rest } = c;
+    course = data.courses[i] = show ? { ...rest, status: was || "approved", shown: true } : { ...rest, status: "hidden", hiddenAt: at, ...(c.status === "deleted" ? { was: "deleted" } : {}) };
+    // Not its name, which may be why
+    return { message: `chore(courses): ${show ? "put back" : "hide"} course ${c.n}, from ballkour.com by ${user.name}` };
+  });
+  if (saved.error) return answer(saved.status, { error: saved.error });
+  await logPrivately(env, course, sender, user, at, show ? "show" : "hide", { hidden: show ? undefined : { at, by: user.id, byName: user.name, reason } });
+  await showList(env, saved.text, null, board === null ? {} : { [boardOf(course)]: board }).catch((e) => console.error(`course hide: couldn't update the cached copy: ${(e && e.message) || e}`));
+  // Hidden before course.yml had added its files, which it only does for a published one
+  if (show && board === null && isApproved(course)) ctx.waitUntil(startCourseWorkflow(env, course));
+  const blocked = !show && body.block === true && (await blockSender(env, sender, user, admin, reason).catch((e) => { console.error(`course ${id}: couldn't block its sender: ${(e && e.message) || e}`); return false; }));
+  // The first part of changing it on Discord, which the cron goes on with (see "A hidden course on Discord"), then the
+  // log and the DM
+  const change = async () => {
+    if (env.NOTIFY_PLAYERS !== "on" || !env.DISCORD_BOT_TOKEN) return "";
+    const job = newJob(id, !show);
+    await saveJob(env, job); // first, so the cron does it all if this doesn't get to
+    const { all } = await hideOnDiscord(env, course, job, show ? HIDE_CALLS.show : HIDE_CALLS.hide).catch((e) => { console.error(`course ${id} on Discord: ${(e && e.message) || e}`); return { all: false }; });
+    job.more = !all;
+    await saveJob(env, job);
+    return discordSaid(job, job.took, all ? "" : "more");
+  };
+  ctx.waitUntil(change().then((said) => afterHide(env, { ...course, discord: sender }, user, staff, show, reason, blocked, origin, said)).catch((e) => console.error(`course ${id}: couldn't say that it's ${show ? "back" : "hidden"}: ${(e && e.message) || e}`)));
+  return answer(200, { ok: true, ...(show ? {} : { blocked }) });
+}
+// Blocks whoever sent a course → whether they're blocked now
+async function blockSender(env, sender, user, admin, reason) {
+  if (!env.PROFILES || !sender || sender === user.id) return false;
+  const was = await playerRules(env, sender);
+  if (was.blocked) return true;
+  await saveRules(env, sender, { ...was, blocked: true, ...(admin ? { admin: { ...was.admin, blocked: true } } : {}) }, ["blocked"], user, reason);
+  return true;
+}
+// What goes in the log, and the DM to whoever sent it (mine)
+async function afterHide(env, c, user, staff, show, reason, blocked, site, said) {
+  const name = titleSafe(c.name), why = show ? {} : { fields: [{ name: "Reason", value: mdSafe(reason).slice(0, 1024) }] };
+  const look = { color: show ? GREEN : YELLOW, ...(show ? { url: `${site}/courses/${c.n}` } : {}), ...why };
+  await logLine(env, `course ${c.id}`, {
+    ...look,
+    title: `Course ${c.n} ${show ? "put back" : "hidden"}: ${name}`,
+    description: [`${makersLine(c)}`, `Map: ${MAP_FLAGS[c.map][0]} ${MAP_FLAGS[c.map][1]}`, show ? "" : `An admin can put it back or delete it at ${site}/runs`, said, blocked ? "Whoever sent it is blocked from sending runs, courses, and legacy run claims" : ""].filter(Boolean).join("\n"),
+    footer: { text: `By ${user.name}` },
+  });
+  if (!c.discord || c.discord === user.id) return;
+  await tellPlayer(env, c.discord, {
+    allowed_mentions: { parse: [] },
+    embeds: [{
+      ...look,
+      title: `Your course ${c.n}, ${name}, ${show ? "is back on ballkour.com" : "was hidden"}`,
+      description: show ? "An admin put it back, with its boards and runs as they were."
+        : `${aStaff(staff)} took it off ballkour.com until an admin looks at it.${blocked ? " You can’t send runs, courses, or legacy run claims any more." : ""}\n\nIf you think it’s a mistake, open a ticket on our Discord here: <#${TICKETS_CHANNEL}>`,
+    }],
+  }, `course ${c.id}`);
+}
+async function hiddenCourses(request, env, ctx) {
+  if (!(await staffOf(env, await readSession(request, env), 60))) return answer(403, { error: "bad" });
+  const list = listOf((await gameInfo(env, ctx)).files).courses.filter(isHidden);
+  if (!list.length) return answer(200, { courses: [] });
+  let priv;
+  try { priv = await privateCourses(env); } catch (e) { console.error(`hidden courses: ${e.message}`); return answer(502, { error: "off" }); }
+  const stopped = new Set(await playersWith(env, "blocked"));
+  return answer(200, { courses: list.map((c) => {
+    const { at = c.hiddenAt || "", by = "", byName = "", reason = "" } = (priv.courses[c.id] || {}).hidden || {};
+    return { id: c.id, n: c.n, name: c.name, author: c.author, makers: c.makers || [], map: c.map, at, by, byName, reason, blocked: stopped.has(senderIn(priv, c)) };
+  }).sort((a, b) => String(b.at).localeCompare(String(a.at))) });
 }
 
 /* ---------- Marking a course broken ----------
@@ -4587,6 +5052,7 @@ async function undoStep(env, ctx, url, user, id, how, reason) {
     next[otherWay(how)] = [...(Array.isArray(c[otherWay(how)]) ? c[otherWay(how)] : []), stepOf(c, step.changed, editAt, back)].slice(-UNDO_STEPS);
     next.edits = [...(Array.isArray(c.edits) ? c.edits : []), { at: editAt, by: as, changed: done, reason, [how]: true, ...(swapped ? { archived: swapped.i } : {}) }].slice(-50);
     delete next.discord;
+    if (!admin) delete next.shown;
     course = data.courses[at] = next;
     return { message: `chore(courses): ${how} the change to the ${step.changed.join(", ")} of course ${next.n} ${next.name}, from ballkour.com by ${who.name}` };
   });
@@ -4873,7 +5339,7 @@ async function startDailyBot(env) {
 }
 /* ---------- The owner's to-do list ----------
    Once a day, at 00:00 UTC (BOT_CRON, once the leaderboard bot's daily run is started), Ballkyrie messages the owner
-   of the Discord server what's waiting for them: runs and legacy claims to check, open pull requests on both repos
+   of the Discord server what's waiting for them: runs and legacy claims to check, hidden courses, open pull requests on both repos
    (drafts aside), and workflows whose last run on main or live-data failed in the past week. Nothing goes out on a day
    with nothing waiting. Like every DM, only with NOTIFY_PLAYERS = "on" (see tellPlayer). */
 const TODO_REPOS = [["Site", "ballhallaa/ballkour.com"], ["Game", REPO]];
@@ -4897,12 +5363,13 @@ async function toDo(env, now, site = "https://ballkour.com") {
     look("the runs and claims", async () => {
       const { raw } = await readData(env, headers, RUNS_FILE);
       const data = loadRuns(raw);
-      const names = (await gameInfo(env, { waitUntil() {} }).catch(() => ({}))).names || {};
+      const { names = {}, files = null } = await gameInfo(env, { waitUntil() {} }).catch(() => ({}));
       return [
         ["Runs to check", `${site}/submit-run`, Object.entries(data.pending).flatMap(([n, list]) => (Array.isArray(list) ? list : []).filter((r) => r && r.id).map((r) => ({ ...r, n }))).sort(oldest)
           .map((r) => `[${titleSafe(upper(r.name))}, ${r.time}${isAssisted(r) ? " (Assisted)" : ""}](${site}/runs/${r.id}) on ${courseText(r.n, names[r.n], "", mdSafe)}, sent ${ago(r.sentAt)}`)],
         ["Legacy claims to check", `${site}/submit-run`, (Array.isArray(data.claims) ? data.claims : []).filter((c) => c && c.status === "pending").sort(oldest)
           .map((c) => `[${titleSafe(upper(c.name))}](${site}/profile/${encodeURIComponent(upper(c.name))}), sent ${ago(c.sentAt)}`)],
+        ["Hidden courses to put back or delete", `${site}/runs`, listOf(files).courses.filter(isHidden).map((c) => `${courseText(c.n, c.name, "", mdSafe)}, hidden ${ago(c.hiddenAt)}`)],
       ];
     }),
     ...TODO_REPOS.flatMap(([label, repo]) => [
@@ -7182,6 +7649,8 @@ async function handle(request, env, ctx) {
       if (path === "/api/courses/submit") return await submitCourse(request, env, ctx);
       if (path === "/api/courses/edit") return await editCourse(request, env, ctx);
       if (path === "/api/courses/delete") return await deleteCourse(request, env, ctx);
+      if (path === "/api/courses/hide") return await hideCourse(request, env, ctx);
+      if (path === "/api/courses/hidden" && request.method === "GET") return await hiddenCourses(request, env, ctx);
       if (path === "/api/courses/undo") return await undoCourse(request, env, ctx);
       if (path === "/api/courses/data" && request.method === "GET") return await courseDataOf(request, env);
       if (path === "/api/wip-courses") return await wipCourses(request, env, ctx);
@@ -7263,6 +7732,10 @@ export default {
   // to-do list (see toDo).
   async scheduled(controller, env, ctx) {
     if (controller.cron === REFRESH_CRON) {
+      // With a course to hide on Discord, or put back there, every third minute goes to that (every other would always
+      // skip the same refreshes)
+      const hiding = new Date(controller.scheduledTime).getUTCMinutes() % 3 === 1 && (await workOnHiding(env).catch((e) => { console.error(`hiding: ${(e && e.message) || e}`); return true; }));
+      if (hiding) return;
       await refresh(env, ctx, controller.scheduledTime).catch((e) => console.error(`refresh: ${(e && e.message) || e}`));
       return;
     }
