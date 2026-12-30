@@ -2635,6 +2635,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
           <button class="get-code make-own-go" id="mc-open" type="button" aria-expanded="false" aria-controls="mc-body"><svg class="icon" aria-hidden="true"><use href="#i-pencil"/></svg><span data-i18n="make.open">Make a course</span><svg class="icon chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
           <button class="get-code make-own-go plain" id="sc-open" type="button" aria-expanded="false" aria-controls="sc-body"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg><span data-i18n="sc.label">Submit a course</span><svg class="icon chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
         </div>
+        <!-- Courses that were being made or changed when the page closed, to go on with (see "Courses that weren't finished") -->
+        <div class="sc-mine wip-list" id="drafts" tabindex="-1" hidden></div>
         <!-- Make a course: start a course on any map, import one, or update one, and turn it into Workshop code. It was a
              page of its own until 2026-12-27 (see "Make a course" below). -->
         <div class="mc-body" id="mc-body" hidden>
@@ -4454,6 +4456,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "faq.loading.a": "Its Workshop script holds a lot of text: the HUD, the FAQ, and translations into 13 languages. Overwatch takes a while to read it all in before the match starts.",
   "faq.language.q": "Is something wrong in my language?",
   "faq.language.a": "The translations are drafts, so please report mistakes at ballkour.com/issues.",
+  "dr.title": "Not finished yet",
+  "dr.hint": "These weren’t saved or published, so this browser keeps them for 30 days. They’re only on this device.",
+  "dr.deleteAsk": "Delete {name} from this browser for good?",
+  "dr.back": "Your course is back, the way you left it.",
   "wip.title": "WIP courses",
   "wip.save": "Save to WIP courses",
   "wip.saveOver": "Save changes to {name}",
@@ -9394,6 +9400,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     renderCourses();
     renderSubmit();
     makeCourse.draw();
+    drafts.draw();
     renderSubmitCourse();
     renderSentRuns();
     renderStats();
@@ -14063,6 +14070,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scPutLobby = null;
     scOther = null;
     scWip = null;
+    scMade = null;
     scf("wip-said").hidden = true;
     scf("wip-why").value = scf("wip-why-count").textContent = "";
     scPastes = [];
@@ -14367,13 +14375,14 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     }
     return ours || !(d.map || d.lobby || (Array.isArray(d.hintTexts) && d.hintTexts.length)) ? "sc.detailsPasted" : "sc.detailsPart";
   }
-  // was: the form as Undo paste puts it back, when it isn't as it is now
+  // was: the form as Undo paste puts it back, when it isn't as it is now. → whether it went in, or nothing when the form
+  // went on to something else meanwhile
   async function scPasteDetails(text, was = scFormNow()) {
     const editing = scEdit;
     let said = "", detail = "";
     try { said = await scUseDetails(text); } catch (e) { detail = e.message; }
     if (scEdit !== editing) return;
-    if (!said) return scDetailsSay("err", detail ? "sc.detailsBad" : "sc.detailsWrong", { detail });
+    if (!said) { scDetailsSay("err", detail ? "sc.detailsBad" : "sc.detailsWrong", { detail }); return false; }
     scWip = null; // another course's, unless Make a course sent it (scTakeKept)
     scf("wip-said").hidden = true;
     scPasted(was);
@@ -14382,6 +14391,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     fillScDetails(true);
     scUpdate.hide();
     if (!scLogBad()) scUpdate.check(text);
+    return true;
   }
   async function scCopyDetails(copied) {
     await scOwnRead; // the course's own layout, when it's still on its way
@@ -15096,6 +15106,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     } catch (err) { out = {}; }
     done();
     if (wip && res && res.ok && out.ok && out.course) makeCourse.published(wip);
+    if (scMade && res && res.ok && out.ok && out.course) drafts.settle("make", scMade.from);
     if (editing && res && res.ok && out.ok && out.course) {
       const c = out.course;
       scList = scList.filter((x) => x.id !== c.id).concat(c);
@@ -15184,12 +15195,213 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     };
     box.innerHTML = `<p class="rev-title">${icon("notes")}<span>${esc(t("sc.mine"))}</span><span class="rev-count">${mine.length}</span></p><ul class="rev-list">${mine.map(row).join("")}</ul>`;
   }
+  /* ---------- Courses that weren't finished ----------
+     What's in Make a course and the Submit form (and a course's Edit form) is kept in this browser as it's typed, so a
+     closed or crashed browser doesn't lose it (user, 2026-12-30). What a page left behind is listed under Make your own, with
+     Open and Delete. It's never put back by itself, as it could go over something else.
+     It's in IndexedDB ("ballkour-drafts"), not localStorage: a browser can hold on to localStorage for minutes before it's
+     on the disk when a lot is written, and a crash loses that. Each is one record: { key, page, at, form ("make" or
+     "submit"), text (its details, or what's typed in their box with a mistake in it), name, map (its settings key), and
+     what its form needs to go on with it }.
+     A page only writes its own (page: made up each time it loads), so two tabs don't write over each other. It holds a Web
+     Lock with that name from its first one on, which goes with the page however it ends, so another tab can tell what's
+     still being worked on, and leaves it off the list.
+     A form says what's in it with now() → that, null when there's nothing to lose (it's empty, saved to WIP courses, or
+     published), or undefined when it can't say just then, which leaves its record as it is. put(draft) puts one in the
+     form → whether it could, and the form calls took() once it's in there. */
+  const drafts = (() => {
+    const MOST = 10, DAYS = 30, EVERY = 1000, STILL = 20000; // STILL: how long after the last touch a form can still change (a log being read)
+    const box = $("#drafts"), page = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+    const lockOf = (id) => `ballkour-page-${id}`;
+    const forms = new Map(); // "make" or "submit" → { now, put, key (its record's, or ""), was (that record as text), settled (see settle), old (see took) }
+    let list = []; // what other pages left, the newest first
+    let asked = "", failed = "", busy = false; // the keys of the one Delete asks about, and the one that couldn't be opened
+    let touched = 0, timer = 0, made = 0, db = null, drawn = "";
+    const store = () => db || (db = new Promise((ok, no) => {
+      const ask = indexedDB.open("ballkour-drafts", 1);
+      ask.onupgradeneeded = () => ask.result.createObjectStore("drafts", { keyPath: "key" });
+      ask.onsuccess = () => {
+        ask.result.onclose = () => { db = null; }; // the browser closed it: opened again for the next one
+        ok(ask.result);
+      };
+      ask.onerror = () => no(ask.error);
+    }));
+    // go(the records) in a transaction of its own → what it asked for, once it's written
+    const use = (mode, go) => store().then((d) => new Promise((ok, no) => {
+      const tx = d.transaction("drafts", mode, mode === "readwrite" ? { durability: "strict" } : {}), ask = go(tx.objectStore("drafts"));
+      tx.oncomplete = () => ok(ask && ask.result);
+      tx.onerror = tx.onabort = () => no(tx.error);
+    }));
+    const drop = (keys) => use("readwrite", (s) => { keys.forEach((k) => s.delete(k)); }).catch(() => {});
+    // A form's record as the form is now
+    function save(name) {
+      const f = forms.get(name), now = f.now();
+      if (now === undefined) return;
+      const old = f.old.splice(0);
+      if (old.length) setTimeout(() => drop(old).then(look), 0); // after what's written here
+      if (!now || now.text === f.settled) {
+        if (f.key) drop([f.key]);
+        f.key = f.was = "";
+        return;
+      }
+      const was = JSON.stringify(now);
+      if (f.key && was === f.was) return;
+      if (!made && navigator.locks) navigator.locks.request(lockOf(page), () => new Promise(() => {})).catch(() => {});
+      if (!f.key) f.key = `${page}-${++made}`;
+      f.was = was;
+      use("readwrite", (s) => s.put({ ...now, form: name, key: f.key, page, at: Date.now() })).catch(() => { f.was = ""; });
+    }
+    const saveAll = () => forms.forEach((f, name) => save(name));
+    function touch() {
+      touched = Date.now();
+      if (!timer) timer = setInterval(() => { if (Date.now() - touched < STILL) saveAll(); }, EVERY);
+    }
+    ["input", "change", "click", "drop"].forEach((what) => $("#make-own").addEventListener(what, touch, true));
+    // What other pages left. One in a tab that's still open isn't left yet, so it's looked for again once this one's back on screen.
+    async function look() {
+      let all, open = [];
+      try { all = await use("readonly", (s) => s.getAll()); } catch (e) { return; } // no storage here (some private windows)
+      if (navigator.locks) try { open = (await navigator.locks.query()).held.map((l) => l.name); } catch (e) { /* all of them, then */ }
+      const own = [...forms.values()].map((f) => f.key), old = Date.now() - DAYS * 24 * 60 * 60 * 1000;
+      all = all.filter((d) => forms.has(d.form) && !own.includes(d.key) && (d.page === page || !open.includes(lockOf(d.page)))).sort((a, b) => b.at - a.at);
+      list = all.filter((d, i) => i < MOST && d.at > old);
+      const gone = all.filter((d) => !list.includes(d));
+      if (gone.length) drop(gone.map((d) => d.key));
+      draw();
+    }
+    function draw() {
+      box.hidden = !list.length;
+      const btn = (act, ic, key, d, label) => `<button class="btn btn-sm" type="button" data-draft-${act}="${esc(d.key)}"${label ? ` aria-label="${esc(t(label, { name: d.name }))}"` : ""}${busy ? " disabled" : ""}>${ic ? icon(ic) : ""}<span>${esc(t(key))}</span></button>`;
+      const html = box.hidden ? "" : `<p class="rev-title">${icon("notes")}<span>${esc(t("dr.title"))}</span><span class="rev-count">${list.length}</span></p><p class="wip-hint">${esc(t("dr.hint"))}</p>` +
+        `<ul class="rev-list">${list.map((d) => `<li><div class="rev-run"><b class="rev-name" dir="auto">${esc(d.name)}</b>` +
+          (MAP_FLAGS[d.map] ? `<span class="rev-course">${esc(MAP_FLAGS[d.map].join(" "))}</span>` : "") +
+          (asked === d.key ? `<div class="rev-ask" role="group"><span class="rev-q">${esc(t("dr.deleteAsk", { name: d.name }))}</span>${btn("yes", "x", "wip.delete", d)}${btn("no", "", "rev.cancel", d)}</div>`
+            : `<span class="rev-line">${btn("open", "pencil", "wip.open", d, "wip.openLabel")}${btn("delete", "x", "wip.delete", d, "wip.deleteLabel")}</span>`) +
+          (failed === d.key ? `<p class="sc-found err" role="alert">${icon("help")}<span>${esc(t("wip.err.open"))}</span></p>` : "") +
+          `<span class="rev-meta">${esc(d.form === "make" ? t("make.open") : d.n >= 0 ? t("sc.editing", { n: d.n, name: d.name }) : t("sc.label"))} · ${esc(scWhen(new Date(d.at).toISOString()))}</span></div></li>`).join("")}</ul>`;
+      if (html !== drawn) box.innerHTML = drawn = html; // the same again keeps what's focused in it
+    }
+    const focusOn = (act, key) => { const b = $(`[data-draft-${act}="${key}"]`, box); if (b) b.focus({ preventScroll: true }); };
+    box.addEventListener("click", async (e) => {
+      const b = e.target.closest("button");
+      if (!b || busy) return;
+      const { draftOpen, draftDelete, draftYes, draftNo } = b.dataset;
+      failed = "";
+      if (draftDelete || draftNo) {
+        asked = draftDelete || "";
+        draw();
+        return focusOn(draftDelete ? "no" : "delete", draftDelete || draftNo);
+      }
+      busy = true;
+      asked = "";
+      draw();
+      if (draftYes) await drop([draftYes]);
+      else {
+        const d = list.find((x) => x.key === draftOpen);
+        const ok = await forms.get(d.form).put(d).catch(() => false);
+        if (!ok) failed = d.key;
+      }
+      busy = false;
+      await look();
+      if (draftYes) (box.hidden ? $("#mc-open") : box).focus({ preventScroll: true });
+    });
+    addEventListener("pagehide", saveAll);
+    document.addEventListener("visibilitychange", () => { if (document.hidden) saveAll(); else if (!busy) look(); });
+    // One whose tab only just closed can still have its lock as this one loads (a reload)
+    setTimeout(look, 0);
+    setTimeout(() => { if (!busy && !asked) look(); }, 4000);
+    return {
+      draw,
+      form(name, now, put) { forms.set(name, { now, put, key: "", was: "", settled: null, old: [] }); },
+      // What's in the form stays behind as one on the list, as something else is about to go in the form
+      part(name) {
+        save(name);
+        const f = forms.get(name);
+        f.key = f.was = "";
+      },
+      // The one with this key is in the form, so it goes as soon as the form has a record of its own (old). That can be
+      // a moment later, as Make a course waits for its maps.
+      took(name, key) {
+        forms.get(name).old.push(key);
+        touch();
+        save(name);
+      },
+      // text is saved somewhere else now (WIP courses, or published), so it isn't kept here while it stays as it is
+      settle(name, text) {
+        forms.get(name).settled = text;
+        save(name);
+        this.forget(name, text);
+      },
+      // The same course left by the page before this one, as signing in leaves the page, and brings it back by itself
+      async forget(name, text) {
+        await look();
+        const same = list.filter((d) => d.form === name && d.text === text).map((d) => d.key);
+        if (same.length) drop(same).then(look);
+      },
+      save(name) { touch(); save(name); },
+    };
+  })();
+
+  // The Submit form as one of those: its details, or what's typed in their box with a mistake in it
+  const scDraftText = () => (scDetailsBad && scDetailsOpen ? scDetailsArea.value : scDetailsText());
+  let scMade = null; // the course from Make a course in the form: { from (its text there), text (as it went in here) }
+  function scDraftNow() {
+    if (!me || scForm.hidden || scBusy) return undefined;
+    const video = scf("video").value.trim(), reason = scf("reason").value, broken = scBrokenNow();
+    const some = scDetailsBad || (scEdit
+      ? reason.trim() || broken !== null || scChanged(scEdit, { name: scName(), author: scMakers.author(false), makers: scMakers.tagged(), map: scMap, difficulty: scDiff,
+        description: scLine(scf("desc").value), video: (video && cleanVideo(video)) || video, log: scLog, lobby: scLobby, notes: scNotesOut(), hints: scHintsChanged() }).length
+      : scLayout() || ["name", "desc", "video"].some((k) => scf(k).value.trim()) || !scMakers.isEmpty() || scMap || scDiff || scHints.some((h) => h.text.trim()));
+    if (!some) return null;
+    const text = scDraftText();
+    // As Make a course sent it, and still has it: it's kept there
+    if (scMade && scMade.text === text && makeCourse.has(scMade.from)) return null;
+    return { text, name: scName() || UNNAMED, map: scMap, n: scEdit ? scEdit.n : -1, wip: scWip,
+      ...(scEdit ? { reason, broken: scf("broken").checked, brokenReason: scf("broken-reason").value } : {}) };
+  }
+  drafts.form("submit", scDraftNow, async (d) => {
+    if (!loginOn || scBusy) return false;
+    scTake({ ...d, draft: d.key });
+    return true;
+  });
+  // What scTakeKept put in the form (x). read: as scPasteDetails says it went
+  async function scTook(x, read) {
+    if (read === undefined) return;
+    if (!x.draft) {
+      scMade = { from: x.text, text: scDraftText() };
+      drafts.save("submit");
+      drafts.forget("make", x.text);
+      drafts.forget("submit", x.text);
+      return;
+    }
+    if (read) {
+      scDetailsSay("");
+      scDetailsSay("ok", "dr.back");
+    } else {
+      // Left with a mistake in its text, it's in the box again, with what's wrong with it
+      scDetailsSay("");
+      scDetailsOpen = true;
+      showScDetails();
+      fillScDetails(true);
+      scDetailsArea.value = x.text;
+      await scDetailsType();
+    }
+    if (scEdit && scEdit.n === x.n) {
+      scf("reason").value = x.reason || "";
+      scf("broken").checked = !!x.broken;
+      scf("broken-reason").value = x.brokenReason || "";
+      renderScBroken();
+    }
+    drafts.took("submit", x.draft);
+  }
+
   /* ---------- A course from Make a course ----------
      Its Review and publish course puts it in this form (see "Make a course"): { text (its details), n (its number, for one of
      Ballkour's, or -1), name }, or null for none yet, which only opens the form. One of Ballkour's that they can change
      goes in its Edit form, and any other is a new course. It's pasted in like Paste details, with Undo paste. Over
      another course in the form (by its name), that one's own fields are emptied first, or it'd keep them. Signed out, it's
-     kept in this tab (KEPT) until they're back from Discord. */
+     kept in this tab (KEPT) until they're back from Discord. One of this form's own that wasn't finished comes the same
+     way, with its key (draft) and the rest of what drafts kept of it. */
   const KEPT = "ballkour-make-course";
   let scKept = null;
   function scKeep(x) {
@@ -15215,12 +15427,14 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (!scKept || !me || !scListRead) return;
     const x = scKept;
     scKeep(null);
+    if (x.draft) drafts.part("submit");
     const c = x.n >= 0 ? scList.find((y) => y && y.n === x.n && y.status === "approved") : null;
     if (c && scMayEdit(c)) {
       if (!scEdit || scEdit.id !== c.id) scStartEdit(c.id);
-      await scPasteDetails(x.text);
-      if (scEdit && scEdit.id === c.id) scWipFrom(x.wip);
-      return;
+      const read = await scPasteDetails(x.text);
+      if (!scEdit || scEdit.id !== c.id) return;
+      scWipFrom(x.wip);
+      return scTook(x, read);
     }
     if (scEdit) scClear();
     openSubmitCourse();
@@ -15233,8 +15447,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       scHints = [];
       renderScHints();
     }
-    await scPasteDetails(x.text, was);
-    if (!scEdit) scWipFrom(x.wip);
+    const read = await scPasteDetails(x.text, was);
+    if (scEdit) return;
+    scWipFrom(x.wip);
+    return scTook(x, read);
   }
   // The version of its WIP course that Undo or Redo went to, into the form in place of what's there, which Undo paste
   // brings back. x: that WIP course, as scWipFrom takes it.
@@ -15243,7 +15459,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     // With nothing built yet, its details have no layout to go over the one in the form
     if (blank && !editing && scLayout()) { scClear(); scPastes = pastes; }
     await scPasteDetails(text, was);
-    if (scEdit === editing) scWipFrom(x);
+    if (scEdit !== editing) return;
+    scWipFrom(x);
+    drafts.settle("submit", scDraftText());
   }
   // Back from signing in: what was kept before it, for an hour
   try {
@@ -16781,7 +16999,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     // c: the course (courseOf), author: its Made by box, to: the one it goes over (wipTarget), or null for a new one
     async function sendWip(p) {
       const { c, text, blank, author, to } = p;
-      const part = wipPart, inForm = part === "sc-wip", why = to ? wipWhy(part).value : "", makers = author.list(), had = dataText.value, name = c.name, editing = scEdit, picks = picksKey();
+      const part = wipPart, inForm = part === "sc-wip", why = to ? wipWhy(part).value : "", makers = author.list(), had = dataText.value, name = c.name, editing = scEdit, picks = picksKey(), draft = inForm ? scDraftText() : "";
       wipBusy = true;
       sayWip("");
       drawWips();
@@ -16797,7 +17015,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
           wip = { id: out.course.id, v: out.course.v, text, makers, blank, picks };
         }
         // Only its owner's leaves the list once it's published, by the name its layout has, as the form's can change
-        else if (scEdit === editing) scWip = out.course.mine ? { id: out.course.id, v: out.course.v, name: (scEx && scEx.name) || name, blank } : null;
+        else if (scEdit === editing) {
+          scWip = out.course.mine ? { id: out.course.id, v: out.course.v, name: (scEx && scEx.name) || name, blank } : null;
+          drafts.settle("submit", draft);
+          if (scMade) drafts.settle("make", scMade.from);
+        }
         // What it kept from before shows here too
         if (!inForm && !blank && text !== had && dataText.value === had) { state.text = text; showData(); }
         // What's above changes with it (the list, and the form's top for one that's open now), so the boxes stay where
@@ -16871,14 +17093,19 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       if (!blank) sayWip("ok", "wip.opened", { name: wipNamed(out.course).name }); // one that's only started says it at the top
       toForm();
     }
-    // One of them into this form, as the open one → whether it's only started
-    async function fillWip({ id, v }, text) {
+    // A course's details into this form → its picks (BallkourImport.blankCourse) when it's only started, or null
+    async function fillForm(text) {
       fileInput.value = "";
       pasted.value = "";
       let blank = null;
       await withLib(() => { blank = BallkourImport.blankCourse(text); });
       await useLog(blank ? null : text, null, null, "open");
       if (blank) putBlank(blank);
+      return blank;
+    }
+    // One of them into this form, as the open one → whether it's only started
+    async function fillWip({ id, v }, text) {
+      const blank = await fillForm(text);
       // As it's shown, so a change since can be told
       wip = { id, v, text: blank ? text : dataText.value, makers: courseAuthor.list(), blank: !!blank, picks: picksKey() };
       wipPart = "wip";
@@ -17108,6 +17335,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         if (blank) putBlank(blank); else await useLog(text, null, null, "open");
         wipPart = "wip";
         if (me) sayWip("ok", "wip.back");
+        drafts.save("make");
+        drafts.forget("make", text);
       }
       if (me) loadWips();
     }
@@ -17196,6 +17425,37 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       else downloadText(offEdges(builds[kind].text), `${isNew ? fresh.slug || "new-course" : slugOf()}${{ editor: " (editor)", lobby: " (lobby finder)" }[kind] || ""}.txt`, "text/plain");
     });
 
+    // As one that isn't finished (see drafts), with the WIP course it's from
+    drafts.form("make", () => {
+      if (view || state.reading || wipBusy) return undefined;
+      if (!textKept && !wipUnsaved()) return null;
+      const typed = built || textKept, text = typed ? dataText.value : blankText();
+      if (!text.trim()) return undefined; // the maps aren't in yet, or its text was just emptied
+      const map = built ? importMap() : pickedMap;
+      return { text, name: (state.course && state.course.name) || scLine(courseName.value) || nameFor(map), map, wip, wipFields };
+    }, async (d) => {
+      if (wipBusy || state.reading) return false;
+      try { await loadImport(); } catch (e) { return false; }
+      drafts.part("make");
+      endView();
+      open();
+      showLink(formAddress("make-course"));
+      wipPart = "wip";
+      sayWip("");
+      wipOver = "";
+      setWhy("wip", "");
+      const blank = await fillForm(d.text);
+      // Left with a mistake in its text, it's in the box again, with what's wrong with it
+      if (!blank && !state.course) { readLog(null, null); readTyped(d.text); dataText.value = d.text; showDetails(true); }
+      wip = (me && d.wip) || null;
+      wipFields = (wip && d.wipFields) || "";
+      drawWips();
+      sayWip("ok", "dr.back");
+      toForm();
+      drafts.took("make", d.key);
+      return true;
+    });
+
     // Its button opens it, and so does a link to /make-course (see goTo)
     function open(on = true) {
       if (on) openSubmitCourse(false);
@@ -17216,6 +17476,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       signedIn: wipSignedIn,
       published: publishedWip,
       keep: keepWip,
+      has: (text) => built && dataText.value === text,
       draw() {
         renderWips();
         renderView();
@@ -17249,7 +17510,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       scf("me-name").innerHTML = esc(t("sub.as", { name: "\u0000" })).replace("\u0000", `<b>${esc(me.name)}</b>`);
     }
     // Signed out mid-change: back to a new course
-    if (!me && scEdit) scClear();
+    if (!me && scEdit) { drafts.part("submit"); scClear(); }
     renderScEditStyle();
     renderScEditing();
     renderScPicks();
