@@ -1564,9 +1564,10 @@ rule "Checkpoints":
   }
   /* A course that's only been started: what's picked in Make a course's Start a course so far (its name and map, "" for none yet,
      team, and control point), with nothing built yet, to save with the WIP courses. It's a form's details whose course data has no checkpoints, which
-     nothing else reads as a course. map is its English name, and makers as detailsMakers'. */
-  const blankDetails = ({ map, name = "", team, point, makers }) =>
-    inDetails(courseData({ name, author: "", map, team, point, defaults: {}, cps: [], hints: [] }), makers, -1);
+     nothing else reads as a course. map is its English name, and makers as detailsMakers'. Its difficulty, description,
+     and video are there even when they're blank, to see what can be filled in (user, 2026-12-29). */
+  const blankDetails = ({ map, name = "", team, point, makers, ...fields }) =>
+    FIELDS.reduce((text, k) => detailsWith(text, k, fields[k] || ""), inDetails(courseData({ name, author: "", map, team, point, defaults: {}, cps: [], hints: [] }), makers, -1));
   // What was picked for one, from its text → { name, map (its English name, or its settings key in text from before
   // 2026-12-29), team, point, makers, difficulty, description, video }, or null for any other text
   function blankCourse(text) {

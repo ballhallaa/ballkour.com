@@ -186,7 +186,7 @@ test("a course that's only been started keeps its picks as details, which nothin
   const fields = { difficulty: "", description: "", video: "" };
   const picks = { name: "", map: "Ilios", team: 2, point: 3, makers: [TAGGED, "C"], ...fields };
   const text = I.blankDetails(picks);
-  assert.deepEqual(Object.keys(JSON.parse(I.withoutNotes(text))), ["detailsVersion", "course", "name", "makers", "map", "courseData"]);
+  assert.deepEqual(Object.keys(JSON.parse(I.withoutNotes(text))), ["detailsVersion", "course", "name", "makers", "map", "difficulty", "description", "video", "courseData"]);
   // From before 2026-12-29, with the map's settings key, and its name in the course data
   assert.equal(I.blankCourse(text.replace('"Ilios"', '"ilios"').replace('"point": 3', '"map": "Ilios", "point": 3')).map, "ilios");
   assert.deepEqual(I.blankCourse(text), picks);
@@ -195,12 +195,12 @@ test("a course that's only been started keeps its picks as details, which nothin
   // With nothing picked yet
   const none = { name: "", map: "", team: 1, point: 0, makers: ["Anonymous"], ...fields };
   assert.deepEqual(I.blankCourse(I.blankDetails(none)), none);
-  // From the Submit form, with a name and the rest of its details
-  const named = I.textWithFields(I.textWith(text, "name", "Canal"), { description: "Wet", video: "", difficulty: "Hard" }, picks.makers), all = JSON.parse(I.withoutNotes(named));
-  assert.deepEqual([I.blankCourse(named), all.name, all.description, all.difficulty, all.video], [{ ...picks, name: "Canal", description: "Wet", difficulty: "Hard" }, "Canal", "Wet", "Hard", undefined]);
-  // From Start a course, with them
+  // With a name and the rest of its details, as both forms save it, and in their order whatever's filled in
   const full = { ...picks, name: "Canal", difficulty: "easy-hard", description: "Wet // \"and\" long", video: "https://youtu.be/a" };
-  assert.deepEqual(I.blankCourse(I.textWithSet(I.blankDetails(full), full)), full);
+  assert.deepEqual(I.blankCourse(I.blankDetails(full)), full);
+  const named = I.blankDetails({ ...picks, name: "Canal", description: "Wet" }), all = JSON.parse(I.withoutNotes(named));
+  assert.deepEqual([all.name, all.difficulty, all.description, all.video, all.courseData.name], ["Canal", "", "Wet", "", undefined]);
+  assert.deepEqual(Object.keys(all), Object.keys(JSON.parse(I.withoutNotes(text))));
   // Off a Control map, and with nobody in Made by
   const plain = { name: "", map: "Rialto", team: 1, point: 0, makers: ["Anonymous"], ...fields };
   assert.deepEqual(I.blankCourse(I.blankDetails(plain)), plain);

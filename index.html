@@ -15796,7 +15796,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     // What's picked in Start a course so far, as text to save, or "" before the maps are in
     function blankText() {
       const m = pickedMapInfo();
-      return maps && window.BallkourImport ? BallkourImport.textWithSet(BallkourImport.blankDetails({ map: m ? mapNamed(m.key) : "", name: scLine(newName.value) || nameFor(pickedMap), team: teamFor(), point: m && m.points ? pickedPoint : 0, makers: newAuthor.credited() }), newFields.get()) : "";
+      return maps && window.BallkourImport ? BallkourImport.blankDetails({ map: m ? mapNamed(m.key) : "", name: scLine(newName.value) || nameFor(pickedMap), team: teamFor(), point: m && m.points ? pickedPoint : 0, makers: newAuthor.credited(), ...newFields.get() }) : "";
     }
     // And back in there, from its text as BallkourImport.blankCourse reads it. The code up there was for other picks, or
     // is being made for them, which is then nobody's.
@@ -15830,8 +15830,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       const { d, data } = scDetailsNow(), name = formName();
       if (!data) {
         if (editing) return null;
-        const text = lib.blankDetails({ name, map: mapName(scMap), team: 1, point: 0, makers: d.makers });
-        return { c: { name, cps: 0, hints: 0, objects: [] }, text: lib.textWithFields(text, d, d.makers), blank: true };
+        return { c: { name, cps: 0, hints: 0, objects: [] }, text: lib.blankDetails({ ...d, name, map: mapName(scMap), team: 1, point: 0 }), blank: true };
       }
       const text = scDetailsText();
       try { return { c: { ...courseOf(lib.readCourseData(text)), name }, text, blank: false }; } catch (e) { return wrong(); }
