@@ -14313,10 +14313,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
 
   /* ---------- Copy and paste the details ----------
      What's in the form as text (JSON, marked "detailsVersion"), to keep and paste back later, in another browser too,
-     or into another course's form: the name, Made by ("makers", see list in makerBox), map (its English name, or until 2026-12-29
-     its settings key, which is still read), difficulty, description, and video;
+     or into another course's form: the name, Made by ("makers", see list in makerBox), difficulty, description, and video;
      a new lobby; its layout, new or not, as course data (with its own lines and comments, to read and change by hand,
-     but none of what's already said above it: the name, who made it, and the map);
+     but not what's already said above it: the name and who made it), with the map in it (its English name; user,
+     2026-12-30). Without a layout yet, the map is with the rest, where it always was until then (as its settings key until
+     2026-12-29), which is still read;
      and the text hints, each in its checkpoint there (see "Text hints in the text" in editor/import.js). The course's own layout pasted back into its form isn't a new one
      (see scOwn), and another course's says it's come along. Only course data, as the course maker copies it, is pasted
      as the layout, and the rest of the form stays. Paste reads the clipboard; where the browser won't let the
@@ -14331,7 +14332,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   const DETAILS_VERSION = 1; // the text's format, not the course's version
   const scIsDetails = (text) => [DETAILS_MARK, OLD_DETAILS_MARK].some((k) => String(text).includes(`"${k}"`));
   // The details in the text, or only course data, with their mark by its name now, and hintTexts all their text hints,
-  // wherever they're written, or left out when nothing's said about them. An error when it isn't JSON, or
+  // wherever they're written, or left out when nothing's said about them. Their map is the one in their course data,
+  // unless they have one of their own. An error when it isn't JSON, or
   // when something's wrong with one of those, or with the details' own keys (detailsWrong).
   function scReadDetails(text, lib) {
     const d = JSON.parse(lib.withoutNotes(text));
@@ -14340,6 +14342,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       delete d[OLD_DETAILS_MARK];
     }
     if (!d || typeof d !== "object" || Array.isArray(d)) return d;
+    const its = d[DETAILS_MARK] !== undefined && d.courseData;
+    if (its && typeof its === "object" && its.map !== undefined && !d.map) d.map = its.map;
     const wrong = lib.detailsWrong(d);
     if (wrong) throw new Error(wrong);
     let hints;
@@ -14370,8 +14374,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // Course data with its author as Made by says it, so someone left out of Made by isn't still named in there, or put
   // back from there
   const scWithAuthor = (data) => (scIsData(data) ? window.BallkourImport.textWith(data, "author", scMakers.author(false)) : data);
-  // And with no name, author, or map, as the details have it: they say those themselves (user, 2026-12-27 and 2026-12-29:
-  // the names, and then the map, were in there twice)
+  // And with no name, author, or map, as the form has its own. The details say the first two themselves (user, 2026-12-27:
+  // the names were in there twice), and scDetailsText puts the form's map in.
   const scBare = (data) => (scIsData(data) ? window.BallkourImport.bareData(data) : data);
   // With the form's own put back where it has none, to be read on its own
   const scWhole = (data) => (scIsData(data) ? window.BallkourImport.wholeData(data, { name: scName(), author: scMakers.author(false), map: mapName(scMap) }) : data);
@@ -14406,19 +14410,24 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const lines = (o) => JSON.stringify(o, null, 2).replace(/\{\n {6}("id": .*)\n {6}("name": .*)\n {4}\}/g, "{ $1 $2 }").replace(/("makers": \[)\n {4}(.*)\n {2}\]/, "$1$2]");
     if (!data) return lines(hintTexts ? { ...rest, hintTexts } : rest) + "\n";
     const part = (o) => lines(o).slice(2, -2); // its lines, without the { } around them
-    // As it's written, comments and all, a step further in, or in quotes when it isn't JSON, which would break the rest
+    // As it's written, comments and all, a step further in, with the map in it, or in quotes when it isn't JSON, which would break the rest
     let inside = JSON.stringify(data);
-    try { if (/^\{/.test(data) && JSON.parse(window.BallkourImport.withoutNotes(data))) inside = data.replace(/\n(?=.)/g, "\n  "); } catch (e) { /* in quotes */ }
+    try {
+      if (/^\{/.test(data) && JSON.parse(window.BallkourImport.withoutNotes(data))) {
+        inside = window.BallkourImport.dataWithMap(data, rest.map).replace(/\n(?=.)/g, "\n  ");
+        delete rest.map;
+      }
+    } catch (e) { /* in quotes */ }
     const text = `{\n${part(rest)},\n  "courseData": ${inside}\n}\n`;
     return hintTexts ? window.BallkourImport.putHints(text, hintTexts, true) : text;
   }
   // The course data in the details' text (d, read), as scData has it: what was in quotes, or just as it's written in
-  // the text, with any comments, a step back out (as far in as its last line is), and without its text hints, which are
-  // d's (see scReadDetails)
+  // the text, with any comments, a step back out (as far in as its last line is), and without its map and text hints,
+  // which are d's (see scReadDetails)
   function scDetailsData(text, d, lib) {
     if (typeof d.courseData === "string") return d.courseData.trim() ? d.courseData : "";
     if (!d.courseData || typeof d.courseData !== "object") return "";
-    const at = lib.valueAt(text, "courseData"), found = at && lib.takeHints(text.slice(...at));
+    const at = lib.valueAt(text, "courseData"), found = at && lib.withoutMap(lib.takeHints(text.slice(...at)));
     if (!found) return JSON.stringify(d.courseData, null, 2);
     const lines = found.replace(/\r\n?/g, "\n").split("\n"), step = /^[ \t]*/.exec(lines[lines.length - 1])[0];
     return lines.map((l, i) => (i && l.startsWith(step) ? l.slice(step.length) : l)).join("\n");
@@ -14468,7 +14477,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       && (l.spot === null || (Array.isArray(l.spot) && l.spot.length === 3 && l.spot.every(Number.isFinite))) ? { spot: l.spot, angle: l.angle, tilt: l.tilt } : null;
     if (layout) {
       layout = window.BallkourImport.numberCps(layout);
-      // The details' course data has no name, author, or map of its own (see scBare)
+      // The details' course data has no name or author of its own (see scBare), and its map is the form's (scDetailsData)
       layout = scWhole(layout);
       scData = layout;
       scByExport = false;

@@ -174,19 +174,31 @@ test("the course data in the details has no name or author, and is read with the
   assert.equal(JSON.parse(I.withoutNotes(I.textWith(unsaid, "author", "C"))).courseData.author, "C");
 });
 
-test("a course's name and map are in its details once, as the map's name and not its settings key", () => {
+test("a course's name is only in its details and its map only in its course data, as the map's name and not its settings key", () => {
   const read = (text) => { const { name, map, courseData: c } = JSON.parse(I.withoutNotes(text)); return [name, map, c.name, c.map]; };
   const inner = (map) => `{\n  "detailsVersion": 1,\n  "name": "New",\n  "map": ${JSON.stringify(map)},\n  "courseData": ${data}\n}\n`;
   const with_ = (key, name) => read(I.tidyText(inner(key).replace('"map": "Rialto"', `"map": ${JSON.stringify(name)}`)));
   for (const [key, name] of [["rialto", "Rialto"], ["volskaya", "Volskaya Industries"], ["blizzWorldHalloween", "Blizzard World Halloween"], ["lijiangTowerLny", "Lijiang Tower Lunar New Year"], ["watchpointGibraltar", "Watchpoint: Gibraltar"], ["", "Rialto"], ["rialto", ""]])
-    assert.deepEqual(with_(key, name), ["New", name || key, undefined, undefined]);
+    assert.deepEqual(with_(key, name), ["New", undefined, undefined, name || key]);
+  // From the day it was only in the details, it goes where courseData writes it, further in, and a blank one too
+  for (const map of ["Rialto", ""]) {
+    const was = `{\n  "detailsVersion": 1,\n  "name": "New",\n  "map": ${JSON.stringify(map)},\n  "difficulty": "easy",\n  "courseData": ${I.bareData(I.numberCps(data))}\n}\n`;
+    assert.equal(I.isOldFormat(was), true);
+    assert.deepEqual(read(I.tidyText(was)), ["New", undefined, undefined, map]);
+    assert.match(I.tidyText(was), new RegExp(`"name": "New",\\n {2}"difficulty": "easy",\\n {2}"courseData": \\{\\n {4}"courseDataVersion": 2,\\n {4}(// .*\\n {4})?"map": "${map}",\\n`));
+    assert.equal(I.readCourseData(was).map, map);
+  }
   // The key of another map, whose name isn't known here: the page puts it right
   assert.deepEqual(with_("hanamura", "Rialto"), ["New", "hanamura", undefined, "Rialto"]);
   assert.equal(I.readCourseData(I.plainData(inner("hanamura"), (key) => ({ hanamura: "Hanamura" })[key] || "")).map, "Hanamura");
-  // As it's written now, the map is only there, and one typed in is the course's
+  // With no course data to be in yet, it stays
+  const none = '{\n  "detailsVersion": 1,\n  "map": "Rialto"\n}\n';
+  assert.deepEqual([I.tidyText(none), I.isOldFormat(none)], [none, false]);
+  // As it's written now, one typed in is the course's, by its settings key too
   const now = I.tidyText(inner("rialto")), typed = now.replace('"Rialto"', '"Hanamura"');
   for (const text of [now, typed]) assert.equal(I.isOldFormat(text), false);
   for (const c of [I.readCourseData(typed), I.readCourseData(I.plainData(typed, () => ""))]) assert.deepEqual([c.name, c.map], ["New", "Hanamura"]);
+  assert.equal(I.readCourseData(I.plainData(now.replace('"Rialto"', '"hanamura"'), (key) => ({ hanamura: "Hanamura" })[key] || "")).map, "Hanamura");
   // Taken out and put back, course data is as it was, comments and all
   const whole = data.replace(/,\n {4}"checkpoints"/, ',\n    "team": 1, // red\n    "checkpoints"');
   const bare = I.bareData(whole);
@@ -195,8 +207,32 @@ test("a course's name and map are in its details once, as the map's name and not
   const plain = I.courseData(I.readCourseData(data));
   assert.equal(I.wholeData(I.bareData(plain), { name: "Old", author: "A", map: "Rialto" }), plain);
   assert.equal(I.wholeData(plain, { name: "X", author: "X", map: "X" }), plain);
+  assert.equal(I.withoutMap(I.dataWithMap(bare, "Rialto")), bare);
+  assert.equal(I.readCourseData(I.dataWithMap(plain, "Hanamura")).map, "Hanamura");
   // Another name is only in the details
   assert.deepEqual(read(I.textWith(details, "name", "Newer")), ["Newer", "hanamura", undefined, "Rialto"]);
+});
+
+test("a course's mode is right under its map, and older text's goes there", () => {
+  const keys = (text) => { const d = JSON.parse(I.withoutNotes(text)); return Object.keys(d.courseData || d).slice(0, 6).join(); };
+  const now = I.numberCps(I.courseData(I.readCourseData(JSON.stringify({ courseDataVersion: 2, name: "R", author: "A", map: "Rialto", mode: "Skirmish", courseId: 3, checkpoints: [{ at: [0, 1, 2], grapples: 1, piledriver: true }, { at: [20, 1, 2] }] }))));
+  assert.equal(keys(now), "courseDataVersion,name,author,map,mode,controlPoint");
+  const was = now.replace('  "mode": "Skirmish",\n', "").replace('  "team": 1,\n', '  "team": 1,\n  "mode": "Skirmish",\n');
+  assert.notEqual(was, now);
+  for (const [a, b] of [[was, now], [was.replace(/\n/g, "\r\n"), now.replace(/\n/g, "\r\n")], [now, now]]) assert.equal(I.numberCps(a), b);
+  // Where it is alone doesn't make text old
+  assert.equal(I.isOldFormat(was), false);
+  // In a form's details, with the map there or, as it was for a day, with the name
+  const inside = (data, top = "") => `{\n  "detailsVersion": 1,\n  "name": "R",\n  "makers": ["A"],\n${top}  "courseData": ${data.trim().replace(/\n(?=.)/g, "\n  ")}\n}\n`;
+  const good = I.tidyText(inside(now));
+  assert.equal(keys(good), "courseDataVersion,map,mode,controlPoint,team,courseId");
+  for (const text of [inside(was), inside(I.bareData(was), '  "map": "Rialto",\n'), inside(I.bareData(now), '  "map": "Rialto",\n')]) assert.equal(I.tidyText(text), good);
+  // A comment about it keeps it where it is
+  for (const noted of [was.replace('"Skirmish",', '"Skirmish", // not Escort'), was.replace('  "mode"', '  // not Escort\n  "mode"')]) assert.equal(I.numberCps(noted), noted);
+  // A lobby put back in goes after the rest of them
+  const bare = now.replace(/ {2}"lobby": .*\n/, "");
+  assert.equal(I.numberCps(bare), now);
+  assert.equal(I.numberCps(bare.replace('  "courseId": 3,\n', "")), now.replace('  "courseId": 3,\n', ""));
 });
 
 test("the author comes out of course data and goes back in with every comment where it was", () => {
@@ -290,9 +326,12 @@ test("a course that's only been started keeps its picks as details, which nothin
   const fields = { difficulty: "", description: "", video: "", hintTexts: [] };
   const picks = { name: "", map: "Ilios", team: 2, point: 3, makers: [TAGGED, "C"], ...fields };
   const text = I.blankDetails(picks);
-  assert.deepEqual(Object.keys(JSON.parse(I.withoutNotes(text))), ["detailsVersion", "course", "name", "makers", "map", "difficulty", "description", "video", "courseData"]);
-  // From before 2026-12-29, with the map's settings key, and its name in the course data
-  assert.equal(I.blankCourse(text.replace('"Ilios"', '"ilios"').replace('"point": 3', '"map": "Ilios", "point": 3')).map, "ilios");
+  assert.deepEqual(Object.keys(JSON.parse(I.withoutNotes(text))), ["detailsVersion", "course", "name", "makers", "difficulty", "description", "video", "courseData"]);
+  assert.equal(JSON.parse(I.withoutNotes(text)).courseData.map, "Ilios");
+  // From before 2026-12-29, with the map's settings key in the details too, and from the day it was only there
+  const top = (map, from = text) => from.replace('"difficulty"', `"map": ${JSON.stringify(map)},\n  "difficulty"`);
+  assert.equal(I.blankCourse(top("ilios")).map, "ilios");
+  assert.deepEqual(I.blankCourse(top("Ilios", I.withData(text, I.bareData))), picks);
   assert.deepEqual(I.blankCourse(text), picks);
   assert.ok(I.isDetails(text));
   assert.throws(() => I.latestExport(text), /data/);
@@ -317,7 +356,7 @@ test("a course's difficulty, description, and video go in its details, and come 
   assert.deepEqual(I.detailsFields(data), none);
   // Course data on its own goes in a form's details for them
   const text = I.textWithSet(data, fields, [TAGGED], 9), all = JSON.parse(I.withoutNotes(text));
-  assert.deepEqual([I.detailsFields(text), all.course, all.makers, Object.keys(all)], [fields, 9, [TAGGED], ["detailsVersion", "course", "name", "makers", "map", "difficulty", "description", "video", "courseData"]]);
+  assert.deepEqual([I.detailsFields(text), all.course, all.makers, Object.keys(all)], [fields, 9, [TAGGED], ["detailsVersion", "course", "name", "makers", "difficulty", "description", "video", "courseData"]]);
   assert.deepEqual(I.latestExport(text).filter(([k]) => k !== "author"), I.latestExport(data).filter(([k]) => k !== "author"));
   // Emptied, each stays as an empty one, so the published course's goes too
   assert.deepEqual([I.detailsFields(I.textWithSet(text, none)), JSON.parse(I.withoutNotes(I.textWithSet(text, none))).video], [none, ""]);
