@@ -2699,9 +2699,9 @@ async function reviewClaim(request, env, ctx) {
                                 description, video, hintTexts (as for an edit), big (over Workshop's element limit), same (already a course, with
                                 its n), wait (one every COURSE_WAIT seconds, with seconds), rate (MAX_A_DAY of theirs
                                 today already), off, or bad
-     POST /api/courses/edit     { id, name, author, makers, map, difficulty, description, video, log, elements, reason,
+     POST /api/courses/edit     { id, name, author, makers, map, difficulty, description, video, log, elements, elementsWas, reason,
                                 archive, lobby, hintTexts, broken, brokenReason } (archive: true to archive its runs with a new layout, see
-                                "Archiving a course's runs"; lobby: where the lobby finder set its lobby, see
+                                "Archiving a course's runs"; elementsWas: how many elements its old layout has with today's game; lobby: where the lobby finder set its lobby, see
                                 cleanLobby; with a new layout's log too, it goes over that layout's own lobby;
                                 hintTexts: all its text hints, see cleanHintTexts; broken: true
                                 to mark it broken, with brokenReason, or false to mark it fixed, see "Marking a course
@@ -3970,6 +3970,10 @@ async function editCourse(request, env, ctx) {
     return EDIT_FIELDS.filter((k) => changed.includes(k));
   };
   const changed = changesOf(before);
+  // Its line x with its old layout's elements as they are with today's game (elementsWas, counted by the page like the new
+  // one's), for its post and Undo: its line's were counted when it was saved, so the two couldn't be compared
+  const elementsWas = Number(body.elementsWas), recounted = Number.isInteger(elementsWas) && elementsWas > 0 && elementsWas <= ELEMENT_LIMIT * 2;
+  const countedNow = (x) => (recounted && changed.includes("layout") ? { ...x, elements: elementsWas } : x);
   // Whether it's marked broken or fixed too: only when that's not how it is already. A course that's broken in
   // courses.json (8) is only fixed there.
   let breaking = false;
@@ -4047,7 +4051,7 @@ async function editCourse(request, env, ctx) {
     if (!makers.length) delete course.makers;
     if (!admin) delete course.shown; // an admin put it back as it was then (see "Hiding a course")
     // What Undo puts back (see "Undoing a change"), and nothing left to redo
-    course.undo = [...(Array.isArray(c.undo) ? c.undo : []), stepOf(c, done, edit.at, archived ? { i: archived.i } : null)].slice(-UNDO_STEPS);
+    course.undo = [...(Array.isArray(c.undo) ? c.undo : []), stepOf(countedNow(c), done, edit.at, archived ? { i: archived.i } : null)].slice(-UNDO_STEPS);
     delete course.redo;
     return { message: `chore(courses): change the ${done.join(", ")} of course ${course.n} ${course.name}, from ballkour.com by ${who.name}` };
   });
@@ -4078,7 +4082,7 @@ async function editCourse(request, env, ctx) {
   // Posted only when this did it (not when it was that way already)
   const marked = broke && !broke.same ? { mark: broke.mark } : null;
   const c = { ...course, discord: sender };
-  if (edited) ctx.waitUntil(postEdit(env, { ...before, discord: sender }, c, done, user, admin, reason, url.origin, archived, known, null, marked).catch((e) => console.error(`course ${id}: couldn't post its change: ${(e && e.message) || e}`)));
+  if (edited) ctx.waitUntil(postEdit(env, { ...countedNow(before), discord: sender }, c, done, user, admin, reason, url.origin, archived, known, null, marked).catch((e) => console.error(`course ${id}: couldn't post its change: ${(e && e.message) || e}`)));
   if (marked) ctx.waitUntil(afterBroken(env, c, marked.mark, brokenReason, user, admin, url.origin, edited).catch((e) => console.error(`course ${id}: couldn't post that it's ${broken ? "broken" : "fixed"}: ${(e && e.message) || e}`)));
   return answer(200, { ok: true, course, changed: done, ...(archived ? { archived } : {}),
     ...(broke ? { broken: !!broke.mark, mark: broke.mark && { reason: broke.mark.reason, at: String(broke.mark.at || "") } } : {}), ...(brokenError ? { brokenError } : {}) });

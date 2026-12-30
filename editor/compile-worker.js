@@ -19,7 +19,7 @@
        (see hostSettings), or with build "editor" to edit it (the editor's own build, as tools/course_import.py
        compile_builds makes it, with only their language, as the lobby and runs use the rest), or with build "lobby"
        to find where its lobby goes (the lobby finder, in the host's language), whose log moves it in its Edit form; with preview
-       ({ log?, name, author, map, hintTexts? }), to play it (or with build "editor", to edit it) as its Edit form would save it (see previewFiles)
+       ({ log?, lobby?, name, author, map, hintTexts? }), to play it (or with build "editor", to edit it) as its Edit form would save it (see previewFiles)
    Messages out: { type: "step", step } as it goes ("engine", "overpy", "course", "play", "editor", "lobby"), then
    { type: "done", course, builds: { play?, editor?, lobby? }: { text, elements } } or { type: "error", error }, error being a
    key the page translates (ed.err.<error>) or a message from OverPy. */
@@ -270,14 +270,14 @@ async function compileRequest(msg) {
    checkpoints.opy and hints.opy, and the form's name, Made by, and
    map in the main file (COURSE_NAME, COURSE_AUTHOR, and courseSettings, on the map's own mode, only where the map is
    another one), the team players start on, with a new export, and its text hints in hint-texts.opy (see withHintTexts
-   in import.js). Its control point stays as the file has it. preview: { log?, name, author, map, hintTexts? ([{ cp, text }], the form's) }. */
+   in import.js). Its control point stays as the file has it. preview: { log?, lobby? (one the lobby finder set, over log's own), name, author, map, hintTexts? ([{ cp, text }], the form's) }. */
 const PREVIEW_SETTINGS = /^settings courseSettings\((.*)\)$/m;
 function previewFiles(official, preview) {
   const files = official.files, main = official.main;
   const folder = main.slice(0, main.lastIndexOf("/") + 1);
   let text = files[main];
   if (preview.log) {
-    const made = BallkourImport.courseFiles(String(preview.log), { mapKw: overpy.mapKw, gamemodes: overpy.customGameSettingsSchema.gamemodes.values });
+    const made = BallkourImport.courseFiles(String(preview.log), { lobby: lobbyOf(preview.lobby), mapKw: overpy.mapKw, gamemodes: overpy.customGameSettingsSchema.gamemodes.values });
     const own = (file) => made.files[file].replace(/^#!mainFile .*$/m, `#!mainFile "${main.slice(folder.length)}"`);
     files[`${folder}checkpoints.opy`] = own("checkpoints.opy");
     files[`${folder}hints.opy`] = own("hints.opy");
