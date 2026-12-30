@@ -598,8 +598,6 @@ main:focus { outline: none; }
 .sc-how { margin: 0; padding: 0 18px 16px; font: 400 14px/1.45 var(--body); color: var(--ink-2); }
 .sc-form textarea { width: 100%; min-height: 76px; padding: 10px 12px; border: 1px solid var(--line-hi); border-radius: 10px; background: rgba(0, 0, 0, .3); color: var(--ink); font: 400 13px/1.4 var(--mono); resize: vertical; transition: border-color .15s; }
 .sc-form #sc-desc { min-height: 60px; font: 500 15px/1.4 var(--body); }
-/* Made by stays under the course name when there's no Map beside the name, with Difficulty beside it */
-.sc-form #sc-map-field[hidden] + #sc-author-field { grid-column: 1; }
 .sc-form textarea::placeholder { color: var(--ink-3); opacity: 1; }
 @media (hover: hover) { .sc-form textarea:hover { border-color: rgba(196, 255, 232, .42); } }
 .sc-form textarea:focus-visible { outline: 2px solid var(--volt); outline-offset: 1px; border-color: var(--volt); }
@@ -2698,6 +2696,15 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
               <input id="mc-name" maxlength="25" autocomplete="off" spellcheck="false" placeholder="New Course" aria-describedby="mc-name-said">
               <p class="sc-found err" id="mc-name-said" role="status" hidden></p>
             </div>
+            <div class="field">
+              <label class="field-label" id="mc-author-label" for="mc-author" data-i18n="ed.author">Made by</label>
+              <div class="sub-pick-wrap">
+                <div class="sc-makers"><span class="sc-chips" role="list" aria-labelledby="mc-author-label"></span>
+                <input type="text" id="mc-author" maxlength="100" autocomplete="off" spellcheck="false" placeholder="Type @ to tag yourself and others" data-i18n-placeholder="sc.authorPlaceholder" aria-describedby="mc-author-hint" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="mc-author-menu"></div>
+                <ul class="menu sc-author-menu" id="mc-author-menu" role="listbox" aria-labelledby="mc-author-label" hidden></ul>
+              </div>
+              <span class="field-hint" id="mc-author-hint" data-i18n="ed.authorHint">Left blank, it says Anonymous. Press Enter, a space, or a comma after each name. Everyone you tag with @ can edit the course too, once it’s submitted. Press a tagged name to change how it’s shown in-game. All text in-game is automatically capitalized.</span>
+            </div>
             <div class="field" data-mc-only="new">
               <label class="field-label" id="mc-map-label" for="mc-map" data-i18n="ed.map">Map</label>
               <div class="sub-pick-wrap" id="mc-map-wrap">
@@ -2709,7 +2716,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
               </div>
             </div>
             <!-- On a Control map (Ilios, Nepal, …): which of its points the course is on (Limit Valid Control Points) -->
-            <div class="field field-wide" id="mc-point-field" hidden>
+            <div class="field" id="mc-point-field" hidden>
               <label class="field-label" id="mc-point-label" for="mc-point" data-i18n="ed.point">Control point</label>
               <div class="sub-pick-wrap" id="mc-point-wrap">
                 <button class="sub-pick" id="mc-point" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="mc-point-menu" aria-labelledby="mc-point-label mc-point-current">
@@ -2738,15 +2745,6 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
                 </button>
                 <ul class="menu sub-course-menu sc-diff-menu" id="mc-diff-menu" role="listbox" tabindex="-1" aria-labelledby="mc-diff-label" hidden></ul>
               </div>
-            </div>
-            <div class="field field-wide">
-              <label class="field-label" id="mc-author-label" for="mc-author" data-i18n="ed.author">Made by</label>
-              <div class="sub-pick-wrap">
-                <div class="sc-makers"><span class="sc-chips" role="list" aria-labelledby="mc-author-label"></span>
-                <input type="text" id="mc-author" maxlength="100" autocomplete="off" spellcheck="false" placeholder="Type @ to tag yourself and others" data-i18n-placeholder="sc.authorPlaceholder" aria-describedby="mc-author-hint" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="mc-author-menu"></div>
-                <ul class="menu sc-author-menu" id="mc-author-menu" role="listbox" aria-labelledby="mc-author-label" hidden></ul>
-              </div>
-              <span class="field-hint" id="mc-author-hint" data-i18n="ed.authorHint">Left blank, it says Anonymous. Press Enter, a space, or a comma after each name. Everyone you tag with @ can edit the course too, once it’s submitted. Press a tagged name to change how it’s shown in-game. All text in-game is automatically capitalized.</span>
             </div>
             <div class="field field-wide">
               <span class="sc-desc-head"><label class="field-label" for="mc-desc" data-i18n="sc.desc">Description</label><span class="sc-count" id="mc-desc-count" aria-hidden="true">0/200</span></span>
@@ -2989,6 +2987,15 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
             <!-- Left empty, it's the map's name (see courseNameFor) -->
             <input id="sc-name" maxlength="25" autocomplete="off" spellcheck="false" placeholder="New Course">
           </div>
+          <div class="field" id="sc-author-field">
+            <span class="sc-desc-head"><label class="field-label" id="sc-author-label" for="sc-author" data-i18n="sc.author">Made by</label><span class="sc-count" id="sc-author-count" aria-hidden="true">0/100</span></span>
+            <div class="sub-pick-wrap" id="sc-author-wrap">
+              <div class="sc-makers" id="sc-makers"><span class="sc-chips" id="sc-chips" role="list" aria-labelledby="sc-author-label"></span>
+              <input id="sc-author" maxlength="100" autocomplete="off" spellcheck="false" placeholder="Type @ to tag yourself and others" data-i18n-placeholder="sc.authorPlaceholder" aria-describedby="sc-author-hint" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sc-author-menu"></div>
+              <ul class="menu sc-author-menu" id="sc-author-menu" role="listbox" aria-labelledby="sc-author-label" hidden></ul>
+            </div>
+            <span class="field-hint" id="sc-author-hint" data-i18n="sc.authorHint">Left blank, it says Anonymous. Everyone you tag with @ can edit the course too, and gets the Map Maker role on our Discord and a ping when it’s posted. Tag yourself to get the role too. Press a tagged name to change how it’s shown in-game. All text in-game is automatically capitalized.</span>
+          </div>
           <div class="field" id="sc-map-field">
             <label class="field-label" id="sc-map-label" for="sc-map" data-i18n="sc.map">Map</label>
             <div class="sub-pick-wrap" id="sc-map-wrap">
@@ -2997,6 +3004,16 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
                 <svg class="icon chev" aria-hidden="true"><use href="#i-chev"/></svg>
               </button>
               <ul class="menu sub-course-menu" id="sc-map-menu" role="listbox" tabindex="-1" aria-labelledby="sc-map-label" hidden></ul>
+            </div>
+          </div>
+          <div class="field">
+            <label class="field-label" id="sc-diff-label" for="sc-diff" data-i18n="sc.diff">Difficulty</label>
+            <div class="sub-pick-wrap" id="sc-diff-wrap">
+              <button class="sub-pick" id="sc-diff" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="sc-diff-menu" aria-labelledby="sc-diff-label sc-diff-current">
+                <span class="sub-pick-current empty" id="sc-diff-current"></span>
+                <svg class="icon chev" aria-hidden="true"><use href="#i-chev"/></svg>
+              </button>
+              <ul class="menu sub-course-menu sc-diff-menu" id="sc-diff-menu" role="listbox" tabindex="-1" aria-labelledby="sc-diff-label" hidden></ul>
             </div>
           </div>
           <!-- Changing a course: which team players start on, which is in its course data (see "Spawn") -->
@@ -3008,25 +3025,6 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
                 <svg class="icon chev" aria-hidden="true"><use href="#i-chev"/></svg>
               </button>
               <ul class="menu sub-course-menu sc-team-menu" id="sc-team-menu" role="listbox" tabindex="-1" aria-labelledby="sc-team-label" hidden></ul>
-            </div>
-          </div>
-          <div class="field" id="sc-author-field">
-            <span class="sc-desc-head"><label class="field-label" id="sc-author-label" for="sc-author" data-i18n="sc.author">Made by</label><span class="sc-count" id="sc-author-count" aria-hidden="true">0/100</span></span>
-            <div class="sub-pick-wrap" id="sc-author-wrap">
-              <div class="sc-makers" id="sc-makers"><span class="sc-chips" id="sc-chips" role="list" aria-labelledby="sc-author-label"></span>
-              <input id="sc-author" maxlength="100" autocomplete="off" spellcheck="false" placeholder="Type @ to tag yourself and others" data-i18n-placeholder="sc.authorPlaceholder" aria-describedby="sc-author-hint" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sc-author-menu"></div>
-              <ul class="menu sc-author-menu" id="sc-author-menu" role="listbox" aria-labelledby="sc-author-label" hidden></ul>
-            </div>
-            <span class="field-hint" id="sc-author-hint" data-i18n="sc.authorHint">Left blank, it says Anonymous. Everyone you tag with @ can edit the course too, and gets the Map Maker role on our Discord and a ping when it’s posted. Tag yourself to get the role too. Press a tagged name to change how it’s shown in-game. All text in-game is automatically capitalized.</span>
-          </div>
-          <div class="field">
-            <label class="field-label" id="sc-diff-label" for="sc-diff" data-i18n="sc.diff">Difficulty</label>
-            <div class="sub-pick-wrap" id="sc-diff-wrap">
-              <button class="sub-pick" id="sc-diff" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="sc-diff-menu" aria-labelledby="sc-diff-label sc-diff-current">
-                <span class="sub-pick-current empty" id="sc-diff-current"></span>
-                <svg class="icon chev" aria-hidden="true"><use href="#i-chev"/></svg>
-              </button>
-              <ul class="menu sub-course-menu sc-diff-menu" id="sc-diff-menu" role="listbox" tabindex="-1" aria-labelledby="sc-diff-label" hidden></ul>
             </div>
           </div>
           <div class="field field-wide">
@@ -16127,7 +16125,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const wipDay = (c) => { const at = new Date(c.at); return isNaN(at) ? "" : formatDate(new Date(at - at.getTimezoneOffset() * 60000).toISOString().slice(0, 10)); }; // where they are
     // Its makers, each a button to their profile when they're tagged, after "Made by"
     const wipBy = (c) => `<p class="wip-view-by">${esc(t("wip.viewBy", { names: "\u0000" })).replace("\u0000", () => makersIn(c.author, c.makers).map((m) => (typeof m === "string" ? esc(m) : wipWho(m))).join(", ") || esc(NOBODY))}</p>`;
-    /* One on a list: its map, name, makers, when it was saved, how many checkpoints, hints, and objects it has, and its lobby
+    /* One on a list: its name, makers, map (user, 2026-12-29: makers before the map, everywhere), when it was saved, how many checkpoints, hints, and objects it has, and its lobby
        once that's been moved, to see at a glance (user, 2026-12-29). One saved before then only has its checkpoints' number, until it's saved again.
        top goes under its name, and more over when it was saved. */
     function wipCard(c, top, more = "") {
@@ -16136,7 +16134,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       const what = [map && `${flag} ${map}`, !counted && !isBlank(c) && t(c.cps === 1 ? "sc.cps.one" : "sc.cps.other", { count: n(c.cps) })].filter(Boolean).join(" · ");
       const put = (key, vars, html) => esc(t(key, { ...vars, [key === "wip.with" ? "names" : "name"]: "\u0000" })).replace("\u0000", () => html);
       const about = [c.by ? put("wip.atBy", { date: day }, wipWho(c.by)) : esc(t("wip.at", { date: day })), c.with.length ? put("wip.with", {}, c.with.map(wipWho).join(", ")) : ""].filter(Boolean).join(" · ");
-      return `<li><div class="rev-run">${what ? `<span class="rev-course">${esc(what)}</span>` : ""}<b class="rev-name" dir="auto">${esc(c.name)}</b>` + wipBy(c) +
+      return `<li><div class="rev-run"><b class="rev-name" dir="auto">${esc(c.name)}</b>` + wipBy(c) + (what ? `<span class="rev-course">${esc(what)}</span>` : "") +
         (isBlank(c) ? `<p class="mc-text">${esc(t("wip.blank"))}</p>` : counted ? `<p class="sc-found ok">${icon("check")}<span>${esc(t("ed.foundSameMap", { name: c.name, cps: n(c.cps), hints: n(c.hints), objects: n(kinds.reduce((sum, [, count]) => sum + count, 0)) }))}` +
           (kinds.length ? `<br>${kinds.map(([key, count]) => esc(t("ed.objCount", { count: n(count), name: t(key) }))).join(" · ")}` : "") + (lobbyMoved(c.lobby) ? `<br>${esc(lobbySaid(c.lobby))}` : "") + `</span></p>` : "") +
         (c.mine ? "" : `<span class="rev-line"><span class="tag tag-run">${put("wip.from", {}, wipWho(c.from))}</span></span>`) + top + more + `<span class="rev-meta">${about}</span></div></li>`;
@@ -16514,9 +16512,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         return;
       }
       const [flag, map] = MAP_FLAGS[c.map] || ["", ""];
-      viewBox.innerHTML = `<div class="wip-view-top field-wide">${tag}${map ? `<span class="rev-course">${esc(`${flag} ${map}`)}</span>` : ""}` +
+      viewBox.innerHTML = `<div class="wip-view-top field-wide">${tag}` +
         `<h4 class="wip-view-name" id="wip-view-title" dir="auto">${esc(c.name)}</h4>` +
-        wipBy(c) +
+        wipBy(c) + (map ? `<span class="rev-course">${esc(`${flag} ${map}`)}</span>` : "") +
         `<span class="rev-meta">${esc(t("wip.at", { date: wipDay(c) }))}</span><p class="mc-text">${esc(t(isBlank(c) ? "wip.viewBlank" : "wip.viewText"))}</p>` +
         // Nothing about changing it until the page knows whether they're signed in
         // And no copy of one that's only started, as there's nothing in it
