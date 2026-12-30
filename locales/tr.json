@@ -658,6 +658,8 @@
   "sc.savedArchived": "Kaydedildi! {name} koşuları artık eski bir tabloda. Kodu al, 10 dakika kadar daha eski düzeni verebilir.",
   "sc.savedBroken": "Kaydedildi! {name} artık bozuk olarak işaretli.",
   "sc.savedFixed": "Kaydedildi! {name} artık düzeltildi olarak işaretli ve yeniden puanlara sayılıyor.",
+  "sc.live": "Şimdiye kadarki değişiklikler, henüz kaydedilmedi",
+  "sc.liveView": "Değişiklikleri gör",
   "sc.last": "Son değişiklik, {date}",
   "sc.lastRedone": "Son değişiklik, {date} tarihinde yinelendi",
   "sc.lastUndated": "Son değişiklik",

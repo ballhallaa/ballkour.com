@@ -658,6 +658,8 @@
   "sc.savedArchived": "已儲存！{name} 的成績現在在舊榜上了。接下來約 10 分鐘內，「取得代碼」可能仍會給出舊佈局。",
   "sc.savedBroken": "已儲存！{name} 現在已標記為失效。",
   "sc.savedFixed": "已儲存！{name} 現在已標記為已修復，重新計入積分。",
+  "sc.live": "目前的變更，尚未儲存",
+  "sc.liveView": "檢視變更",
   "sc.last": "最後一次變更，{date}",
   "sc.lastRedone": "最後一次變更，於 {date} 重做",
   "sc.lastUndated": "最後一次變更",

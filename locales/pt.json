@@ -658,6 +658,8 @@
   "sc.savedArchived": "Salvo! As corridas de {name} já estão numa classificação antiga. O Pegar código ainda pode dar o traçado antigo por uns 10 minutos.",
   "sc.savedBroken": "Salvo! {name} agora está marcado como quebrado.",
   "sc.savedFixed": "Salvo! {name} agora está marcado como consertado e volta a contar para as pontuações.",
+  "sc.live": "Mudanças até agora, ainda não salvas",
+  "sc.liveView": "Ver mudanças",
   "sc.last": "Última mudança, {date}",
   "sc.lastRedone": "Última mudança, refeita em {date}",
   "sc.lastUndated": "Última mudança",

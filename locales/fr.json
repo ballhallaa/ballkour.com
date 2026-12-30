@@ -658,6 +658,8 @@
   "sc.savedArchived": "Enregistré ! Les parties de {name} sont maintenant sur un ancien classement. Obtenir le code peut encore donner l’ancien tracé pendant une dizaine de minutes.",
   "sc.savedBroken": "Enregistré ! {name} est maintenant marqué cassé.",
   "sc.savedFixed": "Enregistré ! {name} est maintenant marqué réparé, et compte de nouveau pour les scores.",
+  "sc.live": "Modifications jusqu’ici, pas encore enregistrées",
+  "sc.liveView": "Voir les modifications",
   "sc.last": "Dernière modification, {date}",
   "sc.lastRedone": "Dernière modification, rétablie le {date}",
   "sc.lastUndated": "Dernière modification",

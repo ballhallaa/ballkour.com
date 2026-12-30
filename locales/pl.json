@@ -658,6 +658,8 @@
   "sc.savedArchived": "Zapisano! Przejścia z {name} są już na dawnej tablicy. Pobierz kod może jeszcze przez jakieś 10 minut dawać stary układ.",
   "sc.savedBroken": "Zapisano! {name} jest teraz oznaczona jako zepsuta.",
   "sc.savedFixed": "Zapisano! {name} jest teraz oznaczona jako naprawiona i znowu liczy się do rankingów.",
+  "sc.live": "Dotychczasowe zmiany, jeszcze niezapisane",
+  "sc.liveView": "Zobacz zmiany",
   "sc.last": "Ostatnia zmiana, {date}",
   "sc.lastRedone": "Ostatnia zmiana, ponowiona {date}",
   "sc.lastUndated": "Ostatnia zmiana",

@@ -62,7 +62,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { loadCourses, rate, combine, standings, playerKey, score, sameRun } from "./ratings.js";
 import { COMPILER, PREMADE } from "./compiler.js";
-import { cpsInWords, hintsInWords, layoutChanges, savedLobby, settingInWords, textChanges } from "./course-log.js";
+import { cpsInWords, hintsInWords, layoutChanges, savedLobby, settingInWords, textChanges } from "../editor/course-log.js";
 
 const GUILD_ID = "1212553452283101245";
 // Where players open a ticket on our Discord, linked in the bot's messages about runs and claims turned down

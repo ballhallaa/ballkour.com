@@ -658,6 +658,8 @@
   "sc.savedArchived": "Salvato! Le run di {name} sono ora in una classifica precedente. Ottieni il codice potrebbe dare ancora il vecchio tracciato per una decina di minuti.",
   "sc.savedBroken": "Salvato! {name} ora è segnato come rotto.",
   "sc.savedFixed": "Salvato! {name} ora è segnato come riparato e torna a contare per i punteggi.",
+  "sc.live": "Modifiche finora, non ancora salvate",
+  "sc.liveView": "Vedi modifiche",
   "sc.last": "Ultima modifica, {date}",
   "sc.lastRedone": "Ultima modifica, ripristinata il {date}",
   "sc.lastUndated": "Ultima modifica",
