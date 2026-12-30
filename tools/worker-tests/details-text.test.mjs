@@ -183,10 +183,10 @@ test("the makers' lines in a log are its export's author", () => {
 });
 
 test("a course that's only been started keeps its picks as details, which nothing else reads as a course", () => {
-  const fields = { difficulty: "", description: "", video: "" };
+  const fields = { difficulty: "", description: "", video: "", hintTexts: [] };
   const picks = { name: "", map: "Ilios", team: 2, point: 3, makers: [TAGGED, "C"], ...fields };
   const text = I.blankDetails(picks);
-  assert.deepEqual(Object.keys(JSON.parse(I.withoutNotes(text))), ["detailsVersion", "course", "name", "makers", "map", "difficulty", "description", "video", "courseData"]);
+  assert.deepEqual(Object.keys(JSON.parse(I.withoutNotes(text))), ["detailsVersion", "course", "name", "makers", "map", "difficulty", "description", "video", "courseData", "hintTexts"]);
   // From before 2026-12-29, with the map's settings key, and its name in the course data
   assert.equal(I.blankCourse(text.replace('"Ilios"', '"ilios"').replace('"point": 3', '"map": "Ilios", "point": 3')).map, "ilios");
   assert.deepEqual(I.blankCourse(text), picks);

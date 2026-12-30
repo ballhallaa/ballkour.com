@@ -722,7 +722,7 @@ main:focus { outline: none; }
 .sc-hint-del .icon { width: 13px; height: 13px; }
 @media (hover: hover) { .sc-hint-del:hover { color: var(--coral); border-color: rgba(255, 106, 79, .45); } }
 .sc-hint-del:focus-visible { outline: 2px solid var(--volt); outline-offset: 1px; }
-.sc-form .sc-hint textarea { min-height: 56px; font: 500 15px/1.4 var(--body); }
+:is(.sc-form, .mc-part) .sc-hint textarea { min-height: 56px; font: 500 15px/1.4 var(--body); }
 .sc-hint-note { margin: 0; font: 500 13px/1.4 var(--body); color: var(--ink-2); }
 .sc-hint-note.err { color: var(--coral); }
 /* The difficulty picker: each one as its tag, the Progressive pairs under a heading */
@@ -2684,6 +2684,22 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
               <input id="mc-new-video" type="url" inputmode="url" placeholder="https://youtu.be/…" maxlength="300" autocomplete="off" spellcheck="false" aria-describedby="mc-new-video-hint">
               <span class="field-hint" id="mc-new-video-hint" data-i18n="sc.videoHint">Optional: shows it can be beaten, and lets players see it first</span>
             </div>
+            <!-- Its text hints, by the checkpoints it'll have, as in the Submit form (see "Text hints" in Make a course) -->
+            <div class="field field-wide" id="mc-new-hints-field">
+              <button class="sc-hints-toggle" type="button" id="mc-new-hints-toggle" aria-expanded="true" aria-controls="mc-new-hints-body">
+                <span class="field-label" id="mc-new-hints-label" data-i18n="sc.hintTexts">Text hints</span>
+                <span class="sc-count" id="mc-new-hints-count"></span>
+                <svg class="icon chev" aria-hidden="true"><use href="#i-chev"/></svg>
+              </button>
+              <div class="sc-hints-body" id="mc-new-hints-body">
+                <div class="sc-hints" id="mc-new-hints" role="group" aria-labelledby="mc-new-hints-label"></div>
+                <div class="sc-file-row">
+                  <button class="btn btn-sm" type="button" id="mc-new-hint-add"><svg class="icon" aria-hidden="true"><use href="#i-bulb"/></svg><span data-i18n="sc.hintAdd">Add a hint</span></button>
+                </div>
+                <p class="sc-found err" id="mc-new-hints-said" role="status" hidden></p>
+                <span class="field-hint" data-i18n="sc.hintTextsHint">Each one shows at the top of the screen on its checkpoint, while hints are on, in lines of up to 70 characters. All text in-game is automatically capitalized. A new layout of the same course moves each hint to the checkpoint in the same spot (e.g. deleting CP 4 moves CP 5’s hint to CP 4).</span>
+              </div>
+            </div>
             <!-- What's picked above as text, like the import's View or edit details. A whole course's details pasted in it
                  go in the import (see "Start a course's details as text"). -->
             <div class="field field-wide" id="mc-new-data">
@@ -2787,6 +2803,22 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
               <label class="field-label" for="mc-video" data-i18n="sc.video">Video of a run</label>
               <input id="mc-video" type="url" inputmode="url" placeholder="https://youtu.be/…" maxlength="300" autocomplete="off" spellcheck="false" aria-describedby="mc-video-hint">
               <span class="field-hint" id="mc-video-hint" data-i18n="sc.videoHint">Optional: shows it can be beaten, and lets players see it first</span>
+            </div>
+            <!-- Its text hints, which its code to play shows -->
+            <div class="field field-wide" id="mc-hints-field">
+              <button class="sc-hints-toggle" type="button" id="mc-hints-toggle" aria-expanded="true" aria-controls="mc-hints-body">
+                <span class="field-label" id="mc-hints-label" data-i18n="sc.hintTexts">Text hints</span>
+                <span class="sc-count" id="mc-hints-count"></span>
+                <svg class="icon chev" aria-hidden="true"><use href="#i-chev"/></svg>
+              </button>
+              <div class="sc-hints-body" id="mc-hints-body">
+                <div class="sc-hints" id="mc-hints" role="group" aria-labelledby="mc-hints-label"></div>
+                <div class="sc-file-row">
+                  <button class="btn btn-sm" type="button" id="mc-hint-add"><svg class="icon" aria-hidden="true"><use href="#i-bulb"/></svg><span data-i18n="sc.hintAdd">Add a hint</span></button>
+                </div>
+                <p class="sc-found err" id="mc-hints-said" role="status" hidden></p>
+                <span class="field-hint" data-i18n="sc.hintTextsHint">Each one shows at the top of the screen on its checkpoint, while hints are on, in lines of up to 70 characters. All text in-game is automatically capitalized. A new layout of the same course moves each hint to the checkpoint in the same spot (e.g. deleting CP 4 moves CP 5’s hint to CP 4).</span>
+              </div>
             </div>
             <!-- The course as text, like the Submit form's View or edit details: course data (BallkourImport.courseData), or
                  a form's whole details as they were pasted, to copy, keep, or change by hand. Always here, so one can be
@@ -2984,9 +3016,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
             <span class="field-label" data-i18n="sc.lobby">Lobby</span>
             <span class="field-hint" data-i18n-html="sc.lobbyNewHint">Players start in the lobby, in the sky above the first checkpoint. To move it, use Copy details below, paste them into ballkour.com/make-course, and host its To move the lobby code. Then paste that game’s log in Export above: the course stays in the form, with its new lobby.</span>
           </div>
-          <!-- Changing a course: its text hints, a row each (a checkpoint and its text, see scHints), under a button
-               with how many there are that shows or hides them (user, 2026-12-18, for a course with a lot of them) -->
-          <div class="field field-wide" id="sc-hints-field" hidden>
+          <!-- Its text hints, a row each (a checkpoint and its text, see scHints), under a button
+               with how many there are that shows or hides them (user, 2026-12-18, for a course with a lot of them). Only
+               for changing a course until 2026-12-29 (user: a new one should have them too). -->
+          <div class="field field-wide" id="sc-hints-field">
             <button class="sc-hints-toggle" type="button" id="sc-hints-toggle" aria-expanded="true" aria-controls="sc-hints-body">
               <span class="field-label" id="sc-hints-label" data-i18n="sc.hintTexts">Text hints</span>
               <span class="sc-count" id="sc-hints-count"></span>
@@ -12362,7 +12395,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scWorkerOn();
     return new Promise((ok, no) => { scJobs.push({ msg, ok, no }); if (scJobs.length === 1) scNextJob(); });
   }
-  const compileExport = (log, author) => scCompile({ type: "compile", kind: "import", log, author, only: "play" });
+  const compileExport = (log, author, hintTexts) => scCompile({ type: "compile", kind: "import", log, author, hintTexts, only: "play" });
   // Course n as its Edit form would save it (see openCcPreview's preview)
   const compileChange = (n, preview) => scCompile({ type: "compile", kind: "course", course: n, build: "play", preview });
   // The map an export names, in English, or else in any language OverPy knows (asked of the compiler, once). A settings
@@ -12678,14 +12711,14 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
      in them, the form's own stay. The rest of the form stays as it is. */
   function scHintsWith(text) {
     const lib = window.BallkourImport;
-    if (!scEdit || scf("hints-field").hidden || !lib || !scIsDetails(text) || !scEx || scEx.error || !(scLog || scEx.same)) return false;
+    if (scf("hints-field").hidden || !lib || !scIsDetails(text) || !scEx || scEx.error || !(scLog || scEx.same)) return false;
     let d;
     try { d = scReadDetails(text, lib); } catch (e) { return false; }
     if (!d || d[DETAILS_MARK] !== DETAILS_VERSION || !Array.isArray(d.hintTexts) || !d.hintTexts.length) return false;
     const before = scOther || { map: scMap, hints: scHints };
     scPutHints(d.hintTexts, scHintLayout());
     // Another course's go again with its layout
-    if (scLog && d.course !== scEdit.n) scOther = { map: before.map, hints: before.hints, itsMap: scMap, itsHints: scRowsKey() };
+    if (scEdit && scLog && d.course !== scEdit.n) scOther = { map: before.map, hints: before.hints, itsMap: scMap, itsHints: scRowsKey() };
     return true;
   }
   // The text in Export (typed, pasted, or a file's) into the form
@@ -12854,8 +12887,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   scf("details-unpaste").addEventListener("click", scUnpaste);
 
   /* ---------- Text hints ----------
-     A course's text hints (see "Text hints" in cloudflare/worker.js), a row each in its Edit form: a checkpoint's
-     number and its text. A row keeps the number its maker gave it (cp0), on the layout it was on then (layout0: "" for
+     A course's text hints (see "Text hints" in cloudflare/worker.js), a row each in its form: a checkpoint's
+     number and its text. Make a course has the same rows (see "Text hints" there). A row keeps the number its maker gave it (cp0), on the layout it was on then (layout0: "" for
      the course's own, or a new export's number, scLayoutN). On another layout (an export pasted, or taken away),
      scMoveHints puts it on the checkpoint in the same spot, so a checkpoint taken out before it doesn't leave it on
      the wrong one. One it can't move stays on its
@@ -12878,24 +12911,24 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   let scLayoutN = 0; // each export read is a layout of its own
   const scExportLocs = new Map(); // and where each one's checkpoints are, by its number
   const scHintLayout = () => (scEx && scEx.locs ? scEx.layout : "");
-  const scHintLocs = () => (scEx && scEx.locs ? scEx.locs : scCurLocs);
   // How many checkpoints a hint can be on (all but the last), or null when it isn't known
   const scHintMax = () => (scEx && scEx.locs ? scEx.cps : scCurLocs ? scCurLocs.length - 1 : scEdit && Number.isInteger(scEdit.cps) ? scEdit.cps : null);
+  // Where course n's checkpoints are, from its files, or null when they can't be read
+  const cpLocsOf = (n) => (compilable(course(n) || {}) ? Promise.all([fetch(`/data/course/${encodeURIComponent(n)}.json`).then((r) => (r.ok ? r.json() : null)), loadImport()]).then(([d, lib]) => {
+    const file = d && d.files && Object.keys(d.files).find((f) => /(^|\/)checkpoints\.opy$/.test(f));
+    return file ? lib.cpLocs(d.files[file]) : null;
+  }).catch(() => null) : Promise.resolve(null));
   // The course's own hints in the form, and its own layout read from its files
   function scHintsStart(c) {
     scHints = (Array.isArray(c.hintTexts) ? c.hintTexts : []).map((h) => ({ cp: h.cp, cp0: h.cp, layout0: "", text: String(h.text || ""), note: "" }));
     scHintsOpen = scHints.length <= SC_HINTS_SHUT;
     scCurLocs = null;
     renderScHints();
-    const on = course(c.n), editing = c;
-    if (!on || !compilable(on)) return;
-    Promise.all([fetch(`/data/course/${encodeURIComponent(c.n)}.json`).then((r) => (r.ok ? r.json() : null)), loadImport()]).then(([d, lib]) => {
-      const file = d && d.files && Object.keys(d.files).find((f) => /(^|\/)checkpoints\.opy$/.test(f));
-      const locs = file ? lib.cpLocs(d.files[file]) : null;
-      if (!locs || scEdit !== editing) return;
+    cpLocsOf(c.n).then((locs) => {
+      if (!locs || scEdit !== c) return;
       scCurLocs = locs;
       scMoveHints();
-    }).catch(() => {});
+    });
   }
   // Where each checkpoint is on a layout: the course's own (""), or an export's read here
   const scLocsOf = (layout) => (layout === "" ? scCurLocs : scExportLocs.get(layout) || null);
@@ -12923,21 +12956,28 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scHintsOpen = scHints.length <= SC_HINTS_SHUT;
     scMoveHints();
   }
-  // Each row on the layout it'd be saved with
-  function scMoveHints() {
-    const layout = scHintLayout(), locs = scHintLocs(), max = scHintMax(), aligned = new Map();
-    for (const h of scHints) {
+  // Each row on the layout it'd be saved with (layout, with max checkpoints a hint can be on, or null when it isn't known).
+  // locsOf: a layout → where its checkpoints are, or null, and isNone: whether it's none at all, as for a new course that
+  // isn't built yet. A row from then is for the first layout there is, by its number.
+  function moveHintRows(rows, layout, max, locsOf, isNone) {
+    const locs = isNone(layout) ? null : locsOf(layout), aligned = new Map();
+    for (const h of rows) {
       Object.assign(h, { cp: h.cp0, note: "" });
+      if (isNone(layout)) continue;
+      if (isNone(h.layout0)) h.layout0 = layout;
       if (h.layout0 === layout || !Number.isInteger(h.cp0)) continue;
       // Without both layouts (the course's files couldn't be read), it isn't moved: its spot alone can be another
       // checkpoint's too
-      const from = scLocsOf(h.layout0);
+      const from = locsOf(h.layout0);
       if (!from || !locs || !from[h.cp0]) { h.note = "unknown"; continue; }
       if (!aligned.has(h.layout0)) aligned.set(h.layout0, scAlign(from, locs));
       const to = aligned.get(h.layout0)[h.cp0];
       if (to < 0 || (max !== null && to >= max)) h.note = "gone";
       else if (to !== h.cp0) Object.assign(h, { cp: to, note: "moved" });
     }
+  }
+  function scMoveHints() {
+    moveHintRows(scHints, scHintLayout(), scHintMax(), scLocsOf, (layout) => !scEdit && layout === "");
     if (scHints.some((h) => h.note)) scHintsOpen = true;
     if (!scf("hints").contains(document.activeElement)) scHints = scHintsSorted();
     renderScHints();
@@ -12946,8 +12986,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // as its hints are matched to the rows by their order.
   function scHintsSorted() {
     if (scDetailsBad || document.activeElement === scf("details-text")) return scHints;
+    return hintRowsSorted(scHints);
+  }
+  function hintRowsSorted(rows) {
     const at = (h) => (Number.isFinite(h.cp) ? h.cp : Infinity);
-    return [...scHints].sort((a, b) => (at(a) === at(b) ? 0 : at(a) - at(b)));
+    return [...rows].sort((a, b) => (at(a) === at(b) ? 0 : at(a) - at(b)));
   }
   // The rows put in order, with the one being typed in staying where it is on the screen
   function scSortHints() {
@@ -12965,18 +13008,20 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const key = { moved: "sc.hintMoved", gone: "sc.hintGone", unknown: "sc.hintUnknown" }[h.note];
     return `<p class="sc-hint-note${h.note === "moved" ? "" : " err"}" data-sc-hint-note>${esc(t(key, { from: h.cp0 }))}</p>`;
   }
+  // The rows (pre: what their ids start with)
+  const hintRowsHtml = (rows, pre, max) => rows.map((h, i) => `<div class="sc-hint" data-sc-hint="${i}">` +
+    `<div class="sc-hint-head"><label for="${pre}hint-cp-${i}">${esc(t("sc.hintCp"))}</label>` +
+    `<input id="${pre}hint-cp-${i}" type="number" inputmode="numeric" min="0"${max ? ` max="${max - 1}"` : ""} step="1" value="${Number.isInteger(h.cp) ? h.cp : ""}" data-sc-hint-cp>` +
+    `<span class="sc-count" aria-hidden="true" data-sc-hint-count>${h.text.length}/${SC_HINT_MOST}</span>` +
+    `<button class="sc-hint-del" type="button" data-sc-hint-del aria-label="${esc(t("sc.hintRemove"))}">${icon("x")}</button></div>` +
+    `<textarea id="${pre}hint-text-${i}" rows="2" maxlength="${SC_HINT_MOST}" spellcheck="true" aria-label="${esc(t("sc.hintText"))}" data-sc-hint-text>${esc(h.text)}</textarea>` +
+    scHintNote(h) + `</div>`).join("");
   // was: the rows as they were drawn, when they're in another order now
   function renderScHints(was = null) {
     const box = scf("hints"), max = scHintMax();
     // A row being typed in keeps its caret
     const act = document.activeElement, keep = act && box.contains(act) ? { id: act.id, from: act.selectionStart, to: act.selectionEnd } : null;
-    box.innerHTML = scHints.map((h, i) => `<div class="sc-hint" data-sc-hint="${i}">` +
-      `<div class="sc-hint-head"><label for="sc-hint-cp-${i}">${esc(t("sc.hintCp"))}</label>` +
-      `<input id="sc-hint-cp-${i}" type="number" inputmode="numeric" min="0"${max ? ` max="${max - 1}"` : ""} step="1" value="${Number.isInteger(h.cp) ? h.cp : ""}" data-sc-hint-cp>` +
-      `<span class="sc-count" aria-hidden="true" data-sc-hint-count>${h.text.length}/${SC_HINT_MOST}</span>` +
-      `<button class="sc-hint-del" type="button" data-sc-hint-del aria-label="${esc(t("sc.hintRemove"))}">${icon("x")}</button></div>` +
-      `<textarea id="sc-hint-text-${i}" rows="2" maxlength="${SC_HINT_MOST}" spellcheck="true" aria-label="${esc(t("sc.hintText"))}" data-sc-hint-text>${esc(h.text)}</textarea>` +
-      scHintNote(h) + `</div>`).join("");
+    box.innerHTML = hintRowsHtml(scHints, "sc-", max);
     scf("hint-add").disabled = scHints.length >= SC_HINTS_MOST;
     scf("hints-body").hidden = !scHintsOpen;
     scf("hints-toggle").setAttribute("aria-expanded", String(scHintsOpen));
@@ -12993,35 +13038,37 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   scf("hints").addEventListener("input", (e) => {
     const at = scHintAt(e.target);
     if (!at || !at.h) return;
-    const { row, h } = at;
-    if (e.target.matches("[data-sc-hint-cp]")) {
-      // A number typed in is on the layout it'd be saved with
-      const v = e.target.value.trim() === "" ? NaN : Number(e.target.value);
-      Object.assign(h, { cp: v, cp0: v, layout0: scHintLayout(), note: "" });
+    typeInHint(e.target, at.row, at.h, scHintLayout());
+  });
+  // What's typed in a row's box (el) into it (h). A number is on the layout it'd be saved with.
+  function typeInHint(el, row, h, layout) {
+    if (el.matches("[data-sc-hint-cp]")) {
+      const v = el.value.trim() === "" ? NaN : Number(el.value);
+      Object.assign(h, { cp: v, cp0: v, layout0: layout, note: "" });
       const note = row.querySelector("[data-sc-hint-note]");
       if (note) note.remove();
-    } else if (e.target.matches("[data-sc-hint-text]")) {
-      h.text = e.target.value;
+    } else if (el.matches("[data-sc-hint-text]")) {
+      h.text = el.value;
       row.querySelector("[data-sc-hint-count]").textContent = `${h.text.length}/${SC_HINT_MOST}`;
     }
-  });
+  }
   // Leaving a row puts them in order: after the click that left it, or what's being pressed would move from under it
-  let scPressing = false, scSortDue = false;
-  function scSortSoon() {
-    if (scPressing) { scSortDue = true; return; }
-    setTimeout(scSortHints);
+  let scPressing = false, scSortDue = null;
+  function scSortSoon(sort) {
+    if (scPressing) { scSortDue = sort; return; }
+    setTimeout(sort);
   }
   document.addEventListener("pointerdown", () => { scPressing = true; }, true);
   for (const k of ["pointerup", "pointercancel"]) document.addEventListener(k, () => {
     scPressing = false;
-    if (scSortDue) { scSortDue = false; scSortSoon(); }
+    if (scSortDue) { const sort = scSortDue; scSortDue = null; scSortSoon(sort); }
   }, true);
-  scf("hints").addEventListener("focusout", (e) => {
+  // Whether a row was left (e: a focusout), and it's not still in it, or only the window was left
+  function leftHint(e) {
     const row = e.target.closest("[data-sc-hint]");
-    // Still in it, or only the window was left
-    if (!row || row.contains(e.relatedTarget) || document.activeElement === e.target) return;
-    scSortSoon();
-  });
+    return !!row && !row.contains(e.relatedTarget) && document.activeElement !== e.target;
+  }
+  scf("hints").addEventListener("focusout", (e) => { if (leftHint(e)) scSortSoon(scSortHints); });
   scf("hints").addEventListener("click", (e) => {
     const b = e.target.closest("[data-sc-hint-del]");
     const at = b && scHintAt(b);
@@ -13035,23 +13082,25 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   scf("hints-toggle").addEventListener("click", () => { scHintsOpen = !scHintsOpen; renderScHints(); });
   scf("hint-add").addEventListener("click", () => {
     if (scHints.length >= SC_HINTS_MOST) return;
-    // The checkpoint after the last one with a hint, as hints often go in order
-    const taken = scHints.map((h) => h.cp).filter(Number.isInteger), max = scHintMax();
-    const next = taken.length ? Math.max(...taken) + 1 : 0;
-    const cp = max === null || next < max ? next : NaN;
+    const cp = nextHintCp(scHints, scHintMax());
     const h = { cp, cp0: cp, layout0: scHintLayout(), text: "", note: "" };
     scHints.push(h);
     scHints = scHintsSorted();
     renderScHints();
     $(`#sc-hint-text-${scHints.indexOf(h)}`).focus();
   });
+  // Where a new hint goes: the checkpoint after the last one with a hint, as hints often go in order
+  function nextHintCp(rows, max) {
+    const taken = rows.map((h) => h.cp).filter(Number.isInteger), next = taken.length ? Math.max(...taken) + 1 : 0;
+    return max === null || next < max ? next : NaN;
+  }
   // The hints as they'd be saved, by checkpoint
   const scHintsOut = () => scHints.map((h) => ({ cp: h.cp, text: scHintText(h.text) })).sort((a, b) => a.cp - b.cp);
   const scHintsKey = (list) => JSON.stringify((Array.isArray(list) ? list : []).map((h) => [h.cp, h.text]));
   // Whether the form's hints aren't the course's own
   const scHintsChanged = () => !!scEdit && !scf("hints-field").hidden && scHintsKey(scHintsOut()) !== scHintsKey(scEdit.hintTexts);
-  // Whether to send them: when they changed, and with a new layout (on its checkpoints)
-  const scHintsSent = () => !!scEdit && !scf("hints-field").hidden && (scHintsChanged() || (!!scLog && scHints.length > 0));
+  // Whether to send them: a new course's, when they changed, and with a new layout (on its checkpoints)
+  const scHintsSent = () => !scEdit ? scHints.length > 0 : !scf("hints-field").hidden && (scHintsChanged() || (!!scLog && scHints.length > 0));
   // The first row that can't be saved: { field (its element's id, after "sc-"), msg }, or null
   function scHintsBad() {
     const bad = scHintsFirstBad();
@@ -13059,15 +13108,19 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     return bad;
   }
   function scHintsFirstBad() {
-    if (!scEdit || scf("hints-field").hidden) return null;
-    const max = scHintMax(), seen = new Set();
-    for (const [i, h] of scHints.entries()) {
-      const cpBad = (key, vars = {}) => ({ field: `hint-cp-${i}`, msg: t(key, vars) });
+    const bad = scf("hints-field").hidden ? null : hintRowsBad(scHints, scHintMax());
+    return bad && { field: `hint-${bad.part}-${bad.i}`, msg: bad.msg };
+  }
+  // The first of the rows that can't be saved: { i, part ("cp" or "text"), msg }, or null
+  function hintRowsBad(rows, max) {
+    const seen = new Set();
+    for (const [i, h] of rows.entries()) {
+      const cpBad = (key, vars = {}) => ({ i, part: "cp", msg: t(key, vars) });
       if (!Number.isInteger(h.cp) || h.cp < 0 || (max !== null && h.cp >= max)) return cpBad(max !== null ? "sc.err.hintCp" : "sc.err.hintCpAny", { last: max - 1 });
       if (h.note === "gone") return cpBad("sc.err.hintGone", { from: h.cp0 });
       if (seen.has(h.cp)) return cpBad("sc.err.hintTwice", { cp: h.cp });
       seen.add(h.cp);
-      const text = scHintText(h.text), textBad = (key) => ({ field: `hint-text-${i}`, msg: t(key, { cp: h.cp, most: SC_HINT_MOST, word: SC_HINT_WORD }) });
+      const text = scHintText(h.text), textBad = (key) => ({ i, part: "text", msg: t(key, { cp: h.cp, most: SC_HINT_MOST, word: SC_HINT_WORD }) });
       if (!text) return textBad("sc.err.hintEmpty");
       if (text.length > SC_HINT_MOST) return textBad("sc.err.hintLong");
       if (!SC_HINT_OK.test(text.replace(/\n/g, " "))) return textBad("sc.err.hintChars");
@@ -13475,8 +13528,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scf("log-keep").hidden = !editing;
     scf("lobby-field").hidden = !editing || !compilable(course(scEdit.n) || {});
     scf("layout-field").hidden = scf("lobby-field").hidden;
-    // Text hints: for one whose files are in the game, as they go in its files
-    scf("hints-field").hidden = scf("lobby-field").hidden;
+    // Text hints: for a new course, or one whose files are in the game, as they go in its files
+    scf("hints-field").hidden = editing && scf("lobby-field").hidden;
     scf("ok-field").hidden = editing;
     scf("send-new").hidden = editing;
     scf("send-edit").hidden = !editing;
@@ -13806,7 +13859,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       name: scName(), makers: scMakers.credited(), map: mapName(scMap), difficulty: scDiff,
       description: scf("desc").value.trim(), video: scLine(scf("video").value),
       // Each hint on the layout it'd be saved with; one whose checkpoint is gone has no number, to give it one
-      ...(scEdit && !scf("hints-field").hidden ? { hintTexts: scHints.map((h) => ({ cp: Number.isInteger(h.cp) && h.note !== "gone" ? h.cp : null, text: h.text })) } : {}),
+      ...(!scf("hints-field").hidden ? { hintTexts: scHints.map((h) => ({ cp: Number.isInteger(h.cp) && h.note !== "gone" ? h.cp : null, text: h.text })) } : {}),
       // A new layout from a log has its new lobby in its text
       ...(scLobby && (!scLog || scFromData) ? { lobby: scLobby } : {}),
     };
@@ -13912,7 +13965,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       scEx = { lobby: scLobby };
       renderScFound();
     }
-    if (ours && editing && !scf("hints-field").hidden && Array.isArray(d.hintTexts)) {
+    if (ours && !scf("hints-field").hidden && Array.isArray(d.hintTexts)) {
       // On the layout they came with, or else the course's own
       scPutHints(d.hintTexts, layout ? scHintLayout() : "");
     }
@@ -14008,7 +14061,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       difficulty: () => d.difficulty === undefined || d.difficulty === "" || DIFFICULTIES.includes(d.difficulty) || PROGRESSIVE.includes(d.difficulty),
       makers: () => d.makers === undefined || (Array.isArray(d.makers) && d.makers.every(scMakerOk)),
       author: () => d.author === undefined || scOldMakers(d), // not beside a list with every maker in it
-      hintTexts: () => d.hintTexts === undefined || (!!scEdit && !scf("hints-field").hidden && Array.isArray(d.hintTexts) && d.hintTexts.length <= SC_HINTS_MOST
+      hintTexts: () => d.hintTexts === undefined || (!scf("hints-field").hidden && Array.isArray(d.hintTexts) && d.hintTexts.length <= SC_HINTS_MOST
         && d.hintTexts.every((h) => h && typeof h.text === "string" && h.text.length <= SC_HINT_MOST && (h.cp === undefined || h.cp === null || Number.isInteger(h.cp)))),
       lobby: () => l === undefined || (!!scEdit && !!l && Number.isFinite(l.angle) && Number.isFinite(l.tilt)
         && (l.spot === null || (Array.isArray(l.spot) && l.spot.length === 3 && l.spot.every(Number.isFinite)))),
@@ -14551,8 +14604,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (scLog || (hintTexts && hintTexts.length)) {
       scShow("wait", esc(t("sc.checking")));
       try {
-        build = hintTexts && hintTexts.length ? await compileChange(editing.n, { log: scLog || "", name, author: author || "Anonymous", map: scMap, hintTexts })
-          : await compileExport(scLog, author || "Anonymous");
+        build = editing && hintTexts && hintTexts.length ? await compileChange(editing.n, { log: scLog || "", name, author: author || "Anonymous", map: scMap, hintTexts })
+          : await compileExport(scLog, author || "Anonymous", hintTexts || []);
       } catch (m) {
         done();
         return scShow("err", esc(t(m && m.error === "overpy" ? "sc.err.overpy" : "sc.err.engine")) + (m && m.detail ? `<pre class="cc-detail">${esc(m.detail)}</pre>` : ""));
@@ -14568,7 +14621,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(editing ? { id: editing.id, ...fields, reason, ...(scNeedsReason() && scf("archive").checked ? { archive: true } : {}), ...(scLobby ? { lobby: scLobby } : {}),
-          ...(hintTexts ? { hintTexts } : {}), ...(broken !== null ? { broken, ...(broken ? { brokenReason } : {}) } : {}) } : fields),
+          ...(hintTexts ? { hintTexts } : {}), ...(broken !== null ? { broken, ...(broken ? { brokenReason } : {}) } : {}) } : { ...fields, ...(hintTexts ? { hintTexts } : {}) }),
       });
       out = await res.json().catch(() => ({}));
     } catch (err) { out = {}; }
@@ -14707,6 +14760,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       scMakers.setAuthor("");
       scMap = "";
       scDiff = "";
+      scHints = [];
+      renderScHints();
     }
     await scPasteDetails(x.text, was);
     if (!scEdit) scWipFrom(x.wip);
@@ -14758,13 +14813,13 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     // What the compiler needs for them, from the course as it is now
     function importMsg() {
       const l = lobbyState.lobby;
-      return { type: "compile", kind: "import", ...(state.code ? { code: state.code } : { log: state.log }), name: state.course.name, author: importAuthor.credit(), makers: importAuthor.list(), lobby: l && { spot: l.spot, angle: l.angle, tilt: l.tilt }, language: pickedLang };
+      return { type: "compile", kind: "import", ...(state.code ? { code: state.code } : { log: state.log }), name: state.course.name, author: importAuthor.credit(), makers: importAuthor.list(), hintTexts: importHints.out(), lobby: l && { spot: l.spot, angle: l.angle, tilt: l.tilt }, language: pickedLang };
     }
     // Whether a code (kind) is made from the course as it is now (msg). With its name, makers, or lobby changed since, its
-    // button's back in place of Copy. Only the finder's has a language in it.
+    // button's back in place of Copy. Only the finder's has a language in it, and only the one to play text hints.
     function isMade(kind, msg) {
       const from = state.builds && state.builds[kind] && state.builds[kind].from;
-      const rest = (m) => JSON.stringify([m.name, m.author, m.makers, m.lobby, kind === "lobby" ? m.language : null]);
+      const rest = (m) => JSON.stringify([m.name, m.author, m.makers, m.lobby, kind === "lobby" ? m.language : kind === "play" ? m.hintTexts : null]);
       return !!from && !!msg && from.log === msg.log && from.code === msg.code && rest(from) === rest(msg);
     }
     function compileImport(run) {
@@ -15038,18 +15093,146 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       video.addEventListener("input", onChange);
       return box;
     }
+    const importTyped = () => { fieldsTyped = true; if (state.course) { putFields(); showData(); } refresh(); };
     const newFields = fieldsBox("new-", () => refresh());
-    const importFields = fieldsBox("", () => { fieldsTyped = true; if (state.course) { putFields(); showData(); } refresh(); });
+    const importFields = fieldsBox("", importTyped);
+
+    /* ---------- Text hints ----------
+       In both parts too, as the Submit form has them (user, 2026-12-29), with the same rows (see "Text hints" there). A
+       hint in Start a course is by the number its checkpoint will have, as there are none yet. The game's log has no text
+       hints, so they come along like the difficulty does (see fillFields), and each goes with its checkpoint when a new
+       log has it at another number. A layout here is { locs (where its checkpoints are, or null) }, or null for none yet.
+       layoutNow() → the one they're on. → { list() (as the details have them), out() (the ones a code can have), rows(),
+       set(list, layout), setRows(), move(), any(), stop(), draw() } */
+    function hintsBox(pre, layoutNow, onChange) {
+      const el = (k) => mc(`${pre}${k}`), list = el("hints"), id = `mc-${pre}`;
+      let rows = [], open = true;
+      const max = () => { const on = layoutNow(); return on && on.locs ? on.locs.length - 1 : null; };
+      const say = (msg) => { el("hints-said").hidden = !msg; el("hints-said").innerHTML = msg ? `${icon("help")}<span>${esc(msg)}</span>` : ""; };
+      const changed = () => { say(""); el("hints-count").textContent = `${rows.length}/${SC_HINTS_MOST}`; onChange(); };
+      function draw() {
+        const act = document.activeElement, was = list.contains(act) ? { id: act.id, h: rowOf(act), from: act.selectionStart, to: act.selectionEnd } : null;
+        list.innerHTML = hintRowsHtml(rows, id, max());
+        el("hint-add").disabled = rows.length >= SC_HINTS_MOST;
+        el("hints-body").hidden = !open;
+        el("hints-toggle").setAttribute("aria-expanded", String(open));
+        el("hints-count").textContent = `${rows.length}/${SC_HINTS_MOST}`;
+        const at = was ? rows.indexOf(was.h) : -1, back = at >= 0 && document.getElementById(was.id.replace(/\d+$/, at));
+        if (!back) return;
+        back.focus({ preventScroll: true });
+        try { if (was.from !== null) back.setSelectionRange(was.from, was.to); } catch (e) { /* a number input has no caret to set */ }
+      }
+      const drawn = new Map(); // a row's element → its hint
+      const rowOf = (x) => { const row = x.closest("[data-sc-hint]"); return (row && drawn.get(row)) || null; };
+      function redraw() {
+        draw();
+        drawn.clear();
+        $$("[data-sc-hint]", list).forEach((row, i) => drawn.set(row, rows[i]));
+      }
+      function sort() {
+        const now = hintRowsSorted(rows);
+        if (now.every((h, i) => h === rows[i])) return;
+        rows = now;
+        redraw();
+        onChange();
+      }
+      const box = {
+        list: () => rows.map((h) => ({ cp: Number.isInteger(h.cp) && h.note !== "gone" ? h.cp : null, text: h.text })),
+        out: () => rows.reduce((kept, h) => (hintRowsBad([...kept, h], max()) ? kept : [...kept, h]), []).map((h) => ({ cp: h.cp, text: scHintText(h.text) })).sort((a, b) => a.cp - b.cp),
+        rows: () => rows.map((h) => ({ ...h })),
+        any: () => rows.length > 0,
+        set(hints, layout = layoutNow()) {
+          box.setRows(hints.slice(0, SC_HINTS_MOST).map((h) => { const cp = Number.isInteger(h.cp) ? h.cp : NaN; return { cp, cp0: cp, layout0: layout, text: h.text.slice(0, SC_HINT_MOST), note: "" }; }));
+        },
+        setRows(now) {
+          rows = now;
+          open = rows.length <= SC_HINTS_SHUT;
+          say("");
+          box.move();
+        },
+        move() {
+          moveHintRows(rows, layoutNow(), max(), (layout) => layout.locs, (layout) => !layout);
+          rows = hintRowsSorted(rows);
+          if (rows.some((h) => h.note)) open = true;
+          redraw();
+        },
+        // Whether one can't be in a code, which it then says, and goes to
+        stop() {
+          const bad = hintRowsBad(rows, max());
+          if (!bad) return false;
+          open = true;
+          redraw();
+          say(bad.msg);
+          const at = $(`#${id}hint-${bad.part}-${bad.i}`);
+          at.setAttribute("aria-invalid", "true");
+          at.focus();
+          return true;
+        },
+        draw: redraw,
+      };
+      list.addEventListener("input", (e) => {
+        const h = rowOf(e.target);
+        if (!h) return;
+        e.target.removeAttribute("aria-invalid");
+        typeInHint(e.target, e.target.closest("[data-sc-hint]"), h, layoutNow());
+        changed();
+      });
+      list.addEventListener("focusout", (e) => { if (leftHint(e)) scSortSoon(sort); });
+      list.addEventListener("click", (e) => {
+        const b = e.target.closest("[data-sc-hint-del]"), h = b && rowOf(b);
+        if (!h) return;
+        const i = rows.indexOf(h);
+        rows.splice(i, 1);
+        redraw();
+        changed();
+        ($(`#${id}hint-cp-${Math.min(i, rows.length - 1)}`) || el("hint-add")).focus();
+      });
+      el("hints-toggle").addEventListener("click", () => { open = !open; redraw(); });
+      el("hint-add").addEventListener("click", () => {
+        if (rows.length >= SC_HINTS_MOST) return;
+        const cp = nextHintCp(rows, max()), h = { cp, cp0: cp, layout0: layoutNow(), text: "", note: "" };
+        rows = hintRowsSorted([...rows, h]);
+        redraw();
+        changed();
+        $(`#${id}hint-text-${rows.indexOf(h)}`).focus();
+      });
+      return box;
+    }
+    // The import's layout, the same one until its checkpoints are others
+    const layouts = new WeakMap();
+    function importLayout() {
+      const cps = state.ex && state.ex.cps;
+      if (!cps) return null;
+      if (!layouts.has(cps)) layouts.set(cps, { locs: cps.map((c) => c.loc) });
+      return layouts.get(cps);
+    }
+    const newHints = hintsBox("new-", () => null, () => refresh());
+    const importHints = hintsBox("", importLayout, importTyped);
+    // One of Ballkour's that they can change has its published ones, or they'd be gone with the first one added here. Its
+    // own layout is read from its files, and until then, or without it, each says to check it.
+    function fillOurHints(ours) {
+      const layout = { locs: null }, ex = state.ex;
+      importHints.set((ours && ours.hintTexts) || [], ours ? layout : undefined);
+      if (importHints.any()) cpLocsOf(ours.n).then((locs) => {
+        if (!locs || !state.ex || state.ex.cps !== ex.cps) return;
+        layout.locs = locs;
+        importHints.move();
+        if (view) return;
+        putFields();
+        showData();
+        refresh();
+      });
+    }
     // The course in the import, by another name. inText: in its details too
     function nameCourse(name, inText = true) {
       state.ex = { ...state.ex, name };
       if (state.text !== null && inText) state.text = BallkourImport.textWith(state.text, "name", name);
       state.course = { ...state.course, name, slug: "" };
     }
-    // Its other three into its details, which are a form's whole details once there's one, as course data has none
+    // Its other three, and its text hints, into its details, which are a form's whole details once there's one, as course data has none
     function putFields() {
-      const fields = importFields.get();
-      if (state.text !== null || Object.values(fields).some(Boolean)) state.text = BallkourImport.textWithSet(state.text ?? BallkourImport.courseData(state.ex), fields, importAuthor.credited(), state.ex.courseId);
+      const fields = { ...importFields.get(), hintTexts: importHints.list() };
+      if (state.text !== null || importFields.any() || importHints.any()) state.text = BallkourImport.textWithSet(state.text ?? BallkourImport.courseData(state.ex), fields, importAuthor.credited(), state.ex.courseId);
     }
     // The name of the course just read, or the one that's there when it's for that course (from: as readLog's, whose text
     // says its own) → "same" for the course that was there, "first" with none there before, or "" for another one
@@ -15068,34 +15251,58 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       boxesFor = { map, names: state.course.had };
       return how;
     }
-    // Its other three, after its Made by: its details' own, or for a log or a code, what's there for that course (how:
+    // Its other three and its text hints, after its Made by: its details' own, or for a log or a code, what's there for that course (how:
     // fillName's), else the open WIP course's, Start a course's, or for one of Ballkour's that they can change, the
     // published ones. from and text: readLog's.
     function fillFields(from, text, how) {
-      const lib = BallkourImport;
+      const lib = BallkourImport, found = state.ex.courseId >= 0 && scList.find((y) => y && y.n === state.ex.courseId && y.status === "approved");
+      const ours = found && scMayEdit(found) ? found : null;
       if (from === "typed" || from === "open" || lib.isDetails(text)) {
         importFields.set(lib.detailsFields(text));
+        const its = lib.detailsHints(text);
+        // Typed in, the same ones on another layout go with their checkpoints, in the text too
+        if (from === "typed" && its && JSON.stringify(its) === JSON.stringify(importHints.list())) {
+          importHints.move();
+          const at = lib.valueAt(text, "hintTexts");
+          if (JSON.stringify(its) !== JSON.stringify(importHints.list())) {
+            dataText.setRangeText(lib.valueText(importHints.list()), at[0], at[1], "preserve");
+            state.text = dataText.value;
+          }
+        } else if (its || from === "typed" || !ours) importHints.set(its || []);
+        else { fillOurHints(ours); if (importHints.any() && !view) putFields(); }
         fieldsTyped = false;
         if (from !== "typed") wipFields = "";
         return;
       }
-      if (how === "same" || (how === "first" && importFields.any())) return putFields();
-      const to = me ? wipTarget() : null, ours = state.ex.courseId >= 0 && scList.find((y) => y && y.n === state.ex.courseId && y.status === "approved");
-      let fields = {};
+      if (how === "same" || (how === "first" && (importFields.any() || importHints.any()))) { importHints.move(); return putFields(); }
+      const to = me ? wipTarget() : null;
+      let fields = {}, hints = () => importHints.set([]);
       wipFields = "";
       if (wip && to && to.same && to.x.id === wip.id) {
         fields = wip.blank ? newFields.get() : lib.detailsFields(wip.text);
+        hints = () => (wip.blank ? importHints.setRows(newHints.rows()) : importHints.set(...hintsOfWip()));
         wipFields = wip.id;
-      } else if (ours) fields = scMayEdit(ours) ? ours : {};
-      else if (pickedMap && pickedMap === wipMap() && (isUnnamed(state.ex.name, pickedMap) || isUnnamed(scLine(newName.value), pickedMap) || fold(scLine(newName.value)) === fold(state.ex.name))) fields = newFields.get();
+      } else if (ours) {
+        fields = ours;
+        hints = () => fillOurHints(ours);
+      } else if (!found && pickedMap && pickedMap === wipMap() && (isUnnamed(state.ex.name, pickedMap) || isUnnamed(scLine(newName.value), pickedMap) || fold(scLine(newName.value)) === fold(state.ex.name))) {
+        fields = newFields.get();
+        hints = () => importHints.setRows(newHints.rows());
+      }
       importFields.set(fields);
+      hints();
       fieldsTyped = false;
       putFields();
+    }
+    // The open WIP course's text hints, and the layout they're on, as importHints.set takes them
+    function hintsOfWip() {
+      const lib = BallkourImport;
+      try { return [lib.detailsHints(wip.text) || [], { locs: lib.readCourseData(lib.plainData(wip.text, mapNamed)).cps.map((c) => c.loc) }]; } catch (e) { return [[]]; }
     }
     // No course: what was read goes with it, and what was typed stays for the next one
     function emptyBoxes() {
       if (!nameTyped) importName.value = "";
-      if (!fieldsTyped) importFields.set({});
+      if (!fieldsTyped) { importFields.set({}); importHints.set([]); }
       if (!nameTyped && !fieldsTyped) boxesFor = { map: "", names: [] };
     }
     newName.addEventListener("input", () => refresh());
@@ -15321,7 +15528,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         else {
           try {
             const ex = BallkourImport.parseExport(lines);
-            if (BallkourImport.isCourseData(state.log) && !knownMap(ex.map)) state.error = { key: "data", detail: t("ed.err.dataMap") };
+            let wrong = BallkourImport.isCourseData(state.log) && !knownMap(ex.map) ? t("ed.err.dataMap") : "";
+            if (isText) try { BallkourImport.detailsHints(text); } catch (e) { wrong = wrong || e.detail; }
+            if (wrong) state.error = { key: "data", detail: wrong };
             else {
               state.ex = ex;
               state.course = courseOf(ex);
@@ -15434,6 +15643,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         let detail = "";
         try {
           const all = JSON.parse(lib.withoutNotes(text));
+          lib.detailsHints(text);
           if (lib.isDetails(text) && !all.courseData) return ["ed.err.noData"];
           if (!knownMap(lib.readCourseData(lib.plainData(text, mapNamed)).map)) detail = t("ed.err.dataMap");
         } catch (e) { detail = e.detail || e.message; }
@@ -15475,7 +15685,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const newText = mc("new-data-text"), newBox = mc("new-data-box"), newAsk = mc("new-data-ask");
     let newKept = false; // whether the box has text that isn't what's picked: a mistake, or a whole course
     let newCourse = ""; // the course's text that's being asked about
-    const anyPicked = () => !!pickedMap || !!scLine(newName.value) || pickedTeam !== 1 || !newAuthor.isEmpty() || newFields.any();
+    const anyPicked = () => !!pickedMap || !!scLine(newName.value) || pickedTeam !== 1 || !newAuthor.isEmpty() || newFields.any() || newHints.any();
     // left: the box is being left, so what's typed in it can be written over
     function showNewData(left) {
       if (!newKept && (left || document.activeElement !== newText)) {
@@ -15498,7 +15708,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       const lib = BallkourImport;
       if (!lib.isDetails(text)) return null;
       let all;
-      try { all = JSON.parse(lib.withoutNotes(text)); } catch (e) { return null; }
+      try { all = JSON.parse(lib.withoutNotes(text)); lib.detailsHints(text); } catch (e) { return null; }
       const picks = lib.blankCourse(all.courseData ? text : JSON.stringify({ ...all, courseData: { checkpoints: [] } }));
       if (!picks) return null;
       return { ...picks, map: keyOfMap(picks.map), name: picks.name.slice(0, newName.maxLength), description: picks.description.slice(0, mc("new-desc").maxLength) };
@@ -15776,7 +15986,13 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       const lib = BallkourImport;
       if (!lib.isDetails(wip.text)) return text;
       try {
-        const of = n >= 0 ? n : wipCourse(), out = wipFields === wip.id ? text : lib.textWithFields(text, lib.detailsFields(wip.text), makers, of);
+        const of = n >= 0 ? n : wipCourse();
+        let out = text;
+        if (wipFields !== wip.id) {
+          const [hintTexts] = hintsOfWip();
+          out = lib.textWithFields(text, lib.detailsFields(wip.text), makers, of);
+          if (!importHints.any() && hintTexts.length) out = lib.textWithSet(out, { ...lib.detailsFields(out), hintTexts }, makers, of);
+        }
         return of >= 0 && !lib.isDetails(out) ? lib.inDetails(out, makers, of) : out;
       } catch (e) { return text; }
     }
@@ -15796,14 +16012,15 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     // What's picked in Start a course so far, as text to save, or "" before the maps are in
     function blankText() {
       const m = pickedMapInfo();
-      return maps && window.BallkourImport ? BallkourImport.blankDetails({ map: m ? mapNamed(m.key) : "", name: scLine(newName.value) || nameFor(pickedMap), team: teamFor(), point: m && m.points ? pickedPoint : 0, makers: newAuthor.credited(), ...newFields.get() }) : "";
+      return maps && window.BallkourImport ? BallkourImport.blankDetails({ map: m ? mapNamed(m.key) : "", name: scLine(newName.value) || nameFor(pickedMap), team: teamFor(), point: m && m.points ? pickedPoint : 0, makers: newAuthor.credited(), ...newFields.get(), hintTexts: newHints.list() }) : "";
     }
     // And back in there, from its text as BallkourImport.blankCourse reads it. The code up there was for other picks, or
     // is being made for them, which is then nobody's.
-    function putBlank({ name, map: said, team, point, makers, ...fields }) {
+    function putBlank({ name, map: said, team, point, makers, hintTexts, ...fields }) {
       const map = keyOfMap(said);
       newName.value = isUnnamed(name, map) ? "" : name;
       newFields.set(fields);
+      if (JSON.stringify(hintTexts) !== JSON.stringify(newHints.list())) newHints.set(hintTexts);
       pickedMap = map;
       pickedTeam = team;
       pickedPoint = point || 1;
@@ -16102,6 +16319,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       const btn = e.target.closest("[data-mc-make]");
       if (!btn || busy || (!view && stopName(importName))) return;
       const kind = btn.dataset.mcMake;
+      if (kind === "play" && !view && importHints.stop()) return;
       if (kind === "play") compileImport("play"); else afterBeta(btn, () => compileImport(kind === "lobby" ? "finder" : "editor"));
     });
 
@@ -16138,7 +16356,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     lobbyInput.addEventListener("change", () => readLobby(lobbyInput.files[0]));
     lobbyPasted.addEventListener("input", () => { lobbyInput.value = ""; useLobbyLog(lobbyPasted.value.trim() ? lobbyPasted.value : null, null); });
     dropOn(mc("lobby-drop"), readLobby);
-    mc("make-lobby").addEventListener("click", () => { if (lobbyState.lobby && !stopName(importName)) compileImport("lobby"); });
+    mc("make-lobby").addEventListener("click", () => { if (lobbyState.lobby && !stopName(importName) && !importHints.stop()) compileImport("lobby"); });
 
     // Reimport: back up to the log's box, with the last log selected so pasting the new one replaces it
     mc("reimport").addEventListener("click", () => {
@@ -16185,6 +16403,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         importAuthor.draw();
         newFields.draw();
         importFields.draw();
+        newHints.draw();
+        importHints.draw();
         // The credit, with OverPy's name and license as links
         mc("credit").innerHTML = esc(t("ed.credit")).replace("{overpy}", () => outLink("https://github.com/Zezombye/overpy", "OverPy"))
           .replace("{license}", () => outLink("/editor/OVERPY-LICENSE.txt", "GPL-3.0"));

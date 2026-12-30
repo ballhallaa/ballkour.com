@@ -1062,7 +1062,8 @@ rule "Checkpoints":
   // The course's files from a log's text (tools/editor.py import): { slug, name, author, map, cps, hints, files }, the
   // files being a course folder's, my-courses/<slug>/ in the game's repo. options: name and author (else the export's),
   // makers (a name each, or { id, name } for one tagged, for the editor's log: makerLines), lobby
-  // (else the export's, from the lobby finder: latestLobby, as tools/editor.py lobby), mapKw, and gamemodes (OverPy's
+  // (else the export's, from the lobby finder: latestLobby, as tools/editor.py lobby), hintTexts (its text hints, see
+  // withHintTexts), mapKw, and gamemodes (OverPy's
   // tables, to find the map's and mode's settings keys from their names).
   function courseFiles(logText, options = {}) {
     const lines = latestExport(logText);
@@ -1081,7 +1082,7 @@ rule "Checkpoints":
     const mapKey = ex.mapKey || keyByName(options.mapKw, ex.map);
     const modeKey = ex.modeKey || keyByName(options.gamemodes, ex.mode) || defaultMode(options.mapKw, mapKey);
     const hints = courseHints(ex);
-    const main = mainOpy({ name, author, makers: options.makers, team: ex.team, point: ex.point, mapKey, modeKey });
+    const { main, file } = withHintTexts(mainOpy({ name, author, makers: options.makers, team: ex.team, point: ex.point, mapKey, modeKey }), `${s}.opy`, options.hintTexts);
     return {
       slug: s,
       name,
@@ -1091,7 +1092,7 @@ rule "Checkpoints":
       team: ex.team === 2 ? 2 : 1,
       cps: ex.cps.length - 1,
       hints: Object.keys(hints).length,
-      files: folderFiles(s, main, checkpointsOpy(`${s}.opy`, ex.cps, defaults, options.lobby || ex.lobby), hintsOpy(hints)),
+      files: { ...folderFiles(s, main, checkpointsOpy(`${s}.opy`, ex.cps, defaults, options.lobby || ex.lobby), hintsOpy(hints)), ...(file ? { "hint-texts.opy": file } : {}) },
     };
   }
 
@@ -1111,7 +1112,7 @@ rule "Checkpoints":
     };
   }
 
-  /* Text hints, which a course's maker writes in its Edit form on the site, a checkpoint each (the course's line's
+  /* Text hints, which a course's maker writes in Make a course, Submit a course, or its Edit form on the site, a checkpoint each (the course's line's
      "hintTexts", see cleanHintTexts in cloudflare/worker.js): the game shows one at the top of the screen while hints
      are on, as a HUD text, which doesn't wrap, so its lines are broken here, at HINT_LINE characters (the game repo's
      tools/course.py hint_lines and write_hint_texts, kept in step). */
@@ -1449,10 +1450,21 @@ rule "Checkpoints":
   const DETAILS_ORDER = ["detailsVersion", "course", "name", "makers", "map", "difficulty", "description", "video", "lobby", "courseData", "hintTexts"];
   function detailsWith(text, key, value) {
     if (valueAt(text, key)) return dataWith(text, key, value);
-    const next = DETAILS_ORDER.slice(DETAILS_ORDER.indexOf(key) + 1).find((k) => valueAt(text, k));
-    if (!next) return dataWith(text, key, value);
-    const at = withoutNotes(text).lastIndexOf(JSON.stringify(next), valueAt(text, next)[0] - 1);
-    return `${text.slice(0, at)}${JSON.stringify(key)}: ${inline(value)},\n  ${text.slice(at)}`;
+    const from = DETAILS_ORDER.indexOf(key), put = `${JSON.stringify(key)}: ${inline(value)}`;
+    const next = DETAILS_ORDER.slice(from + 1).find((k) => valueAt(text, k)), last = DETAILS_ORDER.slice(0, from).reverse().find((k) => valueAt(text, k));
+    if (next) {
+      const at = withoutNotes(text).lastIndexOf(JSON.stringify(next), valueAt(text, next)[0] - 1);
+      return `${text.slice(0, at)}${put},\n  ${text.slice(at)}`;
+    }
+    if (!last) return dataWith(text, key, value);
+    const end = valueAt(text, last)[1];
+    return `${text.slice(0, end)},\n  ${put}${text.slice(end)}`;
+  }
+  // A list of its own as it goes in the text, each thing in it on its own line, like its text hints
+  const valueText = (list) => stacked(list, "  ");
+  function withHints(text, hints) {
+    const at = valueAt(text = detailsWith(text, "hintTexts", []), "hintTexts");
+    return text.slice(0, at[0]) + valueText(hints) + text.slice(at[1]);
   }
   // Whether a map's settings key ("volskaya") and its English name ("Volskaya Industries") are for the same one
   const plainMap = (map) => map.replace(/^blizzWorld/, "blizzardWorld").replace(/^volskaya$/, "volskayaIndustries").replace(/Lny$/, "LunarNewYear")
@@ -1552,32 +1564,53 @@ rule "Checkpoints":
     if (isDetails(text)) try { d = JSON.parse(withoutNotes(text)); } catch (e) { /* none */ }
     return Object.fromEntries(FIELDS.map((k) => [k, d && typeof d[k] === "string" ? d[k] : ""]));
   }
-  // The text with these as its own, in place of any there, so "" takes one out. Course
-  // data on its own goes in a form's details for them, like textWithFields'.
+  // A form's details' own text hints, [{ cp (null for none yet), text }], or null when they have no list of them. An
+  // Error("data") says what's wrong with one, as readCourseData's do.
+  const HINTS_MOST = 100, HINT_MOST = 200; // as in cloudflare/worker.js
+  function detailsHints(text) {
+    if (!isDetails(text)) return null;
+    let list;
+    try { list = JSON.parse(withoutNotes(text)).hintTexts; } catch (e) { return null; }
+    if (list === undefined) return null;
+    const wrong = (what) => { throw Object.assign(new Error("data"), { detail: what }); };
+    const isCp = (cp) => cp === undefined || cp === null || Number.isInteger(cp);
+    if (!Array.isArray(list) || !list.every((h) => h && typeof h.text === "string" && isCp(h.cp))) wrong('"hintTexts" should be a list, like [{ "cp": 0, "text": "Jump" }]');
+    if (list.length > HINTS_MOST) wrong(`"hintTexts" should be a list of up to ${HINTS_MOST}`);
+    const long = list.findIndex((h) => h.text.length > HINT_MOST);
+    if (long >= 0) wrong(`Text hint ${long}'s "text" should be up to ${HINT_MOST} characters`);
+    return list.map((h) => ({ cp: h.cp ?? null, text: h.text }));
+  }
+  // The text with these as its own, in place of any there, so "" takes one out, and with
+  // hintTexts too, those (see detailsHints), which aren't put in when there are none and there never were. Course data on
+  // its own goes in a form's details for them, like textWithFields'.
   function textWithSet(text, fields, makers, n = -1) {
+    const hints = fields.hintTexts || [];
     if (!isDetails(text)) {
-      if (!FIELDS.some((k) => fields[k])) return text;
+      if (!FIELDS.some((k) => fields[k]) && !hints.length) return text;
       text = inDetails(text, makers, n);
     }
     for (const k of FIELDS) if (fields[k] || valueAt(text, k)) text = detailsWith(text, k, fields[k] || "");
+    if (fields.hintTexts && (hints.length || valueAt(text, "hintTexts"))) text = withHints(text, hints);
     return text;
   }
   /* A course that's only been started: what's picked in Make a course's Start a course so far (its name and map, "" for none yet,
      team, and control point), with nothing built yet, to save with the WIP courses. It's a form's details whose course data has no checkpoints, which
      nothing else reads as a course. map is its English name, and makers as detailsMakers'. Its difficulty, description,
-     and video are there even when they're blank, to see what can be filled in (user, 2026-12-29). */
-  const blankDetails = ({ map, name = "", team, point, makers, ...fields }) =>
-    FIELDS.reduce((text, k) => detailsWith(text, k, fields[k] || ""), inDetails(courseData({ name, author: "", map, team, point, defaults: {}, cps: [], hints: [] }), makers, -1));
+     video, and text hints are there even when they're blank, to see what can be filled in (user, 2026-12-29). */
+  const blankDetails = ({ map, name = "", team, point, makers, hintTexts = [], ...fields }) =>
+    withHints(FIELDS.reduce((text, k) => detailsWith(text, k, fields[k] || ""), inDetails(courseData({ name, author: "", map, team, point, defaults: {}, cps: [], hints: [] }), makers, -1)), hintTexts);
   // What was picked for one, from its text → { name, map (its English name, or its settings key in text from before
-  // 2026-12-29), team, point, makers, difficulty, description, video }, or null for any other text
+  // 2026-12-29), team, point, makers, difficulty, description, video, hintTexts }, or null for any other text
   function blankCourse(text) {
     if (!isDetails(text)) return null;
     let d;
     try { d = JSON.parse(withoutNotes(text)); } catch (e) { return null; }
     const data = d.courseData;
     if (!data || !Array.isArray(data.checkpoints) || data.checkpoints.length) return null;
+    let hintTexts = [];
+    try { hintTexts = detailsHints(text) || []; } catch (e) { /* none that can be read */ }
     const said = (key) => ([d[key], data[key]].find((v) => typeof v === "string" && v.trim()) || "").trim(), name = said("name");
-    return { name: name === "New Course" ? "" : name, map: said("map"), team: data.team === 2 ? 2 : 1, point: isPoint(data.point) ? data.point : 0, makers: detailsMakers(text) || [], ...detailsFields(text) };
+    return { name: name === "New Course" ? "" : name, map: said("map"), team: data.team === 2 ? 2 : 1, point: isPoint(data.point) ? data.point : 0, makers: detailsMakers(text) || [], ...detailsFields(text), hintTexts };
   }
   // Only the course data in the text, with the name, maker, map, and lobby a form's details have, as those are newer than
   // its own. mapNameOf: a map's settings key, as the details said it until 2026-12-29 → its name, or "" for anything else.
@@ -1901,7 +1934,7 @@ rule "Checkpoints":
     return out;
   }
 
-  const api = { isOldFormat, textWithFields, textWithSet, detailsFields, latestExport, clearedCps, latestLobby, loggedMakers, parseExport, parseCode, courseFiles, codeFiles, newCourseFiles, simplify, slug, gamemodeSetting, defaultMode, opyString, hintLines, withHintTexts, cpLocs, objectCounts, isCourseData, withoutNotes, courseData, readCourseData, exportLines, valueAt, dataWithLobby, dataWithTeam, withTeam, numberCps, layoutKey, isDetails, withData, dataWithAuthor, withoutAuthor, bareData, wholeData, tidyText, textWith, detailsMakers, textWithMakers, plainData, inDetails, blankDetails, blankCourse };
+  const api = { isOldFormat, textWithFields, textWithSet, detailsFields, detailsHints, valueText, latestExport, clearedCps, latestLobby, loggedMakers, parseExport, parseCode, courseFiles, codeFiles, newCourseFiles, simplify, slug, gamemodeSetting, defaultMode, opyString, hintLines, withHintTexts, cpLocs, objectCounts, isCourseData, withoutNotes, courseData, readCourseData, exportLines, valueAt, dataWithLobby, dataWithTeam, withTeam, numberCps, layoutKey, isDetails, withData, dataWithAuthor, withoutAuthor, bareData, wholeData, tidyText, textWith, detailsMakers, textWithMakers, plainData, inDetails, blankDetails, blankCourse };
   // Node (the tests) by its own process object, as the worker has a module stand-in of its own for OverPy
   if (typeof process === "object" && process.versions && process.versions.node) module.exports = api;
   else root.BallkourImport = api;

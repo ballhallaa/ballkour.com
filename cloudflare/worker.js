@@ -2604,9 +2604,9 @@ async function reviewClaim(request, env, ctx) {
    being added (a 409 from /data/course/<n>.json). The page compiles the export with the editor's compiler before it's
    sent, so one that doesn't compile or is too big to paste never gets this far. Both take "notes" too, the course
    data with its maker's comments, which GET /api/courses/data gives back (see "Comments in the course data").
-     POST /api/courses/submit   { log, name, author, makers, map, difficulty, description, video, elements } → { ok, course }
+     POST /api/courses/submit   { log, name, author, makers, map, difficulty, description, video, elements, hintTexts } → { ok, course }
                                 or { error }: login, log (no complete export in it), name, author, map, difficulty,
-                                description, video, big (over Workshop's element limit), same (already a course, with
+                                description, video, hintTexts (as for an edit), big (over Workshop's element limit), same (already a course, with
                                 its n), wait (one every COURSE_WAIT seconds, with seconds), rate (MAX_A_DAY of theirs
                                 today already), off, or bad
      POST /api/courses/edit     { id, name, author, makers, map, difficulty, description, video, log, elements, reason,
@@ -3489,6 +3489,8 @@ async function submitCourse(request, env, ctx) {
   if (Number.isInteger(elements) && elements > ELEMENT_LIMIT) return answer(400, { error: "big" });
   const ex = await cleanExport(body.log, { name, author, map });
   if (!ex) return answer(400, { error: "log" });
+  const hintTexts = cleanHintTexts(body.hintTexts ?? [], ex.cps);
+  if (!hintTexts) return answer(400, { error: "hintTexts" });
 
   const sentAt = stamp();
   let priv = null;
@@ -3504,7 +3506,7 @@ async function submitCourse(request, env, ctx) {
   const course = {
     id: "", status: "approved", name, author, ...(makers.length ? { makers } : {}), map, difficulty, ...(description ? { description } : {}), ...(video ? { video } : {}),
     sentAt, cps: ex.cps, hints: ex.hints, hinted: ex.hinted, ...(Number.isInteger(elements) && elements > 0 ? { elements } : {}),
-    export: ex.hash, shape: ex.shape, ...(ex.team ? { team: ex.team } : {}),
+    export: ex.hash, shape: ex.shape, ...(ex.team ? { team: ex.team } : {}), ...(hintTexts.length ? { hintTexts } : {}),
   };
   const { courses } = await gameInfo(env, ctx);
   // The export first, so the list never names one that isn't there (the same export sent again is already there). Who
@@ -3581,7 +3583,7 @@ function cleanLobby(x) {
   if (spot === undefined || (spot && spot.includes(null)) || angle === null || tilt === null) return null;
   return { spot, angle, tilt };
 }
-/* Text hints: its maker writes a hint for any of its checkpoints in its Edit form, which the game shows at the top of
+/* Text hints: its maker writes a hint for any of its checkpoints as it's submitted or in its Edit form, which the game shows at the top of
    the screen while hints are on, for as long as a player is on that checkpoint (the game's Run: Load HUD). Its line
    keeps them, "hintTexts": [{ "cp", "text" }] by cp: the checkpoint it's on (0 the first, up to the one before the
    last, as a hint is for the jump from it), and its text (its lines, a space between words, without blank ones).
