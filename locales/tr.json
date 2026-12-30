@@ -44,7 +44,7 @@
   "sc.hintTextsHint": "Her biri, ipuçları açıkken kendi kontrol noktasında ekranın üstünde, satır başına en fazla 70 karakterle görünür. Oyundaki tüm metinler otomatik olarak büyük harfle gösterilir. Aynı parkurun yeni bir düzeni her ipucunu aynı yerdeki kontrol noktasına taşır (ör. CP 4 silinirse CP 5'in ipucu CP 4'e geçer).",
   "sc.pasteUndo": "Yapıştırmayı geri al",
   "sc.detailsView": "Ayrıntıları gör veya düzenle",
-  "sc.detailsViewHint": "Formdaki ayrıntılar ve düzen, metin hâlinde. Burada değiştirirsen form da değişir. Yorumlar (// işaretinden sonra) courseData içine yazılır: Parkurla birlikte kaydedilir ve yalnızca parkuru değiştirebilenler görür. Bulamadığın bir hata varsa bu kutuyu boşaltıp dışına tıkla: Formdaki bilgilerle yeniden dolar.",
+  "sc.detailsViewHint": "Formdaki ayrıntılar ve düzen, metin hâlinde. Burada değiştirirsen form da değişir. Yorumlar (// işaretinden sonra) courseData içine yazılır: Parkurla birlikte kaydedilir ve parkur yayınlandıktan sonra ayrıntılarını kopyalayan herkes görür. Bulamadığın bir hata varsa bu kutuyu boşaltıp dışına tıkla: Formdaki bilgilerle yeniden dolar.",
   "sc.detailsCopy": "Ayrıntıları kopyala",
   "sc.detailsPaste": "Ayrıntıları yapıştır",
   "sc.detailsHint": "Bu formdaki parkur ayrıntıları, harita, ipuçları ve parkur verisi (düzen ve ayarlar), metin hâlinde. Daha sonra herhangi bir tarayıcıda ya da başka bir parkurun formuna yapıştırabilirsin. Parkuru daha sonra bitirmek için onu WIP parkurlara kaydetmen de yeterli.",

@@ -3095,7 +3095,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
               <svg class="icon chev" aria-hidden="true"><use href="#i-chev"/></svg>
             </button>
             <div class="sc-hints-body" id="sc-details-body" hidden>
-              <span class="field-hint" id="sc-details-text-hint" data-i18n="sc.detailsViewHint">The form’s details and layout, as text. Change them here, and the form changes too. Comments (after //) go inside courseData: they’re saved with the course, and only people who can change this course see them. If there’s a mistake you can’t find, empty this box and click outside it, and it fills in from the form again.</span>
+              <span class="field-hint" id="sc-details-text-hint" data-i18n="sc.detailsViewHint">The form’s details and layout, as text. Change them here, and the form changes too. Comments (after //) go inside courseData: they’re saved with the course, and once it’s published, anyone who copies its details sees them. If there’s a mistake you can’t find, empty this box and click outside it, and it fills in from the form again.</span>
               <textarea id="sc-details-text" rows="14" spellcheck="false" autocomplete="off" aria-labelledby="sc-details-label" aria-describedby="sc-details-text-hint sc-details-text-found"></textarea>
               <p class="sc-found err" id="sc-details-text-found" role="status" hidden></p>
             </div>
@@ -10069,15 +10069,13 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   }
   /* Copy details: the course as text, for anyone, on every course (user, 2026-12-30), as its Edit form's Copy details
      has it, to build on in Make a course or read. It's with To edit and To move the lobby, not To play (user, 2026-12-30). It's made from the course as it's saved now (/data/details/<n>.json),
-     without the comments in its course data, which stay with whoever can change it. A preview has none, as the form
+     with its makers' comments (user, 2026-12-30). A preview has none, as the form
      under it has its own. ccDetails: what's said about it, for the course it was pressed on: { n, busy, said, text (to
      copy by hand) }. */
   let ccDetails = {};
   async function courseDetails(n) {
     const [c, lib] = await Promise.all([fetch(`/data/details/${n}.json`, { signal: AbortSignal.timeout(15000) }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status))))), loadImport()]);
-    let data = lib.courseData(lib.parseExport(lib.latestExport(c.log)));
-    // A lobby moved since goes over the layout's (as in scOwnStart)
-    if (c.lobby) data = lib.dataWithLobby(data, c.lobby);
+    const data = scSavedData(lib, c.log, c.notes, c.lobby).text;
     const makers = makersIn(c.author, c.makers).map((m) => (m.id ? { id: m.id, name: m.name } : m));
     return scDetailsText({ data: lib.bareData(data), d: {
       [DETAILS_MARK]: DETAILS_VERSION, course: n, name: c.name, makers: makers.length ? makers : [NOBODY], map: mapName(c.map),
@@ -12951,6 +12949,14 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   let scByExport = false; // whether the layout in the form came from Export, not the details
   // What's changed so far is told from this: { of (scEdit), own (scOwn), facts, text } (see scLiveSide), or null
   let scWas = null, scLiveDue = false;
+  // A published course's layout (its export, log) as course data → { text, notes (whether it has comments) }, with the
+  // comments kept with it (notes) while they're still that layout's. A lobby moved since goes over the layout's.
+  function scSavedData(lib, log, kept, lobby) {
+    let text = lib.courseData(lib.parseExport(lib.latestExport(log))), notes = false;
+    try { if (kept && lib.layoutKey(kept) === lib.layoutKey(text)) { text = lib.numberCps(kept); notes = true; } } catch (e) { /* without them */ }
+    if (lobby) text = lib.dataWithLobby(text, lobby);
+    return { text, notes };
+  }
   function scOwnStart(c) {
     scOwn = null;
     scStepLogs = {};
@@ -12962,10 +12968,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       scStepLogs = d.steps || {};
       scStepLobbies = d.lobbies || {};
       if (d.steps) renderScSteps();
-      let text = lib.courseData(lib.parseExport(lib.latestExport(d.log))), notes = false;
-      try { if (d.notes && lib.layoutKey(d.notes) === lib.layoutKey(text)) { text = lib.numberCps(d.notes); notes = true; } } catch (e) { /* without them */ }
-      // A lobby moved since goes over the layout's
-      if (c.lobby) text = lib.dataWithLobby(text, c.lobby);
+      const { text, notes } = scSavedData(lib, d.log, d.notes, c.lobby);
       scOwn = { text, key: lib.layoutKey(text), notes, team: lib.readCourseData(text).team };
       renderScTeam();
       renderScLive();

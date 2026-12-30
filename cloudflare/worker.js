@@ -3102,7 +3102,7 @@ const whyLines = (v, max) => String(v ?? "").replace(/\r\n?|[\u2028\u2029]/g, "\
 
 /* ---------- Comments in the course data ----------
    A layout's course data (editor/import.js courseData) can have comments its maker typed in. Its export has only
-   numbers, and anyone can read it, so the text with the comments is kept privately (see "Private data"), just as it's
+   numbers, so the text with the comments is kept in the private repo (see "Private data"), just as it's
    written, in course-data/<its course's sender>-<its export's hash>.txt: a layout that's undone or redone has its own
    again, and the same layout sent by someone else doesn't get them. An empty one means its comments were taken out.
    It's never compiled: the form reads it back only where it's still the export's layout (scOwnStart in index.html).
@@ -3185,10 +3185,11 @@ async function courseDataOf(request, env) {
    Get code's Copy details, on every course there's a code for, signed in or not (user, 2026-12-30): what the page makes
    the same text from as the Edit form's Copy details (courseDetails in index.html). GET /data/details/<n>.json →
    { name, author, makers, map, difficulty, description, video, lobby (left out when it's the layout's), hintTexts, log
-   (its layout's export) }. All of it is on the game repo's data branch already, where anyone can read it. The comments
-   in its course data aren't (see above), and whether there are any isn't said. null for a course that isn't on the
-   list (a hidden or deleted one too), or with no layout kept. Its line and its layout are read together, so they're
-   always of the same version. */
+   (its layout's export), notes (its course data with its makers' comments, left out when it has none, see above) }. The
+   comments are for everyone since 2026-12-30 (user: a published course's have no reason to be private), as the form says
+   where they're typed. The rest is on the game repo's data branch already, where anyone can read it. null for a course
+   that isn't on the list (a hidden or deleted one too), or with no layout kept. Its line and its layout are read
+   together, so they're always of the same version. */
 const DETAILS_TTL = 60;
 const DETAILS_KEYS = ["name", "author", "makers", "map", "difficulty", "description", "video", "lobby", "hintTexts"];
 async function buildDetails(env, n) {
@@ -3196,9 +3197,10 @@ async function buildDetails(env, n) {
   const c = loadList((await readData(env, headers, COURSES_FILE)).raw).courses.find((x) => isApproved(x) && x.n === n);
   const hash = c ? layoutHash(c) : "";
   if (!HASH_OK.test(hash)) return "null";
-  const { raw } = await readData(env, headers, `${EXPORTS_DIR}/${hash}.txt`);
+  const [{ raw }, notes] = await Promise.all([readData(env, headers, `${EXPORTS_DIR}/${hash}.txt`),
+    privateCourses(env).then((priv) => readData(env, headers, notesFile(senderIn(priv, c), hash), privateWhere(env)))]);
   if (!raw) return "null";
-  return JSON.stringify({ ...Object.fromEntries(DETAILS_KEYS.filter((k) => c[k]).map((k) => [k, c[k]])), log: raw });
+  return JSON.stringify({ ...Object.fromEntries(DETAILS_KEYS.filter((k) => c[k]).map((k) => [k, c[k]])), log: raw, ...(notes.raw ? { notes: notes.raw } : {}) });
 }
 const detailsJson = (env, ctx, n) => cached(`details-${n}-${dataBranch(env)}`, DETAILS_TTL, ctx, () => buildDetails(env, n));
 

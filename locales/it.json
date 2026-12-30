@@ -44,7 +44,7 @@
   "sc.hintTextsHint": "Ognuno appare in cima allo schermo sul suo checkpoint, quando i suggerimenti sono attivi, in righe di massimo 70 caratteri. In gioco, tutto il testo appare automaticamente in maiuscolo. Un nuovo tracciato dello stesso percorso sposta ogni suggerimento sul checkpoint nello stesso punto (es. eliminare il CP 4 sposta il suggerimento del CP 5 sul CP 4).",
   "sc.pasteUndo": "Annulla incolla",
   "sc.detailsView": "Vedi o modifica i dettagli",
-  "sc.detailsViewHint": "I dettagli del modulo e il tracciato, in forma di testo. Se li modifichi qui, cambia anche il modulo. I commenti (dopo //) vanno dentro courseData: vengono salvati con il percorso e li vede solo chi può modificare questo percorso. Se c’è un errore che non trovi, svuota questo campo e fai clic fuori: si riempie di nuovo con i dati del modulo.",
+  "sc.detailsViewHint": "I dettagli del modulo e il tracciato, in forma di testo. Se li modifichi qui, cambia anche il modulo. I commenti (dopo //) vanno dentro courseData: vengono salvati con il percorso e, una volta pubblicato, li vede chiunque ne copi i dettagli. Se c’è un errore che non trovi, svuota questo campo e fai clic fuori: si riempie di nuovo con i dati del modulo.",
   "sc.detailsCopy": "Copia i dettagli",
   "sc.detailsPaste": "Incolla i dettagli",
   "sc.detailsHint": "I dettagli del percorso, la mappa, i suggerimenti e i dati del percorso (tracciato e impostazioni) di questo modulo, in forma di testo. Puoi incollarlo di nuovo più tardi, in qualsiasi browser, o nel modulo di un altro percorso. Per finire il percorso più tardi, puoi anche semplicemente salvarlo in Percorsi WIP.",
