@@ -114,7 +114,7 @@ test("details whose own mark is missing or wrong say so, not that their course d
     assert.equal(says(now), "reads");
     assert.equal(says(now.replace('"detailsVersion"', '"ballkourDetails"')), "reads");
     for (const [was, to, said] of [['"detailsVersion"', '""', need], ['"detailsVersion"', '"detailVersion"', need], ['"detailsVersion": 1,', "", need], ['"detailsVersion": 1', '"detailsVersion": 2', should],
-      ['"courseDataVersion"', '""', 'The course data needs "courseDataVersion": 1'], ['"courseDataVersion": 1', '"courseDataVersion": 2', '"courseDataVersion" should be 1']])
+      ['"courseDataVersion"', '""', 'The course data needs "courseDataVersion": 2'], [/"courseDataVersion": \d/, '"courseDataVersion": 3', '"courseDataVersion" should be 2']])
       assert.equal(says(now.replace(was, to)), said);
   }
   assert.equal(I.detailsWrong(JSON.parse(I.withoutNotes(data))), "");
@@ -122,7 +122,7 @@ test("details whose own mark is missing or wrong say so, not that their course d
 
 test("a key that's blank or misspelled is never left out without a word, and it's the one that gets the blame", () => {
   const course = I.courseData(I.readCourseData(JSON.stringify({ courseDataVersion: 1, name: "R", map: "Rialto", mode: "Skirmish", team: 2, lobby: { at: [1, 2, 3], angle: 9, tilt: 1 },
-    checkpoints: [{ at: [0, 1, 2], grapples: 1, grappleCooldown: 5, piledriver: true, ringSize: 2, endRingSize: 3, endRingAt: [1, 2, 3], freewalk: "On", bhops: 2, colors: { ring: "Red" }, goalOrbs: [{ at: [1, 2, 3], size: 4 }], antiOrbs: [{ at: [1, 2, 3], size: 4 }] }, { at: [20, 1, 2] }],
+    checkpoints: [{ at: [0, 1, 2], grapples: 1, grappleCooldown: 2, piledriver: true, ringSize: 2, endRingSize: 3, endRingAt: [1, 2, 3], freewalk: "On", bhops: 2, colors: { ring: "Red" }, goalOrbs: [{ at: [1, 2, 3], size: 4 }], antiOrbs: [{ at: [1, 2, 3], size: 4 }] }, { at: [20, 1, 2] }],
     hintEffects: [{ cp: 0, points: [[0, 1, 2], [3, 1, 2]], times: [0, 1], actions: [], anchors: [] }] })));
   const whole = I.withoutNotes(I.textWithSet(I.textWithMakers(course, [TAGGED, "C"]), { difficulty: "easy-hard", description: "Hey", video: "https://youtu.be/x", hintTexts: [{ cp: 0, text: "Jump" }, { cp: 1, text: "Last" }] }, []));
   // As Make a course reads it, and as the Submit form reads its Export
@@ -160,7 +160,7 @@ test("the checkpoints are numbered inside the details too", () => {
 
 test("the course data in the details has no name or author, and is read with theirs", () => {
   const now = I.tidyText(details), without = JSON.parse(I.withoutNotes(now)).courseData;
-  const numbered = (text) => I.withData(text, I.numberCps).replace('"name": "Old", ', "").replace(/,\n {2}"hintTexts": .*/, "").replace(/"makers": .*,/, `"makers": [\n    ${JSON.stringify(TAGGED).replace(/[:,]/g, "$& ").replace("{", "{ ").replace("}", " }")},\n    "C",\n    "D"\n  ],`).replace(/"grapples": "Unlimited",\n +"piledriver": true/, '$&,\n        "hintText": "Kept too"');
+  const numbered = (text) => I.withData(text, I.numberCps).replace('"name": "Old", ', "").replace(/,\n {2}"hintTexts": .*/, "").replace(/"makers": .*,/, `"makers": [\n    ${JSON.stringify(TAGGED).replace(/[:,]/g, "$& ").replace("{", "{ ").replace("}", " }")},\n    "C",\n    "D"\n  ],`).replace(/"grapples": "Unlimited", "grappleCooldown": 0,\n +"piledriver": true/, '$&,\n        "hintText": "Kept too"');
   assert.equal(now, numbered(details).replace('    "author": "A",\n', ""));
   assert.deepEqual([without.author, without.name, I.readCourseData(now).name], [undefined, undefined, "New"]);
   assert.equal(I.tidyText(now), now);

@@ -1223,7 +1223,9 @@ rule "Checkpoints":
   const OLD_DATA_MARK = "ballkourCourse"; // its name until 2026-12-26, still read
   const HINTS_KEY = "hintEffects"; // the hints recorded in the game (the site's text hints are apart from these: see "Text hints in the text")
   const OLD_HINTS_KEY = "hints"; // its name until 2026-12-26, still read
-  const DATA_VERSION = 1; // the text's format, not the course's version or the game's
+  /* The text's format, not the course's version or the game's. In 1 (until 2026-12-30), still read, a checkpoint with no
+     "grappleCooldown" has none. Since 2 it has USUAL_COOLDOWN, and none is 0 (see saidCooldown). */
+  const DATA_VERSION = 2;
   // A new course's sizes and colors (checkpointsTemplate), for an export from before the colors
   const TEMPLATE_DEFAULTS = [2.5, 1, 2.5, 0, 16, 13];
   const SIZE_KEYS = ["ring", "goalOrb", "endRing"];
@@ -1250,12 +1252,16 @@ rule "Checkpoints":
      can't say, which then stays a number. */
   const UNLIMITED = "Unlimited";
   const MOST_COUNT = 5, MOST_COOLDOWN = 5;
+  // The cooldown a checkpoint has when its text doesn't say (user, 2026-12-30), the same as a new one's in the editor
+  // (NEW_CP_COOLDOWN in the game's src/engine/editor/editor.opy). With no grapples there's nothing to wait for, so it's none.
+  const USUAL_COOLDOWN = 5;
+  const cooldownUnsaid = (count) => (count === 0 ? 0 : USUAL_COOLDOWN);
   const FREEWALKS = { Off: 0, "Grapple/Fireball": 2, On: 4, Fireball: 6 };
   const countWord = (n) => (n === 7 ? UNLIMITED : n <= MOST_COUNT ? n : null);
   function abilityWords(grapples, piledriver) {
     const count = countWord(grapples % 8), cooldown = Math.floor(grapples / 8);
     if (!Number.isInteger(grapples) || grapples < 0 || count === null || cooldown > MOST_COOLDOWN || (piledriver !== 0 && piledriver !== 1)) return null;
-    return { grapples: count, ...(cooldown ? { grappleCooldown: cooldown } : {}), piledriver: piledriver === 1 };
+    return { grapples: count, ...(cooldown !== cooldownUnsaid(count) ? { grappleCooldown: cooldown } : {}), piledriver: piledriver === 1 };
   }
   // What's usual, no freewalk and 1 bhop, is left out
   function ruleWords(rules) {
@@ -1294,7 +1300,7 @@ rule "Checkpoints":
   ];
   const ABILITY_NOTES = [
     "grapples: 0 to 5, or \"Unlimited\"",
-    "grappleCooldown: seconds between grapples, 1 to 5, left out for none",
+    "grappleCooldown: seconds between grapples, 0 to 5, left out for 5",
     "piledriver: true for on, false for off",
   ];
   const RULE_NOTES = [
@@ -1314,6 +1320,7 @@ rule "Checkpoints":
   // What they said until 2026-12-29, and what they say now (see numberCps)
   const OLD_NOTES = [
     // Until 2026-12-30
+    [["grappleCooldown: seconds between grapples, 1 to 5, left out for none"], [ABILITY_NOTES[1]]],
     [["cooldown: seconds between grapples, 1 to 5, left out for none"], [ABILITY_NOTES[1]]],
     // From when each checkpoint was on one line
     [["  so after adding, moving, or taking out a line, the numbers put themselves right"], [`  ${MOVED_NOTE}`]],
@@ -1872,6 +1879,16 @@ rule "Checkpoints":
     if (row.rules !== undefined && !["freewalk", "bhops"].some((k) => row[k] !== undefined)) put("rules", row.rules === 0 ? usual : ruleWords(row.rules));
     return text;
   }
+  // A checkpoint's line from the format's version 1 (row: what's in it), whose cooldown was left out for none: that's 0 now,
+  // and the usual one is left out, unless there's a comment in the middle of them. One that had "abilities" is right
+  // already, as abilityWords wrote it.
+  function saidCooldown(text, row) {
+    const [was, now] = CP_RENAMES[0], said = row[now] ?? row[was], at = valueAt(text, "grapples");
+    if (!at || row.grapples === undefined || row.grapples === 0) return text;
+    if (said === undefined) return `${text.slice(0, at[1])}, "${now}": 0${text.slice(at[1])}`;
+    const its = said === USUAL_COOLDOWN && valueAt(text, now);
+    return its && new RegExp(`^\\s*,\\s*"${now}"\\s*:\\s*${USUAL_COOLDOWN}$`).test(text.slice(at[1], its[1])) ? text.slice(0, at[1]) + text.slice(its[1]) : text;
+  }
   // A checkpoint's text with its "objects" as a list for each kind, or null when it has to stay one list
   function listedObjects(text, row) {
     const at = valueAt(text, "objects"), clean = withoutNotes(text), from = clean.lastIndexOf('"objects"', at[0] - 1);
@@ -1968,7 +1985,7 @@ rule "Checkpoints":
   }
   // Course data with each checkpoint's "cp" as its place in the list, put in where it's missing (text from before
   // 2026-12-26 has none), its abilities, rules, and colors in words (numbers until 2026-12-29), its objects in
-  // a list for each kind (listedObjects), its mark, number, hints, and settings by their names now, its lobby in
+  // a list for each kind (listedObjects), its cooldown said the way it is now (saidCooldown), its mark, number, hints, and settings by their names now, its lobby in
   // words (wordedLobby), and its checkpoints and hints over a few lines each, the rest as it's written. Text that can't be
   // read stays as it is.
   function numberCps(text) {
@@ -1977,9 +1994,11 @@ rule "Checkpoints":
     const rows = data && data.checkpoints;
     if (!isRows(rows)) return text;
     for (const [was, now] of [[OLD_DATA_MARK, DATA_MARK], ["course", "courseId"], [OLD_HINTS_KEY, HINTS_KEY], ...DATA_RENAMES]) if (data[was] !== undefined) text = renamed(text, was, now);
+    const isFirst = (data[DATA_MARK] ?? data[OLD_DATA_MARK]) === 1;
+    if (isFirst) text = dataWith(text, DATA_MARK, DATA_VERSION);
     text = wordedLobby(wordedNotes(wordedColors(text, data.defaultColors ?? data.colors)));
     text = withRows(text, "checkpoints", (was, i) => {
-      const row = wordedCp(was, rows[i]), at = valueAt(row, "cp");
+      const worded = wordedCp(was, rows[i]), row = isFirst ? saidCooldown(worded, rows[i]) : worded, at = valueAt(row, "cp");
       return at ? row.slice(0, at[0]) + i + row.slice(at[1]) : `{ "cp": ${i},${row.slice(1)}`;
     });
     const hints = data[HINTS_KEY] || data[OLD_HINTS_KEY];
@@ -2011,7 +2030,8 @@ rule "Checkpoints":
       delete data[OLD_DATA_MARK];
     }
     if (!data || typeof data !== "object" || Array.isArray(data) || data[DATA_MARK] === undefined) wrong(DATA_UNMARKED);
-    if (data[DATA_MARK] !== DATA_VERSION) wrong(`"${DATA_MARK}" should be ${DATA_VERSION}`);
+    const isFirst = data[DATA_MARK] === 1;
+    if (!isFirst && data[DATA_MARK] !== DATA_VERSION) wrong(`"${DATA_MARK}" should be ${DATA_VERSION}`);
     const isNum = (n) => typeof n === "number" && Number.isFinite(n);
     const num = (v, where, min = -Infinity) => (isNum(v) && v >= min ? v : wrong(`${where} should be a number${min > -Infinity ? ` of ${min} or more` : ""}`));
     const int = (v, where, min, max) => (Number.isInteger(v) && v >= min && v <= max ? v : wrong(`${where} should be a whole number from ${min} to ${max}`));
@@ -2034,7 +2054,8 @@ rule "Checkpoints":
       if (row.grapples === undefined) wrong(`${at} needs "grapples", from 0 to ${MOST_COUNT}, or "${UNLIMITED}"`);
       if (row.piledriver === undefined) wrong(`${at} needs "piledriver", true or false`);
       if (typeof row.piledriver !== "boolean") wrong(`${at}'s "piledriver" should be true or false`);
-      return [count(row.grapples, `${at}'s "grapples"`) + 8 * int(row[wait] ?? 0, `${at}'s "${wait}"`, 0, MOST_COOLDOWN), 0, row.piledriver ? 1 : 0];
+      const grapples = count(row.grapples, `${at}'s "grapples"`);
+      return [grapples + 8 * int(row[wait] ?? (isFirst ? 0 : cooldownUnsaid(grapples)), `${at}'s "${wait}"`, 0, MOST_COOLDOWN), 0, row.piledriver ? 1 : 0];
     };
     // A color's name, or its number, as they were written until 2026-12-29 (and one with no name still is)
     const color = (part, v, where) => {

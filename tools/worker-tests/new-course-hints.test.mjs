@@ -6,7 +6,7 @@ import { COURSES, OTHER, makeSite } from "./harness.mjs";
 import { textChanges } from "../../cloudflare/course-log.js";
 const I = createRequire(import.meta.url)("../../editor/import.js");
 
-const text = I.courseData(I.readCourseData(JSON.stringify({ courseDataVersion: 1, name: "Fresh", author: "Someone", map: "Hanamura", mode: "Skirmish",
+const text = I.courseData(I.readCourseData(JSON.stringify({ courseDataVersion: 2, name: "Fresh", author: "Someone", map: "Hanamura", mode: "Skirmish",
   checkpoints: [{ at: [0, 1, 2], grapples: 1, piledriver: true }, { at: [10, 1, 2], grapples: 0, piledriver: true }, { at: [20, 1, 2] }] })));
 const log = I.latestExport(text).map(([k, r]) => `editor export ${k}${r ? ` ${r}` : ""}`).join("\n") + "\n";
 const submit = (site, more) => site.post("/api/courses/submit", OTHER, { log, name: "Fresh", author: "Someone", map: "hanamura", difficulty: "", description: "", video: "", ...more });
