@@ -1152,6 +1152,7 @@
   "upd.title": "Estes detalhes estão em um formato antigo",
   "upd.text": "Eles ainda funcionam, mas o formato mais novo é mais fácil de ler. “Copiar” e “Baixar” dão o texto atualizado: é o mesmo percurso, com os seus comentários.",
   "upd.update": "Atualizar",
+  "wip.whyHint": "Opcional. Aparece na DM da Ballkyrie sobre este percurso WIP, junto com o que mudou.",
   "wip.hint": "Guarda o percurso na sua conta do Discord, para abrir de novo em qualquer navegador. Quem você marcar com @ em “Feito por” também pode abrir e salvar mudanças nele. A Ballkyrie manda uma DM para todos vocês avisando, e outra com o que está diferente a cada mudança. O percurso fica salvo no próprio link privado, ballkour.com/courses/wip/…, e mais ninguém pode ver sem esse link.",
   "sc.signinKept": "Seu percurso estará no formulário assim que você entrar.",
   "signin.forWip": "Mude este percurso se você estiver marcado nele, ou uma cópia só sua.",

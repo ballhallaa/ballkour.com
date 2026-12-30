@@ -1152,6 +1152,7 @@
   "upd.title": "Te szczegóły są w starszym formacie",
   "upd.text": "Nadal działają, ale najnowszy format łatwiej się czyta. „Kopiuj” i „Pobierz” dają zaktualizowany tekst: to ta sama trasa, razem z twoimi komentarzami.",
   "upd.update": "Zaktualizuj",
+  "wip.whyHint": "Opcjonalnie. Pojawi się w wiadomości prywatnej od Ballkyrie o tej trasie WIP, razem z tym, co się zmieniło.",
   "wip.hint": "Zapisuje trasę na twoim koncie Discord, żeby można ją było otworzyć w każdej przeglądarce. Osoby oznaczone przez @ w polu „Autor” też mogą ją otworzyć i zapisywać w niej zmiany. Ballkyrie wyśle wam wszystkim wiadomość prywatną o trasie, a po każdej zmianie kolejną z tym, co jest inne. Trasa jest zapisywana pod własnym prywatnym linkiem, ballkour.com/courses/wip/…, i nikt inny nie zobaczy jej bez tego linku.",
   "sc.signinKept": "Twoja trasa będzie w formularzu, gdy się zalogujesz.",
   "signin.forWip": "Zmieniaj tę trasę, jeśli masz w niej oznaczenie, albo własną kopię.",
