@@ -66,6 +66,7 @@ export function makeSite({ files = {}, env = {}, sent = [1, 100] } = {}) {
   const site = {
     files: (repo = REPO) => [...repos[repo].keys()],
     commits: [], posts: [], edits: [], dms: [], workflows: [], calls: [],
+    releases: {}, // each repo's, as GitHub lists them
     channels: [], roles: [], onboarding: { prompts: [], default_channel_ids: [], enabled: true, mode: 0 }, // the Discord server's, as Discord has them
     // Called before each request goes out: return a Response to answer it instead (say, to have GitHub fail)
     intercept: null,
@@ -109,7 +110,7 @@ export function makeSite({ files = {}, env = {}, sent = [1, 100] } = {}) {
       site.workflows.push({ workflow: m[1], ...JSON.parse(init.body) });
       return new Response(null, { status: 204 });
     }
-    if (/\/releases$/.test(url.pathname)) return reply([]);
+    if ((m = /^\/repos\/([^/]+\/[^/]+)\/releases$/.exec(url.pathname))) return reply(site.releases[m[1]] || []);
     return reply({ message: `nothing here for ${url.pathname}` }, 404);
   }
   function graphql({ query, variables }) {
