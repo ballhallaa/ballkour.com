@@ -71,7 +71,6 @@
   "sc.save": "Enregistrer",
   "sc.preview": "Aperçu",
   "sc.previewChanges": "Aperçu des modifications",
-  "sc.useMap": "Lui donner le nom de la carte : {map}",
   "sc.sureAsk": "Enregistrer les modifications du parcours {n} {flag} {name} ?",
   "sc.sureWhat": "Ce qui change : {fields}",
   "sc.sureLayout": "Tracé",

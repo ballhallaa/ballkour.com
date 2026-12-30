@@ -71,7 +71,6 @@
   "sc.save": "บันทึกการเปลี่ยนแปลง",
   "sc.preview": "ตัวอย่าง",
   "sc.previewChanges": "ดูตัวอย่างการเปลี่ยนแปลง",
-  "sc.useMap": "ตั้งชื่อตามแผนที่: {map}",
   "sc.sureAsk": "บันทึกการเปลี่ยนแปลงของคอร์ส {n} {flag} {name} ไหม?",
   "sc.sureWhat": "สิ่งที่เปลี่ยน: {fields}",
   "sc.sureLayout": "เลย์เอาต์",

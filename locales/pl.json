@@ -71,7 +71,6 @@
   "sc.save": "Zapisz zmiany",
   "sc.preview": "Podgląd",
   "sc.previewChanges": "Podgląd zmian",
-  "sc.useMap": "Nazwij jak mapę: {map}",
   "sc.sureAsk": "Zapisać zmiany w trasie {n} {flag} {name}?",
   "sc.sureWhat": "Zmienia się: {fields}",
   "sc.sureLayout": "Układ",

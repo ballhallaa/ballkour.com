@@ -71,7 +71,6 @@
   "sc.save": "儲存修改",
   "sc.preview": "預覽",
   "sc.previewChanges": "預覽修改",
-  "sc.useMap": "以地圖命名：{map}",
   "sc.sureAsk": "儲存對關卡 {n} {flag} {name} 的變更？",
   "sc.sureWhat": "變更內容：{fields}",
   "sc.sureLayout": "佈局",
