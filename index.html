@@ -12877,14 +12877,6 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   const compileExport = (log, author, hintTexts) => scCompile({ type: "compile", kind: "import", log, author, hintTexts, only: "play" });
   // Course n as its Edit form would save it (see openCcPreview's preview)
   const compileChange = (n, preview) => scCompile({ type: "compile", kind: "course", course: n, build: "play", ...(preview ? { preview } : {}) });
-  // How many elements course n's code has as it is now, as Get code says it with no settings picked: from the code made
-  // ahead, or else compiled. undefined when neither can be had. Its line's is from the day it was saved, by the game's
-  // version then, so the two layouts in a change's post couldn't be compared (user, 2026-12-30).
-  async function elementsNow(n) {
-    const count = (code) => (code && Number.isInteger(code.elements) ? code.elements : undefined);
-    const made = await fetch(`/data/code/${n}.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-    return count(made) ?? count(await compileChange(n).catch(() => null));
-  }
   // The map an export names, in English, or else in any language OverPy knows (asked of the compiler, once). A settings
   // key is its own, as a form's details said the map by it until 2026-12-29.
   const mapKeyOf = (name) => { if (Object.hasOwn(MAP_FLAGS, name)) return name; const n = String(name || "").toLowerCase(); return Object.keys(MAP_FLAGS).find((k) => MAP_FLAGS[k][1].toLowerCase() === n) || ""; };
@@ -15326,7 +15318,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const done = () => { scBusy = false; scf("send").disabled = false; };
     // A new export is compiled first (a change that keeps the layout has none), and so is a course whose text hints
     // changed: a published one as it'd be saved, in its own files, so its elements are what Get code will say
-    let build = null, elementsWas;
+    let build = null;
     const hintTexts = scHintsSent() ? scHintsOut() : null;
     if (scLog || (hintTexts && hintTexts.length)) {
       scShow("wait", esc(t("sc.checking")));
@@ -15336,7 +15328,6 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
           : await compileChange(editing.n, { log: scLog || "", ...(scLobby ? { lobby: scLobby } : {}), name, author: author || "Anonymous", map: scMap, ...(hintTexts ? { hintTexts } : {}) })
             // Without its files (they're still being added, say), the export on its own
             .catch((m) => { if (!scLog || (m && m.error === "overpy")) throw m; return alone(); });
-        if (editing && scLog) elementsWas = await elementsNow(editing.n);
       } catch (m) {
         done();
         return scShow("err", esc(t(m && m.error === "overpy" ? "sc.err.overpy" : "sc.err.engine")) + (m && m.detail ? `<pre class="cc-detail">${esc(m.detail)}</pre>` : ""));
@@ -15346,7 +15337,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scShow("wait", esc(t("sc.sending")));
     let res = null, out = {};
     const notes = scNotesOut();
-    const fields = { log: scLog || "", ...(notes !== undefined ? { notes } : {}), name, author: typed, makers: scMakers.tagged(), map: scMap, difficulty: scDiff, description: desc, video, ...(build && scLog ? { elements: build.elements, ...(elementsWas ? { elementsWas } : {}) } : {}) };
+    const fields = { log: scLog || "", ...(notes !== undefined ? { notes } : {}), name, author: typed, makers: scMakers.tagged(), map: scMap, difficulty: scDiff, description: desc, video, ...(build && scLog ? { elements: build.elements } : {}) };
     try {
       res = await fetch(editing ? "/api/courses/edit" : "/api/courses/submit", {
         method: "POST",

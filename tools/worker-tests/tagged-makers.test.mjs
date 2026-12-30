@@ -136,7 +136,7 @@ test("a new course's post has its name beside its map, and its makers once", asy
     const [p] = site.posts.filter((x) => x.channel === "courses");
     const card = cardOf(p);
     assert.deepEqual(card.under, [10, 1]); // the makers, then the button
-    assert.deepEqual(card.fields.map((f) => f.name), ["Course name", "Map", "Difficulty", "Checkpoints", "Hints", "Elements", "Sent by", "Video"]);
+    assert.deepEqual(card.fields.map((f) => f.name), ["Course name", "Map", "Difficulty", "Checkpoints", "Hints", "Video", "Sent by"]);
     assert.equal(card.fields[0].value, "Fresh\\-one");
     return [card.makers, p.allowed_mentions.users];
   };

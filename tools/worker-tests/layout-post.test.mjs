@@ -21,7 +21,7 @@ test("a new layout with the same counts says them once, and what's different, an
   await edit(site, { log: lines(cps(5)), elements: 900 });
   await edit(site, { log: lines(cps(5, (i) => (i === 2 ? { bhops: 2 } : {}))), elements: 900 });
   const [layout, log, who, ...rest] = fields(site);
-  assert.deepEqual([layout, log, rest], [["Layout", "4 checkpoints, 0 hints, 900 elements"], ["Checkpoints", diff("CP 2: bhops 1 → 2")], []]);
+  assert.deepEqual([layout, log, rest], [["Layout", "4 checkpoints, 0 hints"], ["Checkpoints", diff("CP 2: bhops 1 → 2")], []]);
   assert.equal(who[0], by[0]);
   await site.post("/api/courses/undo", PLAYER, { id: "100", reason: "back" });
   assert.deepEqual(fields(site)[1], ["Checkpoints", diff("CP 2: bhops 2 → 1")]);
