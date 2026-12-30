@@ -3,6 +3,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { ADMIN, COURSES, HISTORY, LINKS, MOD, OTHER, PLAYER, RUNS, course, makeSite, quietly, run } from "./harness.mjs";
 
+const WHY = "Not a nice name"; // every change needs a reason
+
 const make = (more = {}) => makeSite({
   files: {
     [RUNS]: { runs: { 1: [run(PLAYER, "3:00.00", 5), run(OTHER, "3:10.00", 6)] }, pending: { 100: [run(PLAYER, "2:00.00", 7)] }, lastId: 7 },
@@ -76,13 +78,13 @@ test("changed names and links are logged, with what they were and who did it", a
   assert.match(last().description, /\*\*PLAYER\*\* → \*\*NEWNAME\*\*/);
   await site.post("/api/link", OTHER, { link: "mine" });
   assert.match(last().description, /Link: \*\*2\*\* → \*\*mine\*\*/);
-  await site.post("/api/link", MOD, { discord: PLAYER.id, link: "" });
+  await site.post("/api/player", MOD, { reason: WHY, discord: PLAYER.id, link: "" });
   assert.match(last().description, /\*\*old\*\* → \*\*1\*\*/);
-  assert.equal(last().footer.text, "By Mod");
+  assert.deepEqual([last().title, last().footer.text], ["A moderator changed a player", "By Mod"]);
   await site.post("/api/player", ADMIN, { discord: PLAYER.id, name: "Better", link: "better", locked: true, hidden: true, reason: "Bad name" });
   assert.equal(last().description, `Player: <@${PLAYER.id}>\nLink: **1** → **better**\nName: **NEWNAME** → **BETTER**\nThey can’t change their name or link themselves any more\nTheir Discord name and picture are hidden on the site`);
   assert.deepEqual([last().footer.text, last().fields[0].value, last().url], ["By Admin", "Bad name", "https://ballkour.com/profile/better"]);
-  await site.post("/api/player", ADMIN, { legacy: "OLDNAME", name: "Fine" });
+  await site.post("/api/player", ADMIN, { reason: WHY, legacy: "OLDNAME", name: "Fine" });
   assert.match(last().description, /^Name: \*\*OLDNAME\*\* → \*\*FINE\*\*$/);
   assert.equal(logged(site).length, 5);
   // Nothing changed: nothing logged
