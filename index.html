@@ -15102,7 +15102,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       // Where the lobby is comes from the Worker, once it's read the layouts. Until then, only one that was moved has its spot
       const [thenAt, nowAt] = [[then, lobbies.then], [now, lobbies.now]].map(([x, lobby]) => ({ ...x, lobby: known ? lobby : x.lobby && { ...x.lobby, moved: true } }));
       const [from, to] = how === "undo" ? [thenAt, nowAt] : [nowAt, thenAt];
-      const rows = step.changed.flatMap((k) => {
+      // A new layout can bring a lobby of its own, or leave it where it was, which the Worker has compared too
+      const changed = known && typeof lobbies.moved === "boolean" ? [...step.changed.filter((k) => k !== "lobby"), ...(lobbies.moved ? ["lobby"] : [])] : step.changed;
+      const rows = changed.flatMap((k) => {
         if (k === "layout") return scLayoutLog(from, to, (scStepLogs[how] || {}).at === step.at ? scStepLogs[how] : null);
         const a = scShown(k, from), b = scShown(k, to);
         return [[k, k === "hintTexts" ? scDiffHtml(scFieldName(k), "", "", scHintLines(from, to)) : scDiffHtml(scFieldName(k), a, b)]];

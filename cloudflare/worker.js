@@ -3177,16 +3177,17 @@ async function stepLayouts(env, headers, c, log) {
   return out;
 }
 /* Where its lobby was before that change, or would be after that redo, and where it is now, as lobbyOf has them, for the
-   form to say it as the change's post does: { undo, redo }, each { at (the step's), then, now }, left out when that step
-   left the lobby alone. log: c's own export. */
+   form to say it as the change's post does: { undo, redo }, each { at (the step's), then, now, moved (for a step with a
+   new layout, see lobbyMoved) }, left out when that step changed neither. log: c's own export. */
 async function stepLobbies(env, c, log) {
   const out = {}, own = lobbyIn(log);
   await Promise.all(["undo", "redo"].map(async (how) => {
     const step = (Array.isArray(c[how]) ? c[how] : []).at(-1);
-    if (!step || !Array.isArray(step.changed) || !step.changed.includes("lobby")) return;
+    if (!step || !Array.isArray(step.changed) || !["layout", "lobby"].some((k) => step.changed.includes(k))) return;
     const x = putKept({ ...c }, step.changed, step.was);
     const then = layoutHash(x) === layoutHash(c) ? { ...x, layoutLobby: own } : await withLayoutLobby(env, x);
-    out[how] = { at: step.at, then: lobbyOf(then), now: lobbyOf({ ...c, layoutLobby: own }) };
+    const now = { ...c, layoutLobby: own }, moved = step.changed.includes("layout") ? lobbyMoved(then, now) : null;
+    out[how] = { at: step.at, then: lobbyOf(then), now: lobbyOf(now), ...(moved === null ? {} : { moved }) };
   }));
   return out;
 }
@@ -5284,6 +5285,12 @@ function lobbyOf(x) {
   const own = x.layoutLobby, l = x.lobby || own;
   return l ? { spot: l.spot || null, angle: l.angle || 0, tilt: l.tilt || 0, usual: (own && own.usual) || null, moved: !!x.lobby } : null;
 }
+// Whether a new layout's lobby (c's) is somewhere else than the one before (was's), whichever way it moved: the new export's
+// own, or the lobby finder's. The usual spot is the same one when CP 0 moves. null when either couldn't be read.
+function lobbyMoved(was, c) {
+  const [a, b] = [was, c].map(lobbyOf), key = ({ spot, angle, tilt }) => JSON.stringify([spot, angle, tilt]);
+  return a && b ? key(a) !== key(b) : null;
+}
 // The same in words. The page says it the same way in its language (scShown in index.html): keep the two in step.
 function lobbyShown(x) {
   const l = lobbyOf(x);
@@ -5422,8 +5429,10 @@ async function postEdit(env, was, c, changed, user, admin, reason, site, archive
   // Map Maker for whoever it tags newly, its sender too
   for (const id of newlyTagged(c, was)) await giveMapMaker(env, c, id, known && known.get(id)).catch((e) => console.error(`course ${c.id}: couldn't give ${id} Map Maker: ${(e && e.message) || e}`));
   if (!editsChannel(env) || !env.DISCORD_BOT_TOKEN) return;
-  const log = changed.includes("layout") ? await layoutLog(env, was, c) : null;
-  if (changed.includes("lobby")) [was, c] = await Promise.all([was, c].map((x) => withLayoutLobby(env, x)));
+  const layout = changed.includes("layout"), log = layout ? await layoutLog(env, was, c) : null;
+  if (layout || changed.includes("lobby")) [was, c] = await Promise.all([was, c].map((x) => withLayoutLobby(env, x)));
+  const moved = layout ? lobbyMoved(was, c) : null;
+  if (moved !== null) changed = EDIT_FIELDS.filter((k) => (k === "lobby" ? moved : changed.includes(k)));
   await postIn(env, editsChannel(env), editPost(was, c, changed, user, admin, reason, site, archived, step, broke, log), `course ${c.id}`);
 }
 // The Map Maker role on our Discord, for the makers a course tags (its sender too, if they tag themselves): MAP_MAKER_ROLE (wrangler.toml),
