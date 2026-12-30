@@ -1776,7 +1776,7 @@ rule "Checkpoints":
     try { had = detailsHints(text); } catch (e) { /* something wrong in them: these instead */ }
     return JSON.stringify(had || []) === JSON.stringify(fields.hintTexts) ? text : putHints(takeHints(text), fields.hintTexts, had !== null);
   }
-  /* A course that's only been started: what's picked in Make a course's Start a course so far (its name and map, "" for none yet,
+  /* A course that's only been started: what's picked in Make a course so far (its name and map, "" for none yet,
      team, and control point), with nothing built yet, to save with the WIP courses. It's a form's details whose course data has no checkpoints, which
      nothing else reads as a course. map is its English name, and makers as detailsMakers'. Its difficulty, description,
      video, and text hints are there even when they're blank, to see what can be filled in (user, 2026-12-29). */
