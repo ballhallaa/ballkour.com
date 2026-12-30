@@ -858,10 +858,19 @@ main:focus { outline: none; }
 .course-meta > .cm:has(+ .cm)::after { content: "·"; margin-left: 8px; color: var(--ink-3); }
 /* The difficulty and video, on their own line under them */
 .course-meta.course-tags { margin-top: 5px; }
-/* Save changes' box, which asks first (see scSureNow), in green */
+/* Save changes' and Publish course's box, which asks first (see scSureNow and scPublishNow), in green */
 .sc-del.sc-sure-box { border-color: rgba(0, 223, 176, .45); }
 .sc-sure-box .field-label { color: var(--ink-2); }
 .sc-sure-box:focus { outline: none; }
+/* Publish course's: the course's details over its buttons, a line each (see scPublishNow) */
+#sc-sure { scroll-margin: 72px 0 16px; }
+.sc-sum { margin: 0; display: grid; font: 500 14px/1.45 var(--body); }
+.sc-sum > div { display: grid; grid-template-columns: min(35%, 150px) minmax(0, 1fr); gap: 2px 14px; padding: 6px 0; border-top: 1px solid var(--line); }
+.sc-sum dt { color: var(--ink-3); overflow-wrap: anywhere; }
+.sc-sum dd { min-width: 0; margin: 0; color: var(--ink); overflow-wrap: anywhere; }
+.sc-sum .sc-sum-none { color: var(--ink-3); }
+.sc-sum a { color: var(--volt); text-decoration: underline; text-underline-offset: 3px; }
+.sc-sum .who-link .run-pfp { width: 16px; height: 16px; }
 /* A WIP course's, with its log in it. It starts under the site's bar when it's scrolled to. */
 #mc-wip-sure, #sc-wip-sure, #mc-wip .sc-file-row, #sc-wip .sc-file-row { scroll-margin: 72px 0 16px; }
 #mc-wip-sure .sc-sure-box, #sc-wip-sure .sc-sure-box { min-width: 0; margin-top: 0; }
@@ -3977,6 +3986,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "sc.save": "Save changes",
   "sc.preview": "Preview",
   "sc.previewChanges": "Preview changes",
+  "sc.pubAsk": "Publish {name}?",
+  "sc.pubHint": "Once it’s published, it’s on the courses list for everyone, with its own leaderboard, and gets posted on our Discord. You can still change it later with Edit.",
+  "sc.pubObjects": "Objects",
+  "sc.pubBlank": "Left blank",
   "sc.sureAsk": "Save changes to course {n} {flag} {name}?",
   "sc.sureWhat": "Changing: {fields}",
   "sc.sureLayout": "Layout",
@@ -14034,6 +14047,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // The form changed: the text follows, once for all that changed
   function renderScDetails() {
     drawScWip();
+    scPublishOld();
     if (!scDetailsOpen || scDetailsDue) return;
     scDetailsDue = requestAnimationFrame(() => { scDetailsDue = 0; fillScDetails(); });
   }
@@ -14279,6 +14293,62 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scStatus.className = "sub-status field-wide";
     scStatus.textContent = "";
     box.querySelector("[data-sc-sure-yes]").focus();
+    return false;
+  }
+  /* Publish course asks first too (user, 2026-12-29), in the same box: what the course will be, a line for each of its
+     details, blank ones included, to look over before it's on the list for everyone. Its Publish course sends the form
+     again, which goes on past here only if it's still what the box showed. The box goes once anything it shows is
+     changed (scPublishOld). → whether to send it now */
+  function scPublishFields() {
+    const video = scf("video").value.trim();
+    return { name: scName(), author: scMakers.author(false), makers: scMakers.tagged(), map: scMap, difficulty: scDiff, description: scLine(scf("desc").value), video: video && cleanVideo(video),
+      hintTexts: scHintsOut(), notes: scNotesOut(), layout: scEx && scEx.layout };
+  }
+  function scPublishOld() {
+    if (!scEdit && !scBusy && !scf("sure").hidden && scf("sure").dataset.key !== JSON.stringify(scPublishFields())) hideScSure();
+  }
+  function scPublishNow() {
+    const now = scPublishFields(), key = JSON.stringify(now);
+    if (scSure && scSure === key) { scSure = ""; hideScSure(); return true; }
+    scSure = "";
+    const box = scf("sure"), num = (n) => n.toLocaleString(htmlLang()), [flag, map] = MAP_FLAGS[now.map];
+    const kinds = (scEx.objects || []).filter(([, k]) => k), blank = `<span class="sc-sum-none">${esc(t("sc.pubBlank"))}</span>`;
+    // Each maker on a line of their own, and someone tagged is a button to their profile. One who's on no board isn't in the players list, so their picture comes
+    // from their box in Made by.
+    const who = scMakers.chips().map((m) => {
+      if (!isRef(m.id)) return esc(m.name);
+      if (!PLAYERS.has(m.id)) PLAYERS.set(m.id, { name: m.name, avatar: m.avatar });
+      return whoLink(m.id, m.name);
+    }).join("<br>");
+    // In the order a change's log has them (SC_LAST_ORDER)
+    const rows = [
+      ["sc.name", esc(now.name)],
+      ["sc.author", who || esc(NOBODY)],
+      ["sc.map", `<span aria-hidden="true">${flag}</span> ${esc(map)}`],
+      ["sc.lobby", esc(scEx.newLobby && lobbyMoved(scEx.newLobby) ? lobbySaid(scEx.newLobby) : t("sc.stepLobbyUsual"))],
+      !SC_DEATHMATCH.has(now.map) && ["ed.spawn", esc(t(`ed.spawn${scEx.team}`))],
+      ["cl.sort.cps", num(scEx.cps)],
+      ["sc.pubObjects", kinds.length ? kinds.map(([k, n]) => esc(t("ed.objCount", { count: num(n), name: t(k) }))).join("<br>") : "0"],
+      ["cl.sort.hints", num(scEx.hints)],
+      ["sc.hintTexts", num(now.hintTexts.length)],
+      ["sc.diff", now.difficulty ? diffTag(now.difficulty) : blank],
+      ["sc.desc", now.description ? esc(now.description) : blank],
+      ["sc.video", now.video ? `<a href="${esc(now.video)}" target="_blank" rel="noopener">${esc(now.video.replace(/^https?:\/\/(www\.)?/, ""))}</a>` : blank],
+    ].filter(Boolean);
+    const ask = t("sc.pubAsk", { name: now.name });
+    box.dataset.key = key;
+    box.innerHTML = `<div class="sc-del sc-sure-box" role="group" tabindex="-1" aria-label="${esc(ask)}"><p class="sc-del-q">${esc(ask)}</p>` +
+      `<dl class="sc-sum">${rows.map(([k, html]) => `<div><dt>${esc(t(k))}</dt><dd dir="auto">${html}</dd></div>`).join("")}</dl>` +
+      `<span class="field-hint">${esc(t("sc.pubHint"))}</span>` +
+      `<div class="sc-del-act"><button class="btn btn-sm btn-primary" type="button" data-sc-sure-yes>${icon("upload")}<span>${esc(t("sc.send"))}</span></button>` +
+      `<button class="btn btn-sm" type="button" data-sc-sure-no>${esc(t("rev.cancel"))}</button></div></div>`;
+    box.hidden = false;
+    scShowFoot(false);
+    scStatus.className = "sub-status field-wide";
+    scStatus.textContent = "";
+    // From its top, not its buttons, so it's read first
+    box.firstElementChild.focus({ preventScroll: true });
+    box.scrollIntoView({ block: "nearest", behavior: reduced ? "auto" : "smooth" });
     return false;
   }
   scf("sure").addEventListener("click", (e) => {
@@ -14606,6 +14676,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const made = editing && scLog && scEx && scEx.mapName && !scEx.onlyTeam ? await mapKeyAnyLang(scEx.mapName).catch(() => "") : "";
     if (made && made !== scMap) return scShow("err", esc(t("sc.err.ownMap", { map: mapName(made), course: mapName(scMap) })), "log");
     if (editing && !scSureNow(editing, { name, author, makers: scMakers.tagged(), map: scMap, difficulty: scDiff, description: desc, video, log: scLog, lobby: scLobby, notes: scNotesOut(), hints: scHintsChanged(), broken })) return;
+    if (!editing && !scPublishNow()) return;
     scBusy = true;
     scf("send").disabled = true;
     const done = () => { scBusy = false; scf("send").disabled = false; };
