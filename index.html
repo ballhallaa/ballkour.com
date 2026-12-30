@@ -4079,15 +4079,15 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "sc.step.from": "{what} {from} → {to}",
   "sc.step.mode": "mode",
   "sc.step.meters": "{count} m",
-  "sc.step.moved": "moved {count} m",
+  "sc.step.moved": "moved",
   "sc.step.grapples": "grapples",
   "sc.step.piledriver": "piledriver",
-  "sc.step.ring": "ring",
-  "sc.step.endRing": "end ring",
-  "sc.step.ringSize": "ring size",
+  "sc.step.ringResized": "start ring resized",
+  "sc.step.endRingResized": "end ring resized",
+  "sc.step.ringSize": "start ring size",
   "sc.step.goalOrbSize": "goal orb size",
   "sc.step.endRingSize": "end ring size",
-  "sc.step.ringColor": "ring color",
+  "sc.step.ringColor": "start ring color",
   "sc.step.endRingColor": "end ring color",
   "sc.step.lightShaftColor": "light shaft color",
   "sc.step.freewalk": "freewalk",
@@ -4103,8 +4103,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "sc.step.landingMoved": "end ring moved",
   "sc.step.objAdded": "{objects} added",
   "sc.step.objRemoved": "{objects} removed",
-  "sc.step.objMoved": "{objects} moved {count} m",
-  "sc.step.objResized": "{objects} resized {from} → {to}",
+  "sc.step.objMoved": "{objects} moved",
+  "sc.step.objResized": "{objects} resized",
   "sc.lastNone": "none",
   "sc.lastWhy": "Why: {reason}",
   "sc.undoneLast": "Undone {date}, Redo puts it back",
@@ -15164,13 +15164,12 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       : what === "team" ? t(`ed.spawn${n}`)
       : what === "point" ? t(n ? `ed.point${n}` : "sc.lastNone")
       : what.endsWith("Color") ? t(`cc.color.${n === 15 && what === "lightShaftColor" ? "none" : n}`) : t("sc.step.meters", { count: num(n) }));
-    const item = ([what, x, y, how, was, now]) => {
-      if (what === "moved") return t("sc.step.moved", { count: num(x) });
+    const item = ([what, x, y, how]) => {
+      if (what === "moved") return t("sc.step.moved");
+      if (what === "ring" || what === "endRing") return t(`sc.step.${what}Resized`);
       if (what === "landing") return t(`sc.step.landing${x}`);
       if (what !== "objects") return t("sc.step.from", { what: t(`sc.step.${what}`), from: value(what, x), to: value(what, y) });
-      const size = (n) => t("sc.step.meters", { count: num(n) });
-      return t(`sc.step.obj${how}`, { objects: t("ed.objCount", { count: num(y), name: t(SC_LOG_OBJECTS[x]) }),
-        ...(how === "Moved" ? { count: num(was) } : how === "Resized" ? { from: size(was), to: size(now) } : {}) });
+      return t(`sc.step.obj${how}`, { objects: t("ed.objCount", { count: num(y), name: t(SC_LOG_OBJECTS[x]) }) });
     };
     const lines = ({ gone, added }, rest) => [...gone.map((x) => ["del", t("sc.step.cp", { cp: x })]), ...added.map((x) => ["add", t("sc.step.cp", { cp: x })]), ...rest.map((x) => ["mid", x])];
     const cps = log ? lines(log.cps, log.cps.changed.map(([cps, what]) => at(what.map(item).join(", "), cps))) : [];

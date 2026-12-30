@@ -246,13 +246,13 @@ function objectsChanged(kind, x, y, sizeOf) {
   // One that has the course's size still does when the course's changed, which its settings say
   const same = (p, q) => p.size === q.size || sizes(p, q)[0] === sizes(p, q)[1];
   const spot = (o) => JSON.stringify(o.at), left = new Map(), said = new Map(), gone = [];
-  const say = (...what) => { const k = JSON.stringify(what); said.set(k, (said.get(k) || 0) + 1); };
+  const say = (how) => said.set(how, (said.get(how) || 0) + 1);
   for (const q of y) left.set(spot(q), [...(left.get(spot(q)) || []), q]);
   for (const p of x) {
     const there = left.get(spot(p)) || [], i = Math.max(0, there.findIndex((q) => same(p, q)));
     if (!there.length) { gone.push(p); continue; }
     const [q] = there.splice(i, 1);
-    if (!same(p, q)) say("Resized", ...sizes(p, q));
+    if (!same(p, q)) say("Resized");
   }
   const added = [...left.values()].flat(), near = [];
   if (gone.length * added.length <= MOST_CELLS) gone.forEach((p, i) => added.forEach((q, j) => { const far = apart(p.at, q.at); if (p.at && q.at && far <= MOVED_FAR) near.push([far, i, j]); }));
@@ -261,33 +261,33 @@ function objectsChanged(kind, x, y, sizeOf) {
     if (wasAt.has(i) || isAt.has(j)) continue;
     wasAt.add(i);
     isAt.add(j);
-    if (far > 2 * SAME) say("Moved", round(far));
-    if (!same(gone[i], added[j])) say("Resized", ...sizes(gone[i], added[j]));
+    if (far > 2 * SAME) say("Moved");
+    if (!same(gone[i], added[j])) say("Resized");
   }
   const count = [["Added", added.length - isAt.size], ["Removed", gone.length - wasAt.size]].filter(([, n]) => n);
-  return [...count.map(([how, n]) => ["objects", kind, n, how]), ...[...said].map(([k, n]) => ["objects", kind, n, ...JSON.parse(k)])];
+  return [...count.map(([how, n]) => ["objects", kind, n, how]), ...[...said].map(([how, n]) => ["objects", kind, n, how])];
 }
-/* What changed at one checkpoint, x in layout a and y in b, each [what, …]:
-     ["moved", how far in m]
+/* What changed at one checkpoint, x in layout a and y in b, each [what, …], without how far anything moved or its sizes, which
+   only made the log longer (user, 2026-12-30):
+     ["moved"]
      ["grapples" (as its abilities have it: how many, 7 for unlimited, + 8 a second of cooldown), from, to]
-     ["piledriver" (1 or 0), from, to], ["ring" or "endRing" (its size in m), from, to]
+     ["piledriver" (1 or 0), from, to], ["ring" (its start ring) or "endRing", "Resized"]
      ["ringColor", "endRingColor", or "lightShaftColor" (the game's number), from, to]
      ["landing", "Added", "Removed", or "Moved"] (where its end ring is, when that isn't on the next checkpoint. "Added" is also
        when that one moved and the ring stayed, so it isn't always the ring that moved)
      ["freewalk" (0 off, 2 while grappling or at fireball speed, 4 on, 6 only at fireball speed), from, to]
      ["bhops" (how many, or -1 for unlimited), from, to]
-     ["objects", kind (12: goal orbs), how many, "Added", "Removed", "Moved" (then how far in m), or "Resized" (then from
-       and to, in m)] */
+     ["objects", kind (12: goal orbs), how many, "Added", "Removed", "Moved", or "Resized"] */
 function cpChanged(x, y, a, b) {
   const far = apart(x.at, y.at), to = (what, p, q) => (p === q ? [] : [[what, p, q]]);
   const own = (cp, k, i, save) => (cp.colors[i] ? cp.colors[i] - 1 : save.colors[k]);
   const freewalk = (n) => (n % 8) & 6, bhops = (n) => [1, 2, 3, 4, 5, 0, -1, 0][Math.floor(n / 8) % 8];
   return [
-    ...(far > 2 * SAME ? [["moved", round(far)]] : []),
+    ...(far > 2 * SAME ? [["moved"]] : []),
     // The finish has no abilities of its own, so one that was the finish, or is now, has none to compare
     ...(x.grapples === null || y.grapples === null ? [] : [...to("grapples", x.grapples, y.grapples), ...to("piledriver", x.piledriver, y.piledriver)]),
     // Only where its own changed, as the course's say so once for all of them
-    ...["ring", "endRing"].flatMap((k) => (x[k] === y[k] ? [] : to(k, round(x[k] ?? a.sizes[k]), round(y[k] ?? b.sizes[k])))),
+    ...["ring", "endRing"].flatMap((k) => (x[k] === y[k] || round(x[k] ?? a.sizes[k]) === round(y[k] ?? b.sizes[k]) ? [] : [[k, "Resized"]])),
     ...Object.keys(COLORS).flatMap((k, i) => (x.colors[i] === y.colors[i] ? [] : to(`${k}Color`, own(x, k, i, a), own(y, k, i, b)))),
     // The finish has no end ring either
     ...(x.grapples === null || y.grapples === null || JSON.stringify(x.landing) === JSON.stringify(y.landing) ? [] : [["landing", !x.landing ? "Added" : !y.landing ? "Removed" : "Moved"]]),
@@ -363,15 +363,16 @@ export function textChanges(was, now) {
 
 /* ---------- In English ---------- */
 const color = (what, n) => (n === NO_SHAFT && what === "lightShaftColor" ? "None" : COLOR[n] || "Another color");
-const NAMES = { endRing: "end ring", ringColor: "ring color", endRingColor: "end ring color", lightShaftColor: "light shaft color", ringSize: "ring size", goalOrbSize: "goal orb size", endRingSize: "end ring size", team: "spawn", point: "control point" };
+const NAMES = { ring: "start ring", endRing: "end ring", ringColor: "start ring color", endRingColor: "end ring color", lightShaftColor: "light shaft color", ringSize: "start ring size", goalOrbSize: "goal orb size", endRingSize: "end ring size", team: "spawn", point: "control point" };
 const value = (what, n) => (what === "grapples" ? (n % 8 === 7 ? "unlimited" : String(n % 8)) + (n >= 8 ? ` (${Math.floor(n / 8)} s cooldown)` : "")
   : what === "piledriver" ? (n ? "on" : "off") : what === "freewalk" ? FREEWALK[n] : what === "bhops" ? (n < 0 ? "unlimited" : String(n))
   : what === "team" ? `Team ${n}` : what === "point" ? ["None", "First", "Second", "Third"][n] : what.endsWith("Color") ? color(what, n) : `${n} m`);
-function itemInWords([what, x, y, how, from, to]) {
-  if (what === "moved") return `moved ${x} m`;
+function itemInWords([what, x, y, how]) {
+  if (what === "moved") return "moved";
+  if (what === "ring" || what === "endRing") return `${NAMES[what]} resized`;
   if (what === "landing") return `end ring ${{ Added: "no longer on the next CP", Removed: "now on the next CP" }[x] || "moved"}`;
   if (what !== "objects") return `${NAMES[what] || what} ${value(what, x)} → ${value(what, y)}`;
-  return `${y} ${OBJECTS[x]}${s(y)} ${how.toLowerCase()}${how === "Moved" ? ` ${from} m` : how === "Resized" ? ` ${from} m → ${to} m` : ""}`;
+  return `${y} ${OBJECTS[x]}${s(y)} ${how.toLowerCase()}`;
 }
 const marked = (sign, list) => list.map((n) => `${sign}CP${n.includes("–") ? "s" : ""} ${n}`);
 // cps and hints as lines: "-" for what's gone, "+" for what's new, and what changed at the rest

@@ -302,7 +302,7 @@ test("a checkpoint's rings are ringSize and endRingSize, and older text that cal
   // The log of a change reads both, so only the new names aren't a change, and a new size is
   const { settings, cps, notes } = textChanges(old, now);
   assert.deepEqual([settings, cps, notes], [[], { gone: [], added: [], changed: [] }, null]);
-  assert.deepEqual(textChanges(old, now.replace('"ringSize": 3, "endRingSize": 4', '"ringSize": 5, "endRingSize": 6')).cps.changed, [[["0"], [["ring", 3, 5], ["endRing", 4, 6]]]]);
+  assert.deepEqual(textChanges(old, now.replace('"ringSize": 3, "endRingSize": 4', '"ringSize": 5, "endRingSize": 6')).cps.changed, [[["0"], [["ring", "Resized"], ["endRing", "Resized"]]]]);
   // With both, neither is lost without a word, and a mistake has the name that's there
   const row = (put) => now.replace('"ringSize": 3, "endRingSize": 4', put), both = row('"ringSize": 3, "ring": 4');
   assert.equal(I.numberCps(both), both);
@@ -554,7 +554,7 @@ test("a course's form gets what its last change did to its layout, and what a re
   const now = layout([0, 50, 100, 203, 300, 400], { grapples: { 50: 17, 200: 7 }, lines: { 100: ["object # 12 1 1 (5, 5, 6)", "object # 12 1 1 (6, 5, 5)", ...hint(1)], 300: hint(3) } });
   const { body } = await formData({ undo: [step("1", {}, ["name"]), step("2", { export: H.was })], redo: [step("3", { export: H.was })] }, { [H.now]: now, [H.was]: was });
   assert.equal(body.log, now);
-  assert.deepEqual(body.steps.undo, { at: "2", settings: [], cps: { gone: [], added: ["1"], changed: [[["2"], [["objects", 12, 1, "Added"], ["objects", 12, 1, "Moved", 1]]], [["3"], [["moved", 3]]]] }, hints: { gone: [], added: [], changed: ["4"] } });
+  assert.deepEqual(body.steps.undo, { at: "2", settings: [], cps: { gone: [], added: ["1"], changed: [[["2"], [["objects", 12, 1, "Added"], ["objects", 12, 1, "Moved"]]], [["3"], [["moved"]]]] }, hints: { gone: [], added: [], changed: ["4"] } });
   assert.deepEqual([body.steps.redo.at, body.steps.redo.cps.gone, body.steps.redo.cps.added], ["3", ["1"], []]);
 });
 
@@ -571,7 +571,7 @@ test("a goal orb says whether it moved or was resized, and nothing when only the
   const orbs = (...list) => ({ lines: { 100: list.map(([size, x]) => `object # 12 ${size} ${size} (${x}, 5, 5)`) } });
   const said = async (from, to, size) => (await formData({ undo: [step("2", { export: H.was })] },
     { [H.now]: layout([0, 100, 200], to), [H.was]: layout([0, 100, 200], from).replace("(2.5, 1, 2.5)", `(2.5, ${size}, 2.5)`) })).body.steps.undo;
-  assert.deepEqual((await said(orbs([1, 5], [1, 20]), orbs([1.45, 5], [1, 23], [1, 90]), 1)).cps.changed, [[["1"], [["objects", 12, 1, "Added"], ["objects", 12, 1, "Resized", 1, 1.45], ["objects", 12, 1, "Moved", 3]]]]);
+  assert.deepEqual((await said(orbs([1, 5], [1, 20]), orbs([1.45, 5], [1, 23], [1, 90]), 1)).cps.changed, [[["1"], [["objects", 12, 1, "Added"], ["objects", 12, 1, "Resized"], ["objects", 12, 1, "Moved"]]]]);
   // At 1 m before and after, whatever the course's is
   const same = await said(orbs([1, 5]), orbs([1, 5]), 1.5);
   assert.deepEqual([same.cps.changed, same.settings], [[], [["goalOrbSize", 1.5, 1]]]);
