@@ -1902,8 +1902,8 @@ async function pingPlayers(env, channel, ids, message, what, by = "") {
 }
 /* And in a direct message, for what isn't for everyone to see: the owner's to-do list (see toDo), what an admin did
    to the course of someone who isn't tagged as its maker, as a ping would name them (see senderOf), or to their name or
-   link (see changePlayer), and that someone's
-   tagged in a WIP course, or a WIP course of theirs was made or changed (see wipPost and wipEditPost). Someone who doesn't
+   link (see changePlayer), that someone's tagged in a WIP course, or a WIP course of theirs was made or changed (see
+   wipPost and wipEditPost), and that a course of theirs was published (see publishedPost). Someone who doesn't
    take DMs from server members, or isn't on the server, just doesn't get one (and `npx wrangler tail` says so). */
 async function tellPlayer(env, id, message, what) {
   if (env.NOTIFY_PLAYERS !== "on" || !env.DISCORD_BOT_TOKEN || !/^\d{17,20}$/.test(id || "")) return;
@@ -2744,7 +2744,8 @@ async function reviewClaim(request, env, ctx) {
    themselves (from December 2026, sending a course gave it), so a maker who'd rather stay anonymous isn't marked as
    one. It's never taken away, and the test copy never gives it.
    COURSES_CHANNEL (wrangler.toml) is where Ballkyrie posts each course as it's published, with its number, name, map, maker,
-   and who sent it (Anonymous, unless they tagged themselves as a maker, see senderOf), and a button to it. Without it, nothing is posted. courses.json:
+   and who sent it (Anonymous, unless they tagged themselves as a maker, see senderOf), and a button to it. Without it, nothing is posted. Its sender and every maker it tags get a DM that it's live too
+   (see publishedPost). courses.json:
      { "lastId": 3, "courses": [{ "id", "status": "approved", "hidden" (see "Hiding a course", with "hiddenAt" and "was"), or "deleted"
        (see "Deleting a course", where "purged": true says it was deleted completely) (and, from before December 2026, "pending" or "declined"),
        "name", "author", "makers" (the makers it tags, [{ id, name }], see readMakers), "map" (OverPy's settings key), "difficulty" ("", one of DIFFICULTIES, or a Progressive
@@ -5131,6 +5132,27 @@ function coursePost(c, site) {
     components: [{ type: 1, components: [{ type: 2, style: 5, label: "Open course", url: link }] }],
   };
 }
+// The DM that it's live, to whoever published it (mine), tagged or not, and to every maker it tags, besides the ping in
+// its post (user, 2026-12-30): publishing a WIP course ends the DMs about it, and someone who isn't tagged gets no ping.
+// Who sent it is only in the others', as its post says it, so a sender who isn't tagged isn't named there either.
+function publishedPost(c, site, mine) {
+  const [flag, map] = MAP_FLAGS[c.map], link = `${site}/courses/${c.n}`;
+  return {
+    embeds: [{
+      title: `Your course is live: ${flag} ${titleSafe(c.name)}`,
+      url: link,
+      color: GREEN,
+      description: `It's course ${c.n} on [ballkour.com](${link}) now, and players can submit their runs on it.\n\nThe code to play it in Overwatch is still being made. In a minute or two, you can get it with **Get code** on the course's page.\n\n${mine ? "To" : "You're tagged as one of its makers, so you can change it too. To"} change anything about the course, sign in with Discord on the site and press **Edit** on that page.`,
+      fields: [
+        { name: "Made by", value: madeBy(c) || "Anonymous", inline: true },
+        { name: "Map", value: map, inline: true },
+        ...(mine ? [] : [{ name: "Sent by", value: senderOf(c), inline: true }]),
+      ],
+      ...(Date.parse(c.sentAt) ? { timestamp: new Date(c.sentAt).toISOString() } : {}),
+    }],
+    components: [{ type: 1, components: [{ type: 2, style: 5, label: "Open course", url: link }] }],
+  };
+}
 // Where changes to courses are posted (with their undos and redos, broken and fixed marks, archives, and
 // deletions): COURSE_EDITS_CHANNEL (wrangler.toml), or COURSES_CHANNEL without it. Only new courses go in
 // COURSES_CHANNEL.
@@ -5273,13 +5295,16 @@ async function giveMapMaker(env, c, id, roles = null) {
   console.error(`course ${c.id}: Ballkyrie couldn't give ${id} Map Maker, Discord said ${r.status} ${(await r.text()).slice(0, 200)}`);
   return false;
 }
-// Once it's published: Map Maker for the makers it tags (known: their roles, from readMakers), and its post in
-// COURSES_CHANNEL
+// Once it's published: a DM to its sender and the makers it tags, Map Maker for those makers (known: their roles, from
+// readMakers), and its post in COURSES_CHANNEL. A DM that doesn't go through doesn't get in the way of the rest.
 async function afterPublish(env, c, site, known = new Map()) {
+  const told = Promise.all([...new Set([c.discord, ...toPing(c)])].map((id) => tellPlayer(env, id, publishedPost(c, site, id === c.discord), `course ${c.id}`)
+    .catch((e) => console.error(`course ${c.id}: couldn't tell ${id} it's live: ${(e && e.message) || e}`))));
   for (const id of newlyTagged(c)) {
     await giveMapMaker(env, c, id, known.get(id)).catch((e) => console.error(`course ${c.id}: couldn't give ${id} Map Maker: ${(e && e.message) || e}`));
   }
-  if (env.COURSES_CHANNEL && env.DISCORD_BOT_TOKEN) await postIn(env, env.COURSES_CHANNEL, coursePost(c, site), `course ${c.id}`);
+  if (env.COURSES_CHANNEL && env.DISCORD_BOT_TOKEN) await postIn(env, env.COURSES_CHANNEL, coursePost(c, site), `course ${c.id}`).catch((e) => console.error(`course ${c.id}: couldn't post it: ${(e && e.message) || e}`));
+  await told;
 }
 
 /* ---------- Players' own links ----------
