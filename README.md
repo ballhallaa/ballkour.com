@@ -209,6 +209,12 @@ To turn it on:
 
 Until those are set, runs can't be sent: the form stays hidden, and **Sign in with Discord** can't sign anyone in. (A `GITHUB_TOKEN` that can write the game repo works instead of the app, but then runs are committed as its owner.) The test copy needs its own secrets, and its `…workers.dev/api/login/callback` address added as a redirect too.
 
+### The log on Discord
+
+`LOG_CHANNEL` in `cloudflare/wrangler.toml` (#ballkour-log) gets a copy of everything Ballkyrie posts in the site's other channels: runs sent, checked, and taken off, claims to legacy runs, courses published, changed, archived, and marked broken, and beaten times. The copies ping nobody, and stay as they were when the post they're of changes later.
+
+What has no post of its own gets one just there: a run taken back, put back, or fixed, and a player's name or link changed, by them, a moderator, or an admin, with what it was before, who did it, and the reason. Ballkyrie's DMs aren't copied, as they're about what isn't for everyone, like WIP courses, or who sent a course that says Anonymous. The top 10s the game repo's leaderboard bot posts aren't either. It's all in "The log" in `cloudflare/worker.js`.
+
 ### Code and live data
 
 What players get comes from the game repo's `main` branch: the engine, the courses, and the FAQ, so a change reaches them once it's released. The live data is on the `live-data` branch, and changes without a release: the runs and boards, the in-game top 10s (`leaderboards/*.opy`), and every course's files (`src/courses/<n>-<name>/`). The in-game top 10s and courses are at the same paths as in the code, and the Worker reads those paths from `live-data` first, and from `main` when they aren't there (`isLive` and `repoFiles` in `cloudflare/worker.js`). So **Get code** compiles `main`'s code with the live top 10s and courses.
