@@ -98,21 +98,36 @@ function readCp(row) {
 // were in until 2026-12-29, in the details themselves (editor/import.js hintsIn)
 const textHints = (data, list) => [...rows(data.checkpoints).map((row, cp) => ({ cp, text: row.hintText })), ...rows(data.hintTexts), ...rows(list)]
   .filter((h) => Number.isInteger(h.cp) && typeof h.text === "string").map(({ cp, text }) => ({ cp, text })).sort((a, b) => a.cp - b.cp);
-// A save's text → what's compared, or null when it can't be read
-function readSave(text) {
+// A save's text → { d: all of it, inDetails: whether that's a form's details, data: the course data in it }, or null when it can't be read
+function openSave(text) {
   const d = parse(text);
   if (!d) return null;
   const inDetails = d.detailsVersion !== undefined || d.ballkourDetails !== undefined;
   // In quotes, it's a layout that isn't course data (see scDetailsText in index.html)
   const data = !inDetails ? d : isObj(d.courseData) ? d.courseData : typeof d.courseData === "string" ? parse(d.courseData) : {};
-  if (!data) return null;
+  return data ? { d, inDetails, data } : null;
+}
+function lobbyFrom({ d, inDetails, data }) {
+  const l = [inDetails ? d.lobby : null, data.lobby].find(isObj);
+  return { spot: vec(l && l.spot), angle: num(l && l.angle), tilt: num(l && l.tilt) };
+}
+// Where a save's text has its lobby → { spot (null for the usual one), angle, tilt }, or null when it was never moved or
+// turned, or the text can't be read
+export function savedLobby(text) {
+  const save = openSave(text), l = save && lobbyFrom(save);
+  return l && (l.spot || l.angle || l.tilt) ? l : null;
+}
+// → what's compared, or null when it can't be read
+function readSave(text) {
+  const save = openSave(text);
+  if (!save) return null;
+  const { d, inDetails, data } = save;
   const pick = (from, or) => Object.fromEntries(Object.entries(or).map(([k, v]) => [k, num(isObj(from) ? from[k] : v, v)]));
   const colors = Object.fromEntries(Object.entries(COLORS).map(([k, v]) => [k, colorOf(isObj(data.colors) ? data.colors[k] : v, k, v)]));
-  const l = [inDetails ? d.lobby : null, data.lobby].find(isObj);
   return {
     team: data.team === 2 ? 2 : 1, mode: line(data.mode),
     point: Number.isInteger(data.point) && data.point > 0 && data.point < 4 ? data.point : 0,
-    lobby: { spot: vec(l && l.spot), angle: num(l && l.angle), tilt: num(l && l.tilt) },
+    lobby: lobbyFrom(save),
     sizes: pick(data.sizes, SIZES), colors,
     cps: rows(data.checkpoints).map(readCp),
     hints: new Map(rows(data.hintEffects || data.hints).filter((h) => Number.isInteger(h.cp)).map((h) => [h.cp, JSON.stringify([h.points, h.times, h.actions, Array.isArray(h.anchors) ? h.anchors.map(anchorOf) : h.anchors], (k, v) => (isNum(v) ? round(v) : v))])),
