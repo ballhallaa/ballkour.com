@@ -46,7 +46,7 @@ test("courses changed, marked broken, and archived are copied", async () => {
 test("claims are copied, and who checked them is said", async () => {
   const site = make();
   await site.post("/api/claim", OTHER, { name: "OLDNAME" });
-  await site.post("/api/claim/review", MOD, { name: "OLDNAME", discord: OTHER.id, approve: false });
+  await site.post("/api/claim/review", MOD, { name: "OLDNAME", discord: OTHER.id, approve: false, reason: "No proof" });
   allCopied(site);
   assert.equal(logged(site).at(-1).embeds[0].footer.text, "By Mod");
   assert.ok(!others(site).at(-1).embeds[0].footer);

@@ -70,6 +70,6 @@ test("a run that isn't its player's best, or is turned down, pings nobody", asyn
   await site.post("/api/beaten", OTHER, { on: true });
   await send(site, PLAYER, "3:05.00");
   await send(site, PLAYER, "2:50.00");
-  await site.post("/api/review", MOD, { course: 1, id: "8", approve: false });
+  await site.post("/api/review", MOD, { course: 1, id: "8", approve: false, reason: "Cut video" });
   assert.equal(about(site).length, 0);
 });

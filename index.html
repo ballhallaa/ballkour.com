@@ -4172,7 +4172,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "rev.approve": "Approve",
   "rev.decline": "Turn down",
   "rev.askApprove": "Put {name}’s {time} on the board?",
-  "rev.askDecline": "Turn down {name}’s {time}? It won’t go on the board.",
+  "rev.askDecline": "Turn down {name}’s {time}? It won’t go on the board. They get pinged on our Discord with your reason, and everyone can see it there and on the run’s page.",
   "rev.yesApprove": "Yes, approve",
   "rev.yesDecline": "Yes, turn down",
   "rev.cancel": "Cancel",
@@ -4272,7 +4272,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "claim.view": "View runs",
   "claim.approve": "Link",
   "claim.askApprove": "Link the runs as {name} to {who}’s Discord?",
-  "claim.askDecline": "Turn down {who}’s claim to the runs as {name}?",
+  "claim.askDecline": "Turn down {who}’s claim to the runs as {name}? They get pinged on our Discord with your reason, and everyone can see it there.",
   "claim.yesApprove": "Yes, link",
   "claim.approved": "Linked: the runs as {name} are {who}’s now.",
   "claim.declinedNote": "Turned down {who}’s claim to the runs as {name}.",
@@ -10833,7 +10833,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (sent && sent.status === "pending") {
       return `<p class="pl-claim" role="status"><span class="pl-dcp-ok">${icon("check")}</span><span class="pl-claim-text">${esc(t("claim.waiting"))}</span></p>`;
     }
-    if (sent) return `<p class="pl-claim"><span class="pl-claim-text">${esc(t("claim.declined"))}</span></p>`;
+    if (sent) return `<p class="pl-claim"><span class="pl-claim-text">${esc(t("claim.declined"))}${sent.reason ? `<br>${esc(t("run.why", { reason: sent.reason }))}` : ""}</span></p>`;
     return `<div class="pl-claim"><p class="pl-claim-text"><b>${esc(t("claim.title"))}</b> ${esc(t("claim.what"))}</p>` +
       `<button class="btn btn-sm btn-primary" type="button" data-claim="${esc(name)}">${icon("link")}<span>${esc(t("claim.button"))}</span></button>` +
       (claimNote ? `<p class="pl-claim-note" role="alert">${esc(t(claimNote))}</p>` : "") + `</div>`;
@@ -11218,7 +11218,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
      or Esc puts the buttons back. Old ?check=<id> links (the Verify buttons from before runs had pages) pick that run
      out here and open its page. Everyone, reviewers too, sees every run under it, over the form (Submitted runs). */
   let reviewRuns = [];
-  let reviewAsk = null; // { id, approve, at }: the run whose buttons are asking, and when they started asking
+  let reviewAsk = null; // { id, approve, at, reason, err }: the run whose buttons are asking, when they started, and why it's turned down (see whyBox)
   const checkParam = (() => { try { return new URLSearchParams(location.search).get("check") || ""; } catch (e) { return ""; } })();
   /* ---------- Stats ----------
      At the very bottom of the page, for everyone: Runs and Page views, on a day picked in the history, or over the 7
@@ -12043,6 +12043,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     box.hidden = !checks && !blockedList && !hiddenList;
     sentShown();
     if (box.hidden) return;
+    // A reason being typed keeps its place when the list is drawn again
+    const typing = document.activeElement && document.activeElement.matches("#sub-review textarea[id]") ? document.activeElement : null;
+    const spot = typing && [typing.id, typing.selectionStart, typing.selectionEnd];
     // What approving it would do, as on its page (If approved now), once the boards are in
     const wouldDo = (r, c) => {
       const run = runsReady && c && cleanRun(r);
@@ -12070,6 +12073,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       (note ? `<p class="rev-note">${note}</p>` : "") +
       (reviewRuns.length ? `<ul class="rev-list">${reviewRuns.map(row).join("")}</ul>` : `<p class="rev-empty">${esc(t("rev.none"))}</p>`) +
       claimsHtml() : "") + hiddenListHtml(!checks) + blockedListHtml(!checks && !hiddenList);
+    const again = spot && document.getElementById(spot[0]);
+    if (again) { again.focus({ preventScroll: true }); again.setSelectionRange(spot[1], spot[2]); }
     const picked = checkParam && !reviewScrolled && box.querySelector(".rev-run.picked");
     if (picked) { reviewScrolled = true; picked.scrollIntoView({ block: "center" }); }
   }
@@ -12313,7 +12318,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const q = `rev-q-${esc(r.id)}${onItsPage ? "-page" : ""}`;
     return `<span class="rev-ask" role="group" aria-labelledby="${q}">` +
       `<span class="rev-q" id="${q}">${esc(t(ask.approve ? "rev.askApprove" : "rev.askDecline", { name: r.name, time: r.time }))}</span>` +
-      (ask.approve ? btn("yes", "check", t("rev.yesApprove"), "btn-primary") : btn("yes", "x", t("rev.yesDecline"), "btn-warn")) +
+      (ask.approve ? btn("yes", "check", t("rev.yesApprove"), "btn-primary") : whyBox(`${q}-why`, ask) + btn("yes", "x", t("rev.yesDecline"), "btn-warn")) +
       btn("cancel", "x", t("rev.cancel")) + `</span>`;
   }
   // The run a reviewer's button is for: one in Runs to check, or the one whose page is open
@@ -12327,7 +12332,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   function askReview(r, approve) {
     const before = reviewAsk;
     const was = before && reviewTarget(before.id);
-    reviewAsk = r ? { id: r.id, approve, at: performance.now() } : null;
+    reviewAsk = r ? { id: r.id, approve, at: performance.now(), reason: "", err: "" } : null;
     // Redraws its buttons wherever they are (its row, its page), and hands back the ones on screen
     const redo = (x) => {
       let shown = null;
@@ -12344,9 +12349,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       // Cancel goes back to the button they'd pressed
       if (!r && box) box.querySelector(`[data-act="${before.approve ? "approve" : "decline"}"]`).focus();
     }
-    // Cancel has focus, so pressing Enter twice doesn't send it
-    if (r) { const box = redo(r); if (box) box.querySelector('[data-act="cancel"]').focus(); }
+    // Cancel has focus, or the reason when it needs one, so pressing Enter twice doesn't send it
+    if (r) { const box = redo(r); if (box) box.querySelector(approve ? '[data-act="cancel"]' : "textarea").focus(); }
   }
+  const onReviewWhy = (e) => { if (reviewAsk && e.target.closest("[data-id] .why-box")) whyTyped(e.target, reviewAsk); };
   function onReviewKey(e) {
     if (e.key === "Escape" && reviewAsk && e.target.closest(".rev-ask")) { e.preventDefault(); askReview(null); }
   }
@@ -12360,12 +12366,19 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (act === "cancel") { askReview(null); return; }
     // Yes: a double-click on Approve or Turn down, or a tap that lands twice, doesn't count as Yes too
     if (act !== "yes" || !reviewAsk || reviewAsk.id !== r.id || performance.now() - reviewAsk.at < 500) return;
-    const approve = reviewAsk.approve;
+    const ask = reviewAsk, { approve, reason } = ask;
+    if (!approve && !reason.trim()) {
+      const box = b.closest(".rev-actions");
+      ask.err = "run.err.reason";
+      box.innerHTML = reviewActions(r, pl.contains(box));
+      box.querySelector("textarea").focus();
+      return;
+    }
     reviewAsk = null;
     b.closest(".rev-actions").querySelectorAll("button").forEach((x) => { x.disabled = true; });
     let out = {};
     try {
-      const res = await fetch("/api/review", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ course: r.course, id: r.id, approve }) });
+      const res = await fetch("/api/review", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ course: r.course, id: r.id, approve, ...(approve ? {} : { reason }) }) });
       out = await res.json().catch(() => ({}));
     } catch (err) { out = {}; }
     if (out.ok || out.error === "gone") {
@@ -12378,6 +12391,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       if (runId === r.id) { renderRunTags(); renderRunCheck(out.ok ? "" : note); renderRunStats(); }
     } else {
       const why = esc(t("rev.fail"));
+      if (!approve && !reviewAsk) reviewAsk = ask; // still asking, with their reason
       renderReview(why);
       if (runId === r.id) renderRunCheck(why);
     }
@@ -12523,7 +12537,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
      by on the boards now, View runs (the name's panel), Link, and Turn down. Link and Turn down ask first, like a run's.
      Legacy runs have no videos, so moderators ask the player for proof on Discord before they link them. */
   let reviewClaims = [];
-  let claimAsk = null; // { key, approve, at }: the claim whose buttons are asking, and when they started asking
+  let claimAsk = null; // { key, approve, at, reason, err }: the claim whose buttons are asking, as reviewAsk
   let claimRevNote = ""; // what happened to the last one checked, as HTML, until the list is drawn again
   const claimKey = (x) => `${x.discord}:${x.name}`;
   const discordName = (id) => (PLAYERS.get(id) || {}).name || id;
@@ -12567,7 +12581,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const vars = { name: x.name, who: discordName(x.discord) };
     return `<span class="rev-ask" role="group" aria-labelledby="claim-q-${i}">` +
       `<span class="rev-q" id="claim-q-${i}">${esc(t(claimAsk.approve ? "claim.askApprove" : "claim.askDecline", vars))}</span>` +
-      (claimAsk.approve ? btn("yes", "link", t("claim.yesApprove"), "btn-primary") : btn("yes", "x", t("rev.yesDecline"), "btn-warn")) +
+      (claimAsk.approve ? btn("yes", "link", t("claim.yesApprove"), "btn-primary") : whyBox(`claim-why-${i}`, claimAsk) + btn("yes", "x", t("rev.yesDecline"), "btn-warn")) +
       btn("cancel", "x", t("rev.cancel")) + `</span>`;
   }
   // Draws the list again with one claim's buttons asking (or none), and focuses that claim's act button
@@ -12575,7 +12589,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     claimAsk = ask;
     renderReview();
     const b = $$("#sub-review [data-claim-review]").find((y) => y.dataset.claimReview === focusKey && y.dataset.act === act);
-    if (b) b.focus();
+    const why = ask && !ask.approve && $("#sub-review .rev-ask [id^=claim-why]");
+    if (why) why.focus(); else if (b) b.focus();
   }
   async function onClaimReview(e) {
     const b = e.target.closest("[data-claim-review]");
@@ -12584,17 +12599,18 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (!x) return;
     const key = claimKey(x), act = b.dataset.act;
     if (act === "view") { openPlayer(legacyKey(x.name), 0); return; }
-    // Cancel has focus, so pressing Enter twice doesn't send it
-    if (act === "approve" || act === "decline") { askClaim({ key, approve: act === "approve", at: performance.now() }, key, "cancel"); return; }
+    // Cancel has focus, or the reason when it needs one, so pressing Enter twice doesn't send it
+    if (act === "approve" || act === "decline") { askClaim({ key, approve: act === "approve", at: performance.now(), reason: "", err: "" }, key, "cancel"); return; }
     if (act === "cancel") { askClaim(null, key, claimAsk && claimAsk.approve ? "approve" : "decline"); return; }
     // Yes: a double-click on Link or Turn down, or a tap that lands twice, doesn't count as Yes too
     if (act !== "yes" || !claimAsk || claimAsk.key !== key || performance.now() - claimAsk.at < 500) return;
-    const approve = claimAsk.approve;
+    const ask = claimAsk, { approve, reason } = ask;
+    if (!approve && !reason.trim()) { askClaim({ ...ask, err: "run.err.reason" }, key, "yes"); return; }
     claimAsk = null;
     b.closest(".rev-actions").querySelectorAll("button").forEach((y) => { y.disabled = true; });
     let out = {};
     try {
-      const res = await fetch("/api/claim/review", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: x.name, discord: x.discord, approve }) });
+      const res = await fetch("/api/claim/review", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: x.name, discord: x.discord, approve, ...(approve ? {} : { reason }) }) });
       out = await res.json().catch(() => ({}));
     } catch (err) { out = {}; }
     const vars = { name: x.name, who: discordName(x.discord) };
@@ -12602,14 +12618,19 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       reviewClaims = reviewClaims.filter((y) => y !== x);
       await reloadRuns();
       claimRevNote = esc(t(out.ok ? (approve ? "claim.approved" : "claim.declinedNote") : "claim.gone", vars));
-    } else claimRevNote = esc(t(out.error === "taken" ? "claim.takenRev" : "rev.fail", vars));
+    } else {
+      claimRevNote = esc(t(out.error === "taken" ? "claim.takenRev" : "rev.fail", vars));
+      if (!approve && !claimAsk) claimAsk = ask; // still asking, with their reason
+    }
     renderReview();
   }
   $("#sub-review").addEventListener("keydown", onReviewKey);
   $("#sub-review").addEventListener("click", onReview);
+  $("#sub-review").addEventListener("input", onReviewWhy);
+  $("#sub-review").addEventListener("input", (e) => { if (claimAsk && /^claim-why/.test(e.target.id)) whyTyped(e.target, claimAsk); });
   $("#sub-review").addEventListener("click", onClaimReview);
   $("#sub-review").addEventListener("keydown", (e) => {
-    if (e.key !== "Escape" || !claimAsk || !e.target.closest(".rev-ask [data-claim-review]")) return;
+    if (e.key !== "Escape" || !claimAsk || !e.target.closest(".rev-ask [data-claim-review], .rev-ask [id^=claim-why]")) return;
     e.preventDefault();
     askClaim(null, claimAsk.key, claimAsk.approve ? "approve" : "decline");
   });
@@ -18252,7 +18273,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const offBy = off && off.by ? PLAYERS.get(off.by) || (me && me.id === off.by ? me : null) : null;
     const offOn = off ? { date: formatDate(String(off.at).slice(0, 10)), name: off.takenBack ? caps(off.name) : offBy ? offBy.name : "", ref: !off.takenBack && offBy ? off.by : "" } : null;
     const gone = off ? withDate(off.takenBack ? "run.takenBackOn" : offBy ? "run.takenOffBy" : "run.takenOffOn", offOn) : "";
-    const why = off && off.reason ? esc(t("run.why", { reason: off.reason })) : "";
+    const said = off ? off.reason : x.group === "declined" ? x.run.reason : ""; // why it's off, or was turned down
+    const why = said ? esc(t("run.why", { reason: said })) : "";
     let html = "";
     if (x.group === "pending" && reviewer) {
       html = `<div class="sub-review run-check"><p class="rev-title">${icon("eye")}<span>${esc(t("run.check"))}</span></p>` +
@@ -18491,6 +18513,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   }
   pl.addEventListener("close", leaveRun);
   pl.addEventListener("keydown", onReviewKey);
+  pl.addEventListener("input", onReviewWhy);
   pl.addEventListener("click", (e) => {
     if (!runId) return;
     // All runs: the page goes there (the panel closes), and the address goes back before /runs goes in
