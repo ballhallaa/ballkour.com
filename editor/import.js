@@ -1253,15 +1253,15 @@ rule "Checkpoints":
   const UNLIMITED = "Unlimited";
   const MOST_COUNT = 5, MOST_COOLDOWN = 5;
   // The cooldown a checkpoint has when its text doesn't say (user, 2026-12-30), the same as a new one's in the editor
-  // (NEW_CP_COOLDOWN in the game's src/engine/editor/editor.opy). With no grapples there's nothing to wait for, so it's none.
+  // (NEW_CP_COOLDOWN in the game's src/engine/editor/editor.opy). With 0 grapples too, so it's
+  // there once the editor gives the checkpoint one (it said 0 s; user, 2026-12-30). 0 is always none, and always said.
   const USUAL_COOLDOWN = 5;
-  const cooldownUnsaid = (count) => (count === 0 ? 0 : USUAL_COOLDOWN);
   const FREEWALKS = { Off: 0, "Grapple/Fireball": 2, On: 4, Fireball: 6 };
   const countWord = (n) => (n === 7 ? UNLIMITED : n <= MOST_COUNT ? n : null);
   function abilityWords(grapples, piledriver) {
     const count = countWord(grapples % 8), cooldown = Math.floor(grapples / 8);
     if (!Number.isInteger(grapples) || grapples < 0 || count === null || cooldown > MOST_COOLDOWN || (piledriver !== 0 && piledriver !== 1)) return null;
-    return { grapples: count, ...(cooldown !== cooldownUnsaid(count) ? { grappleCooldown: cooldown } : {}), piledriver: piledriver === 1 };
+    return { grapples: count, ...(cooldown !== USUAL_COOLDOWN ? { grappleCooldown: cooldown } : {}), piledriver: piledriver === 1 };
   }
   // What's usual, no freewalk and 1 bhop, is left out
   function ruleWords(rules) {
@@ -1884,7 +1884,7 @@ rule "Checkpoints":
   // already, as abilityWords wrote it.
   function saidCooldown(text, row) {
     const [was, now] = CP_RENAMES[0], said = row[now] ?? row[was], at = valueAt(text, "grapples");
-    if (!at || row.grapples === undefined || row.grapples === 0) return text;
+    if (!at || row.grapples === undefined) return text;
     if (said === undefined) return `${text.slice(0, at[1])}, "${now}": 0${text.slice(at[1])}`;
     const its = said === USUAL_COOLDOWN && valueAt(text, now);
     return its && new RegExp(`^\\s*,\\s*"${now}"\\s*:\\s*${USUAL_COOLDOWN}$`).test(text.slice(at[1], its[1])) ? text.slice(0, at[1]) + text.slice(its[1]) : text;
@@ -2055,7 +2055,7 @@ rule "Checkpoints":
       if (row.piledriver === undefined) wrong(`${at} needs "piledriver", true or false`);
       if (typeof row.piledriver !== "boolean") wrong(`${at}'s "piledriver" should be true or false`);
       const grapples = count(row.grapples, `${at}'s "grapples"`);
-      return [grapples + 8 * int(row[wait] ?? (isFirst ? 0 : cooldownUnsaid(grapples)), `${at}'s "${wait}"`, 0, MOST_COOLDOWN), 0, row.piledriver ? 1 : 0];
+      return [grapples + 8 * int(row[wait] ?? (isFirst ? 0 : USUAL_COOLDOWN), `${at}'s "${wait}"`, 0, MOST_COOLDOWN), 0, row.piledriver ? 1 : 0];
     };
     // A color's name, or its number, as they were written until 2026-12-29 (and one with no name still is)
     const color = (part, v, where) => {
