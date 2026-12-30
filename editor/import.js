@@ -1370,6 +1370,11 @@ rule "Checkpoints":
   const DEFAULT_WORD = "Default";
   const isDefault = (v) => v === undefined || v === null || (typeof v === "string" && v.trim().toLowerCase() === DEFAULT_WORD.toLowerCase());
   const lobbyWords = (lobby) => (isDefault(lobby) ? DEFAULT_WORD : isDefault(lobby.spot) ? { ...lobby, spot: DEFAULT_WORD } : lobby);
+  /* A form's details' "course": its number, or "Unpublished" for one that isn't on the site yet (null until 2026-12-29,
+     still read, in any case: user) */
+  const UNPUBLISHED = "Unpublished";
+  const isUnpublished = (v) => v === null || (typeof v === "string" && v.trim().toLowerCase() === UNPUBLISHED.toLowerCase());
+  const courseWord = (n) => (Number.isInteger(n) && n >= 0 ? n : UNPUBLISHED);
   function courseData(ex) {
     const d = (i) => (typeof ex.defaults[i] === "number" ? ex.defaults[i] : TEMPLATE_DEFAULTS[i]);
     const last = ex.cps.length - 1;
@@ -1499,6 +1504,7 @@ rule "Checkpoints":
     if (mark !== 1) return '"detailsVersion" should be 1';
     const extra = extraKey(d, "The details have", [...DETAILS_ORDER, "ballkourDetails", "author"], ["ballkourDetails", "author"]);
     if (extra) return extra;
+    if (d.course !== undefined && !isUnpublished(d.course) && !(Number.isInteger(d.course) && d.course >= 0)) return `"course" should be a course's number, or "${UNPUBLISHED}"`;
     const text = ["name", "author", "map", "difficulty", "description", "video"].find((k) => typeof (d[k] ?? "") !== "string");
     if (text) return `"${text}" should be text in quotes`;
     const [from, to, more] = (d.difficulty || "easy").split("-").map((k) => HOW_HARD.indexOf(k)); // as the page's difficultyOk
@@ -1690,13 +1696,14 @@ rule "Checkpoints":
     const [pad] = /[ \t]*(?="makers"\s*:\s*$)/.exec(text.slice(0, at[0]));
     return text.slice(0, at[0]) + stacked(makers, pad).replace(/\n/g, text.includes("\r\n") ? "\r\n" : "\n") + text.slice(at[1]);
   }
-  // A form's details with their mark by its name now, and whoever "author" said in their makers (see detailsAuthor)
+  // A form's details with their mark by its name now, "Unpublished" where their course was null, and whoever "author" said in their makers (see detailsAuthor)
   function newDetails(text) {
     if (!isDetails(text)) return text;
     let d;
     try { d = JSON.parse(withoutNotes(text)); } catch (e) { return text; }
     const rename = (was, now) => { const at = withoutNotes(text).search(new RegExp(`"${was}"\\s*:`)); text = `${text.slice(0, at)}"${now}"${text.slice(at + was.length + 2)}`; };
     if (d.ballkourDetails !== undefined && d.detailsVersion === undefined) rename("ballkourDetails", "detailsVersion");
+    if (d.course === null) text = dataWith(text, "course", UNPUBLISHED);
     if (typeof d.author !== "string") return text;
     const tagged = (Array.isArray(d.makers) ? d.makers : []).filter((m) => m && typeof m === "object");
     const makers = splitNames(detailsAuthor(d)).map((name) => tagged.find((m) => makerName(m).toLowerCase() === name.toLowerCase()) || name);
@@ -1743,7 +1750,7 @@ rule "Checkpoints":
   }
   // Course data in a form's details, with these makers, and its name and map as theirs
   const inDetails = (text, makers, n) =>
-    saidOnce(`{\n  "detailsVersion": 1,\n  "course": ${n >= 0 ? n : null},\n  "makers": ${stacked(makers, "  ")},\n  "courseData": ${withoutAuthor(text).trim().replace(/\n(?=.)/g, "\n  ")}\n}\n`);
+    saidOnce(`{\n  "detailsVersion": 1,\n  "course": ${JSON.stringify(courseWord(n))},\n  "makers": ${stacked(makers, "  ")},\n  "courseData": ${withoutAuthor(text).trim().replace(/\n(?=.)/g, "\n  ")}\n}\n`);
   // The text with these of a form's fields too ({ difficulty, description, video }), where it has none of its own. Course
   // data on its own goes in a form's details for them, with these makers.
   function textWithFields(text, fields, makers, n = -1) {
@@ -2133,7 +2140,7 @@ rule "Checkpoints":
     return out;
   }
 
-  const api = { isOldFormat, textWithFields, textWithSet, detailsFields, detailsHints, takeHints, putHints, latestExport, clearedCps, latestLobby, loggedMakers, parseExport, parseCode, courseFiles, codeFiles, newCourseFiles, simplify, slug, gamemodeSetting, defaultMode, opyString, hintLines, withHintTexts, cpLocs, objectCounts, isCourseData, withoutNotes, courseData, readCourseData, exportLines, valueAt, dataWithLobby, dataWithTeam, withTeam, numberCps, layoutKey, isDetails, detailsWrong, withData, dataWithAuthor, withoutAuthor, bareData, wholeData, tidyText, textWith, detailsMakers, textWithMakers, plainData, inDetails, blankDetails, blankCourse, lobbyWords, isDefault };
+  const api = { isOldFormat, textWithFields, textWithSet, detailsFields, detailsHints, takeHints, putHints, latestExport, clearedCps, latestLobby, loggedMakers, parseExport, parseCode, courseFiles, codeFiles, newCourseFiles, simplify, slug, gamemodeSetting, defaultMode, opyString, hintLines, withHintTexts, cpLocs, objectCounts, isCourseData, withoutNotes, courseData, readCourseData, exportLines, valueAt, dataWithLobby, dataWithTeam, withTeam, numberCps, layoutKey, isDetails, detailsWrong, withData, dataWithAuthor, withoutAuthor, bareData, wholeData, tidyText, textWith, detailsMakers, textWithMakers, plainData, inDetails, blankDetails, blankCourse, lobbyWords, isDefault, courseWord, isUnpublished };
   // Node (the tests) by its own process object, as the worker has a module stand-in of its own for OverPy
   if (typeof process === "object" && process.versions && process.versions.node) module.exports = api;
   else root.BallkourImport = api;

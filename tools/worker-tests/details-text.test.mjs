@@ -51,6 +51,22 @@ test("a lobby taken out of the course data comes back as Default, and that doesn
   assert.match(I.numberCps(now.replace('"team": 1,\n  "lobby": "Default",', '"team": 1, // mine')), /"team": 1, \/\/ mine\n {2}"lobby": "Default",\n {2}"sizes"/);
 });
 
+test("a course that isn't on the site yet says Unpublished, and null in older text does too", () => {
+  const now = I.inDetails(I.courseData(I.readCourseData(data)), [TAGGED], -1), put = (course) => now.replace('"course": "Unpublished"', `"course": ${course}`);
+  assert.match(now, /^\{\n {2}"detailsVersion": 1,\n {2}"course": "Unpublished",\n/);
+  assert.match(I.inDetails(data, [TAGGED], 8), /\n {2}"course": 8,\n/);
+  assert.match(I.blankDetails({ map: "Rialto", makers: [] }), /\n {2}"course": "Unpublished",\n/);
+  assert.equal(I.tidyText(put("null")), now);
+  assert.equal(I.tidyText(put("null").replace(/\n/g, "\r\n")), now.replace(/\n/g, "\r\n"));
+  assert.deepEqual([now, put("null"), put("8"), put('"unpublished"')].map(I.isOldFormat), [false, true, false, false]);
+  for (const course of ["null", "0", "8", '"Unpublished"', '" unpublished "']) assert.equal(I.readCourseData(put(course)).name, "Old");
+  for (const course of ['"abc"', '"8"', '""', "-1", "1.5", "true", "[]", "{}"])
+    assert.throws(() => I.readCourseData(put(course)), (e) => e.detail === '"course" should be a course\'s number, or "Unpublished"', course);
+  // Taken out, it's never in the way
+  const gone = now.replace('  "course": "Unpublished",\n', "");
+  assert.deepEqual([I.readCourseData(gone).name, I.isOldFormat(gone)], ["Old", false]);
+});
+
 test("a lobby that's null in older text says Default, and so does its spot", () => {
   const now = I.courseData(I.readCourseData(data)), put = (lobby) => now.replace('"lobby": "Default"', `"lobby": ${lobby}`);
   const turned = '{ "spot": "Default", "angle": 90, "tilt": 0 }', lobby = { spot: null, angle: 90, tilt: 0 };
@@ -198,7 +214,7 @@ test("someone tagged in Make a course is in the details, and the course reads th
   const out = I.textWithMakers(data, [TAGGED, "C"], 16), all = JSON.parse(I.withoutNotes(out));
   assert.deepEqual([all.detailsVersion, all.course, all.makers, all.courseData.author], [1, 16, [TAGGED, "C"], undefined]);
   assert.match(out, /its name in the game/);
-  assert.equal(JSON.parse(I.withoutNotes(I.textWithMakers(data, [TAGGED]))).course, null);
+  assert.equal(JSON.parse(I.withoutNotes(I.textWithMakers(data, [TAGGED]))).course, "Unpublished");
   const read = I.readCourseData(I.plainData(out, () => ""));
   assert.deepEqual([read.author, read.name, read.cps], ["B & C", "Old", I.readCourseData(data).cps]);
   assert.deepEqual(I.detailsMakers(out), [TAGGED, "C"]);
