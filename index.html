@@ -725,6 +725,9 @@ main:focus { outline: none; }
 .sc-diff-menu .menu-group { grid-column: 1 / -1; }
 .sc-diff-menu .tag-diff.prog { gap: 4px; letter-spacing: .04em; }
 .sc-mine { padding: 0 18px 16px; }
+/* Your courses, under the form: a line and space over it, as the Archive and Delete just above are for the course being
+   changed, not for this list */
+#sc-mine { padding-top: 16px; border-top: 1px solid var(--line); }
 /* Changing a course of theirs (see scStartEdit): what's being changed, over the form, with Cancel */
 .sc-editing { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 10px 12px; border: 1px solid rgba(79, 163, 255, .4); border-radius: 10px; background: rgba(79, 163, 255, .08); font: 600 14px/1.35 var(--body); color: var(--ink); }
 .sc-form #sc-reason { min-height: 60px; font: 500 15px/1.4 var(--body); }
