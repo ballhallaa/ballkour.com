@@ -168,14 +168,14 @@ export function makeSite({ files = {}, env = {} } = {}) {
     throw new Error(`the Worker asked for ${url.href}, which the tests have no stand-in for`);
   };
 
-  const kept = new Map();
+  const kept = new Map(), about = new Map(); // about: each key's metadata
   const storage = {
     map: kept,
     get: async (k, type) => { const v = kept.get(k); return v === undefined ? null : (type === "json" || (type && type.type === "json")) ? JSON.parse(v) : v; },
     getWithMetadata: async (k, type) => ({ value: await storage.get(k, type), metadata: null }),
-    put: async (k, v) => { kept.set(k, String(v)); },
-    delete: async (k) => { kept.delete(k); },
-    list: async ({ prefix = "" } = {}) => ({ keys: [...kept.keys()].filter((k) => k.startsWith(prefix)).map((name) => ({ name })), list_complete: true }),
+    put: async (k, v, { metadata } = {}) => { kept.set(k, String(v)); if (metadata) about.set(k, metadata); else about.delete(k); },
+    delete: async (k) => { kept.delete(k); about.delete(k); },
+    list: async ({ prefix = "" } = {}) => ({ keys: [...kept.keys()].filter((k) => k.startsWith(prefix)).map((name) => ({ name, ...(about.has(name) ? { metadata: about.get(name) } : {}) })), list_complete: true }),
   };
   const cache = new Map();
   const caches = { default: {

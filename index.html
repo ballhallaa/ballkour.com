@@ -1431,6 +1431,12 @@ button.dc-open { padding: 0; border: 0; background: none; text-align: left; curs
 .pl-url-field input { flex: 1; min-width: 6ch; height: 100%; padding: 0 12px 0 1px; border: 0; background: none; color: var(--ink); font: 500 14.5px/1 var(--body); outline: none; }
 .pl-name-form .pl-url-field input { padding-left: 12px; }
 .pl-url-go { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+/* Change this player, in anyone else's panel for admins: the same box, with a field for each thing they can change */
+.pl-admin .run-own-field, .pl-admin-checks { flex: 1 1 100%; }
+.pl-admin .run-own-field:not(.is-link) input { padding-left: 12px; }
+.pl-admin-hint { font: 400 13px/1.4 var(--body); color: var(--ink-3); }
+.pl-admin-checks { display: grid; justify-items: start; gap: 4px; }
+.pl-admin-last { flex-basis: 100%; margin: 0; font-size: 13px; color: var(--ink-3); overflow-wrap: anywhere; }
 /* Their own panel: their stats on their Discord profile, or the button that puts them there */
 .pl-dcp { margin: 0 18px 16px; padding: 12px 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; border: 1px solid rgba(88, 101, 242, .35); border-radius: 10px; background: rgba(88, 101, 242, .07); font: 400 14px/1.45 var(--body); color: var(--ink-2); }
 .pl-dcp-text { flex: 1 1 220px; }
@@ -4280,6 +4286,20 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "name.bad": "That name won’t work. It needs 3 to 12 letters, numbers, hyphens, or underscores (2 to 8 Chinese, Japanese, or Korean characters), with no spaces, other symbols, or emoji.",
   "name.none": "You don’t have any runs to change the name on yet.",
   "name.saved": "Your runs say {name} now.",
+  "name.locked": "An admin set this, so you can’t change it.",
+  "adm.what": "<b>Admin:</b> change this player’s name, link, and more.",
+  "adm.whatLegacy": "<b>Admin:</b> change this name on the legacy boards.",
+  "adm.open": "Change this player",
+  "adm.ask": "Change what’s wrong, then save. Ballkyrie sends them a DM about what changed.",
+  "adm.askLegacy": "The new name goes on every run under this one. It isn’t linked to a Discord account, so nobody gets a DM.",
+  "adm.name": "Name on the boards",
+  "adm.link": "Link",
+  "adm.linkHint": "Leave it empty to use their number ID.",
+  "adm.lock": "They can’t change their name or link themselves",
+  "adm.hide": "Hide their Discord name and picture on the site",
+  "adm.reason": "Reason (optional)",
+  "adm.last": "Last changed by {name} on {date}",
+  "adm.saved": "Saved. Everyone sees it within a few minutes.",
   "run.up": "On the board",
   "run.slower": "Old best",
   "run.slowerSent": "Slower",
@@ -6898,6 +6918,12 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   let nameDraft = null; // what's typed in it, kept when the panel is drawn again
   let nameNote = ""; // why the last Save didn't go through, as a translation key
   let nameNow = ""; // the name the box shows, for Save to tell whether it changed
+  // And for Change this player (see adminHtml)
+  let admDraft = null; // what's in the form, while it's open: { name, link, locked, hidden, reason }
+  let admNote = ""; // why the last Save didn't go through, as a translation key
+  let admBad = ""; // and the field it's about
+  let admDone = false; // just saved, so the box says so
+  let admName = ""; // the name on the boards as the panel shows it, for Save to tell whether it changed
   function applyLinks(data) {
     LINKS.clear();
     const players = data && data.players && typeof data.players === "object" ? data.players : {};
@@ -7086,8 +7112,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const modesHtml = plModesHtml(modes, mode);
     if (plView === "runs" && runsIn(shown)) return html + modesHtml + allRunsHtml(shown);
     // Their name on the boards, their link, and their stats on Discord profile in their own panel (Remove the name in
-    // someone else's, for moderators) are about the player, not the runs a tab shows, so they're under the name, above the tabs
-    const account = mine ? (ranNone ? "" : nameHtml(named.name)) + linkHtml() + (ranNone ? "" : beatenHtml()) + profileHtml() : modLinkHtml(key);
+    // someone else's, for moderators, or Change this player, for admins) are about the player, not the runs a tab shows, so they're under the name, above the tabs
+    const account = mine ? (ranNone ? "" : nameHtml(named.name)) + linkHtml() + (ranNone ? "" : beatenHtml()) + profileHtml() : me && me.admin ? adminHtml(key, ranNone ? "" : named.name) : modLinkHtml(key);
     html += (account ? `<div class="pl-account">${account}</div>` : "") + modesHtml;
     // Rating, Place, and Top % open the Player ratings (on the view's tab) with their row marked (see openBoard), and
     // Runs lists every run of theirs here. Before they're rated, or before their first run, there's nothing to open.
@@ -7518,6 +7544,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     nameEditing = false;
     nameDraft = null;
     nameNote = "";
+    admDraft = null;
+    admNote = admBad = "";
+    admDone = false;
+    askRules(key);
     plOpen.clear();
     if (n) plOpen.add(String(n));
     if (!pl.open) pl.showModal();
@@ -9642,7 +9672,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const pfp = p && isPic(p.avatar) ? `<img class="run-pfp" src="${esc(p.avatar)}" alt="" width="18" height="18">` : "";
     return esc(t(key)).replace("Ballkyrie", `<span class="pl-bot">${pfp}<span>Ballkyrie</span></span>`);
   };
-  let me = null; // who's signed in: { id, name, avatar, reviewer, profile, role, courses } from /api/me
+  let me = null; // who's signed in: { id, name, avatar, reviewer, admin, profile, role, courses, locked } from /api/me
   // The same checks as the Worker's, which go by a BattleTag's (Overwatch names are BattleTags): letters, numbers,
   // hyphens, or underscores, with at least one letter or number, and no spaces, NAME_MIN to NAME_MAX long. Blizzard
   // allows 3 to 12 Latin letters, or 2 to 8 Chinese characters (and Korean ones), so a 漢字, 한글, or かな character
@@ -9758,6 +9788,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // Their in-game name: the one they used last time on this device, or on their newest run
   function fillName() {
     const name = subField("name");
+    // The one an admin keeps them on, if any: their runs go on under it whatever's here
+    name.readOnly = isLocked() && !!me.locked;
+    name.title = name.readOnly ? t("name.locked") : "";
+    if (name.readOnly) name.value = me.locked;
     if (name.value || !me) return;
     try { name.value = cleanName(caps(JSON.parse(localStorage.getItem("ballkour-submit") || "{}").name || "")); } catch (e) { /* private mode */ }
     if (name.value) return;
@@ -9783,8 +9817,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     renderRunOwn();
     renderSentRuns(); // reviewers see who checked each run
     // A panel that opened before /api/me answered (from a player's link, say) gets what's only for them: their own
-    // things in their own panel (Your link, Sign out), and Remove the name for moderators
-    if (me && plKey && pl.open) renderPlayer();
+    // things in their own panel (Your link, Sign out), Remove the name for moderators, and Change this player for admins
+    if (me && plKey && pl.open) { askRules(plKey); renderPlayer(); }
     // Back from signing in through My profile: their panel opens. Back without signing in (they cancelled on Discord):
     // the panel that explains it opens again, where they left off.
     if (wantMine) { wantMine = false; openMine(); }
@@ -10819,14 +10853,18 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
      (Change, once they have one). That turns the box into the form: Save, Use my number ID (once they have a name, with
      the number it goes back to in parentheses), and Cancel. Moderators get Remove the name in anyone else's panel whose
      link has one. */
+  // An admin set their name and link, so they can't change them (see "What admins can change about a player" in the
+  // Worker). locked is the name their runs go on under, or "" with no runs yet.
+  const isLocked = () => !!me && typeof me.locked === "string";
+  const lockedHtml = () => `<span class="pl-admin-hint">${esc(t("name.locked"))}</span>`;
   const shownLink = (key) => "ballkour.com/profile/" + linkOf(key);
   function linkHtml() {
     if (!loginOn) return "";
     const x = LINKS.get(me.id);
     const named = !!(x && x.link);
-    if (!linkEditing) {
+    if (!linkEditing || isLocked()) {
       return `<div class="pl-claim pl-url"><p class="pl-claim-text">${safeHtml(t("link.yours", { link: "\u0000" })).replace("\u0000", `<span class="pl-url-text" dir="ltr">${esc(shownLink("d:" + me.id))}</span>`)}</p>` +
-        `<button class="btn btn-sm" type="button" data-link-edit>${icon("pencil")}<span>${esc(t(named ? "link.change" : "link.pick"))}</span></button></div>`;
+        `${isLocked() ? lockedHtml() : `<button class="btn btn-sm" type="button" data-link-edit>${icon("pencil")}<span>${esc(t(named ? "link.change" : "link.pick"))}</span></button>`}</div>`;
     }
     const value = linkDraft !== null ? linkDraft : named ? x.link : "";
     return `<form class="pl-claim pl-url pl-url-form" data-link-form novalidate>` +
@@ -10853,7 +10891,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       return await res.json().catch(() => ({}));
     } catch (e) { return {}; }
   }
-  const LINK_NOTES = { link: "link.bad", taken: "link.taken", rate: "link.rate" };
+  const LINK_NOTES = { link: "link.bad", taken: "link.taken", rate: "link.rate", locked: "name.locked" };
   async function saveLink(value) {
     const link = value.trim().normalize("NFC");
     const x = LINKS.get(me.id);
@@ -10922,9 +10960,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   function nameHtml(now) {
     if (!loginOn) return "";
     nameNow = caps(now);
-    if (!nameEditing) {
+    if (!nameEditing || isLocked()) {
       return `<div class="pl-claim pl-url"><p class="pl-claim-text">${safeHtml(t("name.yours", { name: "\u0000" })).replace("\u0000", `<span class="pl-url-text is-name">${esc(nameNow)}</span>`)}</p>` +
-        `<button class="btn btn-sm" type="button" data-name-edit>${icon("pencil")}<span>${esc(t("link.change"))}</span></button></div>`;
+        `${isLocked() ? lockedHtml() : `<button class="btn btn-sm" type="button" data-name-edit>${icon("pencil")}<span>${esc(t("link.change"))}</span></button>`}</div>`;
     }
     const value = nameDraft !== null ? nameDraft : nameNow;
     return `<form class="pl-claim pl-url pl-url-form pl-name-form" data-name-form novalidate>` +
@@ -10935,22 +10973,25 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       `<div class="pl-url-go"><button class="btn btn-sm btn-primary" type="submit">${icon("check")}<span>${esc(t("link.save"))}</span></button>` +
         `<button class="pl-signout" type="button" data-name-cancel>${esc(t("rev.cancel"))}</button></div></form>`;
   }
-  // Every run of theirs the page has gets the new name: the boards' files (in capitals, like the in-game top 10s),
-  // runs.json's, and history.json's, the same runs the Worker changed
-  function renameMine(name) {
-    const one = (to) => (r) => { if (r && r.discord === me.id) r.name = to; };
+  // Every run theirs says yes to that the page has gets the new name: the boards' files (in capitals, like the in-game
+  // top 10s), runs.json's, and history.json's, the same runs the Worker changed
+  function renameRuns(theirs, name) {
+    const one = (to) => (r) => { if (r && theirs(r)) r.name = to; };
     COURSES.forEach((c) => (c.runs || []).forEach(one(name.toUpperCase())));
-    [MORE, REMOVED, AMORE, AREMOVED].forEach((m) => Object.values(m).forEach((list) => list.forEach(one(name))));
+    [MORE, REMOVED, AMORE, AREMOVED, ARCHIVED, AARCHIVED].forEach((m) => Object.values(m).forEach((list) => list.forEach(one(name))));
     Object.values(HISTORY).forEach((h) => [h.legacy, ...h.boards, ...h.assisted].forEach((list) => list.forEach(one(name))));
     if (RUNS_DATA) ["runs", "pending", "declined", "removed", "archived"].forEach((k) => Object.values(RUNS_DATA[k] || {}).forEach((list) => Array.isArray(list) && list.forEach(one(name))));
     COURSES.forEach(refreshCourse);
     renderSentRuns();
     statsChanged();
+  }
+  function renameMine(name) {
+    renameRuns((r) => r.discord === me.id, name);
     // The form under Submit a run fills it in from now on
     try { localStorage.setItem("ballkour-submit", JSON.stringify({ name })); } catch (e) { /* private mode */ }
     if (subField("name").value) subField("name").value = name;
   }
-  const NAME_NOTES = { name: "name.bad", none: "name.none", rate: "link.rate" };
+  const NAME_NOTES = { name: "name.bad", none: "name.none", rate: "link.rate", locked: "name.locked" };
   async function saveName(value) {
     const name = caps(cleanName(value));
     // The same as now: nothing to save (even a name from before these rules, like one with a dot)
@@ -11005,6 +11046,141 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       nameDraft = null;
       nameNote = "";
       renderPlayer("[data-name-edit]");
+    }
+  });
+
+  /* Change this player, in anyone else's panel for admins (ADMIN_ROLES in cloudflare/wrangler.toml), for bad names and
+     the like: their name on the boards, their link, whether they can change those themselves, and whether their Discord
+     name and picture show on the site, with a reason for the DM they get. A name from the legacy boards that isn't
+     linked to anyone's Discord only has the name. See "What admins can change about a player" in cloudflare/worker.js,
+     which also says what's set now and who changed it last (askRules). */
+  const RULES_OF = new Map(); // ref → { locked, hidden, rules, last }, as GET /api/player/<ref> says it
+  const askingRules = new Set();
+  function askRules(key) {
+    const ref = key.startsWith("d:") ? key.slice(2) : "";
+    if (!me || !me.admin || !isRef(ref) || ref === me.id || RULES_OF.has(ref) || askingRules.has(ref)) return;
+    askingRules.add(ref);
+    fetch(`/api/player/${encodeURIComponent(ref.slice(1))}`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null).then((d) => {
+      askingRules.delete(ref);
+      if (!d) return;
+      RULES_OF.set(ref, d);
+      if (plKey === key && pl.open) renderPlayer();
+    });
+  }
+  // name: the one on their runs, or "" with none
+  function adminHtml(key, name) {
+    if (!loginOn) return "";
+    const legacy = !key.startsWith("d:");
+    if (legacy && !name) return "";
+    admName = caps(name);
+    const rules = legacy ? null : RULES_OF.get(key.slice(2));
+    const last = rules && rules.last;
+    const lastHtml = last ? `<p class="pl-admin-last">${withDate("adm.last", { name: last.byName, ref: PLAYERS.has(last.by) ? last.by : "", date: formatDate(String(last.at).slice(0, 10)) })}` +
+      (last.reason ? `<br>${esc(t("run.why", { reason: last.reason }))}` : "") + `</p>` : "";
+    if (!admDraft) {
+      return `<div class="pl-claim pl-admin"><p class="pl-claim-text">${admDone ? esc(t("adm.saved")) : safeHtml(t(legacy ? "adm.whatLegacy" : "adm.what"))}</p>` +
+        // What's set now has to be known first
+        (legacy || rules ? `<button class="btn btn-sm" type="button" data-adm-open>${icon("pencil")}<span>${esc(t(legacy ? "link.change" : "adm.open"))}</span></button>` : "") + lastHtml + `</div>`;
+    }
+    const field = (id, label, attrs, pre = "", hint = "") => `<label class="run-own-field${pre ? " is-link" : ""}"><span>${esc(t(label))}</span>` +
+      `<span class="pl-url-field"${pre ? ` dir="ltr"` : ""}>${pre ? `<span class="pl-url-pre" aria-hidden="true">${pre}</span>` : ""}` +
+        `<input name="${id}" value="${esc(admDraft[id])}" autocomplete="off" spellcheck="false" dir="auto" ${attrs}${admBad === id ? ` aria-invalid="true" aria-describedby="pl-adm-note"` : ""}></span>` +
+      (hint ? `<span class="pl-admin-hint">${esc(t(hint))}</span>` : "") + `</label>`;
+    const check = (id, label) => `<label class="cc-check"><input type="checkbox" name="${id}"${admDraft[id] ? " checked" : ""}><span>${esc(t(label))}</span></label>`;
+    return `<form class="pl-claim pl-url-form pl-admin" data-adm-form novalidate aria-labelledby="pl-adm-ask">` +
+      `<p class="pl-claim-text" id="pl-adm-ask">${esc(t(legacy ? "adm.askLegacy" : "adm.ask"))}</p>` +
+      (name ? field("name", "adm.name", `maxlength="48"`) : "") +
+      (legacy ? "" : field("link", "adm.link", `maxlength="32" autocapitalize="off"`, "ballkour.com/profile/", "adm.linkHint") +
+        (rules.rules ? `<div class="pl-admin-checks">${check("locked", "adm.lock")}${check("hidden", "adm.hide")}</div>` : "") +
+        field("reason", "adm.reason", `maxlength="300"`)) +
+      (admNote ? `<p class="pl-claim-note" id="pl-adm-note" role="alert">${esc(t(admNote))}</p>` : "") +
+      `<div class="pl-url-go"><button class="btn btn-sm btn-primary" type="submit">${icon("check")}<span>${esc(t("link.save"))}</span></button>` +
+        `<button class="pl-signout" type="button" data-adm-cancel>${esc(t("rev.cancel"))}</button></div>${lastHtml}</form>`;
+  }
+  // Their Discord name and picture, or none (null), everywhere the page shows them
+  function setDiscord(ref, p) {
+    if (p) addPlayers({ [ref]: p });
+    else PLAYERS.delete(ref);
+    COURSES.forEach(refreshCourse);
+    renderSentRuns();
+    nameMakers();
+  }
+  const ADM_NOTES = { name: "name.bad", link: "link.bad", taken: "link.taken", rate: "link.rate" };
+  async function saveAdmin() {
+    const key = plKey, ref = key.startsWith("d:") ? key.slice(2) : "", d = admDraft;
+    const had = LINKS.get(ref), rules = RULES_OF.get(ref) || {};
+    const stop = (note, bad) => { admNote = note; admBad = bad; renderPlayer(bad ? `[data-adm-form] [name="${bad}"]` : "[data-adm-form] [type=submit]"); };
+    // Only what's different goes: a name from before today's rules (one with a dot, say) can stay as it is
+    const body = {}, name = caps(cleanName(d.name)), link = d.link.trim().normalize("NFC");
+    if (admName && name !== admName) {
+      if (!nameOk(name)) { stop("name.bad", "name"); return; }
+      body.name = name;
+    }
+    if (ref) {
+      if (link !== (had ? had.link : "")) {
+        if (link && !linkOk(link)) { stop("link.bad", "link"); return; }
+        body.link = link;
+      }
+      for (const k of ["locked", "hidden"]) if (rules.rules && d[k] !== !!rules[k]) body[k] = d[k];
+    }
+    if (!Object.keys(body).length) { admDraft = null; admNote = admBad = ""; renderPlayer("[data-adm-open]"); return; }
+    $$("[data-adm-form] button", pl).forEach((b) => { b.disabled = true; });
+    let out = {};
+    try {
+      const res = await fetch("/api/player", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...(ref ? { discord: ref, reason: d.reason } : { legacy: key.slice(2) }), ...body }) });
+      out = await res.json().catch(() => ({}));
+    } catch (e) { out = {}; }
+    // Signed out since (their session ran out)
+    if (out.error === "login") { signedIn(null); openSignIn("mine"); return; }
+    if (ref && Number.isInteger(out.n)) LINKS.set(ref, { n: out.n, link: out.link || "" });
+    const here = plKey === key && pl.open; // or they've gone on to something else since
+    if (!out.ok) {
+      if (here) stop(ADM_NOTES[out.error] || "rev.fail", out.error === "link" || (out.error === "taken" && ref) ? "link" : out.error === "name" || out.error === "taken" ? "name" : "");
+      return;
+    }
+    if (out.name) {
+      renameRuns(ref ? (r) => r.discord === ref : (r) => !r.discord && sameName(r.name, key.slice(2)), out.name);
+      if (!ref) CLAIMS.forEach((c) => { if (sameName(c.name, key.slice(2))) c.name = out.name; });
+    }
+    if (body.hidden !== undefined) setDiscord(ref, out.hidden ? null : out.player || null);
+    if (ref) RULES_OF.set(ref, { locked: out.locked, hidden: out.hidden, rules: out.rules, last: out.last });
+    if (!here) return;
+    // A legacy name's panel is under the name, so it's the new one's now
+    if (!ref) openPlayer(legacyKey(out.name), 0);
+    else { admDraft = null; admNote = admBad = ""; showPlayerLink(key); }
+    admDone = true;
+    pl.scrollTop = 0; // where it says so
+    renderPlayer("[data-pl-close]");
+    announce.textContent = t("adm.saved");
+  }
+  pl.addEventListener("submit", (e) => {
+    if (!e.target.closest("[data-adm-form]") || !me) return;
+    e.preventDefault();
+    saveAdmin();
+  });
+  pl.addEventListener("input", (e) => {
+    const el = e.target;
+    if (!admDraft || !el.closest("[data-adm-form]")) return;
+    if (el.name === "name" && !e.isComposing) tidyName(el);
+    admDraft[el.name] = el.type === "checkbox" ? el.checked : el.value;
+  });
+  pl.addEventListener("compositionend", (e) => {
+    if (!admDraft || e.target.name !== "name" || !e.target.closest("[data-adm-form]")) return;
+    tidyName(e.target);
+    admDraft.name = e.target.value;
+  });
+  pl.addEventListener("click", (e) => {
+    if (e.target.closest("[data-adm-open]")) {
+      const ref = plKey.startsWith("d:") ? plKey.slice(2) : "", rules = RULES_OF.get(ref) || {};
+      admDraft = { name: admName, link: (LINKS.get(ref) || {}).link || "", locked: !!rules.locked, hidden: !!rules.hidden, reason: "" };
+      admDone = false;
+      renderPlayer("[data-adm-form] input");
+      return;
+    }
+    if (e.target.closest("[data-adm-cancel]")) {
+      admDraft = null;
+      admNote = admBad = "";
+      renderPlayer("[data-adm-open]");
     }
   });
 
