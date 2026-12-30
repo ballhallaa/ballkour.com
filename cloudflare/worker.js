@@ -2807,12 +2807,12 @@ const newlyTagged = (c, was = null) => (Array.isArray(c.makers) ? c.makers : [])
 // archived, or deleted: every maker it tags, as it is now, whoever sent it and whoever changed it included
 const toPing = (c) => [...new Set((Array.isArray(c.makers) ? c.makers : []).map((m) => m.id).filter((id) => /^\d{17,20}$/.test(id || "")))];
 // Its ping line, over the post, when it tags anyone (ids, from toPing): every maker in its Made by, as Made by says
-// them, the ones it tags as their @mention, which pings them ("Map Maker: @A", "Map Makers: Spiz & @B"). Makers who
+// them, the ones it tags as their @mention, which pings them ("Course Maker: @A", "Course Makers: Spiz & @B"). Makers who
 // aren't tagged (not on our Discord, say) are named too, so the line has them all.
 const pings = (c, ids) => {
   if (!ids.length) return {};
   const many = String(c.author || "").split(/\s*(?:,\s*&|,|&)\s*/).filter((s) => s.trim()).length > 1;
-  return { content: `Map Maker${many ? "s" : ""}: ${madeBy(c)}` };
+  return { content: `Course Maker${many ? "s" : ""}: ${madeBy(c)}` };
 };
 // Whoever sent it, as its posts name them: their @name if they tagged themselves as a maker, or else Anonymous, so a
 // maker who left themselves out of Made by isn't named on Discord either. The posts get c with its sender as
@@ -4046,7 +4046,7 @@ async function unpurgeRuns(env, c, moved, user) {
   if (saved.error) { console.error(`course ${c.id}: its runs were taken off, but it wasn't deleted, and they couldn't be put back`); return; }
   await showSaved(env, saved.text, null).catch((e) => console.error(`course ${c.id}: couldn't update the cached copy after putting its runs back: ${(e && e.message) || e}`));
 }
-// Its post in COURSE_EDITS_CHANNEL, in red, with the reason quoted at the top (if there is one) and the Map Maker line
+// Its post in COURSE_EDITS_CHANNEL, in red, with the reason quoted at the top (if there is one) and the Course Maker line
 // over it (see pings), and the DM to whoever sent it, when it wasn't them and the post doesn't ping them (mine)
 function deletePost(c, user, admin, archived, removed, site, mine) {
   const board = archived && `${site}/courses/${c.n}/leaderboard/legacy/${archived.i}`;
@@ -4148,7 +4148,7 @@ async function showBroken(env, text) {
   await saveCopy(env, "game", 60, JSON.stringify(withBroken(d)));
 }
 // Its post in COURSE_EDITS_CHANNEL: in red with the reason quoted at the top when it's marked broken (mark), or in green
-// once it's fixed, with who did it, and the Map Maker line over it (see pings), like a change's. mine: the DM
+// once it's fixed, with who did it, and the Course Maker line over it (see pings), like a change's. mine: the DM
 // to its sender, when someone else did it and the post doesn't ping them.
 function brokenPost(c, mark, reason, user, admin, site, mine) {
   const link = `${site}/courses/${c.n}`;

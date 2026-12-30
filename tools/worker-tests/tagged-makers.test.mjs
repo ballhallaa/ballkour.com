@@ -109,3 +109,12 @@ test("a tagged maker can go by another name than their Discord one", async () =>
   assert.equal((await edit(site, OTHER, { name: "Theirs", author: "@In-game", makers: [{ id: OTHER.id, name: "In-game" }] })).status, 200);
   assert.equal(line(site).edits.at(-1).by, "maker");
 });
+
+test("the line over a post names its course makers", async () => {
+  const said = async (site, more) => {
+    assert.equal((await edit(site, PLAYER, { ...more, name: "Renamed" })).status, 200);
+    return site.posts.filter((p) => p.channel === "edits").at(-1).content;
+  };
+  assert.equal(await said(tagged()), `Course Maker: <@${OTHER.id}>`);
+  assert.equal(await said(three(), AS_IS), `Course Makers: <@${OTHER.id}>, Spiz, & <@${MOD.id}>`);
+});
