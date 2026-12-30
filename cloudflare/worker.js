@@ -1827,22 +1827,69 @@ async function tellDiscord(env, method, route, body) {
 // Ballkyrie posts a message in a channel. what says what it's about, for the log if it can't. → the message Discord
 // made ({ id, … }), or null if it didn't. The nonce is the same each time it's tried, so one that did go through
 // before Discord could say so isn't posted twice.
-async function postIn(env, channel, message, what) {
+// by: who did it, for the log's copy of a post that doesn't say (see "The log").
+async function postIn(env, channel, message, what, by = "") {
+  const [sent] = await Promise.all([sendIn(env, channel, message, what), inLog(env, channel) && logCopy(env, message, what, by)]);
+  return sent;
+}
+async function sendIn(env, channel, message, what) {
   const nonce = crypto.randomUUID().replace(/-/g, "").slice(0, 25);
   const res = await tellDiscord(env, "POST", `/channels/${channel}/messages`, { ...message, nonce, enforce_nonce: true });
   if (!res.ok) { console.error(`${what}: Ballkyrie couldn't post in channel ${channel}, Discord said ${res.status} ${(await res.text()).slice(0, 200)}`); return null; }
   return res.json().catch(() => null);
 }
+/* ---------- The log ----------
+   LOG_CHANNEL (wrangler.toml) gets a copy of everything Ballkyrie posts in the site's other channels (LOGGED): runs sent,
+   checked, and taken off, claims, courses published, changed, archived, and marked broken, and beaten times. The copies ping
+   nobody, and stay as they were when the post they're of is changed, struck through, or gets its picture. What has no post
+   of its own gets one just there (logLine): a run taken back, put back, or fixed, and a name or link changed, by its
+   player, a moderator, or an admin (with their reason). DMs aren't copied: they're about what isn't for everyone, like WIP courses, or who sent a course
+   that says Anonymous. Without LOG_CHANNEL (the test copy), there's no log. */
+const LOGGED = ["RUNS_CHANNEL", "CLAIMS_CHANNEL", "COURSES_CHANNEL", "COURSE_EDITS_CHANNEL", "VERIFICATIONS_CHANNEL", "BEATEN_CHANNEL"];
+const inLog = (env, channel) => !!env.LOG_CHANNEL && channel !== env.LOG_CHANNEL && LOGGED.some((k) => env[k] === channel);
+// A log post that doesn't go through is only in the Worker's own log, so it never gets in the way of anything else
+async function logCopy(env, message, what, by = "") {
+  if (!env.LOG_CHANNEL || !env.DISCORD_BOT_TOKEN) return;
+  const [e, ...rest] = message.embeds || [];
+  const embeds = by && e && !e.footer ? [{ ...e, footer: { text: `By ${by}` } }, ...rest] : message.embeds;
+  await sendIn(env, env.LOG_CHANNEL, { ...message, embeds, allowed_mentions: { parse: [] } }, `${what}, in the log`).catch((err) => console.error(`${what}: couldn't log it: ${(err && err.message) || err}`));
+}
+const logLine = (env, what, embed) => logCopy(env, { embeds: [{ ...embed, timestamp: new Date().toISOString() }] }, what);
+// One about a run (x: see runChange)
+const logRun = (env, { n, names, flags, site }, run, did, color, text = "") => logLine(env, `run ${run.id}`, {
+  title: `${titleSafe(upper(run.name))}’s ${run.time} on ${courseText(n, names[n], flags[n], titleSafe)} was ${did}`,
+  url: `${site}/runs/${run.id}`,
+  color,
+  description: [run.discord && `Sent by <@${run.discord}>`, text].filter(Boolean).join("\n"),
+});
+// And one about a player's name, link, and so on. lines: what changed. id: their Discord ID, or "" for a legacy name
+// that isn't linked to one
+async function logPlayer(env, ctx, { id, title, lines, by = "", reason = "", site, legacy = "" }) {
+  if (!env.LOG_CHANNEL) return;
+  const at = id ? linksIn((await gameInfo(env, ctx)).files)[id] || {} : {};
+  const link = id ? at.link || at.n : legacy;
+  await logLine(env, "a player's change", {
+    title,
+    ...(link ? { url: `${site}/profile/${encodeURIComponent(link)}` } : {}),
+    color: by ? YELLOW : BLUE,
+    description: [id && `Player: <@${id}>`, ...lines].filter(Boolean).join("\n"),
+    ...(reason ? { fields: [{ name: "Reason", value: mdSafe(reason).slice(0, 1024) }] } : {}),
+    ...(by ? { footer: { text: `By ${by}` } } : {}),
+  });
+}
+const fromTo = (what, was, now) => `${what}: ${was ? `**${mdSafe(was)}** → ` : ""}**${mdSafe(now)}**`;
+const linkLine = (was, link, n) => fromTo("Link", was || (n ? String(n) : ""), link || String(n || "their number"));
+
 /* Ballkyrie tells players things on our Discord by pinging them in a channel, as many don't take DMs from server members
    (bots too): in VERIFICATIONS_CHANNEL when a moderator checks their top-10 run (approved, or turned down), takes a run
    of theirs off, or checks their claim to legacy runs (linked, or turned down), and in BEATEN_CHANNEL when someone beats
    their time (see below), with a button to the run's page or their stats. Someone who isn't on the server just isn't
    pinged. Only with NOTIFY_PLAYERS = "on" in wrangler.toml, so the test copy never pings anyone.
-   ids: who to ping, over the message. → the message's channel and id, or null if it wasn't sent */
-async function pingPlayers(env, channel, ids, message, what) {
+   ids: who to ping, over the message. by: see postIn. → the message's channel and id, or null if it wasn't sent */
+async function pingPlayers(env, channel, ids, message, what, by = "") {
   const to = [...new Set(ids)].filter((id) => /^\d{17,20}$/.test(id || ""));
   if (env.NOTIFY_PLAYERS !== "on" || !env.DISCORD_BOT_TOKEN || !channel || !to.length) return null;
-  const sent = await postIn(env, channel, { ...message, content: to.map((id) => `<@${id}>`).join(" "), allowed_mentions: { parse: [], users: to } }, what);
+  const sent = await postIn(env, channel, { ...message, content: to.map((id) => `<@${id}>`).join(" "), allowed_mentions: { parse: [], users: to } }, what, by);
   return sent && sent.id ? { channel, id: sent.id } : null;
 }
 /* And in a direct message, for what isn't for everyone to see: the owner's to-do list (see toDo), what an admin did
@@ -2318,7 +2365,9 @@ async function removeRun(request, env, ctx) {
   ctx.waitUntil((async () => {
     await closePost(env, run, site, mine ? "Taken back by its player" : `Taken off by ${user.name}`, reason).catch((e) => console.error(`run ${id}: couldn't change its post: ${(e && e.message) || e}`));
     // After its posts are struck through, or this one would be too
-    if (!mine) await pingPlayers(env, env.VERIFICATIONS_CHANNEL, [run.discord], takenOffMessage(x, run, reason), `run ${id}`);
+    const told = !mine && (await pingPlayers(env, env.VERIFICATIONS_CHANNEL, [run.discord], takenOffMessage(x, run, reason), `run ${id}`, user.name));
+    // The ping is in the log already. One nobody was pinged about (a run with no Discord account, say) isn't.
+    if (!told) await logRun(env, x, run, mine ? "taken back by its player" : `taken off by ${titleSafe(user.name)}`, GREY, reason ? `Reason: ${mdSafe(reason)}` : "");
   })());
   return answer(200, { ok: true, run });
 }
@@ -2327,7 +2376,7 @@ async function restoreRun(request, env, ctx) {
   if (x.refused) return x.refused;
   const { user, n, id, file } = x;
   const mod = await isReviewer(env, user);
-  let run = null, pending = false;
+  let run = null, pending = false, own = false;
   const saved = await editBoard(env, file, (data, { board }) => {
     const off = listIn(data.removed, n);
     const r = off.find((o) => o && o.id === id);
@@ -2337,6 +2386,7 @@ async function restoreRun(request, env, ctx) {
     data.removed[n] = off.filter((o) => o !== r);
     const { at, by, reason, takenBack, waited, ...back } = r;
     run = back;
+    own = !!takenBack;
     // Where it was: on its legacy board, waiting for its check, or on the board (one from before the website's form too,
     // which is in runs.json from then on)
     const pool = isAssisted(run) ? [] : fileRuns(file, board);
@@ -2347,6 +2397,7 @@ async function restoreRun(request, env, ctx) {
   });
   if (saved.error) return answer(saved.status, { error: saved.error });
   if (run.discord && !pending) ctx.waitUntil(profileAfterRun(env, ctx, run.discord));
+  ctx.waitUntil(logRun(env, x, run, `put back by ${own ? "its player" : titleSafe(user.name)}`, pending ? YELLOW : GREEN, pending ? "It’s waiting for a check." : ""));
   return answer(200, { ok: true, run, pending });
 }
 async function fixRun(request, env, ctx) {
@@ -2391,6 +2442,12 @@ async function fixRun(request, env, ctx) {
   if (saved.error) return answer(saved.status, { error: saved.error });
   ctx.waitUntil((async () => {
     await closePost(env, was, site, "Fixed by its player, so it has a new post").catch((e) => console.error(`run ${id}: couldn't change its post: ${(e && e.message) || e}`));
+    const missOf = (r) => (isAssisted(r) ? `${groundText(r.ground)} on the ground` : `${r.mistakes} mistake${r.mistakes === 1 ? "" : "s"}`);
+    await logRun(env, x, was, "fixed by its player", BLUE, [
+      run.time !== was.time && fromTo("Time", was.time, run.time),
+      missOf(run) !== missOf(was) && `${missOf(was)} → **${missOf(run)}**`,
+      (run.video || "") !== (was.video || "") && (run.video ? `[New video](${run.video})` : "Its video was taken out"),
+    ].filter(Boolean).join("\n"));
     await afterSend(env, ctx, { n, courseName: names[n], courseFlag: flags[n], run, before, mine, links: linksIn(files), pending: saved.pending, rank: saved.rank, newBest: saved.newBest, site });
   })());
   ctx.waitUntil(profileAfterRun(env, ctx, user.id));
@@ -2590,7 +2647,7 @@ async function reviewClaim(request, env, ctx) {
   });
   await showSaved(env, done.text, null, linked && linked.text).catch((e) => console.error(`claim to ${name}: couldn't update the cached copy: ${(e && e.message) || e}`));
   if (done.error) return answer(done.status, { error: done.error });
-  ctx.waitUntil(pingPlayers(env, env.VERIFICATIONS_CHANNEL, [id], checkedClaimMessage({ claim: checked, approve, site: new URL(request.url).origin }), `claim to ${name}`));
+  ctx.waitUntil(pingPlayers(env, env.VERIFICATIONS_CHANNEL, [id], checkedClaimMessage({ claim: checked, approve, site: new URL(request.url).origin }), `claim to ${name}`, user.name));
   return answer(200, { ok: true, claim: checked });
 }
 
@@ -4973,7 +5030,12 @@ async function setLink(request, env, ctx) {
   const saved = await saveLink(env, ctx, id, body.link, (link, had, entry) => (other ? `chore(links): take the name ${had.link} off player ${entry.n}'s link, by ${user.name}`
     : link ? `chore(links): player ${entry.n} (${user.name}) picks the name ${link}`
     : `chore(links): player ${entry.n} (${user.name}) goes back to their number`));
-  return saved.error ? answer(saved.status, { error: saved.error }) : answer(200, { ok: true, n: saved.n, link: saved.link });
+  if (saved.error) return answer(saved.status, { error: saved.error });
+  if (saved.was !== saved.link) {
+    ctx.waitUntil(logPlayer(env, ctx, { id, title: other ? "A moderator took the name off a player’s link" : `${titleSafe(user.name)} changed their link`,
+      lines: [linkLine(saved.was, saved.link, saved.n)], by: other ? user.name : "", site: new URL(request.url).origin }));
+  }
+  return answer(200, { ok: true, n: saved.n, link: saved.link });
 }
 // Whether name is anyone's in-game name (on any run, legacy ones too) or Discord name. but: the player it's for, whose
 // own don't count
@@ -5230,7 +5292,10 @@ async function rename(request, env, ctx) {
   const saved = await renameAll(env, runsOfId(user.id), name, (was) => `chore(leaderboard): ${user.name} goes by ${name} on the boards now, not ${was.join(", ")}`);
   if (saved.error) return answer(saved.status, { error: saved.error });
   // And on their Discord profile, which has their name (see "Stats on Discord profiles")
-  if (saved.changed) ctx.waitUntil(profileAfterRun(env, ctx, user.id));
+  if (saved.changed) {
+    ctx.waitUntil(profileAfterRun(env, ctx, user.id));
+    ctx.waitUntil(logPlayer(env, ctx, { id: user.id, title: `${titleSafe(user.name)} changed their name on the boards`, lines: [fromTo("Name", saved.was.join(", "), name)], site: new URL(request.url).origin }));
+  }
   return answer(200, { ok: true, name, changed: saved.changed });
 }
 // Gives every run theirs (see runsOfId) says yes to the name. message(was): what the commit says. claims: the name
@@ -5413,21 +5478,27 @@ async function changePlayer(request, env, ctx) {
     if (!same && (everyRun(files).some((r) => !r.discord && linkFold(r.name) === folded) ||
       Object.values(linksIn(files)).some((p) => p && typeof p.link === "string" && linkFold(p.link) === folded))) return answer(409, { error: "taken" });
     const saved = await renameAll(env, runsOfName(legacy), name, () => `chore(leaderboard): change a name on the legacy boards to ${name}, by ${user.name}`, legacy);
-    return saved.error ? answer(saved.status, { error: saved.error }) : answer(200, { ok: true, name });
+    if (saved.error) return answer(saved.status, { error: saved.error });
+    if (saved.changed) ctx.waitUntil(logPlayer(env, ctx, { id: "", legacy: name, title: "An admin changed a name on the legacy boards", lines: [fromTo("Name", saved.was.join(", "), name)], by: user.name, site: origin }));
+    return answer(200, { ok: true, name });
   }
 
-  const did = [];
+  const did = [], lines = [], reason = oneLine(body.reason, 300);
+  const log = () => logPlayer(env, ctx, { id, title: "An admin changed a player", lines, by: user.name, reason, site: origin });
   let link = null;
   if (typeof body.link === "string") {
     link = await saveLink(env, ctx, id, body.link, (to, had, entry) => `chore(links): player ${entry.n}'s link ${to ? `has the name ${to}` : "goes back to their number"} now, by ${user.name}`);
     if (link.error) return answer(link.status, { error: link.error });
-    if (link.link !== link.was) did.push("link");
+    if (link.link !== link.was) { did.push("link"); lines.push(linkLine(link.was, link.link, link.n)); }
   }
   const now = link ? { link: link.link, n: link.n } : {};
   if (name !== null) {
     const saved = await renameAll(env, runsOfId(id), name, () => `chore(leaderboard): change a player's name on the boards to ${name}, by ${user.name}`);
-    if (saved.error) return answer(saved.status, { error: saved.error, ...now });
-    if (saved.changed) { did.push("name"); ctx.waitUntil(profileAfterRun(env, ctx, id)); }
+    if (saved.error) {
+      if (did.length) ctx.waitUntil(log()); // the link's saved all the same
+      return answer(saved.status, { error: saved.error, ...now });
+    }
+    if (saved.changed) { did.push("name"); lines.push(fromTo("Name", saved.was.join(", "), name)); ctx.waitUntil(profileAfterRun(env, ctx, id)); }
   }
   const was = await playerRules(env, id), rules = { ...was };
   if (env.PROFILES) {
@@ -5440,7 +5511,6 @@ async function changePlayer(request, env, ctx) {
     if (rules.locked) rules.name = name || rules.name || nameOnBoards((await gameInfo(env, ctx)).files, id);
     else delete rules.name;
   }
-  const reason = oneLine(body.reason, 300);
   let player = null;
   if (did.length) {
     if (env.PROFILES) {
@@ -5448,6 +5518,9 @@ async function changePlayer(request, env, ctx) {
       await env.PROFILES.put(playerRulesKey(id), JSON.stringify(rules), rules.hidden ? { metadata: { hidden: true } } : {});
     }
     if (did.includes("hidden")) player = await showHidden(env, id, !!rules.hidden);
+    if (did.includes("locked")) lines.push(rules.locked ? "They can’t change their name or link themselves any more" : "They can change their name and link themselves again");
+    if (did.includes("hidden")) lines.push(rules.hidden ? "Their Discord name and picture are hidden on the site" : "Their Discord name and picture show on the site again");
+    ctx.waitUntil(log());
     const at = link || linksIn((await gameInfo(env, ctx)).files)[id] || {};
     ctx.waitUntil(tellPlayer(env, id, playerChangedMessage({ did, name, link: at.link, n: at.n, locked: !!rules.locked, hidden: !!rules.hidden, reason, site: origin }), "a player an admin changed"));
   }
