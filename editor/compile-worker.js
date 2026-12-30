@@ -250,10 +250,12 @@ async function compileRequest(msg) {
     return { course: { n: msg.course }, builds };
   }
   const gamemodes = overpy.customGameSettingsSchema.gamemodes.values;
+  // Text hints only show in the code to play, and their checkpoints' numbers change in the editor's
+  const hintTexts = msg.only === "play" && Array.isArray(msg.hintTexts) ? msg.hintTexts : [];
   const course = msg.kind === "new"
     ? BallkourImport.newCourseFiles({ name: msg.name, mapKey: overpy.mapKw[msg.map] ? msg.map : null, mapKw: overpy.mapKw, team: msg.team === 2 ? 2 : 1, point: hasPoints(msg.map) ? msg.point : 0, author: msg.author, makers: msg.makers })
-    : msg.code ? BallkourImport.codeFiles(readCode(msg.code).opy, { name: msg.name, author: msg.author, makers: msg.makers, lobby: lobbyOf(msg.lobby), mapKw: overpy.mapKw, gamemodes })
-    : BallkourImport.courseFiles(msg.log, { name: msg.name, author: msg.author, makers: msg.makers, lobby: lobbyOf(msg.lobby), mapKw: overpy.mapKw, gamemodes });
+    : msg.code ? BallkourImport.codeFiles(readCode(msg.code).opy, { name: msg.name, author: msg.author, makers: msg.makers, lobby: lobbyOf(msg.lobby), hintTexts, mapKw: overpy.mapKw, gamemodes })
+    : BallkourImport.courseFiles(msg.log, { name: msg.name, author: msg.author, makers: msg.makers, lobby: lobbyOf(msg.lobby), hintTexts, mapKw: overpy.mapKw, gamemodes });
   const folder = `/my-courses/${course.slug}`;
   for (const [file, text] of Object.entries(course.files)) disk.set(`${folder}/${file}`, text);
   // A blank course has nothing to play
