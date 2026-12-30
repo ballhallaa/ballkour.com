@@ -339,8 +339,9 @@ async function buildGame(env, previous, part = null) {
         console.error(`releases of ${repo}: GitHub said ${r.status}${env.GITHUB_TOKEN ? "" : " (no GITHUB_TOKEN set)"}; keeping the last list. ${why}`);
         return kept;
       }
-      // Newest first by date: GitHub orders them by tag, where v2026.11.02-beta.9 comes before beta.13
-      const all = (await r.json()).filter((x) => !x.draft)
+      // Newest first by date: GitHub orders them by tag, where v2026.11.02-beta.9 comes before beta.13. The game repo's
+      // releases of only Discord changes (discord-v2026.12.30.00) aren't versions of the game, so they're left out
+      const all = (await r.json()).filter((x) => !x.draft && !/^discord-/i.test(x.tag_name))
         .map(({ tag_name, html_url, prerelease, published_at }) => ({ tag_name, html_url, prerelease, published_at }))
         .sort((a, b) => Date.parse(b.published_at) - Date.parse(a.published_at));
       // The page only shows the newest release and the newest stable one, which can be dozens of betas back

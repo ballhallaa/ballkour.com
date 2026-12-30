@@ -126,7 +126,7 @@ Someone browsing never gets near 100 in 10 seconds (a first visit is about 13, f
 
 `cloudflare/worker.js` is a Cloudflare Worker on `ballkour.com/*` that serves the whole site: every request runs it first, and it hands out the site's own files along with the data below. The fonts, pictures, and translations (`assets/` and `locales/`) are the exception: Cloudflare serves them straight away (`run_worker_first` in `cloudflare/wrangler.toml`), with the headers in `_headers` and the redirects in `_redirects`. Visitors' browsers only ever talk to ballkour.com: the Worker fetches what the page needs from GitHub and Discord, caches it at Cloudflare and serves it from here. That keeps the site fast, keeps visitors' IPs away from GitHub and Discord, avoids GitHub's limits on anonymous requests, and works where GitHub and Discord are blocked.
 
-- `/data/game.json`: the game repo's course list and in-game FAQ from `main`, its in-game top 10s, runs, and leaderboard history from `live-data`, plus the latest releases. Refreshed at most once a minute.
+- `/data/game.json`: the game repo's course list and in-game FAQ from `main`, its in-game top 10s, runs, and leaderboard history from `live-data`, plus the latest releases (not the game repo's `discord-v…` ones, which are only Discord changes). Refreshed at most once a minute.
 - `/data/widget.json`: the Discord server's member count and voice channels. Refreshed at most once a minute.
 - `/code/game`, `/code/site` (or `/code/website`): redirect to the game's and this website's GitHub repos.
 - `/releases`, `/releases/site` (or `/releases/website`): redirect to the game's and this website's release notes.
