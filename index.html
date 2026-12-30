@@ -2887,9 +2887,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
               <span class="cc-meta"></span>
               <div class="sc-file-row">
                 <button class="btn btn-sm" type="button" data-mc-make="editor" data-i18n="ed.makeNew">Make editor code</button>
+                <!-- Left of Copy with its icon, as under a preview's To edit (see ccResultHtml) -->
+                <button class="btn btn-sm" type="button" id="mc-reimport" data-mc-reimport><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg><span data-i18n="ed.reimport">Reimport</span></button>
                 <button class="btn btn-sm" type="button" data-mc-copy><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span data-i18n="ed.copy">Copy</span></button>
                 <button class="btn btn-sm" type="button" data-mc-download><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span data-i18n="ed.download">Download</span></button>
-                <button class="btn btn-sm" type="button" id="mc-reimport" data-mc-reimport><span data-i18n="ed.reimport">Reimport</span></button>
               </div>
             </div>
             <!-- The lobby finder (the game's src/engine/lobby-finder.opy), then its log back for codes with the lobby where
