@@ -2911,8 +2911,9 @@ const makersLine = (c) => {
 /* A post about a course: published, changed, undone, redone, marked broken or fixed, archived, or deleted. It's made of
    Discord's own components (IS_COMPONENTS_V2) rather than an embed, as only those can have the line with its makers under
    the box and still ping them (user, 2026-12-30). e is what an embed would have, and the box looks like one, without the
-   time, which Discord shows by Ballkyrie's name. Its short
-   fields (inline) are a line each, as components can't be side by side. With a url, there's a button to it at the bottom.
+   time, which Discord shows by Ballkyrie's name. With a url, its title can't have an emoji, a flag say, as Discord
+   doesn't make a link of that. Its short fields (inline) are a line each, as components can't be side by side. With a
+   url, there's a button to it at the bottom.
    All its text can only be CARD_TEXT letters, addresses included, and a post like this can't have content or embeds, nor
    go back to having them. DMs have no such line, so they're still embeds. */
 const CARD = 1 << 15, CARD_TEXT = 4000;
@@ -4837,10 +4838,10 @@ async function showBroken(env, text) {
 // to its sender, when someone else did it and the post doesn't ping them.
 function brokenPost(c, mark, reason, user, admin, site, mine) {
   const link = `${site}/courses/${c.n}`;
-  const name = `${c.flag ? `${c.flag} ` : ""}${titleSafe(c.name)}`;
+  const name = titleSafe(c.name);
   const who = c.discord ? byWho(c, user, admin) : `<@${user.id}>${admin ? " (admin)" : ""}`;
   const e = {
-    title: mine ? `Your course ${c.n} ${name} was marked ${mark ? "broken" : "fixed"}` : `Course ${c.n} ${mark ? "marked broken" : "fixed"}: ${name}`,
+    title: mine ? `Your course ${c.n} ${c.flag ? `${c.flag} ` : ""}${name} was marked ${mark ? "broken" : "fixed"}` : `Course ${c.n} ${mark ? "marked broken" : "fixed"}: ${name}`,
     url: link,
     color: mark ? RED : GREEN,
     ...(mark ? { description: `**Why**\n>>> ${mdSafe(mark.reason)}` } : reason ? { description: `>>> ${mdSafe(reason)}` } : {}),

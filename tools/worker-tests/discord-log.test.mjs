@@ -44,6 +44,18 @@ test("courses changed, marked broken, and archived are copied", async () => {
   assert.ok(!JSON.stringify(logged(site)).includes(PLAYER.id));
 });
 
+test("a course marked broken and fixed is said by its number and name, without a flag, which would break its link", async () => {
+  const site = make(), c = course(1, "Remake"), said = () => cardOf(others(site).at(-1));
+  const mark = (more) => site.post("/api/courses/edit", ADMIN, { id: c.id, name: c.name, author: c.author, map: c.map, difficulty: "", ...more });
+  assert.equal((await mark({ broken: true, brokenReason: "A wall moved" })).status, 200);
+  assert.deepEqual([said().title, said().url, said().description], ["Course 1 marked broken: Remake", "https://ballkour.com/courses/1", "**Why**\n>>> A wall moved"]);
+  assert.equal((await mark({ broken: false })).status, 200);
+  assert.equal(said().title, "Course 1 fixed: Remake");
+  allCopied(site);
+  // The DMs are still embeds, which take one
+  assert.ok(site.dms.every((d) => /^Your course 1 🇯🇵 Remake was marked/.test(d.embeds[0].title)));
+});
+
 test("claims are copied, and who checked them is said", async () => {
   const site = make();
   await site.post("/api/claim", OTHER, { name: "OLDNAME" });
