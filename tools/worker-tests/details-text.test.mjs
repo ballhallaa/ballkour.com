@@ -55,10 +55,10 @@ test("the checkpoints are numbered inside the details too", () => {
   assert.equal(I.withData("not details", () => "changed"), "not details");
 });
 
-test("the course data in the details has no author, and is read with their makers", () => {
+test("the course data in the details has no name or author, and is read with theirs", () => {
   const now = I.tidyText(details), without = JSON.parse(I.withoutNotes(now)).courseData;
-  assert.equal(now, I.withData(details, I.numberCps).replace('    "author": "A",\n', ""));
-  assert.equal(without.author, undefined);
+  assert.equal(now, I.withData(details, I.numberCps).replace('    "author": "A",\n', "").replace('"name": "Old", ', ""));
+  assert.deepEqual([without.author, without.name, I.readCourseData(now).name], [undefined, undefined, "New"]);
   assert.equal(I.tidyText(now), now);
   for (const read of [I.readCourseData(now), I.readCourseData(I.plainData(now, () => ""))]) assert.equal(read.author, "B, C, & D");
   assert.ok(I.latestExport(now).some(([kind, rest]) => kind === "author" && rest === "B, C, & D"));
@@ -66,8 +66,33 @@ test("the course data in the details has no author, and is read with their maker
   // With nobody else saying it, it stays: course data on its own, and details with no makers
   assert.equal(I.tidyText(data), I.numberCps(data));
   const unsaid = details.replace(/"makers": .*,\n {2}/, "");
-  assert.equal(I.tidyText(unsaid), I.withData(unsaid, I.numberCps));
+  assert.equal(I.tidyText(unsaid), I.withData(unsaid, I.numberCps).replace('"name": "Old", ', ""));
   assert.equal(JSON.parse(I.withoutNotes(I.textWith(unsaid, "author", "C"))).courseData.author, "C");
+});
+
+test("a course's name and map are in its details once, as the map's name and not its settings key", () => {
+  const read = (text) => { const { name, map, courseData: c } = JSON.parse(I.withoutNotes(text)); return [name, map, c.name, c.map]; };
+  const inner = (map) => `{\n  "detailsVersion": 1,\n  "name": "New",\n  "map": ${JSON.stringify(map)},\n  "courseData": ${data}\n}\n`;
+  const with_ = (key, name) => read(I.tidyText(inner(key).replace('"map": "Rialto"', `"map": ${JSON.stringify(name)}`)));
+  for (const [key, name] of [["rialto", "Rialto"], ["volskaya", "Volskaya Industries"], ["blizzWorldHalloween", "Blizzard World Halloween"], ["lijiangTowerLny", "Lijiang Tower Lunar New Year"], ["watchpointGibraltar", "Watchpoint: Gibraltar"], ["", "Rialto"], ["rialto", ""]])
+    assert.deepEqual(with_(key, name), ["New", name || key, undefined, undefined]);
+  // The key of another map, whose name isn't known here: the page puts it right
+  assert.deepEqual(with_("hanamura", "Rialto"), ["New", "hanamura", undefined, "Rialto"]);
+  assert.equal(I.readCourseData(I.plainData(inner("hanamura"), (key) => ({ hanamura: "Hanamura" })[key] || "")).map, "Hanamura");
+  // As it's written now, the map is only there, and one typed in is the course's
+  const now = I.tidyText(inner("rialto")), typed = now.replace('"Rialto"', '"Hanamura"');
+  for (const text of [now, typed]) assert.equal(I.isOldFormat(text), false);
+  for (const c of [I.readCourseData(typed), I.readCourseData(I.plainData(typed, () => ""))]) assert.deepEqual([c.name, c.map], ["New", "Hanamura"]);
+  // Taken out and put back, course data is as it was, comments and all
+  const whole = data.replace(/,\n {4}"checkpoints"/, ',\n    "team": 1, // red\n    "checkpoints"');
+  const bare = I.bareData(whole);
+  assert.deepEqual(["name", "author", "map"].filter((k) => I.valueAt(bare, k)), []);
+  assert.deepEqual(I.readCourseData(I.wholeData(bare, { name: "Old", author: "A", map: "Rialto" })), I.readCourseData(whole));
+  const plain = I.courseData(I.readCourseData(data));
+  assert.equal(I.wholeData(I.bareData(plain), { name: "Old", author: "A", map: "Rialto" }), plain);
+  assert.equal(I.wholeData(plain, { name: "X", author: "X", map: "X" }), plain);
+  // Another name is only in the details
+  assert.deepEqual(read(I.textWith(details, "name", "Newer")), ["Newer", "hanamura", undefined, "Rialto"]);
 });
 
 test("the author comes out of course data and goes back in with every comment where it was", () => {
@@ -159,23 +184,26 @@ test("the makers' lines in a log are its export's author", () => {
 
 test("a course that's only been started keeps its picks as details, which nothing else reads as a course", () => {
   const fields = { difficulty: "", description: "", video: "" };
-  const picks = { name: "", map: "ilios", team: 2, point: 3, makers: [TAGGED, "C"], ...fields };
-  const text = I.blankDetails({ ...picks, mapName: "Ilios" });
+  const picks = { name: "", map: "Ilios", team: 2, point: 3, makers: [TAGGED, "C"], ...fields };
+  const text = I.blankDetails(picks);
+  assert.deepEqual(Object.keys(JSON.parse(I.withoutNotes(text))), ["detailsVersion", "course", "name", "makers", "map", "courseData"]);
+  // From before 2026-12-29, with the map's settings key, and its name in the course data
+  assert.equal(I.blankCourse(text.replace('"Ilios"', '"ilios"').replace('"point": 3', '"map": "Ilios", "point": 3')).map, "ilios");
   assert.deepEqual(I.blankCourse(text), picks);
   assert.ok(I.isDetails(text));
   assert.throws(() => I.latestExport(text), /data/);
   // With nothing picked yet
   const none = { name: "", map: "", team: 1, point: 0, makers: ["Anonymous"], ...fields };
-  assert.deepEqual(I.blankCourse(I.blankDetails({ ...none, mapName: "" })), none);
+  assert.deepEqual(I.blankCourse(I.blankDetails(none)), none);
   // From the Submit form, with a name and the rest of its details
   const named = I.textWithFields(I.textWith(text, "name", "Canal"), { description: "Wet", video: "", difficulty: "Hard" }, picks.makers), all = JSON.parse(I.withoutNotes(named));
-  assert.deepEqual([I.blankCourse(named), all.courseData.name, all.description, all.difficulty, all.video], [{ ...picks, name: "Canal", description: "Wet", difficulty: "Hard" }, "Canal", "Wet", "Hard", undefined]);
+  assert.deepEqual([I.blankCourse(named), all.name, all.description, all.difficulty, all.video], [{ ...picks, name: "Canal", description: "Wet", difficulty: "Hard" }, "Canal", "Wet", "Hard", undefined]);
   // From Start a course, with them
   const full = { ...picks, name: "Canal", difficulty: "easy-hard", description: "Wet // \"and\" long", video: "https://youtu.be/a" };
-  assert.deepEqual(I.blankCourse(I.textWithSet(I.blankDetails({ ...full, mapName: "Ilios" }), full)), full);
+  assert.deepEqual(I.blankCourse(I.textWithSet(I.blankDetails(full), full)), full);
   // Off a Control map, and with nobody in Made by
-  const plain = { name: "", map: "rialto", team: 1, point: 0, makers: ["Anonymous"], ...fields };
-  assert.deepEqual(I.blankCourse(I.blankDetails({ ...plain, mapName: "Rialto" })), plain);
+  const plain = { name: "", map: "Rialto", team: 1, point: 0, makers: ["Anonymous"], ...fields };
+  assert.deepEqual(I.blankCourse(I.blankDetails(plain)), plain);
   for (const other of [details, data, "", "[00:00:00] Welcome", '{ "detailsVersion": 1 }', '{ "detailsVersion": 1, "courseData": { "checkpoints": [']) assert.equal(I.blankCourse(other), null);
 });
 
@@ -185,7 +213,7 @@ test("a course's difficulty, description, and video go in its details, and come 
   assert.deepEqual(I.detailsFields(data), none);
   // Course data on its own goes in a form's details for them
   const text = I.textWithSet(data, fields, [TAGGED], 9), all = JSON.parse(I.withoutNotes(text));
-  assert.deepEqual([I.detailsFields(text), all.course, all.makers, Object.keys(all)], [fields, 9, [TAGGED], ["detailsVersion", "course", "makers", "difficulty", "description", "video", "courseData"]]);
+  assert.deepEqual([I.detailsFields(text), all.course, all.makers, Object.keys(all)], [fields, 9, [TAGGED], ["detailsVersion", "course", "name", "makers", "map", "difficulty", "description", "video", "courseData"]]);
   assert.deepEqual(I.latestExport(text).filter(([k]) => k !== "author"), I.latestExport(data).filter(([k]) => k !== "author"));
   // Emptied, each stays as an empty one, so the published course's goes too
   assert.deepEqual([I.detailsFields(I.textWithSet(text, none)), JSON.parse(I.withoutNotes(I.textWithSet(text, none))).video], [none, ""]);

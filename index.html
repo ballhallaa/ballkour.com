@@ -12365,8 +12365,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   const compileExport = (log, author) => scCompile({ type: "compile", kind: "import", log, author, only: "play" });
   // Course n as its Edit form would save it (see openCcPreview's preview)
   const compileChange = (n, preview) => scCompile({ type: "compile", kind: "course", course: n, build: "play", preview });
-  // The map an export names, in English, or else in any language OverPy knows (asked of the compiler, once)
-  const mapKeyOf = (name) => { const n = String(name || "").toLowerCase(); return Object.keys(MAP_FLAGS).find((k) => MAP_FLAGS[k][1].toLowerCase() === n) || ""; };
+  // The map an export names, in English, or else in any language OverPy knows (asked of the compiler, once). A settings
+  // key is its own, as a form's details said the map by it until 2026-12-29.
+  const mapKeyOf = (name) => { if (Object.hasOwn(MAP_FLAGS, name)) return name; const n = String(name || "").toLowerCase(); return Object.keys(MAP_FLAGS).find((k) => MAP_FLAGS[k][1].toLowerCase() === n) || ""; };
   async function mapKeyAnyLang(name) {
     const quick = mapKeyOf(name);
     if (quick || !name) return quick;
@@ -12451,7 +12452,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   function scNotesOut() {
     const lib = window.BallkourImport, text = lib ? lib.numberCps(scData) : "";
     if (!scNoted || !text.trim() || !(scLog || (scEx && scEx.same))) return undefined;
-    if (!scLog && text.trim() === scOwn.text.trim()) return undefined;
+    // What it's called, who made it, and its map aren't comments, and can be the form's (see scWhole)
+    if (!scLog && lib.bareData(text).trim() === lib.bareData(scOwn.text).trim()) return undefined;
     let plain = false;
     try { plain = lib.courseData(lib.readCourseData(text)).trim() === text.trim(); } catch (e) { return undefined; }
     return plain ? (scEdit && (scLog || scOwn.notes) ? "" : undefined) : text;
@@ -12462,7 +12464,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       let data = text;
       if (scIsDetails(text)) {
         data = scDetailsData(text, scReadDetails(text, lib), lib);
-        if (lib.isCourseData(data) && !lib.valueAt(data, "author")) data = lib.dataWithAuthor(data, lib.readCourseData(text).author);
+        if (lib.isCourseData(data)) data = lib.wholeData(data, lib.readCourseData(text));
       }
       return lib.isCourseData(data) ? lib.numberCps(data).trim() : "";
     } catch (e) { return ""; }
@@ -12767,7 +12769,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   function setScTeam(team) {
     const lib = window.BallkourImport;
     if (!lib || !scTeamNow() || team === scTeamNow()) return;
-    let text = scWithAuthor(scDetailsNow().data);
+    let text = scWhole(scDetailsNow().data);
     // An export's own lines, or a whole form's details, in the details' courseData: as course data first
     try { if (!lib.isCourseData(text) || text.includes(`"${DETAILS_MARK}"`)) text = lib.courseData(lib.parseExport(lib.latestExport(text))); } catch (e) { return; }
     // A lobby its lobby finder moved isn't in that text, and stays moved
@@ -13744,9 +13746,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
 
   /* ---------- Copy and paste the details ----------
      What's in the form as text (JSON, marked "detailsVersion"), to keep and paste back later, in another browser too,
-     or into another course's form: the name, Made by ("makers", see list in makerBox), map, difficulty, description, and video;
+     or into another course's form: the name, Made by ("makers", see list in makerBox), map (its English name, or until 2026-12-29
+     its settings key, which is still read), difficulty, description, and video;
      a new lobby; its layout, new or not, as course data (with its own lines and comments, to read and change by hand,
-     but no author, as the makers say it);
+     but none of what's already said above it: the name, who made it, and the map);
      and the text hints, last, right under the course data's hintEffects. The course's own layout pasted back into its form isn't a new one
      (see scOwn), and another course's says it's come along. Only course data, as the course maker copies it, is pasted
      as the layout, and the rest of the form stays. Paste reads the clipboard; where the browser won't let the
@@ -13787,17 +13790,20 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // Course data with its author as Made by says it, so someone left out of Made by isn't still named in there, or put
   // back from there
   const scWithAuthor = (data) => (scIsData(data) ? window.BallkourImport.textWith(data, "author", scMakers.author(false)) : data);
-  // And with no author, as the details have it: their makers say it (user, 2026-12-27: the names were in there twice)
-  const scNoAuthor = (data) => (scIsData(data) ? window.BallkourImport.withoutAuthor(data) : data);
+  // And with no name, author, or map, as the details have it: they say those themselves (user, 2026-12-27 and 2026-12-29:
+  // the names, and then the map, were in there twice)
+  const scBare = (data) => (scIsData(data) ? window.BallkourImport.bareData(data) : data);
+  // With the form's own put back where it has none, to be read on its own
+  const scWhole = (data) => (scIsData(data) ? window.BallkourImport.wholeData(data, { name: scName(), author: scMakers.author(false), map: mapName(scMap) }) : data);
   // The layout in the form. With only its lobby moved, it's still the course's own, and the lobby is apart, so it's
   // pasted as that.
   const scLayout = () => (scLobby && !scLog && !scFromData ? (scOwn ? scOwn.text : "") : scData).trim();
   // What's in the form: { d (the details), data (the layout's course data, or "" for none) }
   function scDetailsNow() {
-    const data = scNoAuthor(scLayout());
+    const data = scBare(scLayout());
     const d = {
       [DETAILS_MARK]: DETAILS_VERSION, course: scEdit ? scEdit.n : null,
-      name: scName(), makers: scMakers.credited(), map: scMap, difficulty: scDiff,
+      name: scName(), makers: scMakers.credited(), map: mapName(scMap), difficulty: scDiff,
       description: scf("desc").value.trim(), video: scLine(scf("video").value),
       // Each hint on the layout it'd be saved with; one whose checkpoint is gone has no number, to give it one
       ...(scEdit && !scf("hints-field").hidden ? { hintTexts: scHints.map((h) => ({ cp: Number.isInteger(h.cp) && h.note !== "gone" ? h.cp : null, text: h.text })) } : {}),
@@ -13857,7 +13863,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     ["name", "author", "desc", "video"].forEach((k) => scf(k).removeAttribute("aria-invalid"));
     const editing = scEdit;
     const ours = layout || d.course === (editing ? editing.n : null);
-    if (ours && typeof d.map === "string" && MAP_FLAGS[d.map]) setScMap(d.map);
+    if (ours && typeof d.map === "string" && mapKeyOf(d.map)) setScMap(mapKeyOf(d.map));
     // Named after its map, it's empty, as nobody typed that, and stays that way, whatever the layout's own name is
     const unnamed = typeof d.name === "string" && !!scMap && scLine(d.name) === courseNameFor(scMap);
     const stayBlank = () => {
@@ -13871,8 +13877,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       && (l.spot === null || (Array.isArray(l.spot) && l.spot.length === 3 && l.spot.every(Number.isFinite))) ? { spot: l.spot, angle: l.angle, tilt: l.tilt } : null;
     if (layout) {
       layout = window.BallkourImport.numberCps(layout);
-      // The details' course data has no author of its own (see scNoAuthor)
-      if (scIsData(layout) && !window.BallkourImport.valueAt(layout, "author")) layout = scWithAuthor(layout);
+      // The details' course data has no name, author, or map of its own (see scBare)
+      layout = scWhole(layout);
       scData = layout;
       scf("log").value = "";
       scf("file").value = "";
@@ -13998,7 +14004,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   function scDetailsBadIn(d, changed) {
     const line = (k, most) => d[k] === undefined || (typeof d[k] === "string" && scLine(d[k]).length <= most);
     const l = d.lobby, ok = {
-      map: () => d.map === undefined || d.map === "" || (typeof d.map === "string" && !!(MAP_FLAGS[d.map] || mapKeyOf(d.map))),
+      map: () => d.map === undefined || d.map === "" || (typeof d.map === "string" && !!mapKeyOf(d.map)),
       difficulty: () => d.difficulty === undefined || d.difficulty === "" || DIFFICULTIES.includes(d.difficulty) || PROGRESSIVE.includes(d.difficulty),
       makers: () => d.makers === undefined || (Array.isArray(d.makers) && d.makers.every(scMakerOk)),
       author: () => d.author === undefined || scOldMakers(d), // not beside a list with every maker in it
@@ -14053,11 +14059,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     for (const k of ["name", "difficulty", "description", "video"]) if (changed(k)) put[k] = d[k] ?? "";
     if (changed("author") || changed("makers")) Object.assign(put, { makers: d.makers ?? [] }, d.author === undefined ? {} : { author: d.author });
     if (changed("map")) {
-      put.map = MAP_FLAGS[d.map] ? d.map : mapKeyOf(d.map);
+      put.map = mapKeyOf(d.map);
       if (!put.map) setScMap("");
     }
-    // The layout and its lobby go in together
-    const moved = changed("courseData") || changed("lobby");
+    // The layout and its lobby go in together, and a published course's new layout again on another map, which it doesn't say itself
+    const moved = changed("courseData") || changed("lobby") || (changed("map") && !!layout && !!scEdit && !!scLog);
     // Its name as the text says, even if that's the one of the map it was on, or not the one in its layout
     if (moved || changed("map")) put.name = d.name ?? "";
     if (moved && d.author === undefined && Array.isArray(d.makers) && isNobody(d.makers)) put.makers = [];
@@ -14809,6 +14815,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         const m = e.data || {};
         if (m.type === "maps") {
           maps = m.maps;
+          pickedMap = pickedMap && keyOfMap(pickedMap); // from a WIP course opened before they were in
           // A log's map in another language is only known now
           if (state.course && isUnnamed(state.course.name, "")) { nameCourse(nameFor(importMap()), document.activeElement !== dataText); showData(); }
           return refresh();
@@ -15273,8 +15280,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       showData();
       refresh();
     }
-    // A map's name from its settings key, as a course form's details have it
+    // A map's English name, as a course form's details have it, from its settings key, or "" for anything else
     const mapNamed = (key) => { const m = (maps || []).find((x) => x.key === key); return m ? String(m.names["en-US"] || "").replace(/<\/?en>/g, "") : ""; };
+    // And its settings key from that name, as it is for a key, or for one that's no map's
+    const keyOfMap = (map) => (maps && maps.some((m) => m.key === map) ? map : mapKeyOf(map) || ((maps || []).find((m) => fold(mapNamed(m.key)) === fold(map)) || { key: map }).key);
     // A log, from a file picked or dropped (fileName) or pasted from the Workshop Inspector, which copies its log as text
     // on Windows (under Proton the clipboard copy fails, hence the file)
     // from: "typed" in the details' box, "pasted" with Paste details, or "open" for a WIP course. The last two's name,
@@ -15466,14 +15475,12 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const newText = mc("new-data-text"), newBox = mc("new-data-box"), newAsk = mc("new-data-ask");
     let newKept = false; // whether the box has text that isn't what's picked: a mistake, or a whole course
     let newCourse = ""; // the course's text that's being asked about
-    let newMap = ""; // the map in the box's text when it was last written from the picks
     const anyPicked = () => !!pickedMap || !!scLine(newName.value) || pickedTeam !== 1 || !newAuthor.isEmpty() || newFields.any();
     // left: the box is being left, so what's typed in it can be written over
     function showNewData(left) {
       if (!newKept && (left || document.activeElement !== newText)) {
         const text = anyPicked() ? blankText() : "";
         if (newText.value !== text) newText.value = text;
-        newMap = pickedMap || "";
       }
       ["new-data-copy", "new-data-download"].forEach((k) => { mc(k).hidden = !newText.value.trim(); });
     }
@@ -15487,23 +15494,19 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     }
     // The picks in a text, as BallkourImport.blankCourse gives them, or null when it has a course, or a mistake. The
     // Submit form's details have no course data at all until there's a layout.
-    function picksIn(text, typed) {
+    function picksIn(text) {
       const lib = BallkourImport;
       if (!lib.isDetails(text)) return null;
       let all;
       try { all = JSON.parse(lib.withoutNotes(text)); } catch (e) { return null; }
       const picks = lib.blankCourse(all.courseData ? text : JSON.stringify({ ...all, courseData: { checkpoints: [] } }));
       if (!picks) return null;
-      // The map is there twice, by its key and by its name in the course data, and either can be the one that's changed
-      const name = all.courseData && all.courseData.map, byName = (n) => (maps || []).find((m) => fold(mapNamed(m.key)) === fold(String(n)));
-      if (typed && name !== undefined && picks.map === newMap && fold(String(name)) !== fold(mapNamed(newMap))) picks.map = name ? (byName(name) || { key: String(name) }).key : "";
-      else if (picks.map && !maps?.some((m) => m.key === picks.map)) picks.map = (byName(picks.map) || { key: picks.map }).key;
-      return { ...picks, name: picks.name.slice(0, newName.maxLength), description: picks.description.slice(0, mc("new-desc").maxLength) };
+      return { ...picks, map: keyOfMap(picks.map), name: picks.name.slice(0, newName.maxLength), description: picks.description.slice(0, mc("new-desc").maxLength) };
     }
     // how: "typed" in the box, "left" once it's left, or "pasted"
     const readNewData = (text, how) => loadImport().then(() => {
       sayNewData("");
-      const picks = picksIn(text, how !== "pasted");
+      const picks = picksIn(text);
       newKept = false;
       if (picks && !(picks.map && maps && !maps.some((m) => m.key === picks.map))) {
         putBlank(picks);
@@ -15793,11 +15796,12 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     // What's picked in Start a course so far, as text to save, or "" before the maps are in
     function blankText() {
       const m = pickedMapInfo();
-      return maps && window.BallkourImport ? BallkourImport.textWithSet(BallkourImport.blankDetails({ map: m ? m.key : "", mapName: m ? mapNamed(m.key) : "", name: scLine(newName.value) || nameFor(pickedMap), team: teamFor(), point: m && m.points ? pickedPoint : 0, makers: newAuthor.credited() }), newFields.get()) : "";
+      return maps && window.BallkourImport ? BallkourImport.textWithSet(BallkourImport.blankDetails({ map: m ? mapNamed(m.key) : "", name: scLine(newName.value) || nameFor(pickedMap), team: teamFor(), point: m && m.points ? pickedPoint : 0, makers: newAuthor.credited() }), newFields.get()) : "";
     }
     // And back in there, from its text as BallkourImport.blankCourse reads it. The code up there was for other picks, or
     // is being made for them, which is then nobody's.
-    function putBlank({ name, map, team, point, makers, ...fields }) {
+    function putBlank({ name, map: said, team, point, makers, ...fields }) {
+      const map = keyOfMap(said);
       newName.value = isUnnamed(name, map) ? "" : name;
       newFields.set(fields);
       pickedMap = map;
@@ -15826,7 +15830,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       const { d, data } = scDetailsNow(), name = formName();
       if (!data) {
         if (editing) return null;
-        const text = lib.textWith(lib.blankDetails({ map: scMap, mapName: scMap ? MAP_FLAGS[scMap][1] : "", team: 1, point: 0, makers: d.makers }), "name", name);
+        const text = lib.blankDetails({ name, map: mapName(scMap), team: 1, point: 0, makers: d.makers });
         return { c: { name, cps: 0, hints: 0, objects: [] }, text: lib.textWithFields(text, d, d.makers), blank: true };
       }
       const text = scDetailsText();
