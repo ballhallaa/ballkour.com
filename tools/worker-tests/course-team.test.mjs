@@ -43,31 +43,19 @@ test("its export, post, and Undo have the team", async () => {
   assert.equal(status, 200, JSON.stringify(body));
   assert.deepEqual([body.changed, line(site).team], [["layout"], 2]);
   assert.match(site.read(`exports/${line(site).export}.txt`), /^editor export team 2$/m);
-  const last = () => site.posts.filter((p) => p.channel === "edits").map(cardOf).at(-1).fields.find((f) => f.name === "Layout").value;
-  assert.equal(last(), "2 checkpoints, 0 hints, team 1's spawn → **2 checkpoints, 0 hints, team 2's spawn**");
+  // Only when it changed, in a field of its own
+  const said = () => cardOf(site.posts.filter((p) => p.channel === "edits").at(-1)).fields.slice(0, -1).map((f) => [f.name, f.value]);
+  const layout = ["Layout", "2 checkpoints, 0 hints"];
+  assert.deepEqual(said(), [layout, ["Spawn", "```diff\n- Team 1\n+ Team 2\n```"]]);
+  assert.equal((await edit(site, { log: lines(I.dataWithTeam(text.replace("[10, 1, 2]", "[12, 1, 2]"), 2)) })).status, 200);
+  assert.deepEqual(said(), [layout, ["Checkpoints", "```diff\nCP 1: moved 2 m\n```"]]);
+  assert.equal((await site.post("/api/courses/undo", PLAYER, { id: "100", reason: "back" })).status, 200);
   assert.equal((await site.post("/api/courses/undo", PLAYER, { id: "100", reason: "back" })).status, 200);
   assert.equal("team" in line(site), false);
   assert.equal((await site.post("/api/courses/undo", PLAYER, { id: "100", redo: true, reason: "again" })).status, 200);
   assert.equal(line(site).team, 2);
-  // Back on team 1 by a change, not Undo, with its elements after the spawn
+  // Back on team 1 by a change, not Undo, and its elements aren't in the post
   await edit(site, { log: lines(text), elements: 29570 });
   assert.equal("team" in line(site), false);
-  assert.equal(last(), "2 checkpoints, 0 hints, team 2's spawn → **2 checkpoints, 0 hints, team 1's spawn, 29,570 elements**");
-});
-
-test("a new layout's elements are compared with the old one's as counted now, in its post and Undo's", async () => {
-  const site = makeSite();
-  await edit(site, { log: lines(text), elements: 28515 });
-  const last = () => site.posts.filter((p) => p.channel === "edits").map(cardOf).at(-1).fields.find((f) => f.name === "Layout").value;
-  const moved = lines(text.replace("[10, 1, 2]", "[12, 1, 2]"));
-  assert.equal((await edit(site, { log: moved, elements: 25533, elementsWas: 24825 })).status, 200);
-  assert.equal(last(), "2 checkpoints, 0 hints, 24,825 elements → **2 checkpoints, 0 hints, 25,533 elements**");
-  await site.post("/api/courses/undo", PLAYER, { id: "100", reason: "back" });
-  assert.equal(last(), "2 checkpoints, 0 hints, 25,533 elements → **2 checkpoints, 0 hints, 24,825 elements**");
-  // Without a count of it, or with one that can't be, as its line has it
-  for (const elementsWas of [undefined, -1, "lots"]) {
-    await edit(site, { log: moved, elements: 25533, elementsWas });
-    assert.equal(last(), "2 checkpoints, 0 hints, 24,825 elements → **2 checkpoints, 0 hints, 25,533 elements**");
-    await site.post("/api/courses/undo", PLAYER, { id: "100", reason: "back" });
-  }
+  assert.deepEqual(said(), [layout, ["Spawn", "```diff\n- Team 2\n+ Team 1\n```"]]);
 });
