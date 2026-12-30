@@ -1,7 +1,7 @@
 // The log on Discord: a copy of every post, without the pings, and lines for what has no post of its own.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ADMIN, COURSES, HISTORY, LINKS, MOD, OTHER, PLAYER, RUNS, course, makeSite, quietly, run } from "./harness.mjs";
+import { ADMIN, COURSES, HISTORY, LINKS, MOD, OTHER, PLAYER, RUNS, cardOf, course, makeSite, quietly, run } from "./harness.mjs";
 
 const WHY = "Not a nice name"; // every change needs a reason
 
@@ -18,7 +18,8 @@ const logged = (site) => site.posts.filter((p) => p.channel === "log");
 const others = (site) => site.posts.filter((p) => p.channel !== "log");
 const pingsNobody = (site) => logged(site).forEach((p) => assert.deepEqual(p.allowed_mentions, { parse: [] }));
 // Every post in another channel is in the log too
-const allCopied = (site) => assert.deepEqual(logged(site).map((p) => p.embeds[0].title).sort(), others(site).map((p) => p.embeds[0].title).sort());
+const titleOf = (p) => (p.embeds ? p.embeds[0] : cardOf(p)).title;
+const allCopied = (site) => assert.deepEqual(logged(site).map(titleOf).sort(), others(site).map(titleOf).sort());
 
 test("runs sent and checked are copied, without pinging anyone again", async () => {
   const site = make();

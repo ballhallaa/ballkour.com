@@ -1,7 +1,7 @@
 // Hiding a course: moderators and admins take it off the site with a reason, and only an admin puts it back or deletes it.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ADMIN, COURSES, GUILD, LINKS, MOD, OTHER, PLAYER, PRIVATE_REPO, REPO, RUNS, course, makeSite, quietly, run } from "./harness.mjs";
+import { ADMIN, COURSES, GUILD, LINKS, MOD, OTHER, PLAYER, PRIVATE_REPO, REPO, RUNS, cardOf, course, makeSite, quietly, run } from "./harness.mjs";
 
 const make = (first = {}, more = {}) => makeSite({
   files: {
@@ -299,7 +299,7 @@ test("its name comes off its role, Onboarding answer, and posts while it's hidde
   await site.post("/api/submit", PLAYER, { ...RUN, course: 1, time: "2:50.00" });
   await site.post("/api/submit", OTHER, { ...RUN, name: "Other", course: 100, time: "2:50.00" });
   await send(site, PLAYER, { id: "1", name: "Badname", author: "Rudemaker", map: "hanamura", difficulty: "hard", description: "Rude words" }, "edit");
-  const shown = () => structuredClone({ roles: site.roles, onboarding: site.onboarding, posts: site.posts.filter((p) => p.channel !== "log").map(({ content = "", embeds }) => ({ content, embeds })) });
+  const shown = () => structuredClone({ roles: site.roles, onboarding: site.onboarding, posts: site.posts.filter((p) => p.channel !== "log").map(({ content = "", embeds, components }) => (embeds ? { content, embeds } : { components })) });
   const was = shown(), logs = site.posts.filter((p) => p.channel === "log").length;
   assert.ok(was.posts.length >= 3);
   assert.deepEqual(await hide(site), OK);
@@ -310,8 +310,8 @@ test("its name comes off its role, Onboarding answer, and posts while it's hidde
   const now = shown();
   assert.doesNotMatch(JSON.stringify(now.posts), /Badname|Rudemaker|Rude words/);
   const about = now.posts.filter((p) => /Invalid Name/.test(JSON.stringify(p)));
-  assert.ok(about.some((p) => p.content === "Course Maker: Invalid" && /^Course 1 changed: Invalid Name$/.test(p.embeds[0].title)));
-  assert.ok(about.some((p) => /\*\*Course 1 🇯🇵 Invalid Name\*\*/.test(p.embeds[0].description)));
+  assert.ok(about.some((p) => p.components && cardOf(p).makers === "Course Maker: Invalid" && cardOf(p).title === "Course 1 changed: Invalid Name"));
+  assert.ok(about.some((p) => p.embeds && /\*\*Course 1 🇯🇵 Invalid Name\*\*/.test(p.embeds[0].description)));
   assert.ok(now.posts.some((p) => /Hundred/.test(JSON.stringify(p))));
   assert.match(logged(site), /“Invalid Name” now: its role, its Onboarding answer, and 2 posts/);
   assert.match(JSON.stringify(site.posts.filter((p) => p.channel === "log").slice(0, logs)), /Badname/); // the log keeps it
@@ -319,6 +319,25 @@ test("its name comes off its role, Onboarding answer, and posts while it's hidde
   assert.deepEqual(shown(), was);
   assert.deepEqual([...site.kept.keys()].filter((k) => k.startsWith("hidden-")), []);
   assert.match(logged(site), /Back as they were on Discord: its role, its Onboarding answer, and 2 posts/);
+});
+
+test("a course's own posts keep only its numbers and picks while it's hidden, the ones from before they were cards too", async () => {
+  const site = make(), url = "https://ballkour.com/courses/1", row = { type: 1, id: 9, components: [{ type: 2, id: 10, style: 5, label: "Open course", url }] };
+  // As Discord gives them back: a new one, and one with an embed, from before 2026-12-30
+  site.posts.push({ channel: "courses", id: "801", flags: 1 << 15, components: [{ type: 17, id: 1, accent_color: 5, spoiler: false, components: [`### [New course 1: Badname](${url})`, "Rude words",
+    "**Course name:** Badname\n**Map:** 🇯🇵 Hanamura\n**Hints:** 3\n**Sent by:** Rudemaker"].map((content, i) => ({ type: 10, id: i + 2, content })) }, { type: 10, id: 8, content: "Course Maker: Rudemaker" }, row] });
+  site.posts.push({ channel: "courses", id: "802", content: "Course Maker: Rudemaker", components: [row], embeds: [{ title: "New course 1: Badname", url, description: "Rude words",
+    fields: [{ name: "Course name", value: "Badname", inline: true }, { name: "Map", value: "🇯🇵 Hanamura", inline: true }] }] });
+  const post = (id) => site.posts.find((p) => p.id === id), was = [cardOf(post("801")), structuredClone(post("802").embeds)];
+  await hide(site);
+  const { size, ...card } = cardOf(post("801"));
+  assert.deepEqual(card, { title: "New course 1: Invalid Name", url, color: 5, description: undefined, fields: [{ name: "Map", value: "🇯🇵 Hanamura" }, { name: "Hints", value: "3" }], makers: "Course Maker: Invalid", under: [10, 1] });
+  assert.equal(post("802").content, "Course Maker: Invalid");
+  assert.doesNotMatch(JSON.stringify(site.posts.filter((p) => p.channel !== "log")), /Badname|Rudemaker|Rude words/);
+  await send(site, ADMIN, { id: "1", show: true });
+  assert.deepEqual(cardOf(post("801")), was[0]);
+  assert.deepEqual(JSON.parse(JSON.stringify(post("802").embeds)), was[1]);
+  assert.equal(post("802").content, "Course Maker: Rudemaker");
 });
 
 test("a course deleted while it's hidden stays without its name on Discord", async () => {

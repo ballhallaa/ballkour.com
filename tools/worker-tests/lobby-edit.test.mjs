@@ -1,7 +1,7 @@
 // A course's lobby moved, turned, or put back from its Edit form, and what the post about it on Discord says
 import test from "node:test";
 import assert from "node:assert/strict";
-import { COURSES, PLAYER, course, makeSite, quietly } from "./harness.mjs";
+import { COURSES, PLAYER, cardOf, course, makeSite, quietly } from "./harness.mjs";
 
 const HAD = { spot: [70.44, 4.35, -132.56], angle: 95.88, tilt: 36.39 };
 const HAD_TEXT = "Moved to (70.44, 4.35, -132.56), facing 95.88°, tilted down 36.39°";
@@ -13,7 +13,7 @@ async function change(site, lobby) {
   const { status, body } = await site.post("/api/courses/edit", PLAYER, { id: "100", name: "Hundred", author: "Someone", map: "hanamura", difficulty: "", description: "", video: "", lobby });
   assert.equal(status, 200, JSON.stringify(body));
   assert.deepEqual(site.read(COURSES).courses.find((c) => c.n === 100).lobby, lobby);
-  return site.posts.find((p) => p.channel === "edits").embeds[0].fields.find((f) => f.name === "Lobby").value;
+  return cardOf(site.posts.find((p) => p.channel === "edits")).fields.find((f) => f.name === "Lobby").value;
 }
 
 test("a lobby that's only turned says which way it looked and looks", async () => {
@@ -42,7 +42,7 @@ test("undoing a move says where the lobby went back to", async () => {
   await change(site, HAD);
   const { status, body } = await site.post("/api/courses/undo", PLAYER, { id: "100", reason: "It was better there" });
   assert.equal(status, 200, JSON.stringify(body));
-  assert.equal(site.posts.filter((p) => p.channel === "edits").pop().embeds[0].fields.find((f) => f.name === "Lobby").value,
+  assert.equal(cardOf(site.posts.filter((p) => p.channel === "edits").pop()).fields.find((f) => f.name === "Lobby").value,
     `${HAD_TEXT} → **${USUAL} 0°, tilted down 0°**`);
 });
 
