@@ -3093,6 +3093,9 @@ async function cleanExport(log, { name, author, map }) {
 }
 // Free text on one line: control characters out, spaces squeezed, at most max characters
 const oneLine = (v, max) => String(v ?? "").replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
+// Why a course changed, with the line breaks it was typed with (user, 2026-12-30: a list of changes came out as one long
+// line): each line as oneLine has it, and at most one blank line in a row. The page's is scWhyLines.
+const whyLines = (v, max) => String(v ?? "").replace(/\r\n?|[\u2028\u2029]/g, "\n").split("\n").map((l) => oneLine(l)).join("\n").replace(/\n{3,}/g, "\n\n").trim().slice(0, max);
 
 /* ---------- Comments in the course data ----------
    A layout's course data (editor/import.js courseData) can have comments its maker typed in. Its export has only
@@ -3677,7 +3680,7 @@ async function wipCourses(request, env, ctx) {
     });
     if (saved.error) { const { data, text: none, ...said } = saved; return no(said); }
     const link = `${url.origin}/courses/wip/${await wipKey(env, line)}`, to = [...new Set([line.owner, user.id, ...line.makers.map((m) => m.id)])];
-    ctx.waitUntil(tellWipEdit(env, to, before, line, text, user, link, oneLine(body.why, WIP_WHY_MAX), how).catch((e) => console.error(`WIP course ${line.id}: couldn't say what changed: ${(e && e.message) || e}`)).then(() => drop(line.owner, wipLeft(before, line))));
+    ctx.waitUntil(tellWipEdit(env, to, before, line, text, user, link, whyLines(body.why, WIP_WHY_MAX), how).catch((e) => console.error(`WIP course ${line.id}: couldn't say what changed: ${(e && e.message) || e}`)).then(() => drop(line.owner, wipLeft(before, line))));
     return answer(200, { course: wipLine(line, user), courses: await wipList(env, saved.data, user), text });
   }
 
@@ -3736,7 +3739,7 @@ async function wipCourses(request, env, ctx) {
   if (before) {
     // Whoever was just tagged gets the DM that says so instead
     const to = [...new Set([owner, user.id, ...makers.map((m) => m.id)])].filter((x) => !tagged.includes(x));
-    ctx.waitUntil(tellWipEdit(env, to, before, line, text, user, link, oneLine(body.why, WIP_WHY_MAX)).catch((e) => console.error(`WIP course ${line.id}: couldn't say what changed: ${(e && e.message) || e}`)).then(() => drop(owner, wipLeft(before, line))));
+    ctx.waitUntil(tellWipEdit(env, to, before, line, text, user, link, whyLines(body.why, WIP_WHY_MAX)).catch((e) => console.error(`WIP course ${line.id}: couldn't say what changed: ${(e && e.message) || e}`)).then(() => drop(owner, wipLeft(before, line))));
   } else ctx.waitUntil(tellPlayer(env, user.id, wipPost(line, user, link, url.origin, true), `WIP course ${line.id}`));
   if (tagged.length) {
     const post = wipPost(line, user, link, url.origin);
@@ -3927,7 +3930,7 @@ async function editCourse(request, env, ctx) {
   const name = oneLine(body.name, 26), rawAuthor = oneLine(body.author, 101), map = String(body.map || "");
   const difficulty = String(body.difficulty || ""), description = oneLine(body.description, 201);
   const rawVideo = String(body.video ?? "").trim(), video = rawVideo ? cleanVideo(rawVideo) : "";
-  const elements = Number(body.elements), reason = oneLine(body.reason, MAX_WHY + 1), archive = body.archive === true;
+  const elements = Number(body.elements), reason = whyLines(body.reason, MAX_WHY + 1), archive = body.archive === true;
   const log = typeof body.log === "string" ? body.log : "";
   // Marked broken (true) or fixed (false) with the rest, or left as it is (see "Marking a course broken")
   const broken = typeof body.broken === "boolean" ? body.broken : null, brokenReason = oneLine(body.brokenReason, 301);
@@ -4131,7 +4134,7 @@ async function deleteCourse(request, env, ctx) {
   let body;
   try { body = JSON.parse(await request.text()); } catch (e) { body = null; }
   if (!body || typeof body !== "object") return answer(400, { error: "bad" });
-  const id = String(body.id || ""), reason = oneLine(body.reason, 301), purge = body.purge === true;
+  const id = String(body.id || ""), reason = whyLines(body.reason, 301), purge = body.purge === true;
   if (!/^\d{1,9}$/.test(id)) return answer(400, { error: "bad" });
   if (reason.length > 300) return answer(400, { error: "reason" });
   let headers, list, priv;
@@ -5063,7 +5066,7 @@ async function undoCourse(request, env, ctx) {
   let body;
   try { body = JSON.parse(await request.text()); } catch (e) { body = null; }
   if (!body || typeof body !== "object") return answer(400, { error: "bad" });
-  const how = body.redo === true ? "redo" : "undo", reason = oneLine(body.reason, 301);
+  const how = body.redo === true ? "redo" : "undo", reason = whyLines(body.reason, 301);
   if (!reason || reason.length > 300) return answer(400, { error: "reason" });
   return undoStep(env, ctx, url, user, String(body.id || ""), how, reason);
 }
@@ -5288,7 +5291,7 @@ const editWhy = (changed, reason, step, broke) => {
     reason && !step && (changed.includes("layout") || changed.includes("map")) && [`Why the ${changed.includes("layout") ? "layout" : "map"} changed`, reason],
     broke && broke.mark && ["Why it's broken", broke.mark.reason],
   ].filter(Boolean);
-  return whys.length ? { description: whys.map(([head, why]) => `**${head}**\n${whys.length > 1 ? ">" : ">>>"} ${mdSafe(why)}`).join("\n") } : {};
+  return whys.length ? { description: whys.map(([head, why]) => `**${head}**\n${whys.length > 1 ? mdSafe(why).replace(/^/gm, "> ") : `>>> ${mdSafe(why)}`}`).join("\n") } : {};
 };
 // Discord turns down a whole post when an embed's description is over 4,096 letters, or all its text is over 6,000
 const embedText = (e) => [e.title, e.description, ...(e.fields || []).flatMap((f) => [f.name, f.value])].join("").length;

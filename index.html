@@ -1394,7 +1394,7 @@ button.dc-open { padding: 0; border: 0; background: none; text-align: left; curs
 .lb-archives { display: flex; flex-wrap: wrap; gap: 4px; padding: 14px 18px 0; }
 .lb-archives .lb-tab { white-space: nowrap; }
 .lb-archives .lb-tab[aria-pressed="true"] { background: rgba(167, 182, 176, .12); box-shadow: inset 0 0 0 1px rgba(167, 182, 176, .4); }
-.lb-archive-why { max-height: 14em; overflow-y: auto; margin: 0; padding: 0 18px 6px; font: 500 13px/1.4 var(--body); color: var(--ink-2); overflow-wrap: anywhere; }
+.lb-archive-why { white-space: pre-line; max-height: 14em; overflow-y: auto; margin: 0; padding: 0 18px 6px; font: 500 13px/1.4 var(--body); color: var(--ink-2); overflow-wrap: anywhere; }
 .board-assisted > span, .board-unassisted > span, .board-legacy > span { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 /* Their link and their stats on Discord, under their name and above the tabs (see playerHtml) */
 .pl-account { padding-top: 14px; }
@@ -1931,7 +1931,7 @@ a.tag-tier:focus-visible { outline-offset: 2px; }
 .sc-diff-w { color: inherit; border-radius: 3px; }
 .sc-diff-del .sc-diff-w { background: rgba(255, 106, 79, .34); }
 .sc-diff-add .sc-diff-w { background: rgba(0, 223, 176, .28); }
-.sc-last-why { margin: 2px 0 0; }
+.sc-last-why { margin: 2px 0 0; white-space: pre-line; }
 .sc-last-part { display: grid; gap: 4px; }
 .sc-last-part[hidden] { display: none; }
 /* Undo, or Redo, under what it would do */
@@ -4872,6 +4872,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
      the days it covers. Its assisted runs (AARCHIVED) are on a board of their own beside it (see archiveAssisted). */
   const ARCHIVED = {}; // runs.json's "archived" runs, by course number
   const AARCHIVED = {}; // and the assisted ones
+  // Why a course changed, after "Why:": one with line breaks starts on a line of its own
+  const whyShown = (why) => (String(why).includes("\n") ? `\n${why}` : why);
   const archivesOf = (c) => (HISTORY[c.n] && HISTORY[c.n].archives) || [];
   const ARCHIVE_TWINS = new Map();
   const archiveTwin = (c, i) => ARCHIVE_TWINS.get(`${c.n}.${i}`) || ARCHIVE_TWINS.set(`${c.n}.${i}`, Object.create(c, {
@@ -5747,7 +5749,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       (assisted ? `<div class="lb-archives lb-legacy-modes" role="group" aria-label="${esc(t("pl.modes"))}">${mode("top")}${mode("assisted")}</div>` : "") +
       `<div class="board-meta board-legacy"><span>${legacyTag()}${lc.assisted ? assistedTag() : ""}<span>${esc(a ? t("lb.archive.title", { from: a.from, to: a.to }) : t("lb.legacy.title"))}</span></span></div>` +
       (a && a.retired && !lc.assisted ? `<p class="lb-archive-why">${esc(t("lb.retired.note", { date: a.to }))}</p>` : "") +
-      (a && a.reason ? `<p class="lb-archive-why">${esc(t(a.retired ? "lb.retired.why" : "lb.archive.why", { reason: a.reason }))}</p>` : "") + sortHtml(lc, !a) +
+      (a && a.reason ? `<p class="lb-archive-why">${esc(t(a.retired ? "lb.retired.why" : "lb.archive.why", { reason: whyShown(a.reason) }))}</p>` : "") + sortHtml(lc, !a) +
       rowsHtml(c, top, rest, (r, i) => runRow(r, i, null, !a, ratingOf, podium(r), !!a && isMarked(c, r) && (boardMark.plain ? "plain" : true))) +
       `<p class="lb-foot">${a ? "" : `<span>${esc(t("lb.legacy.note"))}</span>`}${best.some((r) => ratingOf.has(playerKey(r))) ? `<span>${esc(t("lb.courseRatingNote"))}</span><span>${esc(t(lc.assisted ? "lb.legacyAssisted.ratingNote" : "lb.legacy.ratingNote"))}</span>` : ""}</p>`;
   }
@@ -12752,6 +12754,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   const SC_LIMIT = 32768; // Workshop's element limit, past which a paste is refused
   // One line of free text, like the Worker's oneLine()
   const scLine = (v) => String(v || "").replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g, " ").replace(/\s+/g, " ").trim();
+  // Why a course changed, with its line breaks, like the Worker's whyLines()
+  const scWhyLines = (v) => String(v || "").replace(/\r\n?|[\u2028\u2029]/g, "\n").split("\n").map(scLine).join("\n").replace(/\n{3,}/g, "\n\n").trim();
   let scLog = null; // the export's own lines, as they're sent
   let scEx = null; // what's in it: { name, author, mapName, cps, hints, objects }, { lobby } for a lobby finder's (as scLobby), or { error }
   // While a course is changed, the lobby its lobby finder set, from a log with no export in it, as it's sent (see
@@ -14051,7 +14055,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (!yes || yes.disabled || scBusy) return;
     const c = scDelCourse(), purge = scDel.purge;
     if (!c || !me) return closeScDel(false);
-    const reason = scLine(scDel.reason);
+    const reason = scWhyLines(scDel.reason);
     if (!sentByMe(c) && !reason) {
       scDel.err = t("sc.err.delReason");
       renderScDel();
@@ -15036,7 +15040,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         : (date ? t("sc.undoneLast", { date }) : t("sc.undoneUndated"));
       return `<p class="sc-last-head">${esc(head)}</p>` +
         `<ul class="sc-last-list">${scInOrder(rows)}</ul>` +
-        (step.reason ? `<p class="sc-last-why">${esc(t(how === "undo" ? "sc.lastWhy" : "sc.undoneWhy", { reason: step.reason }))}</p>` : "");
+        (step.reason ? `<p class="sc-last-why">${esc(t(how === "undo" ? "sc.lastWhy" : "sc.undoneWhy", { reason: whyShown(step.reason) }))}</p>` : "");
     };
     if (undo) scf("last-undo-what").innerHTML = part(undo, "undo");
     if (redo) scf("last-redo-what").innerHTML = part(redo, "redo");
@@ -15162,7 +15166,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const go = e.target.closest("[data-sc-step]");
     if (!go || scBusy || !scEdit || !me) return;
     const how = go.dataset.scStep, editing = scEdit;
-    const area = scf("sure").querySelector("[data-sc-step-reason]"), reason = scLine(area && area.value);
+    const area = scf("sure").querySelector("[data-sc-step-reason]"), reason = scWhyLines(area && area.value);
     if (!reason) {
       const err = scf("sure").querySelector("[data-sc-step-err]");
       err.textContent = t("sc.err.stepReason");
@@ -15226,7 +15230,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (scBusy || !me || scDetailsStop()) return;
     const name = scName(), typed = scMakers.author(), author = scMakers.author(false), desc = scLine(scf("desc").value);
     const rawVideo = scf("video").value.trim(), video = rawVideo ? cleanVideo(rawVideo) : "";
-    const editing = scEdit, reason = scLine(scf("reason").value), wip = scWipDone();
+    const editing = scEdit, reason = scWhyLines(scf("reason").value), wip = scWipDone();
     // Marked broken (true) or fixed (false) with the rest, or neither (null)
     const broken = editing ? scBrokenNow() : null, brokenReason = scLine(scf("broken-reason").value);
     // An export that can't be read stops a change too, so it isn't saved without its layout
@@ -17251,7 +17255,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       wipBusy = true;
       sayWip("");
       drawWips();
-      const out = await askWip({ action: "save", ...(to ? { id: to.x.id, v: to.v, why: scLine(why) } : {}), ...wipBody(p) });
+      const out = await askWip({ action: "save", ...(to ? { id: to.x.id, v: to.v, why: scWhyLines(why) } : {}), ...wipBody(p) });
       wipBusy = false;
       if (out.course && !out.error) {
         wipOver = "";
@@ -17292,7 +17296,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       wipBusy = true;
       sayWip("");
       drawWips();
-      const out = await askWip({ action: how, id, v: to.v, why: scLine(why) });
+      const out = await askWip({ action: how, id, v: to.v, why: scWhyLines(why) });
       wipBusy = false;
       wipStepAsk = null;
       if (typeof out.text !== "string") {
