@@ -1198,9 +1198,10 @@ rule "Checkpoints":
   // it's left out, like its bounce pads and shield bounces
   // "cp" is only there to read: a checkpoint's place in the list is its number, whatever it says (see numberCps)
   // "abilities" and "rules" are how its abilities, freewalk, and bhops were written until 2026-12-29, still read, like
-  // its and the course's colors, and its objects' kinds, as numbers
-  const CP_KEYS = ["cp", "at", "grapples", "cooldown", "piledriver", "ring", "endRing", "landing", "freewalk", "bhops", "colors", "goalOrbs", "objects", "abilities", "rules", "bot"];
-  const OLD_CP_KEYS = ["abilities", "rules", "bot"]; // not suggested when a key isn't one of them
+  // its and the course's colors, and its objects' kinds, as numbers. So is "objects", from when all but the goal orbs
+  // were in one list, each with its "kind" (see OBJECT_LISTS).
+  const CP_KEYS = ["cp", "at", "grapples", "cooldown", "piledriver", "ring", "endRing", "landing", "freewalk", "bhops", "colors", "goalOrbs", "antiOrbs", "grappleOrbs", "antiGrappleOrbs", "freewalkClouds", "objects", "abilities", "rules", "bot"];
+  const OLD_CP_KEYS = ["objects", "abilities", "rules", "bot"]; // not suggested when a key isn't one of them
   /* A checkpoint's abilities and rules in words, as the game has each as one number (ABILITY_ANY, ABILITY_COOLDOWN,
      CP_FREEWALK, CP_WALK, and CP_BHOPS in its src/declarations.opy): grapples + 8 for each second of cooldown, and
      freewalk + 8 * ((bhops + 7) % 8), where 7 grapples or bhops is any number. Both give null for a number the words
@@ -1233,6 +1234,15 @@ rule "Checkpoints":
   }
   // An object's kind by its number (OBJECT_* in the game's src/declarations.opy), the ones there still are
   const KIND_WORDS = { 0: "Anti-Orb", 10: "Grapple Orb", 11: "Anti-Grapple Orb", 13: "Freewalk Cloud" };
+  // Each kind's own list at a checkpoint, like its goalOrbs (user, 2026-12-29). One that's gone, with no word, stays in
+  // "objects".
+  const OBJECT_LISTS = { antiOrbs: 0, grappleOrbs: 10, antiGrappleOrbs: 11, freewalkClouds: 13 };
+  // An object's kind as the text says it, by name in any case or by number → its number, or null for neither
+  const kindNumber = (v) => {
+    if (Number.isInteger(v)) return v >= 0 && v < OBJECT_CODE_KINDS ? v : null;
+    const n = typeof v === "string" && Object.keys(KIND_WORDS).find((k) => KIND_WORDS[k].toLowerCase() === v.trim().toLowerCase());
+    return n ? Number(n) : null;
+  };
   // What the words can't say on their own. Short lines, as the box doesn't wrap. SITE_NOTES in cloudflare/course-log.js
   // has all of these too.
   const COLOR_NOTES = [
@@ -1253,7 +1263,10 @@ rule "Checkpoints":
     "bhops: 0 to 5, or \"Unlimited\", left out for 1",
   ];
   const OWN_COLOR_NOTES = ["colors: its own ring, endRing, and lightShaft, each left out for the course's"];
-  const KIND_NOTES = ["objects' kind: \"Anti-Orb\", \"Grapple Orb\", \"Anti-Grapple Orb\", or \"Freewalk Cloud\""];
+  const OBJECT_NOTES = [
+    "goalOrbs, antiOrbs, grappleOrbs, antiGrappleOrbs, and freewalkClouds: where each one",
+    "  is and its size, which a goal orb of the course's size leaves out",
+  ];
   const MOVED_NOTE = "so after adding, moving, or taking out one, the numbers put themselves right";
   // What they said until 2026-12-29, and what they say now (see numberCps)
   const OLD_NOTES = [
@@ -1264,7 +1277,8 @@ rule "Checkpoints":
       "13 Gray, 14 Black, 15 Rainbow (no light shaft for lightShaft), 16 Color Cycle"], COLOR_NOTES],
     [["colors: [ring, endRing, lightShaft], each a color's number above + 1,",
       "  or 0 for the course's (White is 1, Yellow is 2)"], OWN_COLOR_NOTES],
-    [["objects' kind: 0 Anti-Orb, 10 Grapple Orb, 11 Anti-Grapple Orb, 13 Freewalk Cloud"], KIND_NOTES],
+    [["objects' kind: 0 Anti-Orb, 10 Grapple Orb, 11 Anti-Grapple Orb, 13 Freewalk Cloud"], OBJECT_NOTES],
+    [["objects' kind: \"Anti-Orb\", \"Grapple Orb\", \"Anti-Grapple Orb\", or \"Freewalk Cloud\""], OBJECT_NOTES],
     [["abilities: [grapples, piledriver]",
       "  grapples: 0 to 5, or 7 for unlimited, + 8 for each second of cooldown (up to 5)",
       "  piledriver: 1 on, 0 off"], ABILITY_NOTES],
@@ -1281,7 +1295,7 @@ rule "Checkpoints":
     ...ABILITY_NOTES,
     ...OWN_COLOR_NOTES,
     ...RULE_NOTES,
-    ...KIND_NOTES,
+    ...OBJECT_NOTES,
   ];
   const notes = (lines) => lines.map((l) => `  // ${l}\n`).join("");
   // The text without its comments, each a space for every character, so JSON.parse's errors still say the right place.
@@ -1294,9 +1308,9 @@ rule "Checkpoints":
     : JSON.stringify(v));
   // A list with each thing in it on its own line, or on the same one when there's only one. pad: the spaces its line starts with
   const stacked = (list, pad) => (Array.isArray(list) && list.length > 1 ? `[\n${list.map((v) => `${pad}  ${inline(v)}`).join(",\n")}\n${pad}]` : inline(list));
-  // Which of a checkpoint's settings share a line. Its goal orbs and objects come after them, one to a line.
+  // Which of a checkpoint's settings share a line. Its objects come after them, a list for each kind, one to a line.
   const CP_LINES = [["cp", "at"], ["grapples", "cooldown", "piledriver", "abilities"], ["ring", "endRing", "landing"], ["freewalk", "bhops", "rules"], ["colors"]];
-  const CP_LISTS = ["goalOrbs", "objects"];
+  const CP_LISTS = ["goalOrbs", ...Object.keys(OBJECT_LISTS), "objects"];
   /* A checkpoint, or a recorded hint, over a few short lines (user, 2026-12-29: until then each was on one line, of up
      to 550 characters for a checkpoint). A hint has a line for each part of it. */
   const block = (lines, pad) => `{\n${lines.map((l) => `${pad}  ${l}`).join(",\n")}\n${pad}}`;
@@ -1319,7 +1333,12 @@ rule "Checkpoints":
       if (cp.rules) Object.assign(row, ruleWords(cp.rules) || { rules: cp.rules });
       if ((cp.colors || []).some((c) => c)) row.colors = ownColorWords(cp.colors) || cp.colors;
       if ((cp.orbs || []).length) row.goalOrbs = cp.orbs.map(([at, size]) => (size ? { at, size } : { at }));
-      if ((cp.objects || []).length) row.objects = cp.objects.map(([kind, size, at]) => ({ kind: KIND_WORDS[kind] || kind, size, at }));
+      for (const [key, kind] of Object.entries(OBJECT_LISTS)) {
+        const some = (cp.objects || []).filter((o) => o[0] === kind);
+        if (some.length) row[key] = some.map(([, size, at]) => ({ at, size }));
+      }
+      const others = (cp.objects || []).filter(([kind]) => !KIND_WORDS[kind]);
+      if (others.length) row.objects = others.map(([kind, size, at]) => ({ kind, size, at }));
       return row;
     });
     const head = {
@@ -1534,8 +1553,9 @@ rule "Checkpoints":
     if (map) data = dataWith(data, "map", map);
     return d.lobby ? dataWith(data, "lobby", d.lobby) : data;
   }
-  // A checkpoint's line (row: what's in it) with its abilities, rules, colors, and objects' kinds in words, where they're still
-  // numbers. One with a comment in the middle of them, or that has the words too, stays as it's written.
+  // A checkpoint's line (row: what's in it) with its abilities, rules, and colors in words, where they're still numbers, and
+  // its objects in a list for each kind. One with a comment in the middle of them, or that has the new ones too, stays as
+  // it's written.
   function wordedCp(text, row) {
     const put = (key, words) => {
       const at = words && valueAt(text, key);
@@ -1543,7 +1563,7 @@ rule "Checkpoints":
       const clean = withoutNotes(text), from = clean.lastIndexOf(JSON.stringify(key), at[0] - 1);
       if (text.slice(from, at[1]) === clean.slice(from, at[1])) text = text.slice(0, from) + inline(words).slice(2, -2) + text.slice(at[1]);
     };
-    if (isRows(row.objects)) text = withRows(text, "objects", (o, i) => wordedObject(o, row.objects[i]));
+    if (isRows(row.objects)) text = listedObjects(text, row) || withRows(text, "objects", (o, i) => wordedObject(o, row.objects[i]));
     const own = Array.isArray(row.colors) && ownColorWords(row.colors);
     if (own) put("colors", { colors: own });
     const a = row.abilities, usual = { freewalk: "Off" }; // for rules that say 0
@@ -1551,8 +1571,26 @@ rule "Checkpoints":
     if (row.rules !== undefined && !["freewalk", "bhops"].some((k) => row[k] !== undefined)) put("rules", row.rules === 0 ? usual : ruleWords(row.rules));
     return text;
   }
-  // One of a checkpoint's objects (o: what's in it) with its kind in words, the same way, and without the "value" it had
-  // until 2026-12-29: its size again, once a bounce pad's strength
+  // A checkpoint's text with its "objects" as a list for each kind, or null when it has to stay one list
+  function listedObjects(text, row) {
+    const at = valueAt(text, "objects"), clean = withoutNotes(text), from = clean.lastIndexOf('"objects"', at[0] - 1);
+    if (Object.keys(OBJECT_LISTS).some((k) => row[k] !== undefined) || text.slice(from, at[1]) !== clean.slice(from, at[1])) return null;
+    const lists = {}, others = [];
+    for (const { value, ...o } of row.objects) {
+      const kind = kindNumber(o.kind), key = Object.keys(OBJECT_LISTS).find((k) => OBJECT_LISTS[k] === kind);
+      if (!key) { others.push(o); continue; }
+      const { kind: said, at: spot, size, ...more } = o; // more: what isn't one of its settings, for that to be said
+      (lists[key] = lists[key] || []).push(Object.fromEntries(Object.entries({ at: spot, size, ...more }).filter(([, v]) => v !== undefined)));
+    }
+    if (!Object.keys(lists).length) return null;
+    const all = CP_LISTS.map((k) => [k, k === "objects" ? others : lists[k] || []]).filter(([, list]) => list.length);
+    // On a line of its own, each list gets one too
+    const pad = text.slice(text.lastIndexOf("\n", from) + 1, from), own = text.lastIndexOf("\n", from) >= 0 && !/\S/.test(pad), end = text.includes("\r\n") ? "\r\n" : "\n";
+    const put = all.map(([k, list]) => `${JSON.stringify(k)}: ${own ? stacked(list, pad).replace(/\n/g, end) : inline(list)}`).join(own ? `,${end}${pad}` : ", ");
+    return text.slice(0, from) + put + text.slice(at[1]);
+  }
+  // One of the objects still in one list (o: what's in it) with its kind in words, the same way, and without the "value" it
+  // had until 2026-12-29: its size again, once a bounce pad's strength
   function wordedObject(text, o) {
     const word = typeof o.kind === "number" && KIND_WORDS[o.kind], at = word && valueAt(text, "kind");
     if (at) text = text.slice(0, at[0]) + JSON.stringify(word) + text.slice(at[1]);
@@ -1573,7 +1611,7 @@ rule "Checkpoints":
   // courseData's own comments, where they still say what the numbers were
   const wordedNotes = (text) => OLD_NOTES.reduce((out, [was, now]) => {
     const lines = was.map((l) => `// ${l.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`);
-    return out.replace(new RegExp(`^([ \\t]*)${lines.join("(\\r?\\n)[ \\t]*")}(?=\\r?$)`, "m"), (m, gap, end) => now.map((l) => `${gap}// ${l}`).join(end));
+    return out.replace(new RegExp(`^([ \\t]*)${lines.join("\\r?\\n[ \\t]*")}(?=\\r?$)`, "m"), (m, gap) => now.map((l) => `${gap}// ${l}`).join(text.includes("\r\n") ? "\r\n" : "\n"));
   }, text);
   // The text with each { } in one of its lists changed (change: its text, its place in the list, where it starts → text)
   function withRows(text, key, change) {
@@ -1603,8 +1641,8 @@ rule "Checkpoints":
     });
   }
   // Course data with each checkpoint's "cp" as its place in the list, put in where it's missing (text from before
-  // 2026-12-26 has none), its abilities, rules, colors, and objects' kinds in words (numbers until 2026-12-29), its
-  // objects without a "value" (wordedObject), its mark, number, and hints by their names now, and its checkpoints and
+  // 2026-12-26 has none), its abilities, rules, and colors in words (numbers until 2026-12-29), its objects in
+  // a list for each kind (listedObjects), its mark, number, and hints by their names now, and its checkpoints and
   // hints over a few lines each, the rest as it's written. Text that can't be read stays as it is.
   function numberCps(text) {
     let data;
@@ -1680,9 +1718,8 @@ rule "Checkpoints":
     };
     // An object's kind by name, or its number, as they were written until 2026-12-29 (and one that's gone still is)
     const kindOf = (v, where) => {
-      if (Number.isInteger(v) && v >= 0 && v < OBJECT_CODE_KINDS) return v;
-      const n = Object.keys(KIND_WORDS).find((k) => wordIs(v, KIND_WORDS[k]));
-      return n === undefined ? wrong(`${where} should be ${orList(Object.values(KIND_WORDS))}`) : Number(n);
+      const n = kindNumber(v);
+      return n === null ? wrong(`${where} should be ${orList(Object.values(KIND_WORDS))}`) : n;
     };
     const rulesFrom = (row, at) => {
       const said = ["freewalk", "bhops"].find((k) => row[k] !== undefined);
@@ -1743,13 +1780,19 @@ rule "Checkpoints":
         endSize: row.endRing === undefined ? null : num(row.endRing, `${at}'s "endRing"`, 0),
         landing: row.landing === undefined ? null : vec(row.landing, `${at}'s "landing"`),
         rules: rulesFrom(row, at),
-        objects: list(row.objects, "objects").map((o, k) => {
+        // In the order of their kinds, so the same ones are the same course however they're listed
+        objects: [...Object.entries(OBJECT_LISTS).flatMap(([key, kind]) => list(row[key], key).map((o, k) => {
+          const w = `${at}'s ${KIND_WORDS[kind].toLowerCase()} ${k}`;
+          obj(o, w, ["at", "size"]);
+          const size = num(o.size, `${w}'s "size"`, 0);
+          return [kind, size, vec(o.at, `${w}'s "at"`), size];
+        })), ...list(row.objects, "objects").map((o, k) => {
           const w = `${at}'s object ${k}`;
           // Older text has a "value" too (see wordedObject), which does nothing
           obj(o, w, ["kind", "size", "at", "value"], ["value"]);
           const size = num(o.size, `${w}'s "size"`, 0);
           return [kindOf(o.kind, `${w}'s "kind"`), size, vec(o.at, `${w}'s "at"`), size];
-        }).filter(([kind]) => kind !== OBJECT_BOUNCE_PAD),
+        }).filter(([kind]) => kind !== OBJECT_BOUNCE_PAD)].sort((a, b) => a[0] - b[0]),
         colors: colorsOf,
       };
     });

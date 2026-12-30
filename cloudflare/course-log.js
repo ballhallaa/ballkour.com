@@ -33,8 +33,9 @@ const SITE_NOTES = new Set([
   "colors: its own ring, endRing, and lightShaft, each left out for the course's",
   "freewalk: when touching the ground isn't a missed checkpoint, left out for never", '"Grapple/Fireball": while grappling or at fireball speed',
   '"Fireball": only at fireball speed', '"On": always', 'bhops: 0 to 5, or "Unlimited", left out for 1',
-  'objects\' kind: "Anti-Orb", "Grapple Orb", "Anti-Grapple Orb", or "Freewalk Cloud"',
+  "goalOrbs, antiOrbs, grappleOrbs, antiGrappleOrbs, and freewalkClouds: where each one", "is and its size, which a goal orb of the course's size leaves out",
   // Until 2026-12-29
+  'objects\' kind: "Anti-Orb", "Grapple Orb", "Anti-Grapple Orb", or "Freewalk Cloud"',
   "so after adding, moving, or taking out a line, the numbers put themselves right",
   "objects' kind: 0 Anti-Orb, 10 Grapple Orb, 11 Anti-Grapple Orb, 13 Freewalk Cloud",
   "Colors: 0 White, 1 Yellow, 2 Lime Green, 3 Green, 4 Turquoise, 5 Aqua,", "6 Sky Blue, 7 Blue, 8 Violet, 9 Purple, 10 Rose, 11 Red, 12 Orange,",
@@ -54,6 +55,7 @@ const parse = (text) => { try { const d = JSON.parse(withoutNotes(text)); return
 const FREEWALK = { 0: "Off", 2: "Grapple/Fireball", 4: "On", 6: "Fireball" };
 const COLOR = ["White", "Yellow", "Lime Green", "Green", "Turquoise", "Aqua", "Sky Blue", "Blue", "Violet", "Purple", "Rose", "Red", "Orange", "Gray", "Black", "Rainbow", "Color Cycle"];
 const OBJECTS = { [ORB]: "Goal Orb", 0: "Anti-Orb", 10: "Grapple Orb", 11: "Anti-Grapple Orb", 13: "Freewalk Cloud" };
+const LISTS = { goalOrbs: ORB, antiOrbs: 0, grappleOrbs: 10, antiGrappleOrbs: 11, freewalkClouds: 13 }; // each kind's own (OBJECT_LISTS there)
 const NO_SHAFT = 15; // None for a light shaft, Rainbow for the rest
 const wordIs = (v, word) => line(v).toLowerCase() === word.toLowerCase();
 const countOf = (v, or) => (wordIs(v, "Unlimited") ? 7 : num(v, or));
@@ -77,14 +79,15 @@ const ownColors = (v) => Object.keys(COLORS).map((k, i) => {
   return c === null ? 0 : c + 1;
 });
 
-// A checkpoint with its key, the same for two that are the same
-const keyed = (cp) => ({ ...cp, key: JSON.stringify(cp) });
+// A checkpoint with its key, the same for two that are the same, whatever order their kinds of objects are in
+const keyed = (row) => { const cp = { ...row, objects: [...row.objects].sort((a, b) => a.kind - b.kind) }; return { ...cp, key: JSON.stringify(cp) }; };
 function readCp(row) {
   return keyed({
     at: vec(row.at), ...abilitiesOf(row), ring: num(row.ring, null), endRing: num(row.endRing, null), landing: vec(row.landing),
     rules: rulesOf(row), colors: ownColors(row.colors),
     // Each { kind, at, size: its own, or null for a goal orb at the course's }
-    objects: [...rows(row.goalOrbs).map((o) => ({ kind: ORB, at: vec(o.at), size: num(o.size) || null })),
+    objects: [...Object.entries(LISTS).flatMap(([k, kind]) => rows(row[k]).map((o) => ({ kind, at: vec(o.at), size: num(o.size) || (kind === ORB ? null : 0) }))),
+      // All but the goal orbs were in one list until 2026-12-29
       ...rows(row.objects).filter((o) => KINDS.includes(kindOf(o.kind))).map((o) => ({ kind: kindOf(o.kind), at: vec(o.at), size: num(o.size) }))],
   });
 }
