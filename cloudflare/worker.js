@@ -2739,8 +2739,8 @@ async function reviewClaim(request, env, ctx) {
    writes its files again in place and renames its role, forums, and Onboarding answer; its board stays as it is.
    The description, difficulty, and video are only in courses.json, so they change on the site straight
    away. Each change is kept on the course's line ("edits", the last 50), and Ballkyrie posts it in
-   COURSE_EDITS_CHANNEL (see editsChannel) with what changed, from what to what, and the reason. Each can be undone,
-   and redone (see "Undoing a change").
+   COURSE_EDITS_CHANNEL (see editsChannel) with what changed, from what to what, what's different in a new layout, a
+   checkpoint at a time (see logFields), and the reason. Each can be undone, and redone (see "Undoing a change").
    Tagging someone as a maker (see readMakers) gives them the Map Maker role on our Discord (MAP_MAKER_ROLE in
    wrangler.toml, see giveMapMaker). Every maker it tags is pinged in its post, as it's published and each time it
    changes (see toPing). Its sender gets the role only by tagging
@@ -5309,8 +5309,47 @@ function hintChanges(was, c) {
 }
 // What changed, from what to what, a field each. A layout's spawn is on both sides when either is team 2's, and on
 // neither when both are team 1's, as nearly every course's is (and a deathmatch map has no team spawns).
+// The same on both sides (a new layout with as many of everything as the old one) is said once.
+const onceOrBoth = (x, y) => (x === y ? x : `${x} → **${y}**`);
 const editFields = (was, c, changed) => changed.map((k) => ({ name: EDIT_LABELS[k],
-  value: (k === "hintTexts" ? hintChanges(was, c) : [was, c].map((x) => editShown(x, k, was.team === 2 || c.team === 2)).join(" → **") + "**").slice(0, 1024), inline: !["description", "layout", "lobby", "hintTexts"].includes(k) }));
+  value: (k === "hintTexts" ? hintChanges(was, c) : onceOrBoth(...[was, c].map((x) => editShown(x, k, was.team === 2 || c.team === 2)))).slice(0, 1024), inline: !["description", "layout", "lobby", "hintTexts"].includes(k) }));
+// What a new layout changed, from the exports before and after, as layoutChanges gives it, or null when that can't be told
+// (one of 1–15's first layouts without a base has no export)
+async function layoutLog(env, was, c) {
+  const hashes = [was, c].map(layoutHash);
+  if (!hashes.every((h) => HASH_OK.test(h))) return null;
+  try {
+    const headers = await runsApi(env);
+    return layoutChanges(...(await Promise.all(hashes.map((h) => readData(env, headers, `${EXPORTS_DIR}/${h}.txt`)))).map((d) => d.raw));
+  } catch (e) {
+    console.error(`course ${c.id}: couldn't tell what changed in its layout for its post: ${(e && e.message) || e}`);
+    return null;
+  }
+}
+/* That as fields, git-style like the Edit form's last change and the DMs about WIP courses (see wipFields), in the same
+   order. room: how many letters all their lists can have. Each gets an equal share of it, and what a short one leaves goes
+   to the longer ones. A list too long for one field goes on in the next, which has no name. */
+const FIELD_LIST = 1000; // letters of a list in one field, which takes 1,024 with the code block around it
+function logFields(log, room) {
+  const lists = [...log.settings.map(settingInWords).map(([name, x, y]) => [name, [`- ${x}`, `+ ${y}`]]), ["Checkpoints", cpsInWords(log.cps)], ["Hints", hintsInWords(log.hints)]]
+    .filter(([, lines]) => lines.length)
+    // A line that's too long for a field on its own goes on in the next line
+    .map(([name, lines]) => ({ name, lines: lines.flatMap((l) => (l.length <= FIELD_LIST ? [l] : l.match(/.{1,980}(?:,|$)/g) || [])) }));
+  const size = ({ lines }) => lines.join("\n").length;
+  [...lists].sort((a, b) => size(a) - size(b)).forEach((x, i) => {
+    const share = Math.floor(room / (lists.length - i));
+    x.text = size(x) <= share ? x.lines.join("\n") : cutLines(x.lines, share);
+    room -= x.text.length;
+  });
+  return lists.flatMap(({ name, text }) => {
+    const parts = [""];
+    for (const l of text.split("\n")) {
+      const last = parts.at(-1);
+      if (last && last.length + 1 + l.length > FIELD_LIST) parts.push(l); else parts[parts.length - 1] = last ? `${last}\n${l}` : l;
+    }
+    return parts.map((part, i) => ({ name: i ? "\u200b" : name, value: `\`\`\`diff\n${part}\n\`\`\``, inline: false }));
+  });
+}
 // Why it changed, in a quote of its own at the top: for a new layout or map, and for every undo and redo; and why it's
 // broken, when it's marked broken with the change (broke). With both, each is a quote of its own, a line each.
 const editWhy = (changed, reason, step, broke) => {
@@ -5321,12 +5360,14 @@ const editWhy = (changed, reason, step, broke) => {
   ].filter(Boolean);
   return whys.length ? { description: whys.map(([head, why]) => `**${head}**\n${whys.length > 1 ? mdSafe(why).replace(/^/gm, "> ") : `>>> ${mdSafe(why)}`}`).join("\n") } : {};
 };
-// Discord turns down a whole post when an embed's description is over 4,096 letters, or all its text is over 6,000
+// Discord turns down a whole post when an embed's description is over 4,096 letters, or all its text is over 6,000,
+// or it has over 25 fields
 const embedText = (e) => [e.title, e.description, ...(e.fields || []).flatMap((f) => [f.name, f.value])].join("").length;
-const embedFits = (e) => (e.description || "").length <= 4096 && embedText(e) <= 6000;
+const embedFits = (e) => (e.description || "").length <= 4096 && embedText(e) <= 6000 && (e.fields || []).length <= 25;
 // step: { how: "undo" or "redo", swapped } for an undo or redo (see "Undoing a change"); broke: { mark } when it's
-// marked broken (mark: its mark) or fixed (mark: null) with the change, in red or green then, like brokenPost
-function editPost(was, c, changed, user, admin, reason, site, archived, step = null, broke = null) {
+// marked broken (mark: its mark) or fixed (mark: null) with the change, in red or green then, like brokenPost; log: what a
+// new layout changed (see layoutLog), or null
+function editPost(was, c, changed, user, admin, reason, site, archived, step = null, broke = null, log = null) {
   const link = `${site}/courses/${c.n}`;
   const ping = toPing(c);
   const fields = editFields(was, c, changed);
@@ -5344,6 +5385,15 @@ function editPost(was, c, changed, user, admin, reason, site, archived, step = n
       { name: step ? (step.how === "redo" ? "Redone by" : "Undone by") : "Changed by", value: byWho(c, user, admin), inline: true }],
     timestamp: new Date().toISOString(),
   };
+  // What the new layout changed goes after its counts and the lobby, as much of it as fits. A long reason leaves it at least
+  // 1,000 letters.
+  if (log) {
+    const at = 1 + Math.max(...["layout", "lobby"].map((k) => changed.indexOf(k))), rest = embed.fields;
+    for (let room = 5500; room >= 1000; room -= 250) {
+      embed.fields = [...rest.slice(0, at), ...logFields(log, room), ...rest.slice(at)];
+      if (embedFits(embed)) break;
+    }
+  }
   // A long reason is cut to what fits, with a … (the course keeps all of it)
   if (reason && !embedFits(embed)) {
     const said = [...reason], cut = (n) => editWhy(changed, `${said.slice(0, n).join("").trimEnd()}…`, step, broke);
@@ -5365,8 +5415,9 @@ async function postEdit(env, was, c, changed, user, admin, reason, site, archive
   // Map Maker for whoever it tags newly, its sender too
   for (const id of newlyTagged(c, was)) await giveMapMaker(env, c, id, known && known.get(id)).catch((e) => console.error(`course ${c.id}: couldn't give ${id} Map Maker: ${(e && e.message) || e}`));
   if (!editsChannel(env) || !env.DISCORD_BOT_TOKEN) return;
+  const log = changed.includes("layout") ? await layoutLog(env, was, c) : null;
   if (changed.includes("lobby")) [was, c] = await Promise.all([was, c].map((x) => withLayoutLobby(env, x)));
-  await postIn(env, editsChannel(env), editPost(was, c, changed, user, admin, reason, site, archived, step, broke), `course ${c.id}`);
+  await postIn(env, editsChannel(env), editPost(was, c, changed, user, admin, reason, site, archived, step, broke, log), `course ${c.id}`);
 }
 // The Map Maker role on our Discord, for the makers a course tags (its sender too, if they tag themselves): MAP_MAKER_ROLE (wrangler.toml),
 // which the test copy leaves out, so it never gives it. Ballkyrie needs Manage Roles, with its own role above Map Maker
