@@ -80,7 +80,7 @@ test("a checkpoint is a few short lines, with its orbs and objects one to a line
   const now = I.numberCps(rows);
   assert.ok(now.includes(`    {
       "cp": 0, "at": [0, 1, 2],
-      "grapples": 1, "grappleCooldown": 5,
+      "grapples": 1,
       "piledriver": true,
       "ringSize": 3,
       "freewalk": "Grapple/Fireball",
@@ -88,7 +88,7 @@ test("a checkpoint is a few short lines, with its orbs and objects one to a line
     },
     {
       "cp": 1, "at": [10, 1, 2],
-      "grapples": "Unlimited",
+      "grapples": "Unlimited", "grappleCooldown": 0,
       "piledriver": false,
       "bhops": 0,
       "antiOrbs": [{ "at": [1, 2, 3], "size": 8 }],
@@ -132,14 +132,14 @@ test("one-line checkpoints and hints are put over a few lines, and only when all
 });
 
 test("piledriver and endRingAt each have their own line, and checkpoints from when they didn't get them", () => {
-  const now = I.courseData(I.readCourseData(NUMBERS.replace('"at": [0, 1, 2]', '"at": [0, 1, 2], "landing": [5, 1, 2]')));
-  assert.match(now, /\n      "grapples": 1, "grappleCooldown": 5,\n      "piledriver": true,\n      "ringSize": 3,\n      "endRingAt": \[5, 1, 2\],\n/);
+  const now = I.courseData(I.readCourseData(NUMBERS.replace('"at": [0, 1, 2]', '"at": [0, 1, 2], "landing": [5, 1, 2]').replace("[41, 1]", "[33, 1]")));
+  assert.match(now, /\n      "grapples": 1, "grappleCooldown": 4,\n      "piledriver": true,\n      "ringSize": 3,\n      "endRingAt": \[5, 1, 2\],\n/);
   const was = now.replace(/\n +("piledriver"|"endRingAt")/g, " $1");
-  assert.match(was, /\n      "grapples": 1, "grappleCooldown": 5, "piledriver": true,\n      "ringSize": 3, "endRingAt": \[5, 1, 2\],\n/);
+  assert.match(was, /\n      "grapples": 1, "grappleCooldown": 4, "piledriver": true,\n      "ringSize": 3, "endRingAt": \[5, 1, 2\],\n/);
   assert.deepEqual([I.numberCps(was), I.isOldFormat(was), I.isOldFormat(now)], [now, true, false]);
   assert.equal(I.numberCps(was.replace(/\n/g, "\r\n")), now.replace(/\n/g, "\r\n"));
   // One written another way by hand, or with a comment in it, stays, and the others don't
-  for (const mine of [was.replace('"cp": 0, "at"', '"cp": 0,  "at"'), was.replace('"grappleCooldown": 5,', '"grappleCooldown": 5, /* me */')]) {
+  for (const mine of [was.replace('"cp": 0, "at"', '"cp": 0,  "at"'), was.replace('"grappleCooldown": 4,', '"grappleCooldown": 4, /* me */')]) {
     const row = /    \{\n      "cp": 0,[^]*?\n    \},/;
     assert.equal(I.numberCps(mine), now.replace(row, () => row.exec(mine)[0]));
   }
@@ -148,8 +148,8 @@ test("piledriver and endRingAt each have their own line, and checkpoints from wh
 test("a checkpoint's abilities, freewalk, bhops, colors, and objects are in words, and numbers still work", () => {
   const words = I.courseData(I.readCourseData(NUMBERS));
   assert.deepEqual(cpLines(words), [
-    '{ "cp": 0, "at": [0, 1, 2], "grapples": 1, "grappleCooldown": 5, "piledriver": true, "ringSize": 3, "freewalk": "Grapple/Fireball", "colors": { "ring": "Red", "lightShaft": "None" } }',
-    '{ "cp": 1, "at": [10, 1, 2], "grapples": "Unlimited", "piledriver": false, "bhops": 0, "antiOrbs": [{ "at": [1, 2, 3], "size": 8 }], "freewalkClouds": [{ "at": [4, 5, 6], "size": 2 }] }',
+    '{ "cp": 0, "at": [0, 1, 2], "grapples": 1, "piledriver": true, "ringSize": 3, "freewalk": "Grapple/Fireball", "colors": { "ring": "Red", "lightShaft": "None" } }',
+    '{ "cp": 1, "at": [10, 1, 2], "grapples": "Unlimited", "grappleCooldown": 0, "piledriver": false, "bhops": 0, "antiOrbs": [{ "at": [1, 2, 3], "size": 8 }], "freewalkClouds": [{ "at": [4, 5, 6], "size": 2 }] }',
     '{ "cp": 2, "at": [20, 1, 2], "grapples": 0, "piledriver": true, "freewalk": "Grapple/Fireball", "bhops": 0 }',
     '{ "cp": 3, "at": [30, 1, 2], "colors": { "ring": "Yellow" } }',
   ]);
@@ -169,7 +169,7 @@ test("older text is told from new text, however its checkpoints are numbered", (
   const added = words.replace('    { "cp": 1,', '    { "cp": 7, "at": [5, 5, 5], "grapples": 1, "piledriver": true }, // mine\n    { "cp": 1,');
   for (const now of [words, added, inside(words), inside(added), I.withoutNotes(words)]) assert.equal(I.isOldFormat(now), false, now);
   const older = [NUMBERS, I.withoutNotes(NUMBERS), inside(NUMBERS), words.replace('"courseDataVersion"', '"ballkourCourse"'), words.replace('"hintEffects"', '"hints"'), words.replace('"team": 1,', '"team": 1, "course": 3,'),
-    words.replace('"cp": 0, ', ""), words.replace(/"grapples": 1, "grappleCooldown": 5,\n +"piledriver": true/, '"abilities": [41, 1]'), inside(words, '"ballkourDetails": 1,\n  "makers": ["A"]'), inside(words, '"detailsVersion": 1,\n  "author": "A"'),
+    words.replace('"cp": 0, ', ""), words.replace(/"grapples": 1,\n +"piledriver": true/, '"abilities": [41, 1]'), inside(words, '"ballkourDetails": 1,\n  "makers": ["A"]'), inside(words, '"detailsVersion": 1,\n  "author": "A"'),
     // With the name and map in the course data, there only or in both places
     ...['"detailsVersion": 1', '"detailsVersion": 1,\n  "name": "A",\n  "map": "rialto"'].map((top) => `{\n  ${top},\n  "makers": ["A"],\n  "courseData": ${I.withoutAuthor(words).trim()}\n}\n`)];
   for (const old of older) {
@@ -217,10 +217,10 @@ test("every number the game has for them comes back the same from its words", ()
 
 test("what's typed around the numbers stays, and so do numbers the words can't say", () => {
   const line = (cp) => cpLines(I.numberCps(NUMBERS.replace(/\{ "cp": 0,.*\},\n/, `${cp},\n`)))[0];
-  assert.equal(line('{ "cp": 0, "at": [0, 1, 2], /* a "rules": 9 */ "abilities": [7, 0, 1], "rules": 0 /* b */ }'), '{ "cp": 0, "at": [0, 1, 2], /* a "rules": 9 */ "grapples": "Unlimited", "piledriver": true, "freewalk": "Off" /* b */ }');
+  assert.equal(line('{ "cp": 0, "at": [0, 1, 2], /* a "rules": 9 */ "abilities": [7, 0, 1], "rules": 0 /* b */ }'), '{ "cp": 0, "at": [0, 1, 2], /* a "rules": 9 */ "grapples": "Unlimited", "grappleCooldown": 0, "piledriver": true, "freewalk": "Off" /* b */ }');
   for (const as of ['{ "cp": 0, "at": [0, 1, 2], "abilities": [7, /* c */ 1], "colors": [99, 0, 0] }', '{ "cp": 0, "at": [0, 1, 2], "abilities": [6, 1], "rules": 1 }'])
     assert.equal(line(as), as);
-  const objects = (a, b) => `{ "cp": 0, "at": [0, 1, 2], "grapples": 1, "piledriver": true, "objects": [ /* { "kind": 0 } */ { "size": 1, "kind": ${a}, "at": [1, 2, 3] }, { "kind": 9, "size": 1, "at": [1, 2, 3] }, { "kind": /* d */ ${b}, "size": 1, "at": [1, 2, 3] }] }`;
+  const objects = (a, b) => `{ "cp": 0, "at": [0, 1, 2], "grapples": 1, "grappleCooldown": 2, "piledriver": true, "objects": [ /* { "kind": 0 } */ { "size": 1, "kind": ${a}, "at": [1, 2, 3] }, { "kind": 9, "size": 1, "at": [1, 2, 3] }, { "kind": /* d */ ${b}, "size": 1, "at": [1, 2, 3] }] }`;
   assert.equal(line(objects(10, 11)), objects('"Grapple Orb"', '"Anti-Grapple Orb"'));
   assert.equal(line(objects('"grapple orb"', 5)), objects('"grapple orb"', 5));
   // Comments that aren't the site's own, word for word
@@ -314,7 +314,7 @@ test("a checkpoint's rings are ringSize and endRingSize, and older text that cal
 // Every name that's changed on 2026-12-30, as it was: [now's, the old one, a wrong value for it, where it is]
 const RENAMED = [["controlPoint", "point", "9"], ["defaultSizes", "sizes", "3"], ["defaultColors", "colors", '{ "ring": "Pink" }'], ["at", "spot", '"x"'],
   ["grappleCooldown", "cooldown", "9"], ["ringSize", "ring", '"x"'], ["endRingSize", "endRing", '"x"'], ["endRingAt", "landing", '"x"']];
-const everyName = () => I.numberCps(NUMBERS).replace('"controlPoint": 0', '"controlPoint": 2').replace('"lobby": "Default"', '"lobby": { "at": [1, 2, 3], "angle": 90, "tilt": 5 }')
+const everyName = () => I.numberCps(NUMBERS.replace("[41, 1]", "[33, 1]")).replace('"controlPoint": 0', '"controlPoint": 2').replace('"lobby": "Default"', '"lobby": { "at": [1, 2, 3], "angle": 90, "tilt": 5 }')
   .replace('"ringSize": 3,', '"ringSize": 3, "endRingSize": 4,\n      "endRingAt": [5, 1, 2],').replace('"ring": "White"', '"ring": "Blue"').replace('"goalOrb": 1', '"goalOrb": 2');
 // In a lobby, only: a checkpoint and its orbs have an "at" that was always that
 const asOld = (t, [now, was]) => (now === "at" ? t.replace('"lobby": { "at"', '"lobby": { "spot"') : t.replace(`"${now}":`, `"${was}":`));
@@ -322,8 +322,8 @@ const asOld = (t, [now, was]) => (now === "at" ? t.replace('"lobby": { "at"', '"
 test("each name that says what it's for now is still read by its old one, on its own or with all the others", () => {
   const now = everyName(), read = I.readCourseData(now);
   assert.equal(I.courseData(read), now);
-  assert.deepEqual([read.point, read.lobby, read.defaults[1], read.defaults[3], read.cps[0].abilities, read.cps[0].landing], [2, { spot: [1, 2, 3], angle: 90, tilt: 5 }, 2, 7, [41, 0, 1], [5, 1, 2]]);
-  const note = (t) => t.replace("// grappleCooldown: seconds", "// cooldown: seconds");
+  assert.deepEqual([read.point, read.lobby, read.defaults[1], read.defaults[3], read.cps[0].abilities, read.cps[0].landing], [2, { spot: [1, 2, 3], angle: 90, tilt: 5 }, 2, 7, [33, 0, 1], [5, 1, 2]]);
+  const note = (t) => t.replace("// grappleCooldown: seconds between grapples, 0 to 5, left out for 5", "// cooldown: seconds between grapples, 1 to 5, left out for none");
   const olds = [...RENAMED.map((names) => asOld(now, names)), RENAMED.reduce(asOld, now), note(RENAMED.reduce(asOld, now)), note(now)];
   for (const old of olds) {
     assert.notEqual(old, now);
@@ -338,10 +338,10 @@ test("each name that says what it's for now is still read by its old one, on its
     assert.equal(I.tidyText(inForm(old)), inForm(now));
   }
   // And the DM about a real change says it, from old text or new
-  const more = now.replace('"controlPoint": 2', '"controlPoint": 3').replace('"goalOrb": 2', '"goalOrb": 1').replace('"at": [1, 2, 3], "angle"', '"at": [9, 2, 3], "angle"').replace('"grappleCooldown": 5', '"grappleCooldown": 2').replace('"endRingAt": [5, 1, 2]', '"endRingAt": [6, 1, 2]');
+  const more = now.replace('"controlPoint": 2', '"controlPoint": 3').replace('"goalOrb": 2', '"goalOrb": 1').replace('"at": [1, 2, 3], "angle"', '"at": [9, 2, 3], "angle"').replace('"grappleCooldown": 4', '"grappleCooldown": 2').replace('"endRingAt": [5, 1, 2]', '"endRingAt": [6, 1, 2]');
   for (const was of olds) {
     const { settings, cps, lobby } = textChanges(was, more);
-    assert.deepEqual([settings, cps.changed, lobby.map((l) => l.spot)], [[["point", 2, 3], ["goalOrbSize", 2, 1]], [[["0"], [["grapples", 41, 17], ["landing", "Moved"]]]], [[1, 2, 3], [9, 2, 3]]]);
+    assert.deepEqual([settings, cps.changed, lobby.map((l) => l.spot)], [[["point", 2, 3], ["goalOrbSize", 2, 1]], [[["0"], [["grapples", 33, 17], ["landing", "Moved"]]]], [[1, 2, 3], [9, 2, 3]]]);
   }
 });
 
@@ -402,7 +402,7 @@ test("the log of a WIP course's change reads the words like the numbers, and lea
   assert.deepEqual([none.settings, none.cps, none.notes], [[], { gone: [], added: [], changed: [] }, null]);
   assert.deepEqual(textChanges(NUMBERS, I.withoutNotes(words)).notes, null);
   assert.deepEqual(textChanges(words, I.withoutNotes(NUMBERS)).notes, null);
-  const more = words.replace('"grapples": 1, "grappleCooldown": 5', '"grapples": "Unlimited"').replace('"freewalk": "Grapple/Fireball",\n      "colors": { "ring": "Red"', '"freewalk": "On", "bhops": 3,\n      "colors": { "ring": "Blue"').replace('"antiOrbs"', '"grappleOrbs"')
+  const more = words.replace('"grapples": 1', '"grapples": "Unlimited", "grappleCooldown": 0').replace('"freewalk": "Grapple/Fireball",\n      "colors": { "ring": "Red"', '"freewalk": "On", "bhops": 3,\n      "colors": { "ring": "Blue"').replace('"antiOrbs"', '"grappleOrbs"')
     .replace('"lightShaft": "None" },\n  //', '"lightShaft": "Black" }, // mine\n  //');
   const { settings, cps, notes } = textChanges(NUMBERS, more);
   assert.deepEqual(settings, [["lightShaftColor", 15, 14]]);
@@ -419,8 +419,8 @@ test("the course's number is courseId, and older copies that call it course stil
 });
 
 test("the format's version is courseDataVersion, and older copies that call it ballkourCourse still work", () => {
-  assert.match(text, /^\{\n  "courseDataVersion": 1,\n/);
-  const old = (t) => t.replace('"courseDataVersion": 1', '"ballkourCourse": 1');
+  assert.match(text, /^\{\n  "courseDataVersion": 2,\n/);
+  const old = (t) => t.replace('"courseDataVersion": 2', '"ballkourCourse": 1').replace(', "grappleCooldown": 0', "");
   const noted = text.replace("{\n", '{ // was "ballkourCourse": 1\n').replace('"team": 1,', '"team": 1, // mine');
   for (const now of [text, noted, text.replace('"author": "A"', '"author": "ballkourCourse"')]) {
     const older = old(now);
@@ -434,12 +434,54 @@ test("the format's version is courseDataVersion, and older copies that call it b
   const details = `{\n  "ballkourDetails": 1,\n  "courseData": ${old(text).trim()}\n}\n`;
   assert.ok(I.isCourseData(details));
   assert.deepEqual(I.readCourseData(details), I.readCourseData(text));
-  for (const wrong of [text.replace('"courseDataVersion": 1', '"courseDataVersion": 2'), old(text).replace('"ballkourCourse": 1', '"ballkourCourse": 2')])
-    assert.throws(() => I.readCourseData(wrong), (e) => e.detail === '"courseDataVersion" should be 1');
-  for (const gone of [text.replace('"courseDataVersion": 1,', ""), text.replace('"courseDataVersion"', '""')]) {
+  for (const wrong of [text.replace('"courseDataVersion": 2', '"courseDataVersion": 3'), old(text).replace('"ballkourCourse": 1', '"ballkourCourse": 3')])
+    assert.throws(() => I.readCourseData(wrong), (e) => e.detail === '"courseDataVersion" should be 2');
+  for (const gone of [text.replace('"courseDataVersion": 2,', ""), text.replace('"courseDataVersion"', '""')]) {
     assert.ok(I.isCourseData(gone));
-    assert.throws(() => I.latestExport(gone), (e) => e.detail === 'The course data needs "courseDataVersion": 1');
+    assert.throws(() => I.latestExport(gone), (e) => e.detail === 'The course data needs "courseDataVersion": 2');
   }
+});
+
+// Until 2026-12-30, in the format's version 1, a checkpoint with no "grappleCooldown" had none. Now it has 5 s.
+const cooldowns = (version, ...said) => `{\n  "courseDataVersion": ${version},\n  "checkpoints": [\n${said.map((s, i) => `    {\n      "at": [${i * 9}, 0, 0],\n      ${s},\n      "piledriver": true\n    },\n`).join("")}    { "at": [99, 0, 0] }\n  ]\n}\n`;
+const read = (t) => I.readCourseData(t).cps.slice(0, -1).map((cp) => cp.abilities[0]);
+const waits = (t) => [...t.matchAll(/"grapples": .*?(?=,\s+"piledriver")/g)].map(([m]) => m);
+
+test("a cooldown that's left out is 5 s, none is 0, and with no grapples there's none to say", () => {
+  const said = ['"grapples": 1', '"grapples": "Unlimited"', '"grapples": 1, "grappleCooldown": 0', '"grapples": 1, "grappleCooldown": 2', '"grapples": 0', '"grapples": 0, "grappleCooldown": 5'];
+  const now = cooldowns(2, ...said), numbers = [41, 47, 1, 17, 0, 40];
+  assert.deepEqual(read(now), numbers);
+  // It's written the same way, and one of 5 that's typed stays
+  assert.deepEqual(waits(I.courseData(I.readCourseData(now))), said);
+  assert.deepEqual(waits(I.numberCps(cooldowns(2, '"grapples": 1, "grappleCooldown": 5'))), ['"grapples": 1, "grappleCooldown": 5']);
+  // Every number the game can have comes back as it was
+  for (const count of [0, 1, 2, 3, 4, 5, 7]) for (let s = 0; s <= 5; s++) {
+    const ex = I.readCourseData(now);
+    ex.cps[0].abilities = [count + 8 * s, 0, 1];
+    assert.equal(read(I.courseData(ex))[0], count + 8 * s);
+  }
+});
+
+test("older text with no cooldown still has none, says so once it's updated, and that's no change to the course", () => {
+  const was = cooldowns(1, '"grapples": 1', '"grapples": "Unlimited"', '"grapples": 1, "grappleCooldown": 5', '"grapples": 2, "cooldown": 5', '"grapples": 1, "grappleCooldown": 2', '"grapples": 0', '"grapples": 0, "grappleCooldown": 5', '"abilities": [41, 1]', '"abilities": [1, 1]')
+    .replace(/("abilities": .*),\n +"piledriver": true/g, "$1");
+  const numbers = [1, 7, 41, 42, 17, 0, 40, 41, 1];
+  for (const old of [was, oneLine(was), was.replace(/\n/g, "\r\n"), was.replace('"courseDataVersion"', '"ballkourCourse"')]) {
+    const now = I.numberCps(old);
+    assert.deepEqual([read(old), read(now)], [numbers, numbers]);
+    assert.deepEqual(waits(now.replace(/\r/g, "")), ['"grapples": 1, "grappleCooldown": 0', '"grapples": "Unlimited", "grappleCooldown": 0', '"grapples": 1', '"grapples": 2', '"grapples": 1, "grappleCooldown": 2', '"grapples": 0', '"grapples": 0, "grappleCooldown": 5', '"grapples": 1', '"grapples": 1, "grappleCooldown": 0']);
+    assert.deepEqual([I.isOldFormat(old), I.isOldFormat(now), I.numberCps(now), I.layoutKey(now)], [true, false, now, I.layoutKey(old)]);
+    assert.deepEqual(textChanges(old, now).cps, { gone: [], added: [], changed: [] });
+  }
+  // Comments around it stay
+  const noted = I.numberCps(cooldowns(1, '"grapples": 1 /* one */', '"grapples": 1, /* why */ "grappleCooldown": 5'));
+  assert.deepEqual([waits(noted), read(noted)], [['"grapples": 1, "grappleCooldown": 0 /* one */', '"grapples": 1, /* why */ "grappleCooldown": 5'], [1, 41]]);
+  // The site's comment about it is the new one, and nobody's in the DM about a change
+  const old = I.courseData(I.readCourseData(was)).replace("0 to 5, left out for 5", "1 to 5, left out for none");
+  assert.match(I.numberCps(old), /\/\/ grappleCooldown: seconds between grapples, 0 to 5, left out for 5\n/);
+  assert.equal(textChanges(old, I.numberCps(old)).notes, null);
+  // A real change from older text to new is said
+  assert.deepEqual(textChanges(was, I.numberCps(was).replace('"grapples": 1, "grappleCooldown": 0', '"grapples": 1')).cps.changed, [[["0"], [["grapples", 1, 41]]]]);
 });
 
 test("the recorded hints are hintEffects, and older copies that call them hints still work", () => {

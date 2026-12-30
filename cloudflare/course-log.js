@@ -32,13 +32,13 @@ const SITE_NOTES = new Set([
   "and None in place of Rainbow for lightShaft",
   "cp: the checkpoint's number, to find it by. Its place in the list is what counts,", "so after adding, moving, or taking out one, the numbers put themselves right",
   "hintText: its text hint, shown while hints are on, left out for none",
-  'grapples: 0 to 5, or "Unlimited"', "grappleCooldown: seconds between grapples, 1 to 5, left out for none", "piledriver: true for on, false for off",
+  'grapples: 0 to 5, or "Unlimited"', "grappleCooldown: seconds between grapples, 0 to 5, left out for 5", "piledriver: true for on, false for off",
   "colors: its own ring, endRing, and lightShaft, each left out for the course's",
   "freewalk: when touching the ground isn't a missed checkpoint, left out for never", '"Grapple/Fireball": while grappling or at fireball speed',
   '"Fireball": only at fireball speed', '"On": always', 'bhops: 0 to 5, or "Unlimited", left out for 1',
   "goalOrbs, antiOrbs, grappleOrbs, antiGrappleOrbs, and freewalkClouds: where each one", "is and its size, which a goal orb of the course's size leaves out",
   // Until 2026-12-30
-  "cooldown: seconds between grapples, 1 to 5, left out for none",
+  "grappleCooldown: seconds between grapples, 1 to 5, left out for none", "cooldown: seconds between grapples, 1 to 5, left out for none",
   // Until 2026-12-29
   'objects\' kind: "Anti-Orb", "Grapple Orb", "Anti-Grapple Orb", or "Freewalk Cloud"',
   "so after adding, moving, or taking out a line, the numbers put themselves right",
@@ -69,11 +69,14 @@ const colorOf = (v, k, or) => {
   const n = COLOR.findIndex((c, i) => wordIs(v, k === "lightShaft" && i === NO_SHAFT ? "None" : c));
   return n < 0 ? or : n;
 };
-function abilitiesOf(row) {
+// isFirst: whether it's from the format's version 1, where a cooldown left out was none (editor/import.js DATA_VERSION)
+const USUAL_COOLDOWN = 5;
+function abilitiesOf(row, isFirst) {
   const a = Array.isArray(row.abilities) && row.abilities.length >= 2 && row.abilities.every(isNum) ? row.abilities : null;
   if (a) return { grapples: a[0], piledriver: a[a.length - 1] ? 1 : 0 };
   const grapples = countOf(row.grapples, null);
-  return grapples === null ? { grapples: null, piledriver: null } : { grapples: grapples + 8 * num(row.grappleCooldown ?? row.cooldown), piledriver: row.piledriver ? 1 : 0 };
+  const unsaid = isFirst || grapples === 0 ? 0 : USUAL_COOLDOWN;
+  return grapples === null ? { grapples: null, piledriver: null } : { grapples: grapples + 8 * num(row.grappleCooldown ?? row.cooldown, unsaid), piledriver: row.piledriver ? 1 : 0 };
 }
 const rulesOf = (row) => (isNum(row.rules) ? row.rules
   : Number(Object.keys(FREEWALK).find((n) => wordIs(row.freewalk, FREEWALK[n])) || 0) + 8 * ((countOf(row.bhops, 1) + 7) % 8));
@@ -86,10 +89,10 @@ const ownColors = (v) => Object.keys(COLORS).map((k, i) => {
 
 // A checkpoint with its key, the same for two that are the same, whatever order their kinds of objects are in
 const keyed = (row) => { const cp = { ...row, objects: [...row.objects].sort((a, b) => a.kind - b.kind) }; return { ...cp, key: JSON.stringify(cp) }; };
-function readCp(row) {
+function readCp(row, isFirst) {
   return keyed({
     // Some had other names until 2026-12-30, here, in readSave, and in lobbyFrom (DATA_RENAMES and CP_RENAMES in editor/import.js)
-    at: vec(row.at), ...abilitiesOf(row), ring: num(row.ringSize ?? row.ring, null), endRing: num(row.endRingSize ?? row.endRing, null), landing: vec(row.endRingAt ?? row.landing),
+    at: vec(row.at), ...abilitiesOf(row, isFirst), ring: num(row.ringSize ?? row.ring, null), endRing: num(row.endRingSize ?? row.endRing, null), landing: vec(row.endRingAt ?? row.landing),
     rules: rulesOf(row), colors: ownColors(row.colors),
     // Each { kind, at, size: its own, or null for a goal orb at the course's }
     objects: [...Object.entries(LISTS).flatMap(([k, kind]) => rows(row[k]).map((o) => ({ kind, at: vec(o.at), size: num(o.size) || (kind === ORB ? null : 0) }))),
@@ -133,7 +136,7 @@ function readSave(text) {
     point: Number.isInteger(point) && point > 0 && point < 4 ? point : 0,
     lobby: lobbyFrom(save),
     sizes: pick(sizes, SIZES), colors,
-    cps: rows(data.checkpoints).map(readCp),
+    cps: rows(data.checkpoints).map((row) => readCp(row, (data.courseDataVersion ?? data.ballkourCourse) === 1)),
     hints: new Map(rows(data.hintEffects || data.hints).filter((h) => Number.isInteger(h.cp)).map((h) => [h.cp, JSON.stringify([h.points, h.times, h.actions, Array.isArray(h.anchors) ? h.anchors.map(anchorOf) : h.anchors], (k, v) => (isNum(v) ? round(v) : v))])),
     hintTexts: textHints(data, inDetails ? d.hintTexts : null),
     difficulty: inDetails ? line(d.difficulty) : "", description: inDetails ? line(d.description) : "", video: inDetails ? line(d.video) : "",
