@@ -1237,7 +1237,7 @@ rule "Checkpoints":
   // its and the course's colors, and its objects' kinds, as numbers. So is "objects", from when all but the goal orbs
   // were in one list, each with its "kind" (see OBJECT_LISTS). And so are CP_RENAMES' old names.
   const CP_KEYS = ["cp", "at", "grapples", "grappleCooldown", "piledriver", "ringSize", "endRingSize", "endRingAt", "freewalk", "bhops", "colors", "goalOrbs", "antiOrbs", "grappleOrbs", "antiGrappleOrbs", "freewalkClouds", "hintText", "cooldown", "ring", "endRing", "landing", "objects", "abilities", "rules", "bot"];
-  const DATA_KEYS = [DATA_MARK, "name", "author", "map", "controlPoint", "team", "mode", "courseId", "lobby", "defaultSizes", "defaultColors", "checkpoints", HINTS_KEY, "hintTexts", OLD_DATA_MARK, "course", OLD_HINTS_KEY, "point", "sizes", "colors"];
+  const DATA_KEYS = [DATA_MARK, "name", "author", "map", "mode", "controlPoint", "team", "courseId", "lobby", "defaultSizes", "defaultColors", "checkpoints", HINTS_KEY, "hintTexts", OLD_DATA_MARK, "course", OLD_HINTS_KEY, "point", "sizes", "colors"];
   const OLD_DATA_KEYS = [OLD_DATA_MARK, "course", OLD_HINTS_KEY, "point", "sizes", "colors"]; // not suggested either
   const DATA_UNMARKED = `The course data needs "${DATA_MARK}": ${DATA_VERSION}`;
   const OLD_CP_KEYS = ["cooldown", "ring", "endRing", "landing", "objects", "abilities", "rules", "bot"]; // not suggested when a key isn't one of them
@@ -1436,9 +1436,9 @@ rule "Checkpoints":
       name: ex.name || "New Course",
       author: ex.author || "",
       map: ex.map || "",
+      ...(ex.mode ? { mode: ex.mode } : {}), // right under its map (user, 2026-12-30)
       controlPoint: ex.point || 0,
       team: ex.team || 1,
-      ...(ex.mode ? { mode: ex.mode } : {}),
       ...(ex.courseId >= 0 ? { courseId: ex.courseId } : {}),
       lobby: lobbyWords(ex.lobby),
       defaultSizes: Object.fromEntries(SIZE_KEYS.map((k, i) => [k, d(i)])),
@@ -1496,9 +1496,10 @@ rule "Checkpoints":
     const next = at[1] + gap[0].length, line = /(?:^|\n)([ \t]*)$/.exec(text.slice(0, next));
     return `${text.slice(0, next)}${JSON.stringify(key)}: ${inline(value)},${line ? `${text.includes("\r\n") ? "\r\n" : "\n"}${line[1]}` : " "}${text.slice(next)}`;
   }
-  /* What a course is called, who made it, and its map are in a form's details themselves, so their course data has none of
-     them (user, 2026-12-29: the map was in there twice): bareData takes them out, and wholeData puts in the ones it hasn't,
-     where courseData writes them. */
+  /* What a course is called and who made it are in a form's details themselves, so their course data has neither. Its map
+     is only in the course data, with the mode, team, and control point, which are the map's (user, 2026-12-30). bareData
+     takes out all three, as the form has its own, wholeData puts in the ones it hasn't, where courseData writes them, and
+     dataWithMap and withoutMap only the map. */
   const bareData = (text) => ["name", "author", "map"].reduce(withoutKey, text);
   function wholeData(text, { name = "", author = "", map = "" }) {
     const before = [OLD_DATA_MARK, DATA_MARK];
@@ -1508,7 +1509,19 @@ rule "Checkpoints":
     }
     return text;
   }
+  const dataWithMap = (text, map) => (valueAt(text, "map") ? dataWith(text, "map", map) : dataAfter(text, "map", map, ["author", "name", DATA_MARK, OLD_DATA_MARK]));
+  const withoutMap = (text) => withoutKey(text, "map");
   const withoutAuthor = (text) => withoutKey(text, "author");
+  // Course data with its mode right under its map, or where its map goes when it has none, as courseData writes it since
+  // 2026-12-30 (it was under the team). With a comment on its line or the one above, it stays there with it.
+  function modeByMap(text) {
+    const at = valueAt(text, "mode"), over = ["map", "author", "name", DATA_MARK, OLD_DATA_MARK], clean = withoutNotes(text);
+    const above = at && over.map((k) => valueAt(text, k)).find(Boolean);
+    if (!above || at[0] < above[1] || /^\s*,\s*"mode"\s*:\s*$/.test(clean.slice(above[1], at[0]))) return text;
+    const line = text.lastIndexOf("\n", at[0]), from = line < 0 ? 0 : text.lastIndexOf("\n", line - 1) + 1, to = text.indexOf("\n", at[1]), near = (t) => t.slice(from, to < 0 ? t.length : to);
+    if (near(text) !== near(clean)) return text;
+    return dataAfter(withoutKey(text, "mode"), "mode", JSON.parse(clean.slice(...at)), over);
+  }
   function withoutKey(text, key) {
     const at = valueAt(text, key);
     if (!at) return text;
@@ -1523,10 +1536,11 @@ rule "Checkpoints":
     return clean[before] === "," ? text.slice(0, before) + text.slice(before + 1, from).trimEnd() + text.slice(at[1]) : text.slice(0, from) + text.slice(at[1]);
   }
   /* A course form's Copy details (index.html), whole: { detailsVersion, name, makers (a name each, or { id, name } for
-     one tagged), map (its English name), lobby, …, courseData }, the course data being one part of it. Until
+     one tagged), lobby, …, courseData }, the course data being one part of it, with its map (its English name). Until
      2026-12-27 it had "author" too, as the course says it, with only the tagged ones in makers, and its course data had
-     its own. Until 2026-12-29 map was its settings key, the course data had the name and map as well, and its text
-     hints were in "hintTexts" here, after the course data. All of them are read. */
+     its own. Until 2026-12-29 map was here, as its settings key, the course data had the name and map as well, and its text
+     hints were in "hintTexts" here, after the course data. Then the map was only here, by its name, until 2026-12-30, as
+     it still is when there's no course data yet. All of them are read. */
   const isDetails = (text) => /^\s*\{/.test(String(text)) && ["detailsVersion", "ballkourDetails"].some((k) => String(text).includes(`"${k}"`));
   // The first key in what's read (v) that isn't one of these, said, or "". A blank one ("") counts, or what's under it
   // would be lost without a word (user, 2026-12-29).
@@ -1697,19 +1711,20 @@ rule "Checkpoints":
   // Whether a map's settings key ("volskaya") and its English name ("Volskaya Industries") are for the same one
   const plainMap = (map) => map.replace(/^blizzWorld/, "blizzardWorld").replace(/^volskaya$/, "volskayaIndustries").replace(/Lny$/, "LunarNewYear")
     .normalize("NFD").replace(/[^a-z0-9]/gi, "").toLowerCase();
-  // A form's details with the name and map their course data has as their own, and only there. The details' own win. Their
-  // map can be the settings key of another one, whose name isn't known here, and then both stay.
+  // A form's details with the name only as their own, and the map only in their course data, wherever they were. The
+  // details' own win. Their map can be the settings key of another one, whose name isn't known here, and then both stay.
   function saidOnce(text) {
     if (!isDetails(text) || !dataAt(text)) return text;
     let d;
     try { d = JSON.parse(withoutNotes(text)); } catch (e) { return text; }
-    for (const key of ["name", "map"]) {
-      const its = d.courseData[key], own = typeof d[key] === "string" ? d[key].trim() : "";
-      if (typeof its !== "string" || (key === "map" && own && its.trim() && plainMap(own) !== plainMap(its))) continue;
-      text = withData(text, (data) => withoutKey(data, key));
-      if (d[key] === undefined || (its.trim() && (!own || key === "map"))) text = detailsWith(text, key, its.trim());
+    const said = (v) => (typeof v === "string" ? v.trim() : ""), its = d.courseData;
+    if (typeof its.name === "string") {
+      text = withData(text, (data) => withoutKey(data, "name"));
+      if (d.name === undefined || (said(its.name) && !said(d.name))) text = detailsWith(text, "name", said(its.name));
     }
-    return text;
+    const own = said(d.map), map = said(its.map);
+    if (typeof d.map !== "string" || (own && map && plainMap(own) !== plainMap(map))) return text;
+    return withData(withoutMap(text), (data) => (map ? data : dataWithMap(data, own)));
   }
   // Names as a course's Made by says them ("A", "A & B", "A, B, & C"), and back
   const joinNames = (names) => (names.length < 3 ? names.join(" & ") : `${names.slice(0, -1).join(", ")}, & ${names[names.length - 1]}`);
@@ -1726,7 +1741,7 @@ rule "Checkpoints":
   // Whether a form's details say who made it, so their course data needn't
   const saysMakers = (text) => isDetails(text) && ["makers", "author"].some((k) => valueAt(text, k));
   // Course data, or a form's details with it in them, as it's shown: its checkpoints' numbers put right (numberCps), and
-  // its name, makers, and map only once, with its text hints in their checkpoints
+  // its name, makers, and map only once (saidOnce), with its text hints in their checkpoints
   const tidyText = (text) => { const once = saysMakers(text); return placeHints(saidOnce(stackedMakers(newDetails(withData(text, (data) => numberCps(once ? withoutAuthor(data) : data)))))); };
   // A form's details with each of their makers on a line of its own (user, 2026-12-29), or on the list's line when there's
   // only one. A list with a comment in it, or that doesn't start on a line of its own, stays as it's written.
@@ -1759,11 +1774,12 @@ rule "Checkpoints":
   }
   /* Whether the text is course data, or a form's details, written the way they were before: tidyText changes more in it
      than its checkpoints' numbers, and a text hint typed in the course data's list, which are put right in new text too.
-     Only the comment about the text hints being new doesn't make it old, and neither does a lobby that was taken out. */
+     Only the comment about the text hints being new doesn't make it old, and neither does a lobby that was taken out, or
+     where the mode is. */
   function isOldFormat(text) {
     if (!isDetails(text) && !isCourseData(text)) return false;
     if (!isDetails(text) || !valueAt(text, "hintTexts")) text = placeHints(text);
-    text = withData(text, (data) => (valueAt(data, "lobby") ? data : wordedLobby(data)));
+    text = withData(text, (data) => modeByMap(valueAt(data, "lobby") ? data : wordedLobby(data)));
     const plain = (t) => t.replace(/("cp"\s*:\s*)[^\s,}]+/g, "$1").split(/\r?\n/).filter((l) => l.trim() !== `// ${HINT_NOTE}`).join("\n");
     return plain(tidyText(text)) !== plain(text);
   }
@@ -1794,7 +1810,7 @@ rule "Checkpoints":
     if (isDetails(text)) return dataWith(withoutAuthor(withData(text, withoutAuthor)), "makers", makers);
     return makers.some((m) => typeof m === "object") ? inDetails(text, makers, n) : dataWithAuthor(text, joinNames(makers.map(makerName)));
   }
-  // Course data in a form's details, with these makers, and its name and map as theirs
+  // Course data in a form's details, with these makers, and its name as theirs
   const inDetails = (text, makers, n) =>
     saidOnce(`{\n  "detailsVersion": 1,\n  "course": ${JSON.stringify(courseWord(n))},\n  "makers": ${stacked(makers, "  ")},\n  "courseData": ${withoutAuthor(text).trim().replace(/\n(?=.)/g, "\n  ")}\n}\n`);
   // The text with these of a form's fields too ({ difficulty, description, video }), where it has none of its own. Course
@@ -1843,7 +1859,7 @@ rule "Checkpoints":
     return { name: name === "New Course" ? "" : name, map: said("map"), team: data.team === 2 ? 2 : 1, point: isPoint(point) ? point : 0, makers: detailsMakers(text) || [], ...detailsFields(text), hintTexts };
   }
   // Only the course data in the text, without its text hints, and with the name, maker, map, and lobby a form's details have, as those are newer than
-  // its own. mapNameOf: a map's settings key, as the details said it until 2026-12-29 → its name, or "" for anything else.
+  // its own. mapNameOf: a map's settings key, as the details said it until 2026-12-29, or as someone types it → its name, or "" for anything else.
   function plainData(text, mapNameOf) {
     const at = isDetails(text) && dataAt(text);
     if (!at) return isCourseData(text) ? takeHints(text) : text;
@@ -1853,8 +1869,8 @@ rule "Checkpoints":
     if (typeof d.name === "string" && d.name.trim()) data = dataWith(data, "name", d.name);
     const author = detailsAuthor(d);
     if (author !== null) data = dataWithAuthor(data, author);
-    const map = typeof d.map === "string" && d.map && (mapNameOf(d.map) || (valueAt(data, "map") ? "" : d.map));
-    if (map) data = dataWith(data, "map", map);
+    const said = d.map || d.courseData.map, map = typeof said === "string" && said && (mapNameOf(said) || (valueAt(data, "map") ? "" : said));
+    if (map) data = dataWithMap(data, map);
     return d.lobby ? dataWithLobby(data, d.lobby) : data;
   }
   // A checkpoint's line (row: what's in it) with its abilities, rules, and colors in words, where they're still numbers, its
@@ -1979,14 +1995,14 @@ rule "Checkpoints":
   // once it was taken out, there was nothing to say one can be filled in there (user, 2026-12-29)
   function wordedLobby(text) {
     const at = valueAt(text, "lobby"), was = at && text.slice(...at);
-    if (!at) return dataAfter(text, "lobby", DEFAULT_WORD, ["courseId", "course", "mode", "team", "controlPoint", "point", "map", "author", "name", DATA_MARK, OLD_DATA_MARK]);
+    if (!at) return dataAfter(text, "lobby", DEFAULT_WORD, ["courseId", "course", "team", "controlPoint", "point", "mode", "map", "author", "name", DATA_MARK, OLD_DATA_MARK]);
     const now = was === "null" ? inline(DEFAULT_WORD) : was[0] === "{" ? wordedSpot(was) : was;
     return text.slice(0, at[0]) + now + text.slice(at[1]);
   }
   // Course data with each checkpoint's "cp" as its place in the list, put in where it's missing (text from before
   // 2026-12-26 has none), its abilities, rules, and colors in words (numbers until 2026-12-29), its objects in
   // a list for each kind (listedObjects), its cooldown said the way it is now (saidCooldown), its mark, number, hints, and settings by their names now, its lobby in
-  // words (wordedLobby), and its checkpoints and hints over a few lines each, the rest as it's written. Text that can't be
+  // words (wordedLobby), its mode under its map (modeByMap), and its checkpoints and hints over a few lines each, the rest as it's written. Text that can't be
   // read stays as it is.
   function numberCps(text) {
     let data;
@@ -1996,7 +2012,7 @@ rule "Checkpoints":
     for (const [was, now] of [[OLD_DATA_MARK, DATA_MARK], ["course", "courseId"], [OLD_HINTS_KEY, HINTS_KEY], ...DATA_RENAMES]) if (data[was] !== undefined) text = renamed(text, was, now);
     const isFirst = (data[DATA_MARK] ?? data[OLD_DATA_MARK]) === 1;
     if (isFirst) text = dataWith(text, DATA_MARK, DATA_VERSION);
-    text = wordedLobby(wordedNotes(wordedColors(text, data.defaultColors ?? data.colors)));
+    text = modeByMap(wordedLobby(wordedNotes(wordedColors(text, data.defaultColors ?? data.colors))));
     text = withRows(text, "checkpoints", (was, i) => {
       const worded = wordedCp(was, rows[i]), row = isFirst ? saidCooldown(worded, rows[i]) : worded, at = valueAt(row, "cp");
       return at ? row.slice(0, at[0]) + i + row.slice(at[1]) : `{ "cp": ${i},${row.slice(1)}`;
@@ -2204,7 +2220,7 @@ rule "Checkpoints":
     return out;
   }
 
-  const api = { isOldFormat, textWithFields, textWithSet, detailsFields, detailsHints, takeHints, putHints, latestExport, clearedCps, latestLobby, loggedMakers, parseExport, parseCode, courseFiles, codeFiles, newCourseFiles, simplify, slug, gamemodeSetting, defaultMode, opyString, hintLines, withHintTexts, cpLocs, objectCounts, isCourseData, withoutNotes, courseData, readCourseData, exportLines, valueAt, dataWithLobby, dataWithTeam, withTeam, numberCps, layoutKey, isDetails, detailsWrong, withData, dataWithAuthor, withoutAuthor, bareData, wholeData, tidyText, textWith, detailsMakers, textWithMakers, plainData, inDetails, blankDetails, blankCourse, lobbyWords, readLobby, isDefault, courseWord, isUnpublished };
+  const api = { isOldFormat, textWithFields, textWithSet, detailsFields, detailsHints, takeHints, putHints, latestExport, clearedCps, latestLobby, loggedMakers, parseExport, parseCode, courseFiles, codeFiles, newCourseFiles, simplify, slug, gamemodeSetting, defaultMode, opyString, hintLines, withHintTexts, cpLocs, objectCounts, isCourseData, withoutNotes, courseData, readCourseData, exportLines, valueAt, dataWithLobby, dataWithTeam, withTeam, numberCps, layoutKey, isDetails, detailsWrong, withData, dataWithAuthor, withoutAuthor, bareData, wholeData, dataWithMap, withoutMap, tidyText, textWith, detailsMakers, textWithMakers, plainData, inDetails, blankDetails, blankCourse, lobbyWords, readLobby, isDefault, courseWord, isUnpublished };
   // Node (the tests) by its own process object, as the worker has a module stand-in of its own for OverPy
   if (typeof process === "object" && process.versions && process.versions.node) module.exports = api;
   else root.BallkourImport = api;
