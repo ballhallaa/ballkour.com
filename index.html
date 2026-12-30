@@ -4054,7 +4054,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "sc.stepAfter": "After:",
   "sc.stepLobbyLayout": "As its layout has it",
   "sc.stepLobbyAt": "Moved to ({spot}), facing {angle}°, tilted down {tilt}°",
+  "sc.stepLobbyIn": "At ({spot}), facing {angle}°, tilted down {tilt}°",
   "sc.stepLobbyUsual": "The usual spot, above the first checkpoint",
+  "sc.stepLobbyAbove": "The usual spot, above CP 0 ({spot}), facing {angle}°, tilted down {tilt}°",
   "sc.stepHint": "CP {cp}: {text}",
   "sc.step.cp": "CP {cp}",
   "sc.step.added": "Added:",
@@ -12864,6 +12866,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
      this layout isn't a new one (scEx.same), so changing just its comments needs no reason and leaves its runs alone. */
   let scOwn = null;
   let scStepLogs = {}; // what its last change, and last undo, did to its layout ({ undo, redo }, see scLayoutLog)
+  let scStepLobbies = {}; // and where its lobby was and is ({ undo, redo }, see stepLobbies in cloudflare/worker.js)
   let scOwnRead = Promise.resolve(); // it being read, which a log or course data waits for
   let scByExport = false; // whether the layout in the form came from Export, not the details
   // What's changed so far is told from this: { of (scEdit), own (scOwn), facts, text } (see scLiveSide), or null
@@ -12871,11 +12874,13 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   function scOwnStart(c) {
     scOwn = null;
     scStepLogs = {};
+    scStepLobbies = {};
     const hash = c.export || c.base || "";
     if (!/^[0-9a-f]{32}$/.test(hash)) { scOwnRead = Promise.resolve(); return; }
     scOwnRead = Promise.all([fetch(`/api/courses/data?id=${encodeURIComponent(c.id)}`, { cache: "no-store", signal: AbortSignal.timeout(15000) }).then((r) => r.json()), loadImport()]).then(([d, lib]) => {
       if (scEdit !== c || !d.ok || d.export !== hash) return;
       scStepLogs = d.steps || {};
+      scStepLobbies = d.lobbies || {};
       if (d.steps) renderScSteps();
       let text = lib.courseData(lib.parseExport(lib.latestExport(d.log))), notes = false;
       try { if (d.notes && lib.layoutKey(d.notes) === lib.layoutKey(text)) { text = lib.numberCps(d.notes); notes = true; } } catch (e) { /* without them */ }
@@ -14727,6 +14732,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const now = scLiveNow(scWas.facts), same = now.text === scWas.text;
     let log = null;
     try { if (!same) log = lib.textChanges(scWas.text, now.text); } catch (e) { console.error("Couldn't compare the course's details", e); }
+    // Whether the lobby finder moved it, or its layout has it there, as the post about the change says it
+    if (log && log.lobby && editing) [!!editing.lobby, !!scLobby || (!scLog && !!editing.lobby)].forEach((moved, i) => { log.lobby[i].moved = moved; });
     const rows = scWipLog(scWas.facts, now.facts, log);
     const some = !!rows || (!same && !log), fromExport = scByExport && !!scEx;
     byExport(!fromExport ? "" : some ? "go" : editing ? "none" : "");
@@ -14966,10 +14973,12 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // Field k of x as its line shows, or "" for none (its line is left out, as git leaves out an empty side)
   function scShown(k, x) {
     if (k === "author") return scMadeBy(x.author, x.makers);
+    // As Ballkyrie says it on Discord (lobbyShown in cloudflare/worker.js, which has what's in it): keep the two in step
     if (k === "lobby") {
       const l = x.lobby, num = (v) => (Number(v) || 0).toLocaleString(htmlLang());
-      return !l || typeof l !== "object" ? t("sc.stepLobbyLayout") : Array.isArray(l.spot)
-        ? t("sc.stepLobbyAt", { spot: l.spot.map(num).join(", "), angle: num(l.angle), tilt: num(l.tilt) }) : t("sc.stepLobbyUsual");
+      if (!l || typeof l !== "object") return t("sc.stepLobbyLayout");
+      const at = l.spot || l.usual;
+      return Array.isArray(at) ? t(!l.spot ? "sc.stepLobbyAbove" : l.moved ? "sc.stepLobbyAt" : "sc.stepLobbyIn", { spot: at.map(num).join(", "), angle: num(l.angle), tilt: num(l.tilt) }) : t("sc.stepLobbyUsual");
     }
     const v = String(x[k] || "");
     if (k === "map") return MAP_FLAGS[v] ? `${MAP_FLAGS[v][0]} ${MAP_FLAGS[v][1]}` : v || t("sc.lastNone");
@@ -15013,7 +15022,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       const then = { ...Object.fromEntries(SC_STEP_SHOWN.map((k) => [k, Object.hasOwn(was, k) ? was[k] : ""])), makers: was.makers || [],
         cps: was.cps, hints: was.hints, team: was.team, lobby: was.lobby || null, hintTexts: was.hintTexts || [] };
       // Undo goes from now back to then; Redo, from now back to how it was before the undo (then, too)
-      const [from, to] = how === "undo" ? [then, now] : [now, then];
+      const lobbies = scStepLobbies[how] || {}, known = lobbies.at === step.at;
+      // Where the lobby is comes from the Worker, once it's read the layouts. Until then, only one that was moved has its spot
+      const [thenAt, nowAt] = [[then, lobbies.then], [now, lobbies.now]].map(([x, lobby]) => ({ ...x, lobby: known ? lobby : x.lobby && { ...x.lobby, moved: true } }));
+      const [from, to] = how === "undo" ? [thenAt, nowAt] : [nowAt, thenAt];
       const rows = step.changed.flatMap((k) => {
         if (k === "layout") return scLayoutLog(from, to, (scStepLogs[how] || {}).at === step.at ? scStepLogs[how] : null);
         const a = scShown(k, from), b = scShown(k, to);

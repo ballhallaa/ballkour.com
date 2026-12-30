@@ -53,3 +53,16 @@ test("a layout that can't be read still gets its post", async () => {
   assert.equal(out, `As its layout has it → **${HAD_TEXT}**`);
   assert.match(lines.join("\n"), /couldn't read its layout's lobby/);
 });
+
+test("the Edit form gets where the lobby was and is, as the post says it", async () => {
+  const site = site2({});
+  await change(site, HAD);
+  const lobbies = async () => (await site.ask("GET", "/api/courses/data?id=100", { as: PLAYER })).body.lobbies;
+  const usual = { spot: null, angle: 0, tilt: 0, usual: [3.02, 500.15, -7.06], moved: false }, moved = { ...HAD, usual: [3.02, 500.15, -7.06], moved: true };
+  const { undo } = await lobbies();
+  assert.deepEqual([undo.then, undo.now], [usual, moved]);
+  assert.equal(undo.at, site.read(COURSES).courses.find((c) => c.n === 100).undo.at(-1).at);
+  await site.post("/api/courses/undo", PLAYER, { id: "100", reason: "It was better there" });
+  const after = await lobbies();
+  assert.deepEqual([after.undo, after.redo.then, after.redo.now], [undefined, moved, usual]);
+});
