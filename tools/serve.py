@@ -30,7 +30,7 @@ AGENT = {"User-Agent": "ballkour.com preview"}
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8000
 # The addresses that are the home page, like the Worker and Cloudflare's rules serve them
-PAGES = re.compile(r"^/(?:(courses|submit|submit-course|make-course|features|faq|source-code|translations|runs|my-stats|players)(/[^/]+(/runs)?)?"
+PAGES = re.compile(r"^/(?:(courses|submit-run|submit-course|make-course|features|faq|source-code|translations|runs|my-stats|players)(/[^/]+(/runs)?)?"
                    r"|courses/wip/[\w-]+"
                    r"|courses/\d+(?:-[\w-]*)?(/get-code|/edit|/leaderboard(/legacy(/\d+(/assisted)?)?|/assisted|/views|/\d+)?)?"
                    r"|ratings(/unassisted|/assisted|/global|/legacy|/legacy-assisted)?"
@@ -147,12 +147,13 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             except Exception as e:  # offline: the page falls back to the runs written into it
                 self.send_error(503, f"ballkour.com can't be reached: {e}")
             return
-        # Make a course's old address (/editor) and /course-maker go to it (MAKE_COURSE_OLD in cloudflare/worker.js: keep
-        # the two in step)
-        if re.match(r"^/(?:editor|course-maker)/?$", path, re.I):
+        # Make a course's old address (/editor) and /course-maker go to it, and Submit a run's (/submit) to its own
+        # (MAKE_COURSE_OLD and SUBMIT_RUN_OLD in cloudflare/worker.js: keep them in step)
+        old = re.match(r"^/(?:editor|course-maker|(submit))/?$", path, re.I)
+        if old:
             query = self.path.partition("?")[2]
             self.send_response(301)
-            self.send_header("Location", "/make-course" + (f"?{query}" if query else ""))
+            self.send_header("Location", ("/submit-run" if old.group(1) else "/make-course") + (f"?{query}" if query else ""))
             self.end_headers()
             return
         m = OLD_BOARD.match(path)

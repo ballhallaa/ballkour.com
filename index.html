@@ -4,12 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>(() => {
-  // No / at the end of the address, and the boards' links until November 2026 (/leaderboards/9…) as they are now, if
-  // one ever gets here without the Worker's redirect (oldBoardLink in cloudflare/worker.js: keep the two in step)
+  // No / at the end of the address, and the boards' links until November 2026 (/leaderboards/9…) and Submit a run's
+  // until 2026-12-29 (/submit) as they are now, for when one gets here without the Worker's redirect (oldBoardLink and
+  // SUBMIT_RUN_OLD in cloudflare/worker.js: keep them in step), as Cloudflare's own rule does with /submit
   let p = location.pathname;
   if (/^\/[a-z-]+(\/[\w%.~-]+){0,3}\/$/i.test(p)) p = p.slice(0, -1);
   const m = /^\/leaderboards(?:\/(ratings|\d+)(?:-[\w-]*)?(\/(?:legacy|assisted|unassisted|global|\d+))?)?$/i.exec(p);
   if (m) p = !m[1] ? "/courses" : m[1].toLowerCase() === "ratings" ? "/ratings" + (m[2] || "").toLowerCase() : `/courses/${m[1]}/leaderboard${(m[2] || "").toLowerCase()}`;
+  if (/^\/submit$/i.test(p)) p = "/submit-run";
   if (p !== location.pathname) history.replaceState(null, "", p + location.search + location.hash);
   // A course's own page, from the first paint (see "A course's own page")
   if (/^\/courses\/\d+(-[\w-]*)?(\/get-code|\/leaderboard(\/[\w/-]+)?)?$/i.test(p)) document.documentElement.classList.add("on-course");
@@ -2537,7 +2539,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     </button>
     <div class="sections-track" id="sections-track">
       <a href="/courses" data-route="courses" data-i18n="courses.title">Courses</a>
-      <a href="/submit" data-route="submit" data-i18n="nav.submit">Submit a run</a>
+      <a href="/submit-run" data-route="submit-run" data-i18n="nav.submit">Submit a run</a>
       <a href="/features" data-route="features" data-i18n="run.title">Features</a>
       <a href="/faq" data-route="faq" data-i18n="faq.title">FAQ</a>
       <a href="/#discord" data-route="discord" data-i18n="dc.title">Discord</a>
@@ -3198,7 +3200,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
           </span>
         </div>
         <div class="sub-signin" id="sub-signin" hidden>
-          <a class="btn btn-sm btn-discord" id="sub-login" href="/api/login?to=/submit" data-sign-in="submit"><svg class="icon" aria-hidden="true"><use href="#i-discord"/></svg><span data-i18n="sub.signin">Sign in with Discord</span></a>
+          <a class="btn btn-sm btn-discord" id="sub-login" href="/api/login?to=/submit-run" data-sign-in="submit"><svg class="icon" aria-hidden="true"><use href="#i-discord"/></svg><span data-i18n="sub.signin">Sign in with Discord</span></a>
           <span class="field-hint" data-i18n="sub.signinWhy">No new account needed. It puts the run under your Discord, so nobody else can send one as you.</span>
         </div>
         <form class="sub-form" id="sub-form" novalidate hidden data-i18n-aria="sub.label" aria-label="Submit a run">
@@ -5349,7 +5351,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // (a broken one still takes runs, see takesRuns). ↑ and ↓ rest beside it (see .board-jump).
   function submitHereHtml(c, tab) {
     if (tab === "legacy" || tab === "views" || !takesRuns(c)) return "";
-    return `<div class="board-act"><a class="btn btn-sm" href="/submit" data-route="submit" data-sub-course="${c.n}"${tab === "assisted" ? " data-sub-assisted" : ""}>` +
+    return `<div class="board-act"><a class="btn btn-sm" href="/submit-run" data-route="submit-run" data-sub-course="${c.n}"${tab === "assisted" ? " data-sub-assisted" : ""}>` +
       `${icon("upload")}<span>${esc(t("nav.submit"))}</span></a></div>`;
   }
   // A board's tabs (ids, each named "lb.tab.<id>" unless names says), with on picked, over the picked one's panel. One
@@ -7148,7 +7150,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (mode === "legacyAssisted") return html + tiles(lap, lar, "legacyAssisted", "pl.seeLegacyAssistedRatings") + courses;
     return html + tiles(p, r, "top", "pl.seeUnassistedRatings") +
       (mine && ranNone ? `<p class="pl-mine-empty"><span>${esc(t("pl.mineEmpty"))}</span>` +
-        `<a class="btn btn-sm btn-primary" href="/submit" data-route="submit">${icon("upload")}<span>${esc(t("nav.submit"))}</span></a></p>` : "") +
+        `<a class="btn btn-sm btn-primary" href="/submit-run" data-route="submit-run">${icon("upload")}<span>${esc(t("nav.submit"))}</span></a></p>` : "") +
       // In their own panel: legacy names like theirs (see "Claiming legacy runs")
       (mine ? maybeHtml(key) : "") +
       courses;
@@ -9223,7 +9225,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       // (where to submit a run) opens the submit page
       .replace(/ballkour\.com(\/issues)?(?![\w/])/g, (m, issues) => issues
         ? `<a href="https://ballkour.com/issues" target="_blank" rel="noopener">${m}</a>`
-        : `<a href="/submit" data-route="submit">${m}</a>`);
+        : `<a href="/submit-run" data-route="submit-run">${m}</a>`);
   }
   // FAQ links: ballkour.com/faq/pausing opens that answer. While an answer is open, the address links to it.
   let pendingFaq = null, openFaq = null, faqClicked = null;
@@ -10707,7 +10709,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   function loginFor(kind) {
     const back = new URLSearchParams();
     if (lang !== "en") back.set("lang", lang);
-    let path = "/submit";
+    let path = "/submit-run";
     if (kind === "mine" || kind === "profile") {
       back.set("me", "1");
       // Back to where the page was before My profile (or their panel, for Show on my Discord profile) opened
@@ -11383,7 +11385,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const inner = `<span>${esc(t(STAT_NAMES[key] || "visits.other"))}</span>${nums}`;
     const arrow = icon("chev", "icon stats-row-arrow");
     if (key === "home") return `<li><a class="stats-row" href="/" data-stat-top>${inner}${arrow}</a></li>`;
-    if (STAT_ROUTES.includes(key)) return `<li><a class="stats-row" href="/${key}" data-route="${key}">${inner}${arrow}</a></li>`;
+    const route = key === "submit" ? "submit-run" : key; // counted by its older name (viewSection in cloudflare/worker.js)
+    if (STAT_ROUTES.includes(key)) return `<li><a class="stats-row" href="/${route}" data-route="${route}">${inner}${arrow}</a></li>`;
     if (key === "profile") return `<li><a class="stats-row" href="/profile" data-my-stats>${inner}${arrow}</a></li>`;
     return `<li><div class="stats-row">${inner}</div></li>`;
   }
@@ -17916,7 +17919,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // runs is Submitted runs (with Runs to check over it, for reviewers), over the form (or the form, while there are none).
   // leaderboards is the spot over the course list where the boards are: it's not in the section bar, but #leaderboard
   // (the workshop.codes README) and Stats' Leaderboards row go there, opening Gibraltar's top 10.
-  const ROUTES = { courses: "courses", leaderboards: "leaderboards", submit: "submit", "submit-course": "make-own", "make-course": "make-own", wip: "make-own", runs: "runs", features: "features", faq: "faq", discord: "discord", "source-code": "source", translations: "translations", stats: "stats" };
+  const ROUTES = { courses: "courses", leaderboards: "leaderboards", "submit-run": "submit", "submit-course": "make-own", "make-course": "make-own", wip: "make-own", runs: "runs", features: "features", faq: "faq", discord: "discord", "source-code": "source", translations: "translations", stats: "stats" };
   const pathFor = (route) => (route === "discord" ? "/#discord" : "/" + route);
   // /courses/9, /courses/9/get-code, /courses/9/edit, and /courses/9/leaderboard (/legacy, /legacy/2 for its second archive, /assisted,
   // /views for its Views tab, or /3 for its third board after it).
@@ -18055,7 +18058,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   });
   function goTo(route, smooth) {
     if (coursePage) {
-      if (route === "submit") pickOpenCourse();
+      if (route === "submit-run") pickOpenCourse();
       leaveCoursePage();
       smooth = false; // it's another page, not a place further down this one
     }
@@ -18129,7 +18132,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
      It follows the address: "FAQ · Ballkour" at the FAQ, a course's, a board's, a run's, or a player's name at theirs,
      and the site's own at the top. The Worker's title for a link (see "Link previews" in cloudflare/worker.js) shows
      until the page knows the name itself. */
-  const TITLES = { courses: "courses.title", leaderboards: "nav.leaderboards", submit: "nav.submit", "submit-course": "sc.label", "make-course": "make.open", wip: "wip.one", runs: "runs.title", features: "run.title", faq: "faq.title", discord: "dc.title", "source-code": "src.title", translations: "tr.title", stats: "stats.title" };
+  const TITLES = { courses: "courses.title", leaderboards: "nav.leaderboards", "submit-run": "nav.submit", "submit-course": "sc.label", "make-course": "make.open", wip: "wip.one", runs: "runs.title", features: "run.title", faq: "faq.title", discord: "dc.title", "source-code": "src.title", translations: "tr.title", stats: "stats.title" };
   // What comes before "· Ballkour": "" for the site's own title, or null while it isn't known (a run or a player that's
   // still loading), which leaves the title as it is
   function titleOfPage() {

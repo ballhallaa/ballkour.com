@@ -509,7 +509,7 @@ async function buildPlayers(env, ctx, previous) {
    in leaderboards/runs.json on the game repo's live-data branch (one commit per run), and the leaderboard bot picks that
    up to post the board and give out roles. Nobody can send a run as someone else: it's always the sender's, whatever
    in-game name they type (in-game names aren't unique, so they're never checked against other players').
-     GET  /api/login     Discord's sign-in page, then /api/login/callback, then back to /submit
+     GET  /api/login     Discord's sign-in page, then /api/login/callback, then back to /submit-run
      GET  /api/me        { on, user: { id, name, avatar, reviewer, profile, role } | null }: whether sending runs is set
                          up, and who's signed in (profile: whether their stats are on their Discord profile, and role:
                          whether they have the Discord Profile App role it needs, see "Stats on Discord profiles")
@@ -648,14 +648,14 @@ async function readSession(request, env) {
   } catch (e) { return null; }
 }
 // Where to go back to after signing in: a page of the site, with its language
-const backTo = (to, otherwise = "/submit") => (/^\/[\w/-]*(\?[\w=&-]*)?$/.test(to || "") ? to : otherwise);
+const backTo = (to, otherwise = "/submit-run") => (/^\/[\w/-]*(\?[\w=&-]*)?$/.test(to || "") ? to : otherwise);
 
 // profile: also ask to put their stats on their Discord profile (/api/profile, see "Stats on Discord profiles"),
 // which comes back to their own panel unless it says where
 async function login(request, env, profile = false) {
   const url = new URL(request.url);
-  const to = backTo(url.searchParams.get("to"), profile ? "/?me=1" : "/submit");
-  if (!loginOn(env)) return Response.redirect(`${url.origin}/submit`, 302);
+  const to = backTo(url.searchParams.get("to"), profile ? "/?me=1" : "/submit-run");
+  if (!loginOn(env)) return Response.redirect(`${url.origin}/submit-run`, 302);
   if (profile && !profileOn(env)) return Response.redirect(url.origin + to, 302);
   const state = b64url(crypto.getRandomValues(new Uint8Array(18)));
   const auth = new URL("https://discord.com/oauth2/authorize");
@@ -671,8 +671,8 @@ async function login(request, env, profile = false) {
 async function loginCallback(request, env, ctx) {
   const url = new URL(request.url);
   const m = /(?:^|;\s*)bk_login=([\w-]+)\.([\w-]+)/.exec(request.headers.get("Cookie") || "");
-  let to = "/submit";
-  try { if (m) to = backTo(text(unb64url(m[2]))); } catch (e) { /* stays /submit */ }
+  let to = "/submit-run";
+  try { if (m) to = backTo(text(unb64url(m[2]))); } catch (e) { /* stays /submit-run */ }
   const back = (session) => {
     // A player's profile on Discord needs a session (see toDiscord), so without one it would only ask again
     if (!session && to.startsWith("/to-discord/")) to = "/";
@@ -758,7 +758,7 @@ async function memberOf(env, id, maxAge) {
    ("sentAt"). Ids are numbers in the order runs are saved, from 1 ("1", "2", …), counted by runs.json's "lastId" so
    none is ever used twice, even after a run is deleted by hand. (The first few runs, from before, have random ids.) A run that would put its player on a course's top 10 (their new best, faster than the #10's) isn't put
    on the board straight away: it waits in runs.json's "pending" until a reviewer checks its video, on its page or at
-   ballkour.com/submit, then goes on the board (Approve, into "runs") or into "declined" (Turn down), either way with
+   ballkour.com/submit-run, then goes on the board (Approve, into "runs") or into "declined" (Turn down), either way with
    who checked it and when ("checkedBy" and "checkedAt"). So a top-10 run needs a video, and one without is turned
    down ({ error: "video" }). Every other run goes on the board straight away, with or without one. Turned-down
    runs are kept so their page can still say what happened, and reviewers can look back over every run. Reviewers are
@@ -2434,7 +2434,7 @@ function takenOffMessage({ n, names, flags, site }, run, reason) {
    Discord ID. Those runs aren't anyone's on the site: they're their own player, with no Discord name or picture, and
    they don't show in anyone's My profile. A signed-in player can say a legacy name is theirs (Is this you? in its panel
    on the site). The claim waits in runs.json's "claims" until a moderator checks that it's really them, under the form
-   at ballkour.com/submit, and Ballkyrie posts it in the legacy claims channel (CLAIMS_CHANNEL in wrangler.toml) so
+   at ballkour.com/submit-run, and Ballkyrie posts it in the legacy claims channel (CLAIMS_CHANNEL in wrangler.toml) so
    moderators know. Ballkyrie needs to be able to see it, send messages, and embed links there. Without it (or
    DISCORD_BOT_TOKEN), nothing is posted.
    Legacy runs have no videos, so moderators ask them for proof on Discord first, like an old screenshot or clip.
@@ -2478,7 +2478,7 @@ async function postClaim(env, { claim, runs, files, names, flags, site }) {
     allowed_mentions: { parse: [] }, // shows who it's from without pinging them
     embeds: [{
       title: `Legacy runs to check: ${claim.name}`,
-      url: `${site}/submit`,
+      url: `${site}/submit-run`,
       color: 0xffd54f,
       description: "Make sure these are really theirs before you link them. Legacy runs have no videos, so ask them for proof, like an old screenshot or clip.",
       fields: [
@@ -2488,7 +2488,7 @@ async function postClaim(env, { claim, runs, files, names, flags, site }) {
       ],
       timestamp: claim.sentAt,
     }],
-    components: [{ type: 1, components: [{ type: 2, style: 5, label: "Verify", url: `${site}/submit` }] }],
+    components: [{ type: 1, components: [{ type: 2, style: 5, label: "Verify", url: `${site}/submit-run` }] }],
   }, `claim to ${claim.name}`);
 }
 async function claim(request, env, ctx) {
@@ -4682,9 +4682,9 @@ async function toDo(env, now, site = "https://ballkour.com") {
       const data = loadRuns(raw);
       const names = (await gameInfo(env, { waitUntil() {} }).catch(() => ({}))).names || {};
       return [
-        ["Runs to check", `${site}/submit`, Object.entries(data.pending).flatMap(([n, list]) => (Array.isArray(list) ? list : []).filter((r) => r && r.id).map((r) => ({ ...r, n }))).sort(oldest)
+        ["Runs to check", `${site}/submit-run`, Object.entries(data.pending).flatMap(([n, list]) => (Array.isArray(list) ? list : []).filter((r) => r && r.id).map((r) => ({ ...r, n }))).sort(oldest)
           .map((r) => `[${titleSafe(upper(r.name))}, ${r.time}${isAssisted(r) ? " (Assisted)" : ""}](${site}/runs/${r.id}) on ${courseText(r.n, names[r.n], "", mdSafe)}, sent ${ago(r.sentAt)}`)],
-        ["Legacy claims to check", `${site}/submit`, (Array.isArray(data.claims) ? data.claims : []).filter((c) => c && c.status === "pending").sort(oldest)
+        ["Legacy claims to check", `${site}/submit-run`, (Array.isArray(data.claims) ? data.claims : []).filter((c) => c && c.status === "pending").sort(oldest)
           .map((c) => `[${titleSafe(upper(c.name))}](${site}/profile/${encodeURIComponent(upper(c.name))}), sent ${ago(c.sentAt)}`)],
       ];
     }),
@@ -5564,7 +5564,8 @@ function viewSection(request) {
     // The boards are Leaderboards, as they were at /leaderboards until November 2026: /ratings and
     // /courses/<n>/leaderboard…
     const board = seg === "ratings" || /^\/courses\/[^/]+\/leaderboard(?:\/|$)/i.test(page.pathname);
-    const first = seg === "players" || seg === "my-stats" ? "profile" : board ? "leaderboards" : seg;
+    // Submit a run is still submit, as it was at /submit until 2026-12-29
+    const first = seg === "submit-run" ? "submit" : seg === "players" || seg === "my-stats" ? "profile" : board ? "leaderboards" : seg;
     return !first ? "home" : first === "profile" || VIEW_SECTIONS.includes(first) ? first : "other";
   } catch (e) { return "other"; }
 }
@@ -6018,6 +6019,10 @@ async function checkCodes(env) {
 // tools/serve.py does the same: keep the two in step.
 const MAKE_COURSE = /^\/make-course\/?$/i;
 const MAKE_COURSE_OLD = /^\/(?:editor|course-maker)\/?$/i;
+// Submit a run's address until 2026-12-29 (user: like /submit-course), on Discord and in the game's README, with an old
+// run's ?check= too. On ballkour.com a Cloudflare rule makes it the home page before it gets here, so the script at the
+// top of index.html does the same: keep the two in step, and tools/serve.py.
+const SUBMIT_RUN_OLD = /^\/submit\/?$/i;
 // A WIP course's private link (see "WIP courses"): the home page, which shows the course. Its preview doesn't name it, and
 // search engines are told to leave it out.
 const WIP_LINK = /^\/courses\/wip\/[\w-]+\/?$/i;
@@ -6359,7 +6364,7 @@ function previewOf(pathname, data, players) {
 }
 
 /* ---------- Pages ---------- */
-// The sections (/submit, /faq, …) and the links into them (/courses/9 for a course's own page, /courses/9/get-code,
+// The sections (/submit-run, /faq, …) and the links into them (/courses/9 for a course's own page, /courses/9/get-code,
 // /courses/9/edit, /courses/9/leaderboard, /courses/3/leaderboard/legacy (/legacy/2 for its second archive, see "Archiving a course's
 // runs"), /courses/3/leaderboard/12 for one of its older boards, /courses/wip/<key> for a WIP course's private link,
 // /ratings and /ratings/unassisted, /faq/pausing), and every run sent from the website (/runs, the list under the form)
@@ -6367,7 +6372,7 @@ function previewOf(pathname, data, players) {
 // /stats/2026-11-05/week, /stats/day, /stats/3-months), and each player's panel (/players/<number or name>, see "Players' own links",
 // and /players/<…>/runs for their Runs), are the home page. On ballkour.com a Cloudflare rule already serves the
 // sections that way, but the test copy on workers.dev has no such rule, so the Worker does it too.
-const DEEP_LINK = /^\/(?:(?:courses|submit|submit-course|make-course|features|faq|source-code|translations|runs|stats|my-stats)\/?|courses\/\d+(?:-[\w-]*)?(?:\/get-code|\/edit|\/leaderboard(?:\/legacy(?:\/\d+(?:\/assisted)?)?|\/assisted|\/views|\/\d+)?)?\/?|ratings(?:\/unassisted|\/assisted|\/global|\/legacy-assisted|\/legacy)?\/?|faq\/[\w-]+\/?|courses\/wip\/[\w-]+\/?|runs\/[\w-]+\/?|stats(?:\/\d{4}-\d{2}-\d{2})?(?:\/(?:day|week|3-months|6-months|12-months))?\/?|players\/[^/]{1,300}(?:\/runs)?\/?)$/i;
+const DEEP_LINK = /^\/(?:(?:courses|submit-run|submit-course|make-course|features|faq|source-code|translations|runs|stats|my-stats)\/?|courses\/\d+(?:-[\w-]*)?(?:\/get-code|\/edit|\/leaderboard(?:\/legacy(?:\/\d+(?:\/assisted)?)?|\/assisted|\/views|\/\d+)?)?\/?|ratings(?:\/unassisted|\/assisted|\/global|\/legacy-assisted|\/legacy)?\/?|faq\/[\w-]+\/?|courses\/wip\/[\w-]+\/?|runs\/[\w-]+\/?|stats(?:\/\d{4}-\d{2}-\d{2})?(?:\/(?:day|week|3-months|6-months|12-months))?\/?|players\/[^/]{1,300}(?:\/runs)?\/?)$/i;
 async function page(request, env, ctx) {
   // Ask for the full page every time (no 304 Not Modified), so a browser never reuses old data from its cache
   const headers = new Headers(request.headers);
@@ -6697,6 +6702,7 @@ async function handle(request, env, ctx) {
       const adding = courses.some((c) => c.n === n && !c.retired);
       return adding ? answer(409, { error: "adding" }) : answer(404, { error: "That course can't be compiled here" });
     }
+    if (SUBMIT_RUN_OLD.test(path)) return Response.redirect(new URL("/submit-run" + new URL(request.url).search, request.url).href, 301);
     if (MAKE_COURSE_OLD.test(path)) return Response.redirect(new URL("/make-course" + new URL(request.url).search, request.url).href, 301);
     if (path === "/data/widget.json") return json(await cached("widget", 60, ctx, widgetSource(env)), 60);
     if (path === "/data/players.json" || path === "/players.json") {
