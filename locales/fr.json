@@ -1152,6 +1152,7 @@
   "upd.title": "Ces détails sont dans un ancien format",
   "upd.text": "Ils fonctionnent toujours, mais le nouveau format est plus facile à lire. « Copier » et « Télécharger » vous donnent le texte mis à jour : c’est le même parcours, avec vos commentaires.",
   "upd.update": "Mettre à jour",
+  "wip.whyHint": "Facultatif. C’est indiqué dans le MP de Ballkyrie sur ce parcours WIP, avec ce qui a changé.",
   "wip.hint": "Garde le parcours sur ton compte Discord, pour le rouvrir dans n’importe quel navigateur. Les personnes que tu identifies avec @ dans « Fait par » peuvent aussi l’ouvrir et y enregistrer des changements. Ballkyrie vous envoie à tous un MP à ce sujet, puis un autre avec ce qui est différent à chaque changement. Il est enregistré à son propre lien privé, ballkour.com/courses/wip/…, et personne d’autre ne peut le voir sans ce lien.",
   "sc.signinKept": "Votre parcours sera dans le formulaire une fois que vous serez connecté.",
   "signin.forWip": "Modifiez ce parcours si vous y êtes identifié, ou une copie à vous.",

@@ -1152,6 +1152,7 @@
   "upd.title": "Diese Details sind in einem älteren Format",
   "upd.text": "Sie funktionieren weiterhin, aber das neueste Format ist leichter zu lesen. „Kopieren“ und „Herunterladen“ geben dir den aktualisierten Text: Es ist dieselbe Strecke, samt deinen Kommentaren.",
   "upd.update": "Aktualisieren",
+  "wip.whyHint": "Optional. Es steht in Ballkyries DM zu dieser WIP-Strecke, zusammen mit dem, was sich geändert hat.",
   "wip.hint": "Speichert die Strecke in deinem Discord-Konto, damit du sie in jedem Browser wieder öffnen kannst. Alle, die du unter „Gebaut von“ mit @ markierst, können sie auch öffnen und Änderungen speichern. Ballkyrie schickt euch allen eine DM dazu und bei jeder Änderung eine weitere mit dem, was anders ist. Sie wird unter ihrem eigenen privaten Link gespeichert, ballkour.com/courses/wip/…, und ohne diesen Link kann sie sonst niemand sehen.",
   "sc.signinKept": "Deine Strecke steht im Formular, sobald du angemeldet bist.",
   "signin.forWip": "Ändere diese Strecke, wenn du darin markiert bist, oder eine eigene Kopie davon.",
