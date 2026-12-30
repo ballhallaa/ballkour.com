@@ -150,7 +150,7 @@ test("a checkpoint's abilities, freewalk, bhops, colors, and objects are in word
   assert.deepEqual(cpLines(words), [
     '{ "cp": 0, "at": [0, 1, 2], "grapples": 1, "piledriver": true, "ringSize": 3, "freewalk": "Grapple/Fireball", "colors": { "ring": "Red", "lightShaft": "None" } }',
     '{ "cp": 1, "at": [10, 1, 2], "grapples": "Unlimited", "grappleCooldown": 0, "piledriver": false, "bhops": 0, "antiOrbs": [{ "at": [1, 2, 3], "size": 8 }], "freewalkClouds": [{ "at": [4, 5, 6], "size": 2 }] }',
-    '{ "cp": 2, "at": [20, 1, 2], "grapples": 0, "piledriver": true, "freewalk": "Grapple/Fireball", "bhops": 0 }',
+    '{ "cp": 2, "at": [20, 1, 2], "grapples": 0, "grappleCooldown": 0, "piledriver": true, "freewalk": "Grapple/Fireball", "bhops": 0 }',
     '{ "cp": 3, "at": [30, 1, 2], "colors": { "ring": "Yellow" } }',
   ]);
   assert.match(words, /"defaultColors": \{ "ring": "White", "endRing": "Color Cycle", "lightShaft": "None" \},/);
@@ -447,9 +447,9 @@ const cooldowns = (version, ...said) => `{\n  "courseDataVersion": ${version},\n
 const read = (t) => I.readCourseData(t).cps.slice(0, -1).map((cp) => cp.abilities[0]);
 const waits = (t) => [...t.matchAll(/"grapples": .*?(?=,\s+"piledriver")/g)].map(([m]) => m);
 
-test("a cooldown that's left out is 5 s, none is 0, and with no grapples there's none to say", () => {
-  const said = ['"grapples": 1', '"grapples": "Unlimited"', '"grapples": 1, "grappleCooldown": 0', '"grapples": 1, "grappleCooldown": 2', '"grapples": 0', '"grapples": 0, "grappleCooldown": 5'];
-  const now = cooldowns(2, ...said), numbers = [41, 47, 1, 17, 0, 40];
+test("a cooldown that's left out is 5 s and none is 0, with 0 grapples too", () => {
+  const said = ['"grapples": 1', '"grapples": "Unlimited"', '"grapples": 1, "grappleCooldown": 0', '"grapples": 1, "grappleCooldown": 2', '"grapples": 0', '"grapples": 0, "grappleCooldown": 0'];
+  const now = cooldowns(2, ...said), numbers = [41, 47, 1, 17, 40, 0];
   assert.deepEqual(read(now), numbers);
   // It's written the same way, and one of 5 that's typed stays
   assert.deepEqual(waits(I.courseData(I.readCourseData(now))), said);
@@ -469,7 +469,7 @@ test("older text with no cooldown still has none, says so once it's updated, and
   for (const old of [was, oneLine(was), was.replace(/\n/g, "\r\n"), was.replace('"courseDataVersion"', '"ballkourCourse"')]) {
     const now = I.numberCps(old);
     assert.deepEqual([read(old), read(now)], [numbers, numbers]);
-    assert.deepEqual(waits(now.replace(/\r/g, "")), ['"grapples": 1, "grappleCooldown": 0', '"grapples": "Unlimited", "grappleCooldown": 0', '"grapples": 1', '"grapples": 2', '"grapples": 1, "grappleCooldown": 2', '"grapples": 0', '"grapples": 0, "grappleCooldown": 5', '"grapples": 1', '"grapples": 1, "grappleCooldown": 0']);
+    assert.deepEqual(waits(now.replace(/\r/g, "")), ['"grapples": 1, "grappleCooldown": 0', '"grapples": "Unlimited", "grappleCooldown": 0', '"grapples": 1', '"grapples": 2', '"grapples": 1, "grappleCooldown": 2', '"grapples": 0, "grappleCooldown": 0', '"grapples": 0', '"grapples": 1', '"grapples": 1, "grappleCooldown": 0']);
     assert.deepEqual([I.isOldFormat(old), I.isOldFormat(now), I.numberCps(now), I.layoutKey(now)], [true, false, now, I.layoutKey(old)]);
     assert.deepEqual(textChanges(old, now).cps, { gone: [], added: [], changed: [] });
   }

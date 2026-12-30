@@ -75,7 +75,7 @@ function abilitiesOf(row, isFirst) {
   const a = Array.isArray(row.abilities) && row.abilities.length >= 2 && row.abilities.every(isNum) ? row.abilities : null;
   if (a) return { grapples: a[0], piledriver: a[a.length - 1] ? 1 : 0 };
   const grapples = countOf(row.grapples, null);
-  const unsaid = isFirst || grapples === 0 ? 0 : USUAL_COOLDOWN;
+  const unsaid = isFirst ? 0 : USUAL_COOLDOWN;
   return grapples === null ? { grapples: null, piledriver: null } : { grapples: grapples + 8 * num(row.grappleCooldown ?? row.cooldown, unsaid), piledriver: row.piledriver ? 1 : 0 };
 }
 const rulesOf = (row) => (isNum(row.rules) ? row.rules
