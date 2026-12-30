@@ -1,7 +1,9 @@
 // A course's lobby moved, turned, or put back from its Edit form, and what the post about it on Discord says
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createRequire } from "node:module";
 import { COURSES, PLAYER, cardOf, course, makeSite, quietly } from "./harness.mjs";
+const I = createRequire(import.meta.url)("../../editor/import.js");
 
 const HAD = { spot: [70.44, 4.35, -132.56], angle: 95.88, tilt: 36.39 };
 const HAD_TEXT = "Moved to (70.44, 4.35, -132.56), facing 95.88°, tilted down 36.39°";
@@ -65,4 +67,34 @@ test("the Edit form gets where the lobby was and is, as the post says it", async
   await site.post("/api/courses/undo", PLAYER, { id: "100", reason: "It was better there" });
   const after = await lobbies();
   assert.deepEqual([after.undo, after.redo.then, after.redo.now], [undefined, moved, usual]);
+});
+
+// A new layout for the course, the same but for its lobby and where its CP 1 is
+const whole = (lobby, x = 9) => I.latestExport(I.courseData(I.readCourseData(JSON.stringify({ courseDataVersion: 2, name: "Hundred", author: "Someone", map: "Hanamura", mode: "Skirmish", ...(lobby ? { lobby } : {}),
+  checkpoints: [{ at: [3.02, 0.15, -7.06], grapples: 1, piledriver: true }, { at: [x, 9, 9], grapples: 1, piledriver: true }, { at: [5, 5, 5] }], hintEffects: [] })))).map(([k, r]) => `editor export ${k}${r ? ` ${r}` : ""}`).join("\n") + "\n";
+async function relayout(was, now, lobby) {
+  const site = makeSite({ files: { [`exports/${"a".repeat(32)}.txt`]: whole(was), [COURSES]: { lastId: 200, courses: [course(1, "Remake"), course(100, "Hundred")] } } });
+  const { status, body } = await site.post("/api/courses/edit", PLAYER, { id: "100", name: "Hundred", author: "Someone", map: "hanamura", difficulty: "", description: "", video: "", log: whole(now, 8), reason: "why", ...(lobby ? { lobby } : {}) });
+  assert.equal(status, 200, JSON.stringify(body));
+  const said = () => cardOf(site.posts.filter((p) => p.channel === "edits").pop()).fields.map((f) => (f.name === "Lobby" ? f.value : f.name));
+  return { site, said, form: async () => (await site.ask("GET", "/api/courses/data?id=100", { as: PLAYER })).body.lobbies };
+}
+
+test("a new layout with a lobby of its own says where it moved, in its post, its undo's, and the Edit form", async () => {
+  const { site, said, form } = await relayout(null, { at: [1.5, -2, 3.25], angle: -71.4, tilt: 43.5 }), at = "At (1.5, -2, 3.25), facing -71.4°, tilted down 43.5°";
+  assert.deepEqual(said().slice(0, 2), ["Layout", `${USUAL} 0°, tilted down 0° → **${at}**`]);
+  assert.equal((await form()).undo.moved, true);
+  await site.post("/api/courses/undo", PLAYER, { id: "100", reason: "back" });
+  assert.deepEqual(said().slice(0, 2), ["Layout", `${at} → **${USUAL} 0°, tilted down 0°**`]);
+  assert.equal((await form()).redo.moved, true);
+});
+
+test("a new layout that leaves the lobby where it was doesn't mention it", async () => {
+  // The usual one, one both layouts have, and one the lobby finder set again
+  const own = { at: HAD.spot, angle: HAD.angle, tilt: HAD.tilt };
+  for (const [was, now, lobby] of [[null, null], [own, own], [own, null, HAD]]) {
+    const { said, form } = await relayout(was, now, lobby);
+    assert.ok(!said().some((x) => /spot|Moved|At \(/.test(x)), said().join(", "));
+    assert.equal((await form()).undo.moved, false);
+  }
 });
