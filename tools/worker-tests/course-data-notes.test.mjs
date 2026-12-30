@@ -1,9 +1,10 @@
 // The comments in a course's Course data (editor/import.js courseData): they're skipped when it's read back. And what a
 // course's Edit form gets with its data.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import test from "node:test";
-import { layoutChanges, textChanges } from "../../cloudflare/course-log.js";
+import { cpsInWords, layoutChanges, textChanges } from "../../cloudflare/course-log.js";
 import { PLAYER, course, makeSite } from "./harness.mjs";
 
 const I = createRequire(import.meta.url)("../../editor/import.js");
@@ -79,9 +80,9 @@ test("a checkpoint is a few short lines, with its orbs and objects one to a line
   const now = I.numberCps(rows);
   assert.ok(now.includes(`    {
       "cp": 0, "at": [0, 1, 2],
-      "grapples": 1, "cooldown": 5,
+      "grapples": 1, "grappleCooldown": 5,
       "piledriver": true,
-      "ring": 3,
+      "ringSize": 3,
       "freewalk": "Grapple/Fireball",
       "colors": { "ring": "Red", "lightShaft": "None" }
     },
@@ -130,15 +131,15 @@ test("one-line checkpoints and hints are put over a few lines, and only when all
   assert.equal(I.numberCps(all), all);
 });
 
-test("piledriver and landing each have their own line, and checkpoints from when they didn't get them", () => {
+test("piledriver and endRingAt each have their own line, and checkpoints from when they didn't get them", () => {
   const now = I.courseData(I.readCourseData(NUMBERS.replace('"at": [0, 1, 2]', '"at": [0, 1, 2], "landing": [5, 1, 2]')));
-  assert.match(now, /\n      "grapples": 1, "cooldown": 5,\n      "piledriver": true,\n      "ring": 3,\n      "landing": \[5, 1, 2\],\n/);
-  const was = now.replace(/\n +("piledriver"|"landing")/g, " $1");
-  assert.match(was, /\n      "grapples": 1, "cooldown": 5, "piledriver": true,\n      "ring": 3, "landing": \[5, 1, 2\],\n/);
+  assert.match(now, /\n      "grapples": 1, "grappleCooldown": 5,\n      "piledriver": true,\n      "ringSize": 3,\n      "endRingAt": \[5, 1, 2\],\n/);
+  const was = now.replace(/\n +("piledriver"|"endRingAt")/g, " $1");
+  assert.match(was, /\n      "grapples": 1, "grappleCooldown": 5, "piledriver": true,\n      "ringSize": 3, "endRingAt": \[5, 1, 2\],\n/);
   assert.deepEqual([I.numberCps(was), I.isOldFormat(was), I.isOldFormat(now)], [now, true, false]);
   assert.equal(I.numberCps(was.replace(/\n/g, "\r\n")), now.replace(/\n/g, "\r\n"));
   // One written another way by hand, or with a comment in it, stays, and the others don't
-  for (const mine of [was.replace('"cp": 0, "at"', '"cp": 0,  "at"'), was.replace('"cooldown": 5,', '"cooldown": 5, /* me */')]) {
+  for (const mine of [was.replace('"cp": 0, "at"', '"cp": 0,  "at"'), was.replace('"grappleCooldown": 5,', '"grappleCooldown": 5, /* me */')]) {
     const row = /    \{\n      "cp": 0,[^]*?\n    \},/;
     assert.equal(I.numberCps(mine), now.replace(row, () => row.exec(mine)[0]));
   }
@@ -147,12 +148,12 @@ test("piledriver and landing each have their own line, and checkpoints from when
 test("a checkpoint's abilities, freewalk, bhops, colors, and objects are in words, and numbers still work", () => {
   const words = I.courseData(I.readCourseData(NUMBERS));
   assert.deepEqual(cpLines(words), [
-    '{ "cp": 0, "at": [0, 1, 2], "grapples": 1, "cooldown": 5, "piledriver": true, "ring": 3, "freewalk": "Grapple/Fireball", "colors": { "ring": "Red", "lightShaft": "None" } }',
+    '{ "cp": 0, "at": [0, 1, 2], "grapples": 1, "grappleCooldown": 5, "piledriver": true, "ringSize": 3, "freewalk": "Grapple/Fireball", "colors": { "ring": "Red", "lightShaft": "None" } }',
     '{ "cp": 1, "at": [10, 1, 2], "grapples": "Unlimited", "piledriver": false, "bhops": 0, "antiOrbs": [{ "at": [1, 2, 3], "size": 8 }], "freewalkClouds": [{ "at": [4, 5, 6], "size": 2 }] }',
     '{ "cp": 2, "at": [20, 1, 2], "grapples": 0, "piledriver": true, "freewalk": "Grapple/Fireball", "bhops": 0 }',
     '{ "cp": 3, "at": [30, 1, 2], "colors": { "ring": "Yellow" } }',
   ]);
-  assert.match(words, /"colors": \{ "ring": "White", "endRing": "Color Cycle", "lightShaft": "None" \},/);
+  assert.match(words, /"defaultColors": \{ "ring": "White", "endRing": "Color Cycle", "lightShaft": "None" \},/);
   assert.deepEqual(I.readCourseData(words), I.readCourseData(NUMBERS));
   assert.equal(I.layoutKey(words), I.layoutKey(NUMBERS));
   // Text with numbers gets the words when it's loaded or pasted, its comments too, however far in it is
@@ -168,7 +169,7 @@ test("older text is told from new text, however its checkpoints are numbered", (
   const added = words.replace('    { "cp": 1,', '    { "cp": 7, "at": [5, 5, 5], "grapples": 1, "piledriver": true }, // mine\n    { "cp": 1,');
   for (const now of [words, added, inside(words), inside(added), I.withoutNotes(words)]) assert.equal(I.isOldFormat(now), false, now);
   const older = [NUMBERS, I.withoutNotes(NUMBERS), inside(NUMBERS), words.replace('"courseDataVersion"', '"ballkourCourse"'), words.replace('"hintEffects"', '"hints"'), words.replace('"team": 1,', '"team": 1, "course": 3,'),
-    words.replace('"cp": 0, ', ""), words.replace(/"grapples": 1, "cooldown": 5,\n +"piledriver": true/, '"abilities": [41, 1]'), inside(words, '"ballkourDetails": 1,\n  "makers": ["A"]'), inside(words, '"detailsVersion": 1,\n  "author": "A"'),
+    words.replace('"cp": 0, ', ""), words.replace(/"grapples": 1, "grappleCooldown": 5,\n +"piledriver": true/, '"abilities": [41, 1]'), inside(words, '"ballkourDetails": 1,\n  "makers": ["A"]'), inside(words, '"detailsVersion": 1,\n  "author": "A"'),
     // With the name and map in the course data, there only or in both places
     ...['"detailsVersion": 1', '"detailsVersion": 1,\n  "name": "A",\n  "map": "rialto"'].map((top) => `{\n  ${top},\n  "makers": ["A"],\n  "courseData": ${I.withoutAuthor(words).trim()}\n}\n`)];
   for (const old of older) {
@@ -286,8 +287,96 @@ test("each kind of object has its own list, and the one list they shared until 2
   assert.throws(() => I.readCourseData(cp('"antiOrb": []')), (e) => /has "antiOrb", which isn't one of .*"antiOrbs"/.test(e.detail) && !/"objects"/.test(e.detail));
 });
 
+test("a checkpoint's rings are ringSize and endRingSize, and older text that calls them ring and endRing still works", () => {
+  const now = I.numberCps(NUMBERS).replace('"ringSize": 3,', '"ringSize": 3, "endRingSize": 4,');
+  const older = (t) => t.replace('"ringSize"', '"ring"').replace('"endRingSize"', '"endRing"'), old = older(now);
+  assert.match(old, /\n {6}"ring": 3, "endRing": 4,\n/);
+  assert.deepEqual([I.isOldFormat(old), I.numberCps(old), I.isOldFormat(now)], [true, now, false]);
+  assert.equal(I.numberCps(oneLine(old)), now);
+  assert.deepEqual([I.readCourseData(old), I.layoutKey(old), I.courseData(I.readCourseData(old))], [I.readCourseData(now), I.layoutKey(now), now]);
+  assert.deepEqual([I.readCourseData(now).cps[0].size, I.readCourseData(now).cps[0].endSize], [3, 4]);
+  // What's typed around them stays, and the ones in the course's own sizes and colors keep their names
+  const noted = now.replace('"ringSize": 3, "endRingSize": 4,', '/* "ring": 9 */ "ringSize" /* a */ : 3, "endRingSize": 4, // "endRing"');
+  assert.equal(I.numberCps(noted.replace('"ringSize"', '"ring"').replace('"endRingSize"', '"endRing"')), noted);
+  assert.match(now, /"defaultSizes": \{ "ring": 2.5, "goalOrb": 1, "endRing": 2.5 \}/);
+  // The log of a change reads both, so only the new names aren't a change, and a new size is
+  const { settings, cps, notes } = textChanges(old, now);
+  assert.deepEqual([settings, cps, notes], [[], { gone: [], added: [], changed: [] }, null]);
+  assert.deepEqual(textChanges(old, now.replace('"ringSize": 3, "endRingSize": 4', '"ringSize": 5, "endRingSize": 6')).cps.changed, [[["0"], [["ring", 3, 5], ["endRing", 4, 6]]]]);
+  // With both, neither is lost without a word, and a mistake has the name that's there
+  const row = (put) => now.replace('"ringSize": 3, "endRingSize": 4', put), both = row('"ringSize": 3, "ring": 4');
+  assert.equal(I.numberCps(both), both);
+  for (const [t, says] of [[both, /^Checkpoint 0 has both "ring" and "ringSize", which say the same thing$/], [row('"ringSize": "big"'), /^Checkpoint 0's "ringSize" should be a number/], [row('"endRing": "big"'), /^Checkpoint 0's "endRing" should be a number/],
+    [row('"ringsize": 3'), /has "ringsize", which isn't one of (?!.*"(ring|endRing)").*"ringSize", "endRingSize"/], ...["endRing", "endRingSize"].map((k) => [now.replace('"cp": 3,', `"cp": 3, "${k}": 3,`), new RegExp(`^Checkpoint 3 is the finish, which has no "${k}"$`)])])
+    assert.throws(() => I.readCourseData(t), (e) => says.test(e.detail) || assert.fail(e.detail));
+});
+
+// Every name that's changed on 2026-12-30, as it was: [now's, the old one, a wrong value for it, where it is]
+const RENAMED = [["controlPoint", "point", "9"], ["defaultSizes", "sizes", "3"], ["defaultColors", "colors", '{ "ring": "Pink" }'], ["at", "spot", '"x"'],
+  ["grappleCooldown", "cooldown", "9"], ["ringSize", "ring", '"x"'], ["endRingSize", "endRing", '"x"'], ["endRingAt", "landing", '"x"']];
+const everyName = () => I.numberCps(NUMBERS).replace('"controlPoint": 0', '"controlPoint": 2').replace('"lobby": "Default"', '"lobby": { "at": [1, 2, 3], "angle": 90, "tilt": 5 }')
+  .replace('"ringSize": 3,', '"ringSize": 3, "endRingSize": 4,\n      "endRingAt": [5, 1, 2],').replace('"ring": "White"', '"ring": "Blue"').replace('"goalOrb": 1', '"goalOrb": 2');
+// In a lobby, only: a checkpoint and its orbs have an "at" that was always that
+const asOld = (t, [now, was]) => (now === "at" ? t.replace('"lobby": { "at"', '"lobby": { "spot"') : t.replace(`"${now}":`, `"${was}":`));
+
+test("each name that says what it's for now is still read by its old one, on its own or with all the others", () => {
+  const now = everyName(), read = I.readCourseData(now);
+  assert.equal(I.courseData(read), now);
+  assert.deepEqual([read.point, read.lobby, read.defaults[1], read.defaults[3], read.cps[0].abilities, read.cps[0].landing], [2, { spot: [1, 2, 3], angle: 90, tilt: 5 }, 2, 7, [41, 0, 1], [5, 1, 2]]);
+  const note = (t) => t.replace("// grappleCooldown: seconds", "// cooldown: seconds");
+  const olds = [...RENAMED.map((names) => asOld(now, names)), RENAMED.reduce(asOld, now), note(RENAMED.reduce(asOld, now)), note(now)];
+  for (const old of olds) {
+    assert.notEqual(old, now);
+    assert.deepEqual([I.numberCps(old), I.isOldFormat(old), I.isOldFormat(now)], [now, true, false]);
+    assert.deepEqual([I.readCourseData(old), I.layoutKey(old)], [read, I.layoutKey(now)]);
+    assert.equal(I.numberCps(oneLine(old).replace(/\n/g, "\r\n")), now.replace(/\n/g, "\r\n"));
+    // Neither is a change, in Ballkyrie's DM about one
+    const { settings, cps, notes, lobby } = textChanges(old, now);
+    assert.deepEqual([settings, cps, notes, lobby], [[], { gone: [], added: [], changed: [] }, null, null]);
+    // In a form's details, and what's typed around them stays
+    const inForm = (t) => I.textWithMakers(t, [{ id: `#${"K".repeat(27)}`, name: "B" }]);
+    assert.equal(I.tidyText(inForm(old)), inForm(now));
+  }
+  // And the DM about a real change says it, from old text or new
+  const more = now.replace('"controlPoint": 2', '"controlPoint": 3').replace('"goalOrb": 2', '"goalOrb": 1').replace('"at": [1, 2, 3], "angle"', '"at": [9, 2, 3], "angle"').replace('"grappleCooldown": 5', '"grappleCooldown": 2').replace('"endRingAt": [5, 1, 2]', '"endRingAt": [6, 1, 2]');
+  for (const was of olds) {
+    const { settings, cps, lobby } = textChanges(was, more);
+    assert.deepEqual([settings, cps.changed, lobby.map((l) => l.spot)], [[["point", 2, 3], ["goalOrbSize", 2, 1]], [[["0"], [["grapples", 41, 17], ["landing", "Moved"]]]], [[1, 2, 3], [9, 2, 3]]]);
+  }
+});
+
+test("a wrong value says the name that's there, and both names at once are never one lost without a word", () => {
+  const now = everyName(), says = (t) => { try { I.readCourseData(t); } catch (e) { return e.detail; } return ""; };
+  for (const names of RENAMED) {
+    const [key, was, bad] = names, put = (t, name) => t.replace(new RegExp(`(${key === "at" ? '"lobby": \\{ ' : ""}"${name}": )(\\[[^\\]]*\\]|\\{[^}]*\\}|[^,\\n]+)`), (m, start) => start + bad);
+    // "ring" and "endRing" are in the course's sizes and colors too, before the checkpoints
+    const from = RENAMED.indexOf(names) < 4 ? 0 : now.indexOf('"checkpoints"'), value = (t, name) => t.slice(0, from) + put(t.slice(from), name);
+    for (const [t, name] of [[value(now, key), key], [value(asOld(now, names), was), was]]) assert.ok(says(t).includes(`"${name}"`), `${name}: ${says(t)}`);
+    const both = key === "at" ? now.replace('"lobby": { "at"', '"lobby": { "spot": [7, 7, 7], "at"') : now.replace(`"${key}":`, `"${was}": 1, "${key}":`);
+    assert.match(says(both), new RegExp(`has both "${was}" and "${key}", which say the same thing$`));
+    assert.equal(I.numberCps(both), both);
+    // The old one isn't suggested
+    const typo = says(key === "at" ? now.replace('"lobby": { "at"', '"lobby": { "att"') : now.replace(`"${key}":`, `"${key}x":`));
+    assert.ok(typo.includes(`"${key}"`) && !typo.split("isn't one of")[1].includes(`"${was}"`), typo);
+  }
+  for (const key of ["landing", "endRingAt"]) assert.equal(says(now.replace('"cp": 3,', `"cp": 3, "${key}": [1, 2, 3],`)), `Checkpoint 3 is the finish, which has no "${key}"`);
+});
+
+test("a change says where a checkpoint's end ring is, on the next checkpoint or not, in Discord like on the page", () => {
+  const own = everyName(), none = own.replace(/\n *"endRingAt": .*/, ""), moved = own.replace('"endRingAt": [5, 1, 2]', '"endRingAt": [6, 1, 2]');
+  const says = (was, now) => cpsInWords(textChanges(was, now).cps);
+  const page = JSON.parse(readFileSync(new URL("../../locales/en.json", import.meta.url), "utf8"));
+  for (const [was, now, how, words] of [[none, own, "Added", "end ring no longer on the next CP"], [own, none, "Removed", "end ring now on the next CP"], [own, moved, "Moved", "end ring moved"]]) {
+    assert.deepEqual(says(was, now), [`CP 0: ${words}`]);
+    assert.equal(page[`sc.step.landing${how}`], words);
+  }
+  // One that's the finish now has no end ring to say it about
+  const list = (...cps) => JSON.stringify({ courseDataVersion: 1, checkpoints: cps }), cp = (x, more) => ({ at: [x, 0, 0], grapples: 1, piledriver: true, ...more });
+  assert.deepEqual(says(list(cp(0), cp(9, { endRingAt: [15, 0, 0] }), { at: [20, 0, 0] }), list(cp(0), { at: [9, 0, 0] })), ["- CP 2"]);
+});
+
 test("words are read in any case, and a wrong one says what it should be", () => {
-  const read = (cp, last = "") => I.readCourseData(NUMBERS.replace(/\{ "cp": 0,.*\},\n/, `{ "at": [0, 1, 2]${cp} },\n`).replace('"colors": [2, 0]', last || '"ring": 2')).cps;
+  const read = (cp, last = "") => I.readCourseData(NUMBERS.replace(/\{ "cp": 0,.*\},\n/, `{ "at": [0, 1, 2]${cp} },\n`).replace('"colors": [2, 0]', last || '"ringSize": 2')).cps;
   const all = ', "grapples": "unlimited", "cooldown": 2, "piledriver": false, "freewalk": "FIREBALL", "bhops": "unlimited", "colors": { "endRing": "color cycle", "lightShaft": 13 }';
   const [first] = read(all);
   assert.deepEqual([first.abilities, first.rules, first.colors], [[23, 0, 0], 54, [0, 17, 14]]);
@@ -313,7 +402,7 @@ test("the log of a WIP course's change reads the words like the numbers, and lea
   assert.deepEqual([none.settings, none.cps, none.notes], [[], { gone: [], added: [], changed: [] }, null]);
   assert.deepEqual(textChanges(NUMBERS, I.withoutNotes(words)).notes, null);
   assert.deepEqual(textChanges(words, I.withoutNotes(NUMBERS)).notes, null);
-  const more = words.replace('"grapples": 1, "cooldown": 5', '"grapples": "Unlimited"').replace('"freewalk": "Grapple/Fireball",\n      "colors": { "ring": "Red"', '"freewalk": "On", "bhops": 3,\n      "colors": { "ring": "Blue"').replace('"antiOrbs"', '"grappleOrbs"')
+  const more = words.replace('"grapples": 1, "grappleCooldown": 5', '"grapples": "Unlimited"').replace('"freewalk": "Grapple/Fireball",\n      "colors": { "ring": "Red"', '"freewalk": "On", "bhops": 3,\n      "colors": { "ring": "Blue"').replace('"antiOrbs"', '"grappleOrbs"')
     .replace('"lightShaft": "None" },\n  //', '"lightShaft": "Black" }, // mine\n  //');
   const { settings, cps, notes } = textChanges(NUMBERS, more);
   assert.deepEqual(settings, [["lightShaftColor", 15, 14]]);

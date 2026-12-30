@@ -32,11 +32,13 @@ const SITE_NOTES = new Set([
   "and None in place of Rainbow for lightShaft",
   "cp: the checkpoint's number, to find it by. Its place in the list is what counts,", "so after adding, moving, or taking out one, the numbers put themselves right",
   "hintText: its text hint, shown while hints are on, left out for none",
-  'grapples: 0 to 5, or "Unlimited"', "cooldown: seconds between grapples, 1 to 5, left out for none", "piledriver: true for on, false for off",
+  'grapples: 0 to 5, or "Unlimited"', "grappleCooldown: seconds between grapples, 1 to 5, left out for none", "piledriver: true for on, false for off",
   "colors: its own ring, endRing, and lightShaft, each left out for the course's",
   "freewalk: when touching the ground isn't a missed checkpoint, left out for never", '"Grapple/Fireball": while grappling or at fireball speed',
   '"Fireball": only at fireball speed', '"On": always', 'bhops: 0 to 5, or "Unlimited", left out for 1',
   "goalOrbs, antiOrbs, grappleOrbs, antiGrappleOrbs, and freewalkClouds: where each one", "is and its size, which a goal orb of the course's size leaves out",
+  // Until 2026-12-30
+  "cooldown: seconds between grapples, 1 to 5, left out for none",
   // Until 2026-12-29
   'objects\' kind: "Anti-Orb", "Grapple Orb", "Anti-Grapple Orb", or "Freewalk Cloud"',
   "so after adding, moving, or taking out a line, the numbers put themselves right",
@@ -71,7 +73,7 @@ function abilitiesOf(row) {
   const a = Array.isArray(row.abilities) && row.abilities.length >= 2 && row.abilities.every(isNum) ? row.abilities : null;
   if (a) return { grapples: a[0], piledriver: a[a.length - 1] ? 1 : 0 };
   const grapples = countOf(row.grapples, null);
-  return grapples === null ? { grapples: null, piledriver: null } : { grapples: grapples + 8 * num(row.cooldown), piledriver: row.piledriver ? 1 : 0 };
+  return grapples === null ? { grapples: null, piledriver: null } : { grapples: grapples + 8 * num(row.grappleCooldown ?? row.cooldown), piledriver: row.piledriver ? 1 : 0 };
 }
 const rulesOf = (row) => (isNum(row.rules) ? row.rules
   : Number(Object.keys(FREEWALK).find((n) => wordIs(row.freewalk, FREEWALK[n])) || 0) + 8 * ((countOf(row.bhops, 1) + 7) % 8));
@@ -86,7 +88,8 @@ const ownColors = (v) => Object.keys(COLORS).map((k, i) => {
 const keyed = (row) => { const cp = { ...row, objects: [...row.objects].sort((a, b) => a.kind - b.kind) }; return { ...cp, key: JSON.stringify(cp) }; };
 function readCp(row) {
   return keyed({
-    at: vec(row.at), ...abilitiesOf(row), ring: num(row.ring, null), endRing: num(row.endRing, null), landing: vec(row.landing),
+    // Some had other names until 2026-12-30, here, in readSave, and in lobbyFrom (DATA_RENAMES and CP_RENAMES in editor/import.js)
+    at: vec(row.at), ...abilitiesOf(row), ring: num(row.ringSize ?? row.ring, null), endRing: num(row.endRingSize ?? row.endRing, null), landing: vec(row.endRingAt ?? row.landing),
     rules: rulesOf(row), colors: ownColors(row.colors),
     // Each { kind, at, size: its own, or null for a goal orb at the course's }
     objects: [...Object.entries(LISTS).flatMap(([k, kind]) => rows(row[k]).map((o) => ({ kind, at: vec(o.at), size: num(o.size) || (kind === ORB ? null : 0) }))),
@@ -109,7 +112,7 @@ function openSave(text) {
 }
 function lobbyFrom({ d, inDetails, data }) {
   const l = [inDetails ? d.lobby : null, data.lobby].find(isObj);
-  return { spot: vec(l && l.spot), angle: num(l && l.angle), tilt: num(l && l.tilt) };
+  return { spot: vec(l && (l.at ?? l.spot)), angle: num(l && l.angle), tilt: num(l && l.tilt) };
 }
 // Where a save's text has its lobby → { spot (null for the usual one), angle, tilt }, or null when it was never moved or
 // turned, or the text can't be read
@@ -122,13 +125,14 @@ function readSave(text) {
   const save = openSave(text);
   if (!save) return null;
   const { d, inDetails, data } = save;
+  const [point, sizes, courseColors] = [data.controlPoint ?? data.point, data.defaultSizes ?? data.sizes, data.defaultColors ?? data.colors];
   const pick = (from, or) => Object.fromEntries(Object.entries(or).map(([k, v]) => [k, num(isObj(from) ? from[k] : v, v)]));
-  const colors = Object.fromEntries(Object.entries(COLORS).map(([k, v]) => [k, colorOf(isObj(data.colors) ? data.colors[k] : v, k, v)]));
+  const colors = Object.fromEntries(Object.entries(COLORS).map(([k, v]) => [k, colorOf(isObj(courseColors) ? courseColors[k] : v, k, v)]));
   return {
     team: data.team === 2 ? 2 : 1, mode: line(data.mode),
-    point: Number.isInteger(data.point) && data.point > 0 && data.point < 4 ? data.point : 0,
+    point: Number.isInteger(point) && point > 0 && point < 4 ? point : 0,
     lobby: lobbyFrom(save),
-    sizes: pick(data.sizes, SIZES), colors,
+    sizes: pick(sizes, SIZES), colors,
     cps: rows(data.checkpoints).map(readCp),
     hints: new Map(rows(data.hintEffects || data.hints).filter((h) => Number.isInteger(h.cp)).map((h) => [h.cp, JSON.stringify([h.points, h.times, h.actions, Array.isArray(h.anchors) ? h.anchors.map(anchorOf) : h.anchors], (k, v) => (isNum(v) ? round(v) : v))])),
     hintTexts: textHints(data, inDetails ? d.hintTexts : null),
@@ -261,7 +265,8 @@ function objectsChanged(kind, x, y, sizeOf) {
      ["grapples" (as its abilities have it: how many, 7 for unlimited, + 8 a second of cooldown), from, to]
      ["piledriver" (1 or 0), from, to], ["ring" or "endRing" (its size in m), from, to]
      ["ringColor", "endRingColor", or "lightShaftColor" (the game's number), from, to]
-     ["landing", "Added", "Removed", or "Moved"]
+     ["landing", "Added", "Removed", or "Moved"] (where its end ring is, when that isn't on the next checkpoint. "Added" is also
+       when that one moved and the ring stayed, so it isn't always the ring that moved)
      ["freewalk" (0 off, 2 while grappling or at fireball speed, 4 on, 6 only at fireball speed), from, to]
      ["bhops" (how many, or -1 for unlimited), from, to]
      ["objects", kind (12: goal orbs), how many, "Added", "Removed", "Moved" (then how far in m), or "Resized" (then from
@@ -277,7 +282,8 @@ function cpChanged(x, y, a, b) {
     // Only where its own changed, as the course's say so once for all of them
     ...["ring", "endRing"].flatMap((k) => (x[k] === y[k] ? [] : to(k, round(x[k] ?? a.sizes[k]), round(y[k] ?? b.sizes[k])))),
     ...Object.keys(COLORS).flatMap((k, i) => (x.colors[i] === y.colors[i] ? [] : to(`${k}Color`, own(x, k, i, a), own(y, k, i, b)))),
-    ...(JSON.stringify(x.landing) === JSON.stringify(y.landing) ? [] : [["landing", !x.landing ? "Added" : !y.landing ? "Removed" : "Moved"]]),
+    // The finish has no end ring either
+    ...(x.grapples === null || y.grapples === null || JSON.stringify(x.landing) === JSON.stringify(y.landing) ? [] : [["landing", !x.landing ? "Added" : !y.landing ? "Removed" : "Moved"]]),
     ...to("freewalk", freewalk(x.rules), freewalk(y.rules)),
     ...to("bhops", bhops(x.rules), bhops(y.rules)),
     ...[ORB, ...KINDS].flatMap((kind) => objectsChanged(kind, ...[x, y].map((cp) => cp.objects.filter((o) => o.kind === kind)), [a, b].map((save) => (o) => o.size ?? save.sizes.goalOrb))),
@@ -353,7 +359,7 @@ const value = (what, n) => (what === "grapples" ? (n % 8 === 7 ? "unlimited" : S
   : what === "team" ? `Team ${n}` : what === "point" ? ["None", "First", "Second", "Third"][n] : what.endsWith("Color") ? color(what, n) : `${n} m`);
 function itemInWords([what, x, y, how, from, to]) {
   if (what === "moved") return `moved ${x} m`;
-  if (what === "landing") return `landing ${x.toLowerCase()}`;
+  if (what === "landing") return `end ring ${{ Added: "no longer on the next CP", Removed: "now on the next CP" }[x] || "moved"}`;
   if (what !== "objects") return `${NAMES[what] || what} ${value(what, x)} → ${value(what, y)}`;
   return `${y} ${OBJECTS[x]}${s(y)} ${how.toLowerCase()}${how === "Moved" ? ` ${from} m` : how === "Resized" ? ` ${from} m → ${to} m` : ""}`;
 }

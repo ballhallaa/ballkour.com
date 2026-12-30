@@ -1233,12 +1233,17 @@ rule "Checkpoints":
   // "cp" is only there to read: a checkpoint's place in the list is its number, whatever it says (see numberCps)
   // "abilities" and "rules" are how its abilities, freewalk, and bhops were written until 2026-12-29, still read, like
   // its and the course's colors, and its objects' kinds, as numbers. So is "objects", from when all but the goal orbs
-  // were in one list, each with its "kind" (see OBJECT_LISTS).
-  const CP_KEYS = ["cp", "at", "grapples", "cooldown", "piledriver", "ring", "endRing", "landing", "freewalk", "bhops", "colors", "goalOrbs", "antiOrbs", "grappleOrbs", "antiGrappleOrbs", "freewalkClouds", "hintText", "objects", "abilities", "rules", "bot"];
-  const DATA_KEYS = [DATA_MARK, "name", "author", "map", "point", "team", "mode", "courseId", "lobby", "sizes", "colors", "checkpoints", HINTS_KEY, "hintTexts", OLD_DATA_MARK, "course", OLD_HINTS_KEY];
-  const OLD_DATA_KEYS = [OLD_DATA_MARK, "course", OLD_HINTS_KEY]; // read by their names now
+  // were in one list, each with its "kind" (see OBJECT_LISTS). And so are CP_RENAMES' old names.
+  const CP_KEYS = ["cp", "at", "grapples", "grappleCooldown", "piledriver", "ringSize", "endRingSize", "endRingAt", "freewalk", "bhops", "colors", "goalOrbs", "antiOrbs", "grappleOrbs", "antiGrappleOrbs", "freewalkClouds", "hintText", "cooldown", "ring", "endRing", "landing", "objects", "abilities", "rules", "bot"];
+  const DATA_KEYS = [DATA_MARK, "name", "author", "map", "controlPoint", "team", "mode", "courseId", "lobby", "defaultSizes", "defaultColors", "checkpoints", HINTS_KEY, "hintTexts", OLD_DATA_MARK, "course", OLD_HINTS_KEY, "point", "sizes", "colors"];
+  const OLD_DATA_KEYS = [OLD_DATA_MARK, "course", OLD_HINTS_KEY, "point", "sizes", "colors"]; // not suggested either
   const DATA_UNMARKED = `The course data needs "${DATA_MARK}": ${DATA_VERSION}`;
-  const OLD_CP_KEYS = ["objects", "abilities", "rules", "bot"]; // not suggested when a key isn't one of them
+  const OLD_CP_KEYS = ["cooldown", "ring", "endRing", "landing", "objects", "abilities", "rules", "bot"]; // not suggested when a key isn't one of them
+  /* Names that didn't say what they're for, until 2026-12-30 (user), still read: [what it was, what it is now]. The
+     course's own, then a checkpoint's. A lobby's "at" was "spot" too (readLobby). Only the text has the new ones: the
+     code here, in the page, and in the Worker still calls them by the old ones. */
+  const DATA_RENAMES = [["point", "controlPoint"], ["sizes", "defaultSizes"], ["colors", "defaultColors"]];
+  const CP_RENAMES = [["cooldown", "grappleCooldown"], ["ring", "ringSize"], ["endRing", "endRingSize"], ["landing", "endRingAt"]];
   /* A checkpoint's abilities and rules in words, as the game has each as one number (ABILITY_ANY, ABILITY_COOLDOWN,
      CP_FREEWALK, CP_WALK, and CP_BHOPS in its src/declarations.opy): grapples + 8 for each second of cooldown, and
      freewalk + 8 * ((bhops + 7) % 8), where 7 grapples or bhops is any number. Both give null for a number the words
@@ -1250,7 +1255,7 @@ rule "Checkpoints":
   function abilityWords(grapples, piledriver) {
     const count = countWord(grapples % 8), cooldown = Math.floor(grapples / 8);
     if (!Number.isInteger(grapples) || grapples < 0 || count === null || cooldown > MOST_COOLDOWN || (piledriver !== 0 && piledriver !== 1)) return null;
-    return { grapples: count, ...(cooldown ? { cooldown } : {}), piledriver: piledriver === 1 };
+    return { grapples: count, ...(cooldown ? { grappleCooldown: cooldown } : {}), piledriver: piledriver === 1 };
   }
   // What's usual, no freewalk and 1 bhop, is left out
   function ruleWords(rules) {
@@ -1289,7 +1294,7 @@ rule "Checkpoints":
   ];
   const ABILITY_NOTES = [
     "grapples: 0 to 5, or \"Unlimited\"",
-    "cooldown: seconds between grapples, 1 to 5, left out for none",
+    "grappleCooldown: seconds between grapples, 1 to 5, left out for none",
     "piledriver: true for on, false for off",
   ];
   const RULE_NOTES = [
@@ -1308,6 +1313,8 @@ rule "Checkpoints":
   const HINT_NOTE = "hintText: its text hint, shown while hints are on, left out for none";
   // What they said until 2026-12-29, and what they say now (see numberCps)
   const OLD_NOTES = [
+    // Until 2026-12-30
+    [["cooldown: seconds between grapples, 1 to 5, left out for none"], [ABILITY_NOTES[1]]],
     // From when each checkpoint was on one line
     [["  so after adding, moving, or taking out a line, the numbers put themselves right"], [`  ${MOVED_NOTE}`]],
     [["Colors: 0 White, 1 Yellow, 2 Lime Green, 3 Green, 4 Turquoise, 5 Aqua,",
@@ -1349,9 +1356,9 @@ rule "Checkpoints":
   // A list with each thing in it on its own line, or on the same one when there's only one. pad: the spaces its line starts with
   const stacked = (list, pad) => (Array.isArray(list) && list.length > 1 ? `[\n${list.map((v) => `${pad}  ${inline(v)}`).join(",\n")}\n${pad}]` : inline(list));
   // Which of a checkpoint's settings share a line. Its objects come after them, a list for each kind, one to a line.
-  const CP_LINES = [["cp", "at"], ["grapples", "cooldown", "abilities"], ["piledriver"], ["ring", "endRing"], ["landing"], ["freewalk", "bhops", "rules"], ["colors"]];
-  // Until later on 2026-12-29, piledriver and landing were at the end of the line before theirs (see withBlocks)
-  const OLD_CP_LINES = [["cp", "at"], ["grapples", "cooldown", "piledriver", "abilities"], ["ring", "endRing", "landing"], ["freewalk", "bhops", "rules"], ["colors"]];
+  const CP_LINES = [["cp", "at"], ["grapples", "grappleCooldown", "abilities"], ["piledriver"], ["ringSize", "endRingSize"], ["endRingAt"], ["freewalk", "bhops", "rules"], ["colors"]];
+  // Until later on 2026-12-29, piledriver and endRingAt were at the end of the line before theirs (see withBlocks)
+  const OLD_CP_LINES = [["cp", "at"], ["grapples", "grappleCooldown", "piledriver", "abilities"], ["ringSize", "endRingSize", "endRingAt"], ["freewalk", "bhops", "rules"], ["colors"]];
   const CP_LISTS = ["goalOrbs", ...Object.keys(OBJECT_LISTS), "objects"];
   /* A checkpoint, or a recorded hint, over a few short lines (user, 2026-12-29: until then each was on one line, of up
      to 550 characters for a checkpoint). A hint has a line for each part of it. */
@@ -1366,10 +1373,32 @@ rule "Checkpoints":
   const oldCpBlock = (row, pad) => cpBlock(row, pad, OLD_CP_LINES);
   const hintBlock = (row, pad) => block(Object.keys(row).map((k) => pairs(row, [k])).filter(Boolean), pad);
   /* A lobby as the text says it: "Default" for the usual one, and for its spot when only the way it looks was changed
-     (null until 2026-12-29, still read, in any case: user). lobby: { spot, angle, tilt }, null, or already in words. */
+     (null until 2026-12-29, still read, in any case: user). lobby: { spot, angle, tilt }, null, or already in words.
+     Its spot is "at" in the text, like every other place there. */
   const DEFAULT_WORD = "Default";
   const isDefault = (v) => v === undefined || v === null || (typeof v === "string" && v.trim().toLowerCase() === DEFAULT_WORD.toLowerCase());
-  const lobbyWords = (lobby) => (isDefault(lobby) ? DEFAULT_WORD : isDefault(lobby.spot) ? { ...lobby, spot: DEFAULT_WORD } : lobby);
+  function lobbyWords(lobby) {
+    if (isDefault(lobby)) return DEFAULT_WORD;
+    // What isn't one, or has both names, stays, for readLobby to say so
+    if (typeof lobby !== "object" || Array.isArray(lobby) || (lobby.spot !== undefined && lobby.at !== undefined)) return lobby;
+    const { spot, at = spot, ...rest } = lobby;
+    return { at: isDefault(at) ? DEFAULT_WORD : at, ...rest };
+  }
+  // And back, for course data's lobby and a form's details' own: { spot, angle, tilt }, null for the usual one, or an
+  // Error("data") whose detail says what's wrong
+  function readLobby(v) {
+    const wrong = (what) => { throw Object.assign(new Error("data"), { detail: what }); };
+    const isNum = (n) => typeof n === "number" && Number.isFinite(n);
+    if (isDefault(v)) return null;
+    if (typeof v !== "object" || Array.isArray(v)) wrong('"lobby" should be "Default", or like { "at": [1.5, 20, -3], "angle": 90, "tilt": 0 }');
+    const extra = extraKey(v, '"lobby" has', ["at", "angle", "tilt", "spot"], ["spot"]);
+    if (extra) wrong(extra);
+    if (v.spot !== undefined && v.at !== undefined) wrong('"lobby" has both "spot" and "at", which say the same thing');
+    const key = v.spot === undefined ? "at" : "spot", at = v[key], { angle, tilt } = { angle: v.angle ?? 0, tilt: v.tilt ?? 0 };
+    if (!isDefault(at) && !(Array.isArray(at) && at.length === 3 && at.every(isNum))) wrong(`"lobby" "${key}" should be 3 numbers, like [1.5, 20, -3]`);
+    for (const [k, n] of Object.entries({ angle, tilt })) if (!isNum(n)) wrong(`"lobby" "${k}" should be a number`);
+    return { spot: isDefault(at) ? null : at, angle, tilt };
+  }
   /* A form's details' "course": its number, or "Unpublished" for one that isn't on the site yet (null until 2026-12-29,
      still read, in any case: user) */
   const UNPUBLISHED = "Unpublished";
@@ -1381,9 +1410,9 @@ rule "Checkpoints":
     const cps = ex.cps.map((cp, i) => {
       const row = { cp: i, at: cp.loc };
       if (cp.abilities && (i < last || !sameVect(cp.abilities, LAST_ABILITIES))) Object.assign(row, abilityWords(cp.abilities[0], cp.abilities[2]) || { abilities: [cp.abilities[0], cp.abilities[2]] });
-      if (cp.size !== null && cp.size !== undefined) row.ring = cp.size;
-      if (cp.endSize !== null && cp.endSize !== undefined) row.endRing = cp.endSize;
-      if (cp.landing) row.landing = cp.landing;
+      if (cp.size !== null && cp.size !== undefined) row.ringSize = cp.size;
+      if (cp.endSize !== null && cp.endSize !== undefined) row.endRingSize = cp.endSize;
+      if (cp.landing) row.endRingAt = cp.landing;
       if (cp.rules) Object.assign(row, ruleWords(cp.rules) || { rules: cp.rules });
       if ((cp.colors || []).some((c) => c)) row.colors = ownColorWords(cp.colors) || cp.colors;
       if ((cp.orbs || []).length) row.goalOrbs = cp.orbs.map(([at, size]) => (size ? { at, size } : { at }));
@@ -1400,17 +1429,17 @@ rule "Checkpoints":
       name: ex.name || "New Course",
       author: ex.author || "",
       map: ex.map || "",
-      point: ex.point || 0,
+      controlPoint: ex.point || 0,
       team: ex.team || 1,
       ...(ex.mode ? { mode: ex.mode } : {}),
       ...(ex.courseId >= 0 ? { courseId: ex.courseId } : {}),
       lobby: lobbyWords(ex.lobby),
-      sizes: Object.fromEntries(SIZE_KEYS.map((k, i) => [k, d(i)])),
-      colors: Object.fromEntries(COLOR_KEYS.map((k, i) => [k, colorWords(k)[d(3 + i)] || d(3 + i)])),
+      defaultSizes: Object.fromEntries(SIZE_KEYS.map((k, i) => [k, d(i)])),
+      defaultColors: Object.fromEntries(COLOR_KEYS.map((k, i) => [k, colorWords(k)[d(3 + i)] || d(3 + i)])),
     };
     const hints = ex.hints.map(([cp, points, times, actions, anchors]) => ({ cp, points, times, actions, anchors }));
     const list = (rows, put) => (rows.length ? `[\n${rows.map((r) => `    ${put(r, "    ")}`).join(",\n")}\n  ]` : "[]");
-    return "{\n" + Object.entries(head).map(([k, v]) => `${k === "colors" ? notes(COLOR_NOTES) : ""}  ${JSON.stringify(k)}: ${inline(v)},\n`).join("") +
+    return "{\n" + Object.entries(head).map(([k, v]) => `${k === "defaultColors" ? notes(COLOR_NOTES) : ""}  ${JSON.stringify(k)}: ${inline(v)},\n`).join("") +
       `${notes(CP_NOTES)}  "checkpoints": ${list(cps, cpBlock)},\n  "${HINTS_KEY}": ${list(hints, hintBlock)}\n}\n`;
   }
 
@@ -1431,6 +1460,13 @@ rule "Checkpoints":
       }
     }
     return found;
+  }
+  // The text with a key of its outermost { } by its name now, unless that's there too, the rest as it's written
+  function renamed(text, was, now) {
+    const at = !valueAt(text, now) && valueAt(text, was);
+    if (!at) return text;
+    const from = withoutNotes(text).lastIndexOf(JSON.stringify(was), at[0] - 1);
+    return text.slice(0, from) + JSON.stringify(now) + text.slice(from + was.length + 2);
   }
   // Course data with another lobby, or team (1 or 2), or a form's details with other makers, the rest as it's written
   function dataWith(text, key, value) {
@@ -1704,6 +1740,9 @@ rule "Checkpoints":
     const rename = (was, now) => { const at = withoutNotes(text).search(new RegExp(`"${was}"\\s*:`)); text = `${text.slice(0, at)}"${now}"${text.slice(at + was.length + 2)}`; };
     if (d.ballkourDetails !== undefined && d.detailsVersion === undefined) rename("ballkourDetails", "detailsVersion");
     if (d.course === null) text = dataWith(text, "course", UNPUBLISHED);
+    // A lobby of their own, as the Edit form has one that's moved
+    const lobby = valueAt(text, "lobby");
+    if (lobby && text[lobby[0]] === "{") text = text.slice(0, lobby[0]) + wordedSpot(text.slice(...lobby)) + text.slice(lobby[1]);
     if (typeof d.author !== "string") return text;
     const tagged = (Array.isArray(d.makers) ? d.makers : []).filter((m) => m && typeof m === "object");
     const makers = splitNames(detailsAuthor(d)).map((name) => tagged.find((m) => makerName(m).toLowerCase() === name.toLowerCase()) || name);
@@ -1790,10 +1829,11 @@ rule "Checkpoints":
     try { d = JSON.parse(withoutNotes(text)); } catch (e) { return null; }
     const data = d.courseData;
     if (!data || !Array.isArray(data.checkpoints) || data.checkpoints.length) return null;
+    const point = data.controlPoint ?? data.point;
     let hintTexts = [];
     try { hintTexts = detailsHints(text) || []; } catch (e) { /* none that can be read */ }
     const said = (key) => ([d[key], data[key]].find((v) => typeof v === "string" && v.trim()) || "").trim(), name = said("name");
-    return { name: name === "New Course" ? "" : name, map: said("map"), team: data.team === 2 ? 2 : 1, point: isPoint(data.point) ? data.point : 0, makers: detailsMakers(text) || [], ...detailsFields(text), hintTexts };
+    return { name: name === "New Course" ? "" : name, map: said("map"), team: data.team === 2 ? 2 : 1, point: isPoint(point) ? point : 0, makers: detailsMakers(text) || [], ...detailsFields(text), hintTexts };
   }
   // Only the course data in the text, without its text hints, and with the name, maker, map, and lobby a form's details have, as those are newer than
   // its own. mapNameOf: a map's settings key, as the details said it until 2026-12-29 → its name, or "" for anything else.
@@ -1810,9 +1850,9 @@ rule "Checkpoints":
     if (map) data = dataWith(data, "map", map);
     return d.lobby ? dataWithLobby(data, d.lobby) : data;
   }
-  // A checkpoint's line (row: what's in it) with its abilities, rules, and colors in words, where they're still numbers, and
-  // its objects in a list for each kind. One with a comment in the middle of them, or that has the new ones too, stays as
-  // it's written.
+  // A checkpoint's line (row: what's in it) with its abilities, rules, and colors in words, where they're still numbers, its
+  // settings by their names now (CP_RENAMES), and its objects in a list for each kind. One with a comment in the middle of
+  // them, or that has the new ones too, stays as it's written.
   function wordedCp(text, row) {
     const put = (key, words) => {
       const at = words && valueAt(text, key);
@@ -1820,6 +1860,10 @@ rule "Checkpoints":
       const clean = withoutNotes(text), from = clean.lastIndexOf(JSON.stringify(key), at[0] - 1);
       if (text.slice(from, at[1]) === clean.slice(from, at[1])) text = text.slice(0, from) + inline(words).slice(2, -2) + text.slice(at[1]);
     };
+    for (const [was, now] of CP_RENAMES) if (row[was] !== undefined && row[now] === undefined) {
+      text = renamed(text, was, now);
+      row = { ...row, [now]: row[was] };
+    }
     if (isRows(row.objects)) text = listedObjects(text, row) || withRows(text, "objects", (o, i) => wordedObject(o, row.objects[i]));
     const own = Array.isArray(row.colors) && ownColorWords(row.colors);
     if (own) put("colors", { colors: own });
@@ -1859,7 +1903,7 @@ rule "Checkpoints":
   // The course's own colors in words too
   function wordedColors(text, colors) {
     for (const k of COLOR_KEYS) {
-      const word = colors && typeof colors[k] === "number" && colorWords(k)[colors[k]], at = word && valueAt(text, "colors");
+      const word = colors && typeof colors[k] === "number" && colorWords(k)[colors[k]], at = word && valueAt(text, "defaultColors");
       const part = at && valueAt(text.slice(...at), k);
       if (part) text = text.slice(0, at[0] + part[0]) + JSON.stringify(word) + text.slice(at[0] + part[1]);
     }
@@ -1909,18 +1953,22 @@ rule "Checkpoints":
     if (!at || withoutNotes(list) !== list) return text;
     return text.slice(0, at[0]) + list.replace(/\[\s*-?0(?:\.0+)?(?:\s*,\s*-?0(?:\.0+)?){2}\s*\]/g, "null") + text.slice(at[1]);
   }
+  // A lobby's { } as it's written, with its spot by its name now, and "Default" where it was null
+  function wordedSpot(was) {
+    const now = renamed(was, "spot", "at"), at = valueAt(now, "at");
+    return at && now.slice(...at) === "null" ? now.slice(0, at[0]) + inline(DEFAULT_WORD) + now.slice(at[1]) : now;
+  }
   // Course data with "Default" for its lobby, or its lobby's spot, where that's null (until 2026-12-29), or there's none:
   // once it was taken out, there was nothing to say one can be filled in there (user, 2026-12-29)
   function wordedLobby(text) {
     const at = valueAt(text, "lobby"), was = at && text.slice(...at);
-    if (!at) return dataAfter(text, "lobby", DEFAULT_WORD, ["courseId", "course", "mode", "team", "point", "map", "author", "name", DATA_MARK, OLD_DATA_MARK]);
-    const spot = was[0] === "{" && valueAt(was, "spot");
-    const now = was === "null" ? inline(DEFAULT_WORD) : spot && was.slice(...spot) === "null" ? was.slice(0, spot[0]) + inline(DEFAULT_WORD) + was.slice(spot[1]) : was;
+    if (!at) return dataAfter(text, "lobby", DEFAULT_WORD, ["courseId", "course", "mode", "team", "controlPoint", "point", "map", "author", "name", DATA_MARK, OLD_DATA_MARK]);
+    const now = was === "null" ? inline(DEFAULT_WORD) : was[0] === "{" ? wordedSpot(was) : was;
     return text.slice(0, at[0]) + now + text.slice(at[1]);
   }
   // Course data with each checkpoint's "cp" as its place in the list, put in where it's missing (text from before
   // 2026-12-26 has none), its abilities, rules, and colors in words (numbers until 2026-12-29), its objects in
-  // a list for each kind (listedObjects), its mark, number, and hints by their names now, its lobby in
+  // a list for each kind (listedObjects), its mark, number, hints, and settings by their names now, its lobby in
   // words (wordedLobby), and its checkpoints and hints over a few lines each, the rest as it's written. Text that can't be
   // read stays as it is.
   function numberCps(text) {
@@ -1928,12 +1976,8 @@ rule "Checkpoints":
     try { data = JSON.parse(withoutNotes(text)); } catch (e) { return text; }
     const rows = data && data.checkpoints;
     if (!isRows(rows)) return text;
-    for (const [was, now] of [[OLD_DATA_MARK, DATA_MARK], ["course", "courseId"], [OLD_HINTS_KEY, HINTS_KEY]]) {
-      if (data[was] === undefined || data[now] !== undefined) continue;
-      const old = JSON.stringify(was), at = withoutNotes(text).search(new RegExp(`${old}\\s*:`));
-      if (at >= 0) text = text.slice(0, at) + JSON.stringify(now) + text.slice(at + old.length);
-    }
-    text = wordedLobby(wordedNotes(wordedColors(text, data.colors)));
+    for (const [was, now] of [[OLD_DATA_MARK, DATA_MARK], ["course", "courseId"], [OLD_HINTS_KEY, HINTS_KEY], ...DATA_RENAMES]) if (data[was] !== undefined) text = renamed(text, was, now);
+    text = wordedLobby(wordedNotes(wordedColors(text, data.defaultColors ?? data.colors)));
     text = withRows(text, "checkpoints", (was, i) => {
       const row = wordedCp(was, rows[i]), at = valueAt(row, "cp");
       return at ? row.slice(0, at[0]) + i + row.slice(at[1]) : `{ "cp": ${i},${row.slice(1)}`;
@@ -1976,19 +2020,21 @@ rule "Checkpoints":
     // data had it until 2026-12-26
     const abilitiesIn = (v, where) => (Array.isArray(v) && (v.length === 2 || v.length === 3) && v.every(isNum) ? abilitiesOf([v[0], 0, v[v.length - 1]])
       : wrong(`${where} should be 2 numbers, like [7, 1]`));
+    // Which name something's under in o, now's or the one it had (DATA_RENAMES, CP_RENAMES), so a mistake says the one that's there
+    const under = (o, where, [was, now]) => (o[was] === undefined ? now : o[now] === undefined ? was : wrong(`${where} has both "${was}" and "${now}", which say the same thing`));
     const orList = (words) => words.map((k) => `"${k}"`).join(", ").replace(/, (?=[^,]*$)/, ", or ");
     // Words are read in any case, so "unlimited" is fine
     const wordIs = (v, word) => typeof v === "string" && v.trim().toLowerCase() === word.toLowerCase();
     const count = (v, where) => (wordIs(v, UNLIMITED) ? 7 : Number.isInteger(v) && v >= 0 && v <= MOST_COUNT ? v : wrong(`${where} should be a whole number from 0 to ${MOST_COUNT}, or "${UNLIMITED}"`));
     // A checkpoint's abilities, in words or as numbers, or null for the finish's when it doesn't say
     const abilitiesFrom = (row, at, isLast) => {
-      const said = ["grapples", "cooldown", "piledriver"].find((k) => row[k] !== undefined);
+      const wait = under(row, at, CP_RENAMES[0]), said = ["grapples", wait, "piledriver"].find((k) => row[k] !== undefined);
       if (row.abilities !== undefined) return said ? wrong(`${at} has both "abilities" and "${said}", which say the same thing`) : abilitiesIn(row.abilities, `${at}'s "abilities"`);
       if (!said && isLast) return null;
       if (row.grapples === undefined) wrong(`${at} needs "grapples", from 0 to ${MOST_COUNT}, or "${UNLIMITED}"`);
       if (row.piledriver === undefined) wrong(`${at} needs "piledriver", true or false`);
       if (typeof row.piledriver !== "boolean") wrong(`${at}'s "piledriver" should be true or false`);
-      return [count(row.grapples, `${at}'s "grapples"`) + 8 * int(row.cooldown ?? 0, `${at}'s "cooldown"`, 0, MOST_COOLDOWN), 0, row.piledriver ? 1 : 0];
+      return [count(row.grapples, `${at}'s "grapples"`) + 8 * int(row[wait] ?? 0, `${at}'s "${wait}"`, 0, MOST_COOLDOWN), 0, row.piledriver ? 1 : 0];
     };
     // A color's name, or its number, as they were written until 2026-12-29 (and one with no name still is)
     const color = (part, v, where) => {
@@ -2030,7 +2076,8 @@ rule "Checkpoints":
       data[HINTS_KEY] = data[OLD_HINTS_KEY];
       delete data[OLD_HINTS_KEY];
     }
-    obj(data, "The course", DATA_KEYS.filter((k) => !OLD_DATA_KEYS.includes(k)));
+    obj(data, "The course", DATA_KEYS.filter((k) => ![OLD_DATA_MARK, "course", OLD_HINTS_KEY].includes(k)), OLD_DATA_KEYS);
+    const [pointKey, sizesKey, colorsKey] = DATA_RENAMES.map((names) => under(data, "The course", names));
     hintsIn(data); // only that nothing's wrong with them
     const ex = { defaults: {}, courseId: -1, name: "", author: "", map: "", mode: "", team: 0, point: 0, lobby: null };
     ex.name = str(data.name ?? "", '"name"');
@@ -2039,23 +2086,19 @@ rule "Checkpoints":
     ex.mode = str(data.mode ?? "", '"mode"');
     if (data.courseId !== undefined) ex.courseId = int(data.courseId, '"courseId"', -1, 9999);
     ex.team = int(data.team ?? 1, '"team"', 1, 2);
-    ex.point = int(data.point ?? 0, '"point"', 0, 3);
-    if (!isDefault(data.lobby)) {
-      if (typeof data.lobby !== "object" || Array.isArray(data.lobby)) wrong('"lobby" should be "Default", or like { "spot": [1.5, 20, -3], "angle": 90, "tilt": 0 }');
-      const l = obj(data.lobby, '"lobby"', ["spot", "angle", "tilt"]);
-      ex.lobby = { spot: isDefault(l.spot) ? null : vec(l.spot, '"lobby" "spot"'), angle: num(l.angle ?? 0, '"lobby" "angle"'), tilt: num(l.tilt ?? 0, '"lobby" "tilt"') };
-    }
-    const sizes = obj(data.sizes ?? {}, '"sizes"', SIZE_KEYS), colors = obj(data.colors ?? {}, '"colors"', COLOR_KEYS);
-    SIZE_KEYS.forEach((k, i) => { ex.defaults[i] = num(sizes[k] ?? TEMPLATE_DEFAULTS[i], `"sizes" "${k}"`, 0); });
-    COLOR_KEYS.forEach((k, i) => { ex.defaults[3 + i] = color(k, colors[k] ?? TEMPLATE_DEFAULTS[3 + i], `"colors" "${k}"`); });
+    ex.point = int(data[pointKey] ?? 0, `"${pointKey}"`, 0, 3);
+    ex.lobby = readLobby(data.lobby);
+    const sizes = obj(data[sizesKey] ?? {}, `"${sizesKey}"`, SIZE_KEYS), colors = obj(data[colorsKey] ?? {}, `"${colorsKey}"`, COLOR_KEYS);
+    SIZE_KEYS.forEach((k, i) => { ex.defaults[i] = num(sizes[k] ?? TEMPLATE_DEFAULTS[i], `"${sizesKey}" "${k}"`, 0); });
+    COLOR_KEYS.forEach((k, i) => { ex.defaults[3 + i] = color(k, colors[k] ?? TEMPLATE_DEFAULTS[3 + i], `"${colorsKey}" "${k}"`); });
     if (!Array.isArray(data.checkpoints) || data.checkpoints.length < 2) wrong('"checkpoints" should be a list of 2 or more, the start and the finish');
     const last = data.checkpoints.length - 1;
     ex.cps = data.checkpoints.map((row, i) => {
       const at = `Checkpoint ${i}`;
       obj(row, at, CP_KEYS, OLD_CP_KEYS);
       const isLast = i === last;
-      if (isLast && row.landing !== undefined) wrong(`${at} is the finish, which has no "landing"`);
-      if (isLast && row.endRing !== undefined) wrong(`${at} is the finish, which has no "endRing"`);
+      const [, ringKey, endKey, endAtKey] = CP_RENAMES.map((names) => under(row, at, names));
+      for (const key of [endAtKey, endKey]) if (isLast && row[key] !== undefined) wrong(`${at} is the finish, which has no "${key}"`);
       const abilities = abilitiesFrom(row, at, isLast);
       const list = (v, where) => (v === undefined ? [] : Array.isArray(v) ? v : wrong(`${at}'s "${where}" should be a list [ … ]`));
       const colorsOf = Array.isArray(row.colors) && row.colors.length === (isLast ? 2 : 3)
@@ -2064,9 +2107,9 @@ rule "Checkpoints":
         loc: vec(row.at, `${at}'s "at"`),
         abilities,
         orbs: list(row.goalOrbs, "goalOrbs").map((o, k) => { obj(o, `${at}'s goal orb ${k}`, ["at", "size"]); return [vec(o.at, `${at}'s goal orb ${k}'s "at"`), num(o.size ?? 0, `${at}'s goal orb ${k}'s "size"`, 0)]; }),
-        size: row.ring === undefined ? null : num(row.ring, `${at}'s "ring"`, 0),
-        endSize: row.endRing === undefined ? null : num(row.endRing, `${at}'s "endRing"`, 0),
-        landing: row.landing === undefined ? null : vec(row.landing, `${at}'s "landing"`),
+        size: row[ringKey] === undefined ? null : num(row[ringKey], `${at}'s "${ringKey}"`, 0),
+        endSize: row[endKey] === undefined ? null : num(row[endKey], `${at}'s "${endKey}"`, 0),
+        landing: row[endAtKey] === undefined ? null : vec(row[endAtKey], `${at}'s "${endAtKey}"`),
         rules: rulesFrom(row, at),
         // In the order of their kinds, so the same ones are the same course however they're listed
         objects: [...Object.entries(OBJECT_LISTS).flatMap(([key, kind]) => list(row[key], key).map((o, k) => {
@@ -2140,7 +2183,7 @@ rule "Checkpoints":
     return out;
   }
 
-  const api = { isOldFormat, textWithFields, textWithSet, detailsFields, detailsHints, takeHints, putHints, latestExport, clearedCps, latestLobby, loggedMakers, parseExport, parseCode, courseFiles, codeFiles, newCourseFiles, simplify, slug, gamemodeSetting, defaultMode, opyString, hintLines, withHintTexts, cpLocs, objectCounts, isCourseData, withoutNotes, courseData, readCourseData, exportLines, valueAt, dataWithLobby, dataWithTeam, withTeam, numberCps, layoutKey, isDetails, detailsWrong, withData, dataWithAuthor, withoutAuthor, bareData, wholeData, tidyText, textWith, detailsMakers, textWithMakers, plainData, inDetails, blankDetails, blankCourse, lobbyWords, isDefault, courseWord, isUnpublished };
+  const api = { isOldFormat, textWithFields, textWithSet, detailsFields, detailsHints, takeHints, putHints, latestExport, clearedCps, latestLobby, loggedMakers, parseExport, parseCode, courseFiles, codeFiles, newCourseFiles, simplify, slug, gamemodeSetting, defaultMode, opyString, hintLines, withHintTexts, cpLocs, objectCounts, isCourseData, withoutNotes, courseData, readCourseData, exportLines, valueAt, dataWithLobby, dataWithTeam, withTeam, numberCps, layoutKey, isDetails, detailsWrong, withData, dataWithAuthor, withoutAuthor, bareData, wholeData, tidyText, textWith, detailsMakers, textWithMakers, plainData, inDetails, blankDetails, blankCourse, lobbyWords, readLobby, isDefault, courseWord, isUnpublished };
   // Node (the tests) by its own process object, as the worker has a module stand-in of its own for OverPy
   if (typeof process === "object" && process.versions && process.versions.node) module.exports = api;
   else root.BallkourImport = api;

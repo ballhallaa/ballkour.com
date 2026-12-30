@@ -35,8 +35,8 @@ test("the details' own name, maker, map, and lobby are the course's", () => {
 });
 
 test("a lobby taken out of the course data comes back as Default, and that doesn't make the text an older one", () => {
-  const now = I.courseData(I.readCourseData(data)), spot = '"lobby": { "spot": [1, 2, 3], "angle": 90, "tilt": 0 }';
-  assert.match(now, /\n {2}"team": 1,\n {2}"lobby": "Default",\n {2}"sizes"/);
+  const now = I.courseData(I.readCourseData(data)), spot = '"lobby": { "at": [1, 2, 3], "angle": 90, "tilt": 0 }';
+  assert.match(now, /\n {2}"team": 1,\n {2}"lobby": "Default",\n {2}"defaultSizes"/);
   const inForm = I.textWithMakers(now, [TAGGED]);
   for (const text of [now, inForm, now.replace(/\n/g, "\r\n")]) {
     const gone = text.replace(/ *"lobby": "Default",\r?\n/, "");
@@ -48,7 +48,7 @@ test("a lobby taken out of the course data comes back as Default, and that doesn
     assert.equal(I.readCourseData(moved).lobby.angle, 90);
   }
   // A comment after the line before it stays there
-  assert.match(I.numberCps(now.replace('"team": 1,\n  "lobby": "Default",', '"team": 1, // mine')), /"team": 1, \/\/ mine\n {2}"lobby": "Default",\n {2}"sizes"/);
+  assert.match(I.numberCps(now.replace('"team": 1,\n  "lobby": "Default",', '"team": 1, // mine')), /"team": 1, \/\/ mine\n {2}"lobby": "Default",\n {2}"defaultSizes"/);
 });
 
 test("a course that isn't on the site yet says Unpublished, and null in older text does too", () => {
@@ -69,7 +69,7 @@ test("a course that isn't on the site yet says Unpublished, and null in older te
 
 test("a lobby that's null in older text says Default, and so does its spot", () => {
   const now = I.courseData(I.readCourseData(data)), put = (lobby) => now.replace('"lobby": "Default"', `"lobby": ${lobby}`);
-  const turned = '{ "spot": "Default", "angle": 90, "tilt": 0 }', lobby = { spot: null, angle: 90, tilt: 0 };
+  const turned = '{ "at": "Default", "angle": 90, "tilt": 0 }', lobby = { spot: null, angle: 90, tilt: 0 };
   for (const [was, to] of [["null", '"Default"'], ['{ "spot": null, "angle": 90, "tilt": 0 }', turned]]) {
     assert.deepEqual([I.numberCps(put(was)), I.isOldFormat(put(was)), I.isOldFormat(put(to))], [put(to), true, false]);
     assert.deepEqual([I.readCourseData(put(was)), I.layoutKey(put(was))], [I.readCourseData(put(to)), I.layoutKey(put(to))]);
@@ -84,6 +84,13 @@ test("a lobby that's null in older text says Default, and so does its spot", () 
   // A form's details with its own, as the Edit form has a lobby that's moved
   const inForm = I.textWithMakers(now, [TAGGED]).replace('"makers"', `"lobby": ${turned},\n  "makers"`);
   assert.deepEqual(I.readCourseData(I.plainData(inForm, () => "")).lobby, lobby);
+  // By its name until 2026-12-30, there too, which the page reads with readLobby
+  const was = inForm.replace(turned, '{ "spot": null, "angle": 90, "tilt": 0 }');
+  assert.deepEqual([I.tidyText(was), I.isOldFormat(was), I.isOldFormat(inForm)], [inForm, true, false]);
+  assert.deepEqual(I.readCourseData(I.plainData(was, () => "")).lobby, lobby);
+  assert.deepEqual([I.readLobby(JSON.parse(turned)), I.readLobby({ spot: null, angle: 90 }), I.readLobby("default"), I.lobbyWords(lobby)], [lobby, lobby, null, JSON.parse(turned)]);
+  for (const [wrong, says] of [[{ att: [1, 2, 3] }, /has "att", which isn't one of "at", "angle", "tilt"$/], [{ at: [1, 2] }, /"lobby" "at" should be 3 numbers/], [{ spot: 1 }, /"lobby" "spot" should be 3 numbers/], [{ at: [1, 2, 3], angle: "x" }, /"lobby" "angle" should be a number/], [3, /"lobby" should be "Default"/]])
+    assert.throws(() => I.readLobby(wrong), (e) => says.test(e.detail) || assert.fail(e.detail));
 });
 
 test("another maker goes in the details, not their course data too, and the rest stays as it's written", () => {
@@ -114,8 +121,8 @@ test("details whose own mark is missing or wrong say so, not that their course d
 });
 
 test("a key that's blank or misspelled is never left out without a word, and it's the one that gets the blame", () => {
-  const course = I.courseData(I.readCourseData(JSON.stringify({ courseDataVersion: 1, name: "R", map: "Rialto", mode: "Skirmish", team: 2, lobby: { spot: [1, 2, 3], angle: 9, tilt: 1 },
-    checkpoints: [{ at: [0, 1, 2], grapples: 1, cooldown: 5, piledriver: true, ring: 2, endRing: 3, landing: [1, 2, 3], freewalk: "On", bhops: 2, colors: { ring: "Red" }, goalOrbs: [{ at: [1, 2, 3], size: 4 }], antiOrbs: [{ at: [1, 2, 3], size: 4 }] }, { at: [20, 1, 2] }],
+  const course = I.courseData(I.readCourseData(JSON.stringify({ courseDataVersion: 1, name: "R", map: "Rialto", mode: "Skirmish", team: 2, lobby: { at: [1, 2, 3], angle: 9, tilt: 1 },
+    checkpoints: [{ at: [0, 1, 2], grapples: 1, grappleCooldown: 5, piledriver: true, ringSize: 2, endRingSize: 3, endRingAt: [1, 2, 3], freewalk: "On", bhops: 2, colors: { ring: "Red" }, goalOrbs: [{ at: [1, 2, 3], size: 4 }], antiOrbs: [{ at: [1, 2, 3], size: 4 }] }, { at: [20, 1, 2] }],
     hintEffects: [{ cp: 0, points: [[0, 1, 2], [3, 1, 2]], times: [0, 1], actions: [], anchors: [] }] })));
   const whole = I.withoutNotes(I.textWithSet(I.textWithMakers(course, [TAGGED, "C"]), { difficulty: "easy-hard", description: "Hey", video: "https://youtu.be/x", hintTexts: [{ cp: 0, text: "Jump" }, { cp: 1, text: "Last" }] }, []));
   // As Make a course reads it, and as the Submit form reads its Export
