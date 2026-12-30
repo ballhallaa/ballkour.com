@@ -68,7 +68,7 @@ test("moderators approve a run onto the board or turn it down, and its player is
   const site = makeSite({ files: { [RUNS]: { pending: { 1: [run(PLAYER, "3:00.00", 5), run(OTHER, "3:10.00", 6)] }, lastId: 6 } } });
   assert.equal((await site.post("/api/review", PLAYER, { course: 1, id: "5", approve: true })).status, 403);
   assert.equal((await site.post("/api/review", MOD, { course: 1, id: "5", approve: true })).status, 200);
-  assert.equal((await site.post("/api/review", MOD, { course: 1, id: "6", approve: false })).status, 200);
+  assert.equal((await site.post("/api/review", MOD, { course: 1, id: "6", approve: false, reason: "Cut video" })).status, 200);
   assert.deepEqual((await site.post("/api/review", MOD, { course: 1, id: "6", approve: true })).body, { error: "gone" });
   const runs = site.read(RUNS);
   assert.deepEqual(runs.runs[1].map((r) => [r.id, r.checkedBy]), [["5", MOD.id]]);

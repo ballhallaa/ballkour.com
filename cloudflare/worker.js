@@ -778,7 +778,8 @@ async function memberOf(env, id, maxAge) {
    Turn down, so taking someone's role away takes their reviewing away too (and the page catches up within a minute). The leaderboard bot and the website's boards only read "runs" and
    "removed", so a waiting or turned-down run is on no board.
      GET  /api/pending   the runs waiting for a check (reviewers only)
-     POST /api/review    { course, id, approve } (reviewers only, their own runs too) */
+     POST /api/review    { course, id, approve, reason } (reviewers only, their own runs too): turning one down needs
+                         a reason, up to 300 characters (error "reason"), which is kept as its "reason" */
 const idList = (s) => String(s || "").split(/[\s,]+/).filter(Boolean);
 // Whether a member (from memberOf) has a reviewer role
 const isReviewerIn = (env, member) => !!member && idList(env.REVIEWER_ROLES).some((r) => member.roles.includes(r));
@@ -1697,7 +1698,7 @@ function runPost(info) {
       // Struck through once it's turned down, so it's plain that it isn't one
       title: checked && !checked.approve ? `~~${title}~~` : title,
       url: `${site}/runs/${run.id}`,
-      description: `**${courseText(n, courseName, courseFlag, mdSafe)}**${isAssisted(run) ? " · Assisted" : ""}${best ? "" : `\n${NOT_BEST}`}`,
+      description: `**${courseText(n, courseName, courseFlag, mdSafe)}**${isAssisted(run) ? " · Assisted" : ""}${best ? "" : `\n${NOT_BEST}`}${checked && !checked.approve ? whyLine(run.reason) : ""}`,
       color: checked ? (checked.approve ? GREEN : RED) : pending ? YELLOW : GREEN,
       fields: [
         // Each ends with an empty line, so there's a gap between who sent it and the blocks under it. Discord drops a
@@ -1797,6 +1798,7 @@ async function checkedPost(env, info) {
         ...e,
         title: down ? `~~${e.title}~~` : e.title,
         color: down ? RED : GREEN,
+        description: `${e.description || ""}${down ? whyLine(run.reason) : ""}`,
         fields: (e.fields || []).map((f) => (!down ? f
           : renamed[f.name] ? { ...f, name: renamed[f.name] }
           // How long after the old best it came: in Comparison's field in posts from before the columns were rows
@@ -1984,6 +1986,8 @@ async function tellBeaten(env, ctx, { run, n, before, site }) {
 // What it says to a player about their run a moderator checked: the same blocks as its post (runBlocks), worked out
 // as it's checked (see afterCheck), then who checked it and when, as on the post, and the post's buttons. Without
 // stats, the blocks just have the run.
+// Why it was turned down, quoted between what happened and what they can do
+const whyLine = (reason) => (reason ? `\n\n**Why**\n> ${mdSafe(reason)}` : "");
 function checkedRunMessage(info) {
   const { run, n, courseName, courseFlag, site, checked } = info;
   const where = courseText(n, courseName, courseFlag, titleSafe);
@@ -1995,7 +1999,7 @@ function checkedRunMessage(info) {
       color: checked.approve ? GREEN : RED,
       description: checked.approve
         ? `A moderator checked your video and approved your run. The new ${isAssisted(run) ? "assisted " : ""}top 10 goes up on our Discord in a few minutes.`
-        : `A moderator checked your video and turned your run down, so it won’t go on the board. You can send it again with another video, and if you think it’s a mistake, open a ticket on our Discord here: <#${TICKETS_CHANNEL}>`,
+        : `A moderator checked your video and turned your run down, so it won’t go on the board.${whyLine(run.reason)}\n\nYou can send it again with another video, and if you think it’s a mistake, open a ticket on our Discord here: <#${TICKETS_CHANNEL}>`,
       fields: runBlocks(info).fields,
       ...checkedFooter(run, checked),
     }],
@@ -2041,7 +2045,7 @@ function checkedClaimMessage({ claim, approve, site }) {
       color: approve ? GREEN : RED,
       description: approve
         ? "A moderator checked that they’re yours. They’re in My profile now, with your Discord name and picture by them on the boards."
-        : `A moderator couldn’t confirm that they’re yours. If they are, open a ticket with proof, like an old screenshot or clip, on our Discord here: <#${TICKETS_CHANNEL}>`,
+        : `A moderator couldn’t confirm that they’re yours.${whyLine(claim.reason)}\n\nIf they are, open a ticket with proof, like an old screenshot or clip, on our Discord here: <#${TICKETS_CHANNEL}>`,
     }],
     components: [{ type: 1, components: [{ type: 2, style: 5, label: approve ? "My profile" : "See the runs", url: approve ? `${site}/profile` : runs }] }],
   };
@@ -2190,6 +2194,8 @@ async function review(request, env, ctx) {
   try { body = JSON.parse(await request.text()); } catch (e) { body = null; }
   const n = Number(body && body.course), id = String((body && body.id) || ""), approve = !!(body && body.approve);
   if (!Number.isInteger(n) || !/^[\w-]{1,16}$/.test(id)) return answer(400, { error: "bad" });
+  const reason = approve ? "" : oneLine(body.reason, 301);
+  if (!approve && (!reason || reason.length > 300)) return answer(400, { error: "reason" });
   let run = null, before = null;
   let history = {};
   try { history = JSON.parse((await gameInfo(env, ctx)).files[HISTORY_FILE]) || {}; } catch (e) { history = {}; }
@@ -2200,7 +2206,7 @@ async function review(request, env, ctx) {
     // The same run taken off before doesn't keep it off, once a moderator says it's fine
     if (approve) data.removed[n] = listIn(data.removed, n).filter((x) => !(x && !x.purged && sameMode(x, waiting[at]) && sameRunAs(x, waiting[at])));
     before = structuredClone(data); // for what it does to the boards, in its post and the ping (afterCheck)
-    run = { ...waiting.splice(at, 1)[0], checkedBy: user.id, checkedAt: stamp() };
+    run = { ...waiting.splice(at, 1)[0], checkedBy: user.id, checkedAt: stamp(), ...(reason ? { reason } : {}) };
     // Sent before its course's runs were archived: it was run on that layout, so it goes on that legacy board. Once
     // an undo or redo swapped its course's runs with a legacy board (see swapArchive), it says which itself (0: its
     // course's own boards).
@@ -2522,10 +2528,11 @@ function takenOffMessage({ n, names, flags, site }, run, reason) {
      POST /api/claim          { name } → { ok: true, claim } or { error }: login (not signed in), name (no legacy runs
                               under that name are left without a Discord ID), declined (a moderator turned their claim
                               to it down), rate (too many), off, or bad
-     POST /api/claim/review   { name, discord, approve } (reviewers only) → { ok: true, claim } or { error }: gone
+     POST /api/claim/review   { name, discord, approve, reason (needed to turn it down) } (reviewers only) → { ok: true, claim } or { error }: gone
                               (someone checked it already), taken (its runs are someone else's now), off, or bad
    /api/pending lists the claims waiting too. Each claim is one line in "claims":
-     { "name", "discord" (theirs), "sentAt", "status": "pending" | "approved" | "declined", "checkedBy", "checkedAt" } */
+     { "name", "discord" (theirs), "sentAt", "status": "pending" | "approved" | "declined", "checkedBy", "checkedAt",
+       "reason" (on one turned down) } */
 const upper = (s) => String(s).trim().toUpperCase();
 // Every legacy run under a name, as { n (its course), i (where it is in that course's "legacy"), run }
 function legacyRuns(history, name) {
@@ -2624,6 +2631,8 @@ async function reviewClaim(request, env, ctx) {
   try { body = JSON.parse(await request.text()); } catch (e) { body = null; }
   const name = String((body && body.name) || "").trim(), id = String((body && body.discord) || ""), approve = !!(body && body.approve);
   if (!name || name.length > 64 || !/^\d{17,20}$/.test(id)) return answer(400, { error: "bad" });
+  const reason = approve ? "" : oneLine(body.reason, 301);
+  if (!approve && (!reason || reason.length > 300)) return answer(400, { error: "reason" });
   const isIt = (x) => x && x.status === "pending" && x.discord === id && upper(x.name) === upper(name);
   // Still waiting? (Asked again as it's saved, in case another moderator got there in between)
   try {
@@ -2650,7 +2659,7 @@ async function reviewClaim(request, env, ctx) {
     const list = Array.isArray(data.claims) ? data.claims : [];
     const at = list.findIndex(isIt);
     if (at < 0) return { error: "gone", status: 404 };
-    checked = list[at] = { ...list[at], status: approve ? "approved" : "declined", checkedBy: user.id, checkedAt: stamp() };
+    checked = list[at] = { ...list[at], status: approve ? "approved" : "declined", checkedBy: user.id, checkedAt: stamp(), ...(reason ? { reason } : {}) };
     return { message: `chore(leaderboard): ${approve ? "approve" : "turn down"} the claim to the legacy runs as ${name}, checked by ${user.name}` };
   });
   await showSaved(env, done.text, null, linked && linked.text).catch((e) => console.error(`claim to ${name}: couldn't update the cached copy: ${(e && e.message) || e}`));
