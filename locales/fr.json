@@ -1071,6 +1071,7 @@
   "dr.hint": "Ceux-ci n’ont été ni enregistrés ni publiés, donc ce navigateur les garde 30 jours. Ils sont uniquement sur cet appareil.",
   "dr.deleteAsk": "Supprimer {name} de ce navigateur pour de bon ?",
   "dr.back": "Ton parcours est de retour, tel que tu l’avais laissé.",
+  "dr.swapped": "Ce qu’il y avait avant dans le formulaire est maintenant sous « Pas encore terminés ».",
   "dr.edit": "Ce navigateur a gardé des changements sur ce parcours du {date} que tu n’as pas enregistrés.",
   "dr.putBack": "Les remettre",
   "wip.title": "Parcours WIP",

@@ -2959,7 +2959,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
             <span id="sc-editing-text"></span>
             <button class="btn btn-sm" type="button" id="sc-edit-cancel"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg><span data-i18n="rev.cancel">Cancel</span></button>
           </div>
-          <!-- Changes to this course that weren't saved, kept in this browser (see "Courses that weren't finished") -->
+          <!-- Changes to this course that weren't saved, kept in this browser, or that they're back (see "Courses that weren't finished") -->
           <div class="sc-editing sc-kept field-wide" id="sc-kept" role="status" hidden></div>
           <div class="sub-me field-wide">
             <img class="run-pfp" id="sc-pfp" src="data:," alt="" width="22" height="22">
@@ -4475,6 +4475,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "dr.hint": "These weren’t saved or published, so this browser keeps them for 30 days. They’re only on this device.",
   "dr.deleteAsk": "Delete {name} from this browser for good?",
   "dr.back": "Your course is back, the way you left it.",
+  "dr.swapped": "What was in the form before is now under Not finished yet.",
   "dr.edit": "This browser kept changes to this course from {date} that you didn’t save.",
   "dr.putBack": "Put them back",
   "wip.title": "WIP courses",
@@ -14119,6 +14120,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scWip = null;
     scMade = null;
     scf("wip-said").hidden = true;
+    scf("kept").hidden = true;
     scf("wip-why").value = scf("wip-why-count").textContent = "";
     scPastes = [];
     renderScPastes();
@@ -15377,6 +15379,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     let list = []; // what other pages left, the newest first
     let asked = "", failed = "", busy = false; // the keys of the one Delete asks about, and the one that couldn't be opened
     let touched = 0, timer = 0, made = 0, db = null, drawn = "", drawnKept = "";
+    /* What came back last, for its form to say so, until something else is in there: { form, n, key, swapped (the key of what
+       was in the form before it, or "") }. That one's on the list, but the form doesn't offer it straight back, as pressing
+       Put them back would then only swap the two, over and over (user, 2026-12-30). */
+    let came = null, into = null; // into: the same, while it's going in, and nothing's drawn unless that's slow
+    const going = new Set(); // the ones that are in a form again, which can still be in storage for a moment
     const store = () => db || (db = new Promise((ok, no) => {
       const ask = indexedDB.open("ballkour-drafts", 1);
       ask.onupgradeneeded = () => ask.result.createObjectStore("drafts", { keyPath: "key" });
@@ -15400,6 +15407,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       const old = f.old.splice(0);
       if (old.length) setTimeout(() => drop(old).then(look), 0); // after what's written here
       if (!now || now.text === f.settled) {
+        if (came && came.form === name) { came = null; draw(); }
         if (f.key) drop([f.key]);
         f.key = f.was = "";
         f.last = null;
@@ -15426,10 +15434,14 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       try { all = await use("readonly", (s) => s.getAll()); } catch (e) { return; } // no storage here (some private windows)
       if (navigator.locks) try { open = (await navigator.locks.query()).held.map((l) => l.name); } catch (e) { /* all of them, then */ }
       const own = [...forms.values()].map((f) => f.key), old = Date.now() - DAYS * 24 * 60 * 60 * 1000;
-      all = all.filter((d) => forms.has(d.form) && !own.includes(d.key) && (d.page === page || !open.includes(lockOf(d.page)))).sort((a, b) => b.at - a.at);
-      list = all.filter((d, i) => i < MOST && d.at > old);
+      all = all.filter((d) => forms.has(d.form) && !own.includes(d.key) && !going.has(d.key) && (d.page === page || !open.includes(lockOf(d.page)))).sort((a, b) => b.at - a.at);
+      // One that's the same as what's in its form has nothing to bring back
+      const what = (d) => JSON.stringify([d.text, d.n, d.reason, d.broken, d.brokenReason]);
+      const twin = (d) => { const { last } = forms.get(d.form); return !!last && what(last) === what(d); };
+      list = all.filter((d) => !twin(d)).filter((d, i) => i < MOST && d.at > old);
       const gone = all.filter((d) => !list.includes(d));
       if (gone.length) drop(gone.map((d) => d.key));
+      if (into) return; // bring() draws it all at once
       draw();
       back();
     }
@@ -15437,10 +15449,23 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     async function bring(d) {
       busy = true;
       asked = failed = "";
-      draw();
+      came = null;
+      into = { form: d.form, n: d.n, key: d.key, swapped: "" };
+      // The buttons only gray out when it takes a while, or they'd flicker
+      const slow = setTimeout(() => { into.slow = true; draw(); }, 400), said = scf("kept"), tall = said.offsetHeight;
       if (!(await forms.get(d.form).put(d).catch(() => false))) failed = d.key;
-      busy = false;
+      clearTimeout(slow);
+      if (going.has(d.key)) came = into;
       await look();
+      busy = false;
+      into = null;
+      // As tall as it was, so what's under it stays where it is, and so does it when the list over it changes
+      const top = said.getBoundingClientRect().top;
+      said.style.minHeight = tall && came ? `${tall}px` : "";
+      draw();
+      const by = tall && !said.hidden ? said.getBoundingClientRect().top - top : 0;
+      if (by) window.scrollBy({ top: by, behavior: "instant" });
+      back();
     }
     // What this tab had before a reload, back in its form. Once it's known who's signed in, as a WIP course needs that.
     // One that couldn't be put back stays on the list.
@@ -15453,6 +15478,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       bring(d);
     }
     function draw() {
+      if (into && !into.slow) return;
       box.hidden = !list.length;
       const btn = (act, ic, key, d, label) => `<button class="btn btn-sm" type="button" data-draft-${act}="${esc(d.key)}"${label ? ` aria-label="${esc(t(label, { name: d.name }))}"` : ""}${busy ? " disabled" : ""}>${ic ? icon(ic) : ""}<span>${esc(t(key))}</span></button>`;
       const html = box.hidden ? "" : `<p class="rev-title">${icon("notes")}<span>${esc(t("dr.title"))}</span><span class="rev-count">${list.length}</span></p><p class="wip-hint">${esc(t("dr.hint"))}</p>` +
@@ -15464,9 +15490,12 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
           `<span class="rev-meta">${esc(d.form === "make" ? t("make.open") : d.n >= 0 ? t("sc.editing", { n: d.n, name: d.name }) : t("sc.label"))} · ${esc(scWhen(new Date(d.at).toISOString()))}</span></div></li>`).join("")}</ul>`;
       if (html !== drawn) box.innerHTML = drawn = html; // the same again keeps what's focused in it
       // The newest for the course in the Edit form is in there too, as the form opens with the list off the screen (user, 2026-12-30)
-      const d = scEdit && list.find((x) => x.form === "submit" && x.n === scEdit.n), kept = scf("kept");
-      kept.hidden = !d;
-      const said = d ? `<span>${esc(t("dr.edit", { date: scWhen(new Date(d.at).toISOString()) }))}</span>${btn("open", "undo", "dr.putBack", d)}` +
+      const here = came && came.form === "submit" && came.n === (scEdit ? scEdit.n : -1) ? came : null;
+      const d = scEdit && !here && list.find((x) => x.form === "submit" && x.n === scEdit.n), kept = scf("kept");
+      kept.hidden = !d && !here;
+      if (!here) kept.style.minHeight = "";
+      const swapped = here && list.some((x) => x.key === here.swapped);
+      const said = here ? `<p class="sc-found ok">${icon("check")}<span>${esc(t("dr.back"))}${swapped ? ` ${esc(t("dr.swapped"))}` : ""}</span></p>` : d ? `<span>${esc(t("dr.edit", { date: scWhen(new Date(d.at).toISOString()) }))}</span>${btn("open", "undo", "dr.putBack", d)}` +
         (failed === d.key ? `<span class="sc-found err" role="alert">${esc(t("wip.err.open"))}</span>` : "") : "";
       if (said !== drawnKept) kept.innerHTML = drawnKept = said;
     }
@@ -15514,7 +15543,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       part(name) {
         save(name);
         const f = forms.get(name);
-        if (!f.key) return;
+        if (into && into.form === name) into.swapped = into.swapped || f.key;
+        else if (came && came.form === name) came = null;
+        if (!f.key) return draw();
         f.key = f.was = "";
         f.last = null;
         look();
@@ -15523,6 +15554,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       // a moment later, as Make a course waits for its maps.
       took(name, key) {
         forms.get(name).old.push(key);
+        going.add(key);
         touch();
         save(name);
       },
@@ -15563,7 +15595,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (!loginOn || scBusy) return false;
     const x = { ...d, draft: d.key };
     // In that course's Edit form already, which stays where it is, with its own address
-    if (scEdit && scEdit.n === d.n) { scKeep(x); await scTakeKept(); } else scTake(x);
+    if (scEdit && scEdit.n === d.n) { scKeep(x); await scTakeKept(); } else await scTake(x);
     return true;
   }, (d) => !$("#sc-body").hidden && (scEdit ? scEdit.n : -1) === d.n);
   // What scTakeKept put in the form (x). read: as scPasteDetails says it went
@@ -15576,10 +15608,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       drafts.forget("submit", x.text);
       return;
     }
-    if (read) {
-      scDetailsSay("");
-      scDetailsSay("ok", "dr.back");
-    } else {
+    if (read) scDetailsSay(""); // it says it's back at the top of the form (see draw in drafts)
+    else {
       // Left with a mistake in its text, it's in the box again, with what's wrong with it
       scDetailsSay("");
       scDetailsOpen = true;
@@ -15616,7 +15646,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     goTo("submit-course", true);
     if (!x || !loginOn || scBusy) return;
     scKeep(x);
-    scTakeKept();
+    return scTakeKept();
   }
   // The WIP course it came from ({ id, v, name }), if any, by the name its layout has (scWipDone), as the form's name for it
   // can be another one
