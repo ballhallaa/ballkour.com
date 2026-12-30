@@ -57,7 +57,8 @@ test("the checkpoints are numbered inside the details too", () => {
 
 test("the course data in the details has no name or author, and is read with theirs", () => {
   const now = I.tidyText(details), without = JSON.parse(I.withoutNotes(now)).courseData;
-  assert.equal(now, I.withData(details, I.numberCps).replace('    "author": "A",\n', "").replace('"name": "Old", ', ""));
+  const numbered = (text) => I.withData(text, I.numberCps).replace('"name": "Old", ', "").replace(/,\n {2}"hintTexts": .*/, "").replace('"grapples": "Unlimited", "piledriver": true', '$&,\n        "hintText": "Kept too"');
+  assert.equal(now, numbered(details).replace('    "author": "A",\n', ""));
   assert.deepEqual([without.author, without.name, I.readCourseData(now).name], [undefined, undefined, "New"]);
   assert.equal(I.tidyText(now), now);
   for (const read of [I.readCourseData(now), I.readCourseData(I.plainData(now, () => ""))]) assert.equal(read.author, "B, C, & D");
@@ -66,7 +67,7 @@ test("the course data in the details has no name or author, and is read with the
   // With nobody else saying it, it stays: course data on its own, and details with no makers
   assert.equal(I.tidyText(data), I.numberCps(data));
   const unsaid = details.replace(/"makers": .*,\n {2}/, "");
-  assert.equal(I.tidyText(unsaid), I.withData(unsaid, I.numberCps).replace('"name": "Old", ', ""));
+  assert.equal(I.tidyText(unsaid), numbered(unsaid));
   assert.equal(JSON.parse(I.withoutNotes(I.textWith(unsaid, "author", "C"))).courseData.author, "C");
 });
 
@@ -186,7 +187,7 @@ test("a course that's only been started keeps its picks as details, which nothin
   const fields = { difficulty: "", description: "", video: "", hintTexts: [] };
   const picks = { name: "", map: "Ilios", team: 2, point: 3, makers: [TAGGED, "C"], ...fields };
   const text = I.blankDetails(picks);
-  assert.deepEqual(Object.keys(JSON.parse(I.withoutNotes(text))), ["detailsVersion", "course", "name", "makers", "map", "difficulty", "description", "video", "courseData", "hintTexts"]);
+  assert.deepEqual(Object.keys(JSON.parse(I.withoutNotes(text))), ["detailsVersion", "course", "name", "makers", "map", "difficulty", "description", "video", "courseData"]);
   // From before 2026-12-29, with the map's settings key, and its name in the course data
   assert.equal(I.blankCourse(text.replace('"Ilios"', '"ilios"').replace('"point": 3', '"map": "Ilios", "point": 3')).map, "ilios");
   assert.deepEqual(I.blankCourse(text), picks);

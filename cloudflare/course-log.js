@@ -31,6 +31,7 @@ const SITE_NOTES = new Set([
   "Colors: White, Yellow, Lime Green, Green, Turquoise, Aqua, Sky Blue, Blue,", "Violet, Purple, Rose, Red, Orange, Gray, Black, Rainbow, or Color Cycle,",
   "and None in place of Rainbow for lightShaft",
   "cp: the checkpoint's number, to find it by. Its place in the list is what counts,", "so after adding, moving, or taking out one, the numbers put themselves right",
+  "hintText: its text hint, shown while hints are on, left out for none",
   'grapples: 0 to 5, or "Unlimited"', "cooldown: seconds between grapples, 1 to 5, left out for none", "piledriver: true for on, false for off",
   "colors: its own ring, endRing, and lightShaft, each left out for the course's",
   "freewalk: when touching the ground isn't a missed checkpoint, left out for never", '"Grapple/Fireball": while grappling or at fireball speed',
@@ -93,6 +94,10 @@ function readCp(row) {
       ...rows(row.objects).filter((o) => KINDS.includes(kindOf(o.kind))).map((o) => ({ kind: kindOf(o.kind), at: vec(o.at), size: num(o.size) }))],
   });
 }
+// Its text hints, [{ cp, text }] by checkpoint: each in its checkpoint, or in a list for one that isn't in any, which all of them
+// were in until 2026-12-29, in the details themselves (editor/import.js hintsIn)
+const textHints = (data, list) => [...rows(data.checkpoints).map((row, cp) => ({ cp, text: row.hintText })), ...rows(data.hintTexts), ...rows(list)]
+  .filter((h) => Number.isInteger(h.cp) && typeof h.text === "string").map(({ cp, text }) => ({ cp, text })).sort((a, b) => a.cp - b.cp);
 // A save's text → what's compared, or null when it can't be read
 function readSave(text) {
   const d = parse(text);
@@ -111,7 +116,7 @@ function readSave(text) {
     sizes: pick(data.sizes, SIZES), colors,
     cps: rows(data.checkpoints).map(readCp),
     hints: new Map(rows(data.hintEffects || data.hints).filter((h) => Number.isInteger(h.cp)).map((h) => [h.cp, JSON.stringify([h.points, h.times, h.actions, Array.isArray(h.anchors) ? h.anchors.map(anchorOf) : h.anchors], (k, v) => (isNum(v) ? round(v) : v))])),
-    hintTexts: inDetails ? rows(d.hintTexts).filter((h) => Number.isInteger(h.cp) && typeof h.text === "string") : [],
+    hintTexts: textHints(data, inDetails ? d.hintTexts : null),
     difficulty: inDetails ? line(d.difficulty) : "", description: inDetails ? line(d.description) : "", video: inDetails ? line(d.video) : "",
     notes: notesIn(text),
   };

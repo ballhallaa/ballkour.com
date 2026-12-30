@@ -3,6 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { COURSES, OTHER, makeSite } from "./harness.mjs";
+import { textChanges } from "../../cloudflare/course-log.js";
 const I = createRequire(import.meta.url)("../../editor/import.js");
 
 const text = I.courseData(I.readCourseData(JSON.stringify({ courseDataVersion: 1, name: "Fresh", author: "Someone", map: "Hanamura", mode: "Skirmish",
@@ -34,27 +35,91 @@ test("one it can't have stops it, and nothing is saved", async () => {
   }
 });
 
-test("a course that's only been started has them in its details, last, even when there are none", () => {
+test("a course that's only been started has them before its hintEffects, even when there are none", () => {
   const none = I.blankDetails({ name: "X", map: "Rialto", team: 1, point: 0, makers: ["A"] }), hintTexts = [{ cp: 0, text: 'Say "go"' }, { cp: null, text: "" }];
-  assert.deepEqual([Object.keys(read(none)).at(-1), read(none).hintTexts, I.blankCourse(none).hintTexts], ["hintTexts", [], []]);
+  assert.deepEqual([Object.keys(read(none).courseData).at(-2), read(none).courseData.hintTexts, I.blankCourse(none).hintTexts], ["hintTexts", [], []]);
   const some = I.blankDetails({ name: "X", map: "Rialto", team: 1, point: 0, makers: ["A"], hintTexts });
-  assert.deepEqual([read(some).hintTexts, I.blankCourse(some).hintTexts, I.detailsHints(some)], [hintTexts, hintTexts, hintTexts]);
-  assert.match(some, /\n {4}\{ "cp": 0, "text": "Say \\"go\\"" \},\n/);
+  assert.deepEqual([read(some).courseData.hintTexts, I.blankCourse(some).hintTexts, I.detailsHints(some)], [hintTexts, hintTexts, hintTexts]);
+  assert.match(some, /\n {6}\{ "cp": 0, "text": "Say \\"go\\"" \},\n/);
+});
+
+const inForm = (data) => I.inDetails(data, ["Someone"], -1);
+test("each is in its checkpoint, as its last line, and out again leaves the text as it was", () => {
+  const hints = [{ cp: 0, text: 'Say "go"' }, { cp: 1, text: "Jump\nnow" }], noted = text.replace('"team": 1,', '"team": 1, // mine').replace('"grapples": 1, "piledriver": true', '$& // the start').replace('"hintEffects"', "// recorded\n  $&");
+  const oneRow = text.replace(/\{\n\s+"cp": 1, (.*)\n\s+(.*)\n\s+\}/, '{ "cp": 1, $1 $2 }'), bare = text.replace(/("at": \[10, 1, 2\]),\n.*\n/, "$1\n");
+  for (const data of [text, noted, oneRow, bare]) for (const t of [data, inForm(data), data.replace(/\n/g, "\r\n")]) {
+    const some = I.putHints(t, hints), rows = (I.isDetails(some) ? read(some).courseData : read(some)).checkpoints;
+    assert.deepEqual([rows.map((r) => r.hintText), I.detailsHints(some)], [['Say "go"', "Jump\nnow", undefined], hints]);
+    assert.deepEqual([I.takeHints(some), I.takeHints(I.putHints(t, [], true)), I.takeHints(t)], [t, t, t]);
+    assert.equal(I.isOldFormat(some), I.isOldFormat(t));
+  }
+  assert.match(I.putHints(inForm(text), hints), /\n {8}"cp": 0, "at": \[0, 1, 2\],\n {8}"grapples": 1, "piledriver": true,\n {8}"hintText": "Say \\"go\\""\n {6}\}/);
+  // They're no part of the layout, and the log has none
+  const some = I.putHints(text, hints);
+  assert.deepEqual([I.layoutKey(some), I.latestExport(some), I.readCourseData(some)], [I.layoutKey(text), I.latestExport(text), I.readCourseData(text)]);
+  assert.equal(I.plainData(I.putHints(inForm(text), hints), () => "").includes("Jump"), false);
+});
+
+test("one with no checkpoint to be in is in the course data's list, and goes in its checkpoint once it can", () => {
+  const left = [{ cp: 0, text: "Second" }, { cp: 2, text: "Finish" }, { cp: 9, text: "Far" }, { cp: null, text: "None" }], hints = [{ cp: 0, text: "First" }, ...left];
+  for (const t of [text, inForm(text)]) {
+    const some = I.putHints(t, hints), data = I.isDetails(some) ? read(some).courseData : read(some);
+    assert.deepEqual([data.checkpoints[0].hintText, data.hintTexts, Object.keys(data).slice(-3)], ["First", left, ["checkpoints", "hintTexts", "hintEffects"]]);
+    assert.deepEqual([I.detailsHints(some), I.tidyText(some), I.isOldFormat(some)], [hints, some, false]);
+    // Typed in the list, it's not an older format, and its number says which it goes in
+    const typed = I.putHints(t, [{ cp: 9, text: "Jump" }]).replace('"cp": 9', '"cp": 1');
+    assert.equal(I.isOldFormat(typed), false);
+    assert.equal(I.tidyText(typed), I.putHints(t, [{ cp: 1, text: "Jump" }]));
+  }
+});
+
+test("details from when they were in a list of their own are an older format, and read the same", () => {
+  const list = (hints) => inForm(text).replace(/\n\}\n$/, `,\n  "hintTexts": ${JSON.stringify(hints)}\n}\n`), hints = [{ cp: 1, text: "Jump" }];
+  assert.deepEqual([I.detailsHints(list(hints)), I.isOldFormat(list(hints)), I.tidyText(list(hints))], [hints, true, I.putHints(inForm(text), hints)]);
+  assert.equal(I.tidyText(list([])), I.putHints(inForm(text), [], true));
+  // With no course data to put them in, or in quotes, they stay there
+  for (const t of ['{\n  "detailsVersion": 1,\n  "name": "X"\n}\n', '{\n  "detailsVersion": 1,\n  "courseData": "typed wrong"\n}\n']) {
+    const some = I.putHints(t, hints, true);
+    assert.deepEqual([read(some).hintTexts, I.detailsHints(some), I.tidyText(some), I.isOldFormat(some)], [hints, hints, some, false]);
+  }
+  // Text from before the comment about them gets it, and isn't an older format for that alone
+  const before = text.replace(/ *\/\/ hintText: .*\n/, "");
+  assert.notEqual(before, text);
+  assert.deepEqual([I.tidyText(before), I.isOldFormat(before), I.isOldFormat(text)], [text, false, false]);
+});
+
+test("a WIP course's log says what changed in them, wherever they were written", () => {
+  const list = inForm(text).replace(/\n\}\n$/, ',\n  "hintTexts": [{ "cp": 1, "text": "Jump" }]\n}\n'), some = I.tidyText(list);
+  const none = textChanges(list, some);
+  assert.deepEqual([none.hintTexts, none.notes, none.cps.changed], [null, null, []]);
+  assert.deepEqual(textChanges(some, some.replace('"Jump"', '"Swing"')).hintTexts, [[{ cp: 1, text: "Jump" }], [{ cp: 1, text: "Swing" }]]);
 });
 
 test("they go in a course's details and come out again, with the rest as it's written", () => {
   const hintTexts = [{ cp: 1, text: "Jump" }], noted = text.replace('"team": 1,', '"team": 1, // mine');
   assert.equal(I.textWithSet(noted, { hintTexts: [] }, ["A"]), noted);
-  const some = I.textWithSet(noted, { hintTexts }, ["A"]);
+  const some = I.textWithSet(noted, { hintTexts, description: "Dry" }, ["A"]);
   assert.deepEqual([I.detailsHints(some), I.isOldFormat(some), I.tidyText(some)], [hintTexts, false, some]);
   assert.match(some, /\/\/ mine/);
-  assert.deepEqual(read(I.textWithSet(some, { hintTexts: [] })).hintTexts, []);
+  assert.deepEqual(read(I.textWithSet(some, { hintTexts: [] })).courseData.hintTexts, []);
   assert.deepEqual(I.detailsHints(I.textWithSet(some, { description: "Wet" })), hintTexts);
+  // Course data on its own has room for them
+  assert.equal(I.textWithSet(noted, { hintTexts }, ["A"]), I.putHints(noted, hintTexts));
   assert.equal(I.detailsHints(text), null);
-  const wrong = (list) => { try { I.detailsHints(`{ "detailsVersion": 1, "hintTexts": ${JSON.stringify(list)} }`); } catch (e) { return e.detail; } return ""; };
+  assert.equal(I.detailsHints(log), null);
+});
+
+test("what's wrong with one is said", () => {
+  const said = (go) => { try { go(); } catch (e) { return e.detail; } return ""; };
+  const wrong = (list) => said(() => I.detailsHints(`{ "detailsVersion": 1, "hintTexts": ${JSON.stringify(list)} }`));
   for (const list of ["x", {}, [1], [{ cp: "0", text: "a" }], [{ cp: 0 }]]) assert.match(wrong(list), /should be a list, like/);
   assert.match(wrong(Array(101).fill({ cp: 0, text: "a" })), /up to 100/);
   assert.match(wrong([{ cp: 0, text: "a" }, { cp: 1, text: "a".repeat(201) }]), /Text hint 1's "text"/);
+  const typed = (cp, v) => text.replace(new RegExp(`("cp": ${cp}, "at": [^\\]]*\\])`), `$1, "hintText": ${JSON.stringify(v)}`);
+  for (const [cp, v, what] of [[1, 5, /Checkpoint 1's "hintText" should be text in quotes/], [0, "a".repeat(201), /Checkpoint 0's "hintText" should be up to 200/], [2, "Done", /Checkpoint 2 is the finish/]])
+    for (const go of [I.detailsHints, I.readCourseData]) assert.match(said(() => go(typed(cp, v))), what);
+  // And the text stays as it's written until it's put right
+  assert.equal(I.tidyText(typed(1, 5)).includes('"hintText": 5'), true);
 });
 
 test("its files have them, included right after its recorded hints, and only when there are any", () => {

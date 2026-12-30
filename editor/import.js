@@ -1191,7 +1191,7 @@ rule "Checkpoints":
      (// and slash-star) are skipped, and courseData writes a few, for what the words don't say. */
   const DATA_MARK = "courseDataVersion";
   const OLD_DATA_MARK = "ballkourCourse"; // its name until 2026-12-26, still read
-  const HINTS_KEY = "hintEffects"; // the hints recorded in the game (the site's text hints are "hintTexts", apart from this)
+  const HINTS_KEY = "hintEffects"; // the hints recorded in the game (the site's text hints are apart from these: see "Text hints in the text")
   const OLD_HINTS_KEY = "hints"; // its name until 2026-12-26, still read
   const DATA_VERSION = 1; // the text's format, not the course's version or the game's
   // A new course's sizes and colors (checkpointsTemplate), for an export from before the colors
@@ -1204,7 +1204,7 @@ rule "Checkpoints":
   // "abilities" and "rules" are how its abilities, freewalk, and bhops were written until 2026-12-29, still read, like
   // its and the course's colors, and its objects' kinds, as numbers. So is "objects", from when all but the goal orbs
   // were in one list, each with its "kind" (see OBJECT_LISTS).
-  const CP_KEYS = ["cp", "at", "grapples", "cooldown", "piledriver", "ring", "endRing", "landing", "freewalk", "bhops", "colors", "goalOrbs", "antiOrbs", "grappleOrbs", "antiGrappleOrbs", "freewalkClouds", "objects", "abilities", "rules", "bot"];
+  const CP_KEYS = ["cp", "at", "grapples", "cooldown", "piledriver", "ring", "endRing", "landing", "freewalk", "bhops", "colors", "goalOrbs", "antiOrbs", "grappleOrbs", "antiGrappleOrbs", "freewalkClouds", "hintText", "objects", "abilities", "rules", "bot"];
   const OLD_CP_KEYS = ["objects", "abilities", "rules", "bot"]; // not suggested when a key isn't one of them
   /* A checkpoint's abilities and rules in words, as the game has each as one number (ABILITY_ANY, ABILITY_COOLDOWN,
      CP_FREEWALK, CP_WALK, and CP_BHOPS in its src/declarations.opy): grapples + 8 for each second of cooldown, and
@@ -1272,6 +1272,7 @@ rule "Checkpoints":
     "  is and its size, which a goal orb of the course's size leaves out",
   ];
   const MOVED_NOTE = "so after adding, moving, or taking out one, the numbers put themselves right";
+  const HINT_NOTE = "hintText: its text hint, shown while hints are on, left out for none";
   // What they said until 2026-12-29, and what they say now (see numberCps)
   const OLD_NOTES = [
     // From when each checkpoint was on one line
@@ -1300,6 +1301,7 @@ rule "Checkpoints":
     ...OWN_COLOR_NOTES,
     ...RULE_NOTES,
     ...OBJECT_NOTES,
+    HINT_NOTE,
   ];
   const notes = (lines) => lines.map((l) => `  // ${l}\n`).join("");
   // The text without its comments, each a space for every character, so JSON.parse's errors still say the right place.
@@ -1320,9 +1322,10 @@ rule "Checkpoints":
   const block = (lines, pad) => `{\n${lines.map((l) => `${pad}  ${l}`).join(",\n")}\n${pad}}`;
   const pairs = (row, keys) => keys.filter((k) => row[k] !== undefined).map((k) => `${JSON.stringify(k)}: ${inline(row[k])}`).join(", ");
   function cpBlock(row, pad) {
-    const known = [...CP_LINES.flat(), ...CP_LISTS];
+    const known = [...CP_LINES.flat(), ...CP_LISTS, "hintText"];
+    // Its text hint is last
     return block([...CP_LINES.map((keys) => pairs(row, keys)), pairs(row, Object.keys(row).filter((k) => !known.includes(k))),
-      ...CP_LISTS.map((k) => (row[k] === undefined ? "" : `${JSON.stringify(k)}: ${stacked(row[k], `${pad}  `)}`))].filter(Boolean), pad);
+      ...CP_LISTS.map((k) => (row[k] === undefined ? "" : `${JSON.stringify(k)}: ${stacked(row[k], `${pad}  `)}`)), pairs(row, ["hintText"])].filter(Boolean), pad);
   }
   const hintBlock = (row, pad) => block(Object.keys(row).map((k) => pairs(row, [k])).filter(Boolean), pad);
   function courseData(ex) {
@@ -1430,10 +1433,10 @@ rule "Checkpoints":
     return clean[before] === "," ? text.slice(0, before) + text.slice(before + 1, from).trimEnd() + text.slice(at[1]) : text.slice(0, from) + text.slice(at[1]);
   }
   /* A course form's Copy details (index.html), whole: { detailsVersion, name, makers (a name each, or { id, name } for
-     one tagged), map (its English name), lobby, …, courseData, hintTexts }, the course data being one part of it. Until
+     one tagged), map (its English name), lobby, …, courseData }, the course data being one part of it. Until
      2026-12-27 it had "author" too, as the course says it, with only the tagged ones in makers, and its course data had
-     its own. Until 2026-12-29 map was its settings key, and the course data had the name and map as well. All of them are
-     read. */
+     its own. Until 2026-12-29 map was its settings key, the course data had the name and map as well, and its text
+     hints were in "hintTexts" here, after the course data. All of them are read. */
   const isDetails = (text) => /^\s*\{/.test(String(text)) && ["detailsVersion", "ballkourDetails"].some((k) => String(text).includes(`"${k}"`));
   // Where the course data is in the text, all of it or a part of a form's details, or null when there's none (or it's in quotes)
   function dataAt(text) {
@@ -1460,11 +1463,117 @@ rule "Checkpoints":
     const end = valueAt(text, last)[1];
     return `${text.slice(0, end)},\n  ${put}${text.slice(end)}`;
   }
-  // A list of its own as it goes in the text, each thing in it on its own line, like its text hints
-  const valueText = (list) => stacked(list, "  ");
-  function withHints(text, hints) {
-    const at = valueAt(text = detailsWith(text, "hintTexts", []), "hintTexts");
-    return text.slice(0, at[0]) + valueText(hints) + text.slice(at[1]);
+  /* ---------- Text hints in the text ----------
+     A course's text hints ([{ cp, text }], see withHintTexts) in its course data, whether that's in a form's details or on its
+     own. Each is in its checkpoint, as "hintText", its last line (user, 2026-12-29: to see them together), so it goes
+     along when the checkpoint's moved, copied, or taken out. One with no checkpoint to be in (none yet, one the course
+     hasn't got, its finish, or one that already has a hint) is in "hintTexts", a list between the course data's checkpoints and hintEffects.
+     Until then all of them were in a list like that in the form's details, which is still read, and still where they are
+     when there's no course data to put them in. The game's log and the course readCourseData gives have none of them:
+     the page keeps them apart (detailsHints), takes them out of the text to read or compare the layout (takeHints), and
+     puts them back in (putHints). */
+  const HINTS_MOST = 100, HINT_MOST = 200; // as in cloudflare/worker.js
+  // The ones in course data that's read (data), and in a form's details around it (list: their own hintTexts), by
+  // checkpoint, those with none yet (cp: null) last, or null when neither says anything about them. An Error("data") says
+  // what's wrong with one, as readCourseData's do.
+  function hintsIn(data, list) {
+    const wrong = (what) => { throw Object.assign(new Error("data"), { detail: what }); };
+    const long = (text) => typeof text === "string" && text.length > HINT_MOST;
+    const cps = data && Array.isArray(data.checkpoints) ? data.checkpoints : [], out = [];
+    let any = false;
+    cps.forEach((row, cp) => {
+      const text = row && typeof row === "object" ? row.hintText : undefined;
+      if (text === undefined) return;
+      if (cp === cps.length - 1) wrong(`Checkpoint ${cp} is the finish, which has no "hintText"`);
+      if (typeof text !== "string") wrong(`Checkpoint ${cp}'s "hintText" should be text in quotes`);
+      if (long(text)) wrong(`Checkpoint ${cp}'s "hintText" should be up to ${HINT_MOST} characters`);
+      any = true;
+      out.push({ cp, text });
+    });
+    for (const more of [data && data.hintTexts, list]) {
+      if (more === undefined || more === null) continue;
+      const isCp = (cp) => cp === undefined || cp === null || Number.isInteger(cp);
+      if (!Array.isArray(more) || !more.every((h) => h && typeof h.text === "string" && isCp(h.cp))) wrong('"hintTexts" should be a list, like [{ "cp": 0, "text": "Jump" }]');
+      const at = more.findIndex((h) => long(h.text));
+      if (at >= 0) wrong(`Text hint ${at}'s "text" should be up to ${HINT_MOST} characters`);
+      any = true;
+      out.push(...more.map((h) => ({ cp: h.cp ?? null, text: h.text })));
+    }
+    if (out.length > HINTS_MOST) wrong(`There should be up to ${HINTS_MOST} text hints`);
+    const at = (h) => h.cp ?? Infinity;
+    return any ? out.sort((a, b) => (at(a) === at(b) ? 0 : at(a) - at(b))) : null;
+  }
+  // The text read, with where its text hints can be: { d (all of it), data (its course data, or null) }, or null when it can't be
+  function hintPlaces(text) {
+    let d;
+    try { d = JSON.parse(withoutNotes(text)); } catch (e) { return null; }
+    if (!d || typeof d !== "object") return null;
+    const data = isDetails(text) ? d.courseData : d;
+    return { d, data: data && typeof data === "object" && !Array.isArray(data) ? data : null };
+  }
+  // A form's details' text hints, or course data's, as hintsIn gives them
+  function detailsHints(text) {
+    const at = hintPlaces(text);
+    return at && hintsIn(at.data, isDetails(text) ? at.d.hintTexts : undefined);
+  }
+  // The text with none of them in it, the rest as it's written
+  function takeHints(text) {
+    const at = hintPlaces(text);
+    if (!at) return text;
+    if (isDetails(text)) text = withoutKey(text, "hintTexts");
+    if (!at.data) return text;
+    const take = (data) => (at.data.checkpoints.some((row) => row && row.hintText !== undefined) ? withRows(data, "checkpoints", (row) => withoutKey(row, "hintText")) : data);
+    return withData(text, (data) => (Array.isArray(at.data.checkpoints) ? take : (x) => x)(withoutKey(data, "hintTexts")));
+  }
+  // A checkpoint's text with its text hint, as its last line. Taking it out again leaves the text as it was, a comment
+  // after the line before it included.
+  function rowWithHint(row, hint) {
+    const clean = withoutNotes(row), end = clean.lastIndexOf("}"), last = clean.slice(0, end).trimEnd().length;
+    const after = row.slice(last, end).trimEnd(), [, pad] = /\n([ \t]*)"/.exec(clean) || [];
+    return `${row.slice(0, last)},${after}${pad === undefined ? (row.includes("\n") ? "\n" : " ") : `\n${pad}`}"hintText": ${inline(hint)}${row.slice(last + after.length)}`;
+  }
+  // Course data with this as its list of the ones with no checkpoint to be in, between its checkpoints and hintEffects
+  function dataWithHints(text, list) {
+    if (!valueAt(text, "hintTexts")) {
+      const last = valueAt(text, "checkpoints"), clean = withoutNotes(text);
+      if (!last || /^\s*,\s*"/.test(clean.slice(last[1]))) text = dataAfter(text, "hintTexts", [], ["checkpoints"]);
+      else {
+        const [pad] = /^[ \t]*/.exec(text.slice(text.lastIndexOf("\n", clean.lastIndexOf('"checkpoints"', last[0])) + 1));
+        text = `${text.slice(0, last[1])},${text.includes("\n") ? `\n${pad}` : " "}"hintTexts": []${text.slice(last[1])}`;
+      }
+    }
+    const [from, to] = valueAt(text, "hintTexts"), [pad] = /^[ \t]*/.exec(text.slice(text.lastIndexOf("\n", from) + 1));
+    return text.slice(0, from) + stacked(list, pad) + text.slice(to);
+  }
+  // The text, which has none, with these. always: with an empty list when there are none, to see where they go
+  function putHints(text, hints, always = false) {
+    const at = hintPlaces(text), rows = at && at.data && at.data.checkpoints, own = new Map(), left = [];
+    if (!at) return text;
+    const can = isRows(rows) ? rows.length - 1 : 0;
+    for (const h of hints) if (Number.isInteger(h.cp) && h.cp >= 0 && h.cp < can && !own.has(h.cp)) own.set(h.cp, h.text); else left.push(h);
+    const list = left.length || (always && !hints.length);
+    if (!at.data) {
+      if (!list || !isDetails(text)) return text;
+      const [from, to] = valueAt(text = detailsWith(text, "hintTexts", []), "hintTexts");
+      return text.slice(0, from) + stacked(left, "  ") + text.slice(to);
+    }
+    return withData(text, (data) => {
+      if (own.size) data = withRows(data, "checkpoints", (row, i) => (own.has(i) ? rowWithHint(row, own.get(i)) : row));
+      return list ? dataWithHints(data, left) : data;
+    });
+  }
+  // The text with the ones in a list in their checkpoints instead, where they can be. The rest stays as it's written, and
+  // so does text with something wrong in them, or with nowhere else for them.
+  function placeHints(text) {
+    const at = hintPlaces(text);
+    if (!at || !at.data) return text;
+    const own = isDetails(text) ? at.d.hintTexts : undefined, rows = at.data.checkpoints;
+    let hints;
+    try { hints = hintsIn(at.data, own); } catch (e) { return text; }
+    const inCp = (h) => h.cp !== null && h.cp >= 0 && h.cp < rows.length - 1 && rows[h.cp].hintText === undefined;
+    const list = at.data.hintTexts;
+    if (own === undefined && (!list || !isRows(rows) || (list.length ? !list.some((h) => inCp({ cp: h.cp ?? null })) : !hints.length))) return text;
+    return putHints(takeHints(text), hints, true);
   }
   // Whether a map's settings key ("volskaya") and its English name ("Volskaya Industries") are for the same one
   const plainMap = (map) => map.replace(/^blizzWorld/, "blizzardWorld").replace(/^volskaya$/, "volskayaIndustries").replace(/Lny$/, "LunarNewYear")
@@ -1498,8 +1607,8 @@ rule "Checkpoints":
   // Whether a form's details say who made it, so their course data needn't
   const saysMakers = (text) => isDetails(text) && ["makers", "author"].some((k) => valueAt(text, k));
   // Course data, or a form's details with it in them, as it's shown: its checkpoints' numbers put right (numberCps), and
-  // its name, makers, and map only once
-  const tidyText = (text) => { const once = saysMakers(text); return saidOnce(newDetails(withData(text, (data) => numberCps(once ? withoutAuthor(data) : data)))); };
+  // its name, makers, and map only once, with its text hints in their checkpoints
+  const tidyText = (text) => { const once = saysMakers(text); return placeHints(saidOnce(newDetails(withData(text, (data) => numberCps(once ? withoutAuthor(data) : data))))); };
   // A form's details with their mark by its name now, and whoever "author" said in their makers (see detailsAuthor)
   function newDetails(text) {
     if (!isDetails(text)) return text;
@@ -1515,11 +1624,13 @@ rule "Checkpoints":
     return `${text.slice(0, from)}"makers": ${inline(makers)}${text.slice(at[1])}`;
   }
   /* Whether the text is course data, or a form's details, written the way they were before: tidyText changes more in it
-     than its checkpoints' numbers, which are put right in new text too, after a line's added or moved */
+     than its checkpoints' numbers, and a text hint typed in the course data's list, which are put right in new text too.
+     Only the comment about the text hints being new doesn't make it old. */
   function isOldFormat(text) {
     if (!isDetails(text) && !isCourseData(text)) return false;
-    const unnumbered = (t) => t.replace(/("cp"\s*:\s*)[^\s,}]+/g, "$1");
-    return unnumbered(tidyText(text)) !== unnumbered(text);
+    if (!isDetails(text) || !valueAt(text, "hintTexts")) text = placeHints(text);
+    const plain = (t) => t.replace(/("cp"\s*:\s*)[^\s,}]+/g, "$1").split(/\r?\n/).filter((l) => l.trim() !== `// ${HINT_NOTE}`).join("\n");
+    return plain(tidyText(text)) !== plain(text);
   }
   // The text with another "name", "author", or "lobby", in a form's details too when they have their own. The name is only
   // theirs, and the author's names go in their makers, where whoever was tagged still is, and only there.
@@ -1564,41 +1675,23 @@ rule "Checkpoints":
     if (isDetails(text)) try { d = JSON.parse(withoutNotes(text)); } catch (e) { /* none */ }
     return Object.fromEntries(FIELDS.map((k) => [k, d && typeof d[k] === "string" ? d[k] : ""]));
   }
-  // A form's details' own text hints, [{ cp (null for none yet), text }], or null when they have no list of them. An
-  // Error("data") says what's wrong with one, as readCourseData's do.
-  const HINTS_MOST = 100, HINT_MOST = 200; // as in cloudflare/worker.js
-  function detailsHints(text) {
-    if (!isDetails(text)) return null;
-    let list;
-    try { list = JSON.parse(withoutNotes(text)).hintTexts; } catch (e) { return null; }
-    if (list === undefined) return null;
-    const wrong = (what) => { throw Object.assign(new Error("data"), { detail: what }); };
-    const isCp = (cp) => cp === undefined || cp === null || Number.isInteger(cp);
-    if (!Array.isArray(list) || !list.every((h) => h && typeof h.text === "string" && isCp(h.cp))) wrong('"hintTexts" should be a list, like [{ "cp": 0, "text": "Jump" }]');
-    if (list.length > HINTS_MOST) wrong(`"hintTexts" should be a list of up to ${HINTS_MOST}`);
-    const long = list.findIndex((h) => h.text.length > HINT_MOST);
-    if (long >= 0) wrong(`Text hint ${long}'s "text" should be up to ${HINT_MOST} characters`);
-    return list.map((h) => ({ cp: h.cp ?? null, text: h.text }));
-  }
-  // The text with these as its own, in place of any there, so "" takes one out, and with
-  // hintTexts too, those (see detailsHints), which aren't put in when there are none and there never were. Course data on
-  // its own goes in a form's details for them, like textWithFields'.
+  // The text with these as its own, in place of any there, so "" takes one out, and with hintTexts too, those (see
+  // detailsHints), with no list of them when there are none and there never was. Course data on its own goes in a form's
+  // details for the fields, like textWithFields', and has room for the text hints itself.
   function textWithSet(text, fields, makers, n = -1) {
-    const hints = fields.hintTexts || [];
-    if (!isDetails(text)) {
-      if (!FIELDS.some((k) => fields[k]) && !hints.length) return text;
-      text = inDetails(text, makers, n);
-    }
-    for (const k of FIELDS) if (fields[k] || valueAt(text, k)) text = detailsWith(text, k, fields[k] || "");
-    if (fields.hintTexts && (hints.length || valueAt(text, "hintTexts"))) text = withHints(text, hints);
-    return text;
+    if (!isDetails(text) && FIELDS.some((k) => fields[k])) text = inDetails(text, makers, n);
+    if (isDetails(text)) for (const k of FIELDS) if (fields[k] || valueAt(text, k)) text = detailsWith(text, k, fields[k] || "");
+    if (!fields.hintTexts) return text;
+    let had = [];
+    try { had = detailsHints(text); } catch (e) { /* something wrong in them: these instead */ }
+    return JSON.stringify(had || []) === JSON.stringify(fields.hintTexts) ? text : putHints(takeHints(text), fields.hintTexts, had !== null);
   }
   /* A course that's only been started: what's picked in Make a course's Start a course so far (its name and map, "" for none yet,
      team, and control point), with nothing built yet, to save with the WIP courses. It's a form's details whose course data has no checkpoints, which
      nothing else reads as a course. map is its English name, and makers as detailsMakers'. Its difficulty, description,
      video, and text hints are there even when they're blank, to see what can be filled in (user, 2026-12-29). */
   const blankDetails = ({ map, name = "", team, point, makers, hintTexts = [], ...fields }) =>
-    withHints(FIELDS.reduce((text, k) => detailsWith(text, k, fields[k] || ""), inDetails(courseData({ name, author: "", map, team, point, defaults: {}, cps: [], hints: [] }), makers, -1)), hintTexts);
+    putHints(FIELDS.reduce((text, k) => detailsWith(text, k, fields[k] || ""), inDetails(courseData({ name, author: "", map, team, point, defaults: {}, cps: [], hints: [] }), makers, -1)), hintTexts, true);
   // What was picked for one, from its text → { name, map (its English name, or its settings key in text from before
   // 2026-12-29), team, point, makers, difficulty, description, video, hintTexts }, or null for any other text
   function blankCourse(text) {
@@ -1612,12 +1705,12 @@ rule "Checkpoints":
     const said = (key) => ([d[key], data[key]].find((v) => typeof v === "string" && v.trim()) || "").trim(), name = said("name");
     return { name: name === "New Course" ? "" : name, map: said("map"), team: data.team === 2 ? 2 : 1, point: isPoint(data.point) ? data.point : 0, makers: detailsMakers(text) || [], ...detailsFields(text), hintTexts };
   }
-  // Only the course data in the text, with the name, maker, map, and lobby a form's details have, as those are newer than
+  // Only the course data in the text, without its text hints, and with the name, maker, map, and lobby a form's details have, as those are newer than
   // its own. mapNameOf: a map's settings key, as the details said it until 2026-12-29 → its name, or "" for anything else.
   function plainData(text, mapNameOf) {
     const at = isDetails(text) && dataAt(text);
-    if (!at) return text;
-    let d, data = text.slice(...at);
+    if (!at) return isCourseData(text) ? takeHints(text) : text;
+    let d, data = takeHints(text.slice(...at));
     try { d = JSON.parse(withoutNotes(text)); } catch (e) { return text; }
     if (typeof d.name === "string" && d.name.trim()) data = dataWith(data, "name", d.name);
     const author = detailsAuthor(d);
@@ -1681,8 +1774,9 @@ rule "Checkpoints":
     }
     return text;
   }
-  // courseData's own comments, where they still say what the numbers were
-  const wordedNotes = (text) => OLD_NOTES.reduce((out, [was, now]) => {
+  // courseData's own comments, where they still say what the numbers were, and with the one about the text hints, which there
+  // was none of until 2026-12-29
+  const wordedNotes = (text) => [...OLD_NOTES, ...(text.includes(HINT_NOTE) ? [] : [[OBJECT_NOTES, [...OBJECT_NOTES, HINT_NOTE]]])].reduce((out, [was, now]) => {
     const lines = was.map((l) => `// ${l.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`);
     return out.replace(new RegExp(`^([ \\t]*)${lines.join("\\r?\\n[ \\t]*")}(?=\\r?$)`, "m"), (m, gap) => now.map((l) => `${gap}// ${l}`).join(text.includes("\r\n") ? "\r\n" : "\n"));
   }, text);
@@ -1826,7 +1920,8 @@ rule "Checkpoints":
       data[HINTS_KEY] = data[OLD_HINTS_KEY];
       delete data[OLD_HINTS_KEY];
     }
-    obj(data, "The course", [DATA_MARK, "name", "author", "map", "point", "team", "mode", "courseId", "lobby", "sizes", "colors", "checkpoints", HINTS_KEY]);
+    obj(data, "The course", [DATA_MARK, "name", "author", "map", "point", "team", "mode", "courseId", "lobby", "sizes", "colors", "checkpoints", HINTS_KEY, "hintTexts"]);
+    hintsIn(data); // only that nothing's wrong with them
     const ex = { defaults: {}, courseId: -1, name: "", author: "", map: "", mode: "", team: 0, point: 0, lobby: null };
     ex.name = str(data.name ?? "", '"name"');
     ex.author = str(data.author ?? "", '"author"');
@@ -1934,7 +2029,7 @@ rule "Checkpoints":
     return out;
   }
 
-  const api = { isOldFormat, textWithFields, textWithSet, detailsFields, detailsHints, valueText, latestExport, clearedCps, latestLobby, loggedMakers, parseExport, parseCode, courseFiles, codeFiles, newCourseFiles, simplify, slug, gamemodeSetting, defaultMode, opyString, hintLines, withHintTexts, cpLocs, objectCounts, isCourseData, withoutNotes, courseData, readCourseData, exportLines, valueAt, dataWithLobby, dataWithTeam, withTeam, numberCps, layoutKey, isDetails, withData, dataWithAuthor, withoutAuthor, bareData, wholeData, tidyText, textWith, detailsMakers, textWithMakers, plainData, inDetails, blankDetails, blankCourse };
+  const api = { isOldFormat, textWithFields, textWithSet, detailsFields, detailsHints, takeHints, putHints, latestExport, clearedCps, latestLobby, loggedMakers, parseExport, parseCode, courseFiles, codeFiles, newCourseFiles, simplify, slug, gamemodeSetting, defaultMode, opyString, hintLines, withHintTexts, cpLocs, objectCounts, isCourseData, withoutNotes, courseData, readCourseData, exportLines, valueAt, dataWithLobby, dataWithTeam, withTeam, numberCps, layoutKey, isDetails, withData, dataWithAuthor, withoutAuthor, bareData, wholeData, tidyText, textWith, detailsMakers, textWithMakers, plainData, inDetails, blankDetails, blankCourse };
   // Node (the tests) by its own process object, as the worker has a module stand-in of its own for OverPy
   if (typeof process === "object" && process.versions && process.versions.node) module.exports = api;
   else root.BallkourImport = api;
