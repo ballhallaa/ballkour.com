@@ -64,7 +64,7 @@
   "sc.reason": "Neden değişti",
   "sc.reasonHint": "Yeni bir düzen veya harita için gerekli. Değişiklikle birlikte Discord'umuzda paylaşılır.",
   "sc.archive": "Koşularını eski bir tabloya taşı",
-  "sc.archiveHint": "Tabloları boş olarak baştan başlar. Bugünkü koşular, koşuldukları günlerle birlikte kendi eski tablolarında kalır ve eski puana sayılmaya devam eder. Yeni düzen farklı oynanıyorsa en iyisi budur.",
+  "sc.archiveHint": "Tabloları boş olarak baştan başlar. Şimdiye kadarki tüm koşuları, kapsadığı tarihlerin yazdığı ayrı bir eski tabloya taşınır ve eski puana sayılmaya devam eder. Yeni düzen farklı oynanıyorsa en iyisi budur.",
   "sc.ok": "Bu parkuru ben yaptım ya da yapan kişi göndermeme izin verdi",
   "sc.done": "Biri bu parkurun bitirilebildiğini doğruladı",
   "sc.send": "Parkuru yayınla",
