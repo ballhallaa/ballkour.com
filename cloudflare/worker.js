@@ -3495,40 +3495,43 @@ function cutLines(lines, most) {
   const more = lines.length - said.length;
   return [...said, ...(more ? [said.length ? `…and ${more.toLocaleString("en")} more` : `${more.toLocaleString("en")} change${more === 1 ? "" : "s"}`] : [])].join("\n");
 }
+// A change, git-style, for a post or a DM: "- before" and "+ after" in a block that Discord colors, a side that's empty left
+// out. It's as it's typed, as nothing in there needs escaping, but nothing in it can end the block.
+const inDiff = (text) => `\`\`\`diff\n${text.replace(/`{3}/g, "'''")}\n\`\`\``;
+const diffSides = (x, y) => [...(x ? [`- ${x}`] : []), ...(y ? [`+ ${y}`] : [])];
+const shortened = (v, n = 200) => { const said = [...String(v)]; return said.length > n ? `${said.slice(0, n).join("").trimEnd()}…` : said.join(""); };
+const mapShown = (c) => (MAP_FLAGS[c.map] ? MAP_FLAGS[c.map].join(" ") : "");
+// Its makers' names, with an "@" on each it tags, as mentions don't work in there
+const makersShown = (c) => (c.makers || []).reduce((text, m) => { const at = nameAt(text, m.name); return at < 0 ? text : `${text.slice(0, at)}@${text.slice(at)}`; }, String(c.author || ""));
+// Two lists of text hints → the lines that are different, by checkpoint
+function hintSides(was, now) {
+  const [a, b] = [was, now].map((hints) => new Map(hints.map((h) => [h.cp, `CP ${h.cp}: ${shortened(String(h.text).replace(/\s+/g, " "))}`])));
+  return [...new Set([...a.keys(), ...b.keys()])].sort((x, y) => x - y).flatMap((cp) => (a.get(cp) === b.get(cp) ? [] : diffSides(a.get(cp), b.get(cp))));
+}
 /* What a save changed in one, a field each, git-style like the Edit form's last change on the page (see renderScLast in
    index.html): "- before" and "+ after", which Discord colors, a side that's empty left out. was and now are its lines
    on the list, and texts its two texts ([before, after], or null when the one before couldn't be read). most: how long a
    field's list can get. In the order the Edit form has them (SC_LAST_ORDER in index.html). [] when nothing did, comments
    included. */
 function wipFields(was, now, texts, most) {
-  // As it's typed, as nothing in a code block needs escaping, but nothing in it can end the block
-  const short = (v, n = 200) => { const said = [...String(v)]; return said.length > n ? `${said.slice(0, n).join("").trimEnd()}…` : said.join(""); };
-  const list = (name, lines) => (lines.length ? [{ name, value: `\`\`\`diff\n${cutLines(lines, most).replace(/`{3}/g, "'''")}\n\`\`\``, inline: false }] : []);
-  const sides = (x, y) => [...(x ? [`- ${x}`] : []), ...(y ? [`+ ${y}`] : [])];
-  const mapOf = (c) => (MAP_FLAGS[c.map] ? MAP_FLAGS[c.map].join(" ") : "");
-  // Its names, with an "@" on each it tags, as mentions don't work in there
-  const makersOf = (c) => (c.makers || []).reduce((text, m) => { const at = nameAt(text, m.name); return at < 0 ? text : `${text.slice(0, at)}@${text.slice(at)}`; }, String(c.author || ""));
-  const count = (k, what) => (Number.isInteger(was[k]) && Number.isInteger(now[k]) && was[k] !== now[k] ? sides(...[was[k], now[k]].map((n) => `${n} ${what}${n === 1 ? "" : "s"}`)) : []);
+  const list = (name, lines) => (lines.length ? [{ name, value: inDiff(cutLines(lines, most)), inline: false }] : []);
+  const count = (k, what) => (Number.isInteger(was[k]) && Number.isInteger(now[k]) && was[k] !== now[k] ? diffSides(...[was[k], now[k]].map((n) => `${n} ${what}${n === 1 ? "" : "s"}`)) : []);
   const same = texts && texts[0] === texts[1], log = texts && !same ? textChanges(...texts) : null;
-  const pair = (name, k, show = short) => (log && log[k] ? list(name, sides(...log[k].map((v) => show(v)))) : []);
-  const hintLines = () => {
-    const [a, b] = log.hintTexts.map((hints) => new Map(hints.map((h) => [h.cp, `CP ${h.cp}: ${short(h.text.replace(/\s+/g, " "))}`])));
-    return [...new Set([...a.keys(), ...b.keys()])].sort((x, y) => x - y).flatMap((cp) => (a.get(cp) === b.get(cp) ? [] : sides(a.get(cp), b.get(cp))));
-  };
+  const pair = (name, k, show = shortened) => (log && log[k] ? list(name, diffSides(...log[k].map((v) => show(v)))) : []);
   return [
-    ...(was.name !== now.name ? list(EDIT_LABELS.name, sides(was.name, now.name)) : []),
-    ...(madeBy(was) !== madeBy(now) ? list(EDIT_LABELS.author, sides(makersOf(was), makersOf(now))) : []),
-    ...(was.map !== now.map ? list(EDIT_LABELS.map, sides(mapOf(was), mapOf(now))) : []),
-    ...pair("Mode", "mode", (v) => short(v || "The map's own")),
+    ...(was.name !== now.name ? list(EDIT_LABELS.name, diffSides(was.name, now.name)) : []),
+    ...(madeBy(was) !== madeBy(now) ? list(EDIT_LABELS.author, diffSides(makersShown(was), makersShown(now))) : []),
+    ...(was.map !== now.map ? list(EDIT_LABELS.map, diffSides(mapShown(was), mapShown(now))) : []),
+    ...pair("Mode", "mode", (v) => shortened(v || "The map's own")),
     ...pair(EDIT_LABELS.lobby, "lobby", (l) => lobbyShown({ layoutLobby: l })),
-    ...(log ? log.settings.map(settingInWords).flatMap(([name, x, y]) => list(name, sides(x, y))) : []),
+    ...(log ? log.settings.map(settingInWords).flatMap(([name, x, y]) => list(name, diffSides(x, y))) : []),
     ...list("Checkpoints", [...count("cps", "checkpoint"), ...(log ? cpsInWords(log.cps) : [])]),
     ...list("Hints", [...count("hints", "hint"), ...(log ? hintsInWords(log.hints) : [])]),
-    ...(log && log.hintTexts ? list(EDIT_LABELS.hintTexts, hintLines()) : []),
+    ...(log && log.hintTexts ? list(EDIT_LABELS.hintTexts, hintSides(...log.hintTexts)) : []),
     ...pair(EDIT_LABELS.difficulty, "difficulty", difficultyName),
     ...pair(EDIT_LABELS.description, "description"),
     ...pair(EDIT_LABELS.video, "video"),
-    ...(log && log.notes ? list("Comments", ["-", "+"].flatMap((sign, i) => log.notes[i].map((n) => `${sign} ${short(n)}`))) : []),
+    ...(log && log.notes ? list("Comments", ["-", "+"].flatMap((sign, i) => log.notes[i].map((n) => `${sign} ${shortened(n)}`))) : []),
     ...(log || same ? [] : [{ name: "Layout", value: "It couldn't be compared with the save before this one.", inline: false }]),
   ];
 }
@@ -5320,31 +5323,25 @@ async function withLayoutLobby(env, x) {
     return x;
   }
 }
-// A course's k (one of EDIT_FIELDS), as a change's post says it
-const editShown = (x, k) => (k === "map" ? (MAP_FLAGS[x.map] ? `${MAP_FLAGS[x.map][0]} ${MAP_FLAGS[x.map][1]}` : mdSafe(String(x.map || "")) || "?")
+// A course's k (one of EDIT_FIELDS), as a change's post says it, "" for none
+const editShown = (x, k) => (k === "map" ? mapShown(x) || String(x.map || "")
   : k === "difficulty" ? difficultyName(x.difficulty)
-  : k === "video" ? (x.video ? `[Watch](${x.video})` : "None")
   // Its counts come with an export, so a line without them has the layout it started with (its files' own). 1–15's
   // lines have cps and hinted from their files but no hints (recordings started), so hinted stands in for it there,
   // and with neither, the hints are left out rather than shown as 0.
   : k === "layout" ? (!Number.isInteger(x.cps) ? "Its original layout"
     : [`${x.cps} checkpoints`, ...[x.hints, x.hinted].filter(Number.isInteger).slice(0, 1).map((h) => `${h} hints`)].join(", "))
   : k === "lobby" ? lobbyShown(x)
-  : k === "author" ? madeBy(x) || "None"
-  : mdSafe(String(x[k] || "")) || "None");
-// Its text hints' changes, as lines, one for each checkpoint: one taken off (−), one added (+), and one whose text changed (from → to)
-function hintChanges(was, c) {
-  const of = (x) => new Map((Array.isArray(x.hintTexts) ? x.hintTexts : []).map((h) => [h.cp, String(h.text).replace(/\n/g, " ")]));
-  const a = of(was), b = of(c);
-  return [...new Set([...a.keys(), ...b.keys()])].sort((x, y) => x - y).flatMap((cp) => !b.has(cp) ? [`− CP ${cp}: ${mdSafe(a.get(cp))}`]
-    : !a.has(cp) ? [`+ CP ${cp}: **${mdSafe(b.get(cp))}**`] : a.get(cp) !== b.get(cp) ? [`CP ${cp}: ${mdSafe(a.get(cp))} → **${mdSafe(b.get(cp))}**`] : []);
-}
-// What changed, from what to what, a field each. A layout's spawn is said only when it changed, in a field of its
-// own (see logFields). The same on both sides (a new layout with as many of everything as the old one) is said once.
-const onceOrBoth = (x, y) => (x === y ? x : `${x} → **${y}**`);
-// most: how many letters the text hints' list can have.
-const editFields = (was, c, changed, most) => changed.map((k) => ({ name: EDIT_LABELS[k],
-  value: k === "hintTexts" ? cutLines(hintChanges(was, c), most) || "None" : onceOrBoth(...[was, c].map((x) => editShown(x, k))), inline: !["description", "layout", "lobby", "hintTexts"].includes(k) }));
+  : k === "author" ? makersShown(x) || "Anonymous"
+  : shortened(x[k] || "", 300));
+// What changed, a field each, git-style like the Edit form's last change and the DMs about WIP courses (user, 2026-12-30). A
+// layout's spawn is said only when it changed, in a field of its own (see logFields). The same on both sides (a new layout
+// with as many of everything as the old one) is said once. most: how many letters the text hints' list can have.
+const editFields = (was, c, changed, most) => changed.map((k) => {
+  const [x, y] = [was, c].map((side) => (k === "hintTexts" ? "" : editShown(side, k)));
+  const lines = k === "hintTexts" ? hintSides(...[was, c].map((side) => (Array.isArray(side.hintTexts) ? side.hintTexts : []))) : diffSides(x, y);
+  return { name: EDIT_LABELS[k], value: !lines.length ? "None" : x && x === y ? mdSafe(x) : inDiff(k === "hintTexts" ? cutLines(lines, most) : lines.join("\n")), inline: false };
+});
 // What a new layout changed, from the exports before and after, as layoutChanges gives it, or null when that can't be told
 // (one of 1–15's first layouts without a base has no export)
 async function layoutLog(env, was, c) {
@@ -5362,14 +5359,14 @@ async function layoutLog(env, was, c) {
    order. room: how many letters all their lists can have. Each gets an equal share of it, and what a short one leaves goes
    to the longer ones. */
 function logFields(log, room) {
-  const lists = [...log.settings.map(settingInWords).map(([name, x, y]) => [name, [`- ${x}`, `+ ${y}`]]), ["Checkpoints", cpsInWords(log.cps)], ["Hints", hintsInWords(log.hints)]]
+  const lists = [...log.settings.map(settingInWords).map(([name, x, y]) => [name, diffSides(x, y)]), ["Checkpoints", cpsInWords(log.cps)], ["Hints", hintsInWords(log.hints)]]
     .filter(([, lines]) => lines.length).map(([name, lines]) => ({ name, lines, size: lines.join("\n").length }));
   [...lists].sort((a, b) => a.size - b.size).forEach((x, i) => {
     const share = Math.floor(room / (lists.length - i));
     x.text = x.size <= share ? x.lines.join("\n") : cutLines(x.lines, share);
     room -= x.text.length;
   });
-  return lists.map(({ name, text }) => ({ name, value: `\`\`\`diff\n${text}\n\`\`\``, inline: false }));
+  return lists.map(({ name, text }) => ({ name, value: inDiff(text), inline: false }));
 }
 // Why it changed, in a quote of its own at the top: for a new layout or map, and for every undo and redo; and why it's
 // broken, when it's marked broken with the change (broke). With both, each is a quote of its own, a line each.

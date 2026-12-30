@@ -5,6 +5,7 @@ import { createRequire } from "node:module";
 import { COURSES, PLAYER, cardOf, course, makeSite, quietly } from "./harness.mjs";
 const I = createRequire(import.meta.url)("../../editor/import.js");
 
+const diff = (x, y) => `\`\`\`diff\n- ${x}\n+ ${y}\n\`\`\``;
 const HAD = { spot: [70.44, 4.35, -132.56], angle: 95.88, tilt: 36.39 };
 const HAD_TEXT = "Moved to (70.44, 4.35, -132.56), facing 95.88°, tilted down 36.39°";
 // Its layout's export: its first checkpoint, and its lobby, when it logs one
@@ -20,23 +21,23 @@ async function change(site, lobby) {
 
 test("a lobby that's only turned says which way it looked and looks", async () => {
   assert.equal(await change(site2({ lobby: HAD }), { ...HAD, angle: 71.45, tilt: 43.55 }),
-    `${HAD_TEXT} → **Moved to (70.44, 4.35, -132.56), facing 71.45°, tilted down 43.55°**`);
+    diff(`${HAD_TEXT}`, `Moved to (70.44, 4.35, -132.56), facing 71.45°, tilted down 43.55°`));
 });
 
 test("a lobby moved for the first time says where its layout had it", async () => {
-  assert.equal(await change(site2({}), HAD), `${USUAL} 0°, tilted down 0° → **${HAD_TEXT}**`);
+  assert.equal(await change(site2({}), HAD), diff(`${USUAL} 0°, tilted down 0°`, `${HAD_TEXT}`));
   // One turned at the usual spot, one with a spot of its own, and an export from before the editor logged the lobby
-  assert.equal(await change(site2({}, "0 180 0"), HAD), `${USUAL} 180°, tilted down 0° → **${HAD_TEXT}**`);
-  assert.equal(await change(site2({}, "(1.5, -2, 3.25) -71.4 43.5"), HAD), `At (1.5, -2, 3.25), facing -71.4°, tilted down 43.5° → **${HAD_TEXT}**`);
-  assert.equal(await change(site2({}, null), HAD), `${USUAL} 0°, tilted down 0° → **${HAD_TEXT}**`);
+  assert.equal(await change(site2({}, "0 180 0"), HAD), diff(`${USUAL} 180°, tilted down 0°`, `${HAD_TEXT}`));
+  assert.equal(await change(site2({}, "(1.5, -2, 3.25) -71.4 43.5"), HAD), diff(`At (1.5, -2, 3.25), facing -71.4°, tilted down 43.5°`, `${HAD_TEXT}`));
+  assert.equal(await change(site2({}, null), HAD), diff(`${USUAL} 0°, tilted down 0°`, `${HAD_TEXT}`));
 });
 
 test("one of 1–15's first layouts is read from its base", async () => {
-  assert.equal(await change(site2({ export: undefined, base: "a".repeat(32) }), HAD), `${USUAL} 0°, tilted down 0° → **${HAD_TEXT}**`);
+  assert.equal(await change(site2({ export: undefined, base: "a".repeat(32) }), HAD), diff(`${USUAL} 0°, tilted down 0°`, `${HAD_TEXT}`));
 });
 
 test("a lobby put back says where the usual spot is", async () => {
-  assert.equal(await change(site2({ lobby: HAD }), { spot: null, angle: 0, tilt: 0 }), `${HAD_TEXT} → **${USUAL} 0°, tilted down 0°**`);
+  assert.equal(await change(site2({ lobby: HAD }), { spot: null, angle: 0, tilt: 0 }), diff(`${HAD_TEXT}`, `${USUAL} 0°, tilted down 0°`));
 });
 
 test("undoing a move says where the lobby went back to", async () => {
@@ -45,14 +46,14 @@ test("undoing a move says where the lobby went back to", async () => {
   const { status, body } = await site.post("/api/courses/undo", PLAYER, { id: "100", reason: "It was better there" });
   assert.equal(status, 200, JSON.stringify(body));
   assert.equal(cardOf(site.posts.filter((p) => p.channel === "edits").pop()).fields.find((f) => f.name === "Lobby").value,
-    `${HAD_TEXT} → **${USUAL} 0°, tilted down 0°**`);
+    diff(`${HAD_TEXT}`, `${USUAL} 0°, tilted down 0°`));
 });
 
 test("a layout that can't be read still gets its post", async () => {
   const site = site2({});
   site.intercept = (url) => (url.pathname.includes("/contents/exports/") ? new Response("no", { status: 500 }) : null);
   const { out, lines } = await quietly(() => change(site, HAD));
-  assert.equal(out, `As its layout has it → **${HAD_TEXT}**`);
+  assert.equal(out, diff(`As its layout has it`, `${HAD_TEXT}`));
   assert.match(lines.join("\n"), /couldn't read its layout's lobby/);
 });
 
@@ -82,10 +83,10 @@ async function relayout(was, now, lobby) {
 
 test("a new layout with a lobby of its own says where it moved, in its post, its undo's, and the Edit form", async () => {
   const { site, said, form } = await relayout(null, { at: [1.5, -2, 3.25], angle: -71.4, tilt: 43.5 }), at = "At (1.5, -2, 3.25), facing -71.4°, tilted down 43.5°";
-  assert.deepEqual(said().slice(0, 2), ["Layout", `${USUAL} 0°, tilted down 0° → **${at}**`]);
+  assert.deepEqual(said().slice(0, 2), ["Layout", diff(`${USUAL} 0°, tilted down 0°`, `${at}`)]);
   assert.equal((await form()).undo.moved, true);
   await site.post("/api/courses/undo", PLAYER, { id: "100", reason: "back" });
-  assert.deepEqual(said().slice(0, 2), ["Layout", `${at} → **${USUAL} 0°, tilted down 0°**`]);
+  assert.deepEqual(said().slice(0, 2), ["Layout", diff(`${at}`, `${USUAL} 0°, tilted down 0°`)]);
   assert.equal((await form()).redo.moved, true);
 });
 

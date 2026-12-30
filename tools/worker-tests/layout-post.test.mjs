@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-import { PLAYER, cardOf, makeSite, quietly } from "./harness.mjs";
+import { COURSES, OTHER, PLAYER, cardOf, course, makeSite, quietly } from "./harness.mjs";
 const I = createRequire(import.meta.url)("../../editor/import.js");
 
 const cps = (n, more = () => ({})) => Array.from({ length: n }, (_, i) => ({ at: [i * 10, 1, 2], ...(i < n - 1 ? { grapples: 1, piledriver: true } : {}), ...more(i) }));
@@ -62,4 +62,18 @@ test("a layout that can't be compared still gets its post", async () => {
   const { lines: said } = await quietly(() => edit(site, { log: lines(cps(6)) }));
   assert.deepEqual(fields(site).map(([name]) => name), ["Layout", "Changed by"]);
   assert.match(said.join("\n"), /couldn't tell what changed in its layout/);
+});
+
+test("everything else that changed is git-style too, as it's typed, and nothing in it ends the block", async () => {
+  const site = makeSite({ files: { [COURSES]: { lastId: 200, courses: [course(1, "Remake"), course(100, "Hundred", { description: "Old *one*", hintTexts: [{ cp: 1, text: "Jump" }, { cp: 2, text: "Swing" }] })] } } });
+  await edit(site, { name: "New-one", author: "@Other & Spiz", makers: [{ id: OTHER.id, name: "Other" }], map: "rialto", difficulty: "hard", description: "```New``` _one_", video: "https://youtu.be/bbbbbbbbbbb", hintTexts: [{ cp: 1, text: "Jump!" }, { cp: 3, text: "Go" }] });
+  assert.deepEqual(fields(site).slice(0, -1), [
+    ["Name", diff("- Hundred", "+ New-one")],
+    ["Made by", diff("- Someone", "+ @Other & Spiz")],
+    ["Map", diff("- 🇯🇵 Hanamura", "+ 🇮🇹 Rialto")],
+    ["Text hints", diff("- CP 1: Jump", "+ CP 1: Jump!", "- CP 2: Swing", "+ CP 3: Go")],
+    ["Difficulty", diff("- Not given", "+ Hard")],
+    ["Description", diff("- Old *one*", "+ '''New''' _one_")],
+    ["Video", diff("+ https://youtu.be/bbbbbbbbbbb")],
+  ]);
 });
