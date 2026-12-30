@@ -1069,6 +1069,8 @@
   "dr.hint": "Estos no se guardaron ni se publicaron, así que este navegador los conserva 30 días. Solo están en este dispositivo.",
   "dr.deleteAsk": "¿Borrar {name} de este navegador para siempre?",
   "dr.back": "Tu recorrido ha vuelto, tal como lo dejaste.",
+  "dr.edit": "Este navegador conservó cambios en este recorrido del {date} que no guardaste.",
+  "dr.putBack": "Recuperarlos",
   "wip.title": "Recorridos WIP",
   "wip.save": "Guardar en Recorridos WIP",
   "wip.saveOver": "Guardar cambios en {name}",

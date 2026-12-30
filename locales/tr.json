@@ -1069,6 +1069,8 @@
   "dr.hint": "Bunlar kaydedilmedi veya yayımlanmadı, bu yüzden bu tarayıcı onları 30 gün saklar. Yalnızca bu cihazdalar.",
   "dr.deleteAsk": "{name} bu tarayıcıdan kalıcı olarak silinsin mi?",
   "dr.back": "Parkurun bıraktığın haliyle geri geldi.",
+  "dr.edit": "Bu tarayıcı, bu parkurda {date} tarihinde yaptığın ve kaydetmediğin değişiklikleri sakladı.",
+  "dr.putBack": "Geri getir",
   "wip.title": "WIP parkurlar",
   "wip.save": "WIP parkurlara kaydet",
   "wip.saveOver": "Değişiklikleri kaydet: {name}",
