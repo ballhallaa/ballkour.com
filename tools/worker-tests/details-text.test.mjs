@@ -34,6 +34,42 @@ test("the details' own name, maker, map, and lobby are the course's", () => {
   assert.equal(I.plainData(data, () => "Hanamura"), data);
 });
 
+test("a lobby taken out of the course data comes back as Default, and that doesn't make the text an older one", () => {
+  const now = I.courseData(I.readCourseData(data)), spot = '"lobby": { "spot": [1, 2, 3], "angle": 90, "tilt": 0 }';
+  assert.match(now, /\n {2}"team": 1,\n {2}"lobby": "Default",\n {2}"sizes"/);
+  const inForm = I.textWithMakers(now, [TAGGED]);
+  for (const text of [now, inForm, now.replace(/\n/g, "\r\n")]) {
+    const gone = text.replace(/ *"lobby": "Default",\r?\n/, "");
+    assert.notEqual(gone, text);
+    assert.deepEqual([I.tidyText(gone), I.isOldFormat(gone), I.isOldFormat(text)], [I.tidyText(text), false, false]);
+    // One that's there stays as it is
+    const moved = I.tidyText(text.replace('"lobby": "Default"', spot));
+    assert.ok(moved.includes(spot));
+    assert.equal(I.readCourseData(moved).lobby.angle, 90);
+  }
+  // A comment after the line before it stays there
+  assert.match(I.numberCps(now.replace('"team": 1,\n  "lobby": "Default",', '"team": 1, // mine')), /"team": 1, \/\/ mine\n {2}"lobby": "Default",\n {2}"sizes"/);
+});
+
+test("a lobby that's null in older text says Default, and so does its spot", () => {
+  const now = I.courseData(I.readCourseData(data)), put = (lobby) => now.replace('"lobby": "Default"', `"lobby": ${lobby}`);
+  const turned = '{ "spot": "Default", "angle": 90, "tilt": 0 }', lobby = { spot: null, angle: 90, tilt: 0 };
+  for (const [was, to] of [["null", '"Default"'], ['{ "spot": null, "angle": 90, "tilt": 0 }', turned]]) {
+    assert.deepEqual([I.numberCps(put(was)), I.isOldFormat(put(was)), I.isOldFormat(put(to))], [put(to), true, false]);
+    assert.deepEqual([I.readCourseData(put(was)), I.layoutKey(put(was))], [I.readCourseData(put(to)), I.layoutKey(put(to))]);
+  }
+  // However it's put there, and read in any case
+  assert.equal(I.dataWithLobby(now, lobby), put(turned));
+  assert.equal(I.dataWithLobby(put(turned), null), now);
+  assert.equal(I.textWith(now, "lobby", lobby), put(turned));
+  assert.equal(I.courseData(I.readCourseData(put(turned))), put(turned));
+  assert.deepEqual([I.readCourseData(put('"default"')).lobby, I.readCourseData(put(turned.replace("Default", "DEFAULT"))).lobby], [null, lobby]);
+  assert.throws(() => I.readCourseData(put('"Usual"')), (e) => e.detail.startsWith('"lobby" should be "Default", or like {'));
+  // A form's details with its own, as the Edit form has a lobby that's moved
+  const inForm = I.textWithMakers(now, [TAGGED]).replace('"makers"', `"lobby": ${turned},\n  "makers"`);
+  assert.deepEqual(I.readCourseData(I.plainData(inForm, () => "")).lobby, lobby);
+});
+
 test("another maker goes in the details, not their course data too, and the rest stays as it's written", () => {
   const out = I.textWith(old, "author", 'C "x"'), all = JSON.parse(I.withoutNotes(out));
   assert.deepEqual([all.author, all.courseData.author], ['C "x"', undefined]);
