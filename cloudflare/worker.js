@@ -3204,6 +3204,8 @@ async function courseDataOf(request, env) {
                              { action: "undo" or "redo", id, v, why } → { course, courses, text (that version's) }
                              { action: "link", id } (a new private link) → { courses }
                              { action: "delete", id, v (once it's published: only if nobody saved it since) } → { courses }
+                             { action: "delete", ids: [up to MAX_WIP] } (several at once) → { courses }. All of them or none, but
+                             one that's gone already doesn't stop the rest.
      or { error }: login, gone, mine (only its owner can delete it or give it a new link), changed (with course: someone saved it since v),
      makers (with names: someone tagged would take these other makers out, see takenOut), step (nothing to undo or redo),
      full (MAX_WIP), big, rate, bad, or off */
@@ -3509,6 +3511,34 @@ async function dropWipFiles(env, owner, files) {
     if (!r.ok) console.error(`WIP courses: couldn't take out ${path.split("/").pop()}: GitHub said ${r.status}`);
   }
 }
+// The same for several courses deleted at once, in one commit: with their versions for Undo that can be hundreds of files,
+// more than one request to the Worker can take out one by one. Only the ones that are there, as GitHub refuses it all for
+// one that isn't.
+async function dropWipFilesAtOnce(env, owner, files) {
+  const headers = await runsApi(env), { repo, branch } = privateWhere(env), [account, name] = repo.split("/");
+  for (let attempt = 0; ; attempt++) {
+    const { repository } = await graphql(headers, `query($owner: String!, $repo: String!, $ref: String!, $at: String!) {
+      repository(owner: $owner, name: $repo) { ref(qualifiedName: $ref) { target { oid } } object(expression: $at) { ... on Tree { entries { name } } } } }`,
+    { owner: account, repo: name, ref: `refs/heads/${branch}`, at: `${branch}:wip-courses/${owner}` });
+    const there = new Set(((repository.object && repository.object.entries) || []).map((e) => e.name));
+    const deletions = files.map((file) => wipPath(owner, file)).filter((path) => there.has(path.split("/").pop())).map((path) => ({ path }));
+    if (!deletions.length) return;
+    try {
+      await graphql(headers, `mutation($input: CreateCommitOnBranchInput!) { createCommitOnBranch(input: $input) { commit { oid } } }`, {
+        input: {
+          branch: { repositoryNameWithOwner: repo, branchName: branch },
+          expectedHeadOid: repository.ref.target.oid,
+          message: { headline: "chore: take out deleted WIP courses' texts" },
+          fileChanges: { deletions },
+        },
+      });
+      return;
+    } catch (e) {
+      // Something else was saved in between (see renameAll)
+      if (!/expect/i.test(e.message) || attempt >= 2) throw e;
+    }
+  }
+}
 async function wipCourses(request, env, ctx) {
   if (request.method !== "GET" && request.method !== "POST") return answer(405, { error: "bad" });
   const url = new URL(request.url);
@@ -3551,6 +3581,22 @@ async function wipCourses(request, env, ctx) {
   // Someone blocked can still take one out. Saving one can DM the makers it tags.
   if (body.action !== "delete" && !comparing && (await isBlocked(env, user))) return answer(403, { error: "blocked" });
   const id = body.id === undefined || body.id === null ? "" : String(body.id);
+
+  if (body.action === "delete" && body.ids !== undefined) {
+    const ids = Array.isArray(body.ids) ? [...new Set(body.ids)] : [];
+    if (!ids.length || ids.length > MAX_WIP || ids.some((x) => typeof x !== "string")) return answer(400, { error: "bad" });
+    let gone = [];
+    const saved = await editWip(env, (data) => {
+      gone = data.courses.filter((c) => ids.includes(c.id) && maySeeWip(c, user));
+      if (!gone.length) return { error: "gone", status: 404 };
+      if (gone.some((c) => c.owner !== user.id)) return { error: "mine", status: 403 };
+      data.courses = data.courses.filter((c) => !gone.includes(c));
+      return { message: gone.length === 1 ? `chore: delete the WIP course ${gone[0].name}` : `chore: delete ${gone.length} WIP courses`, data };
+    });
+    if (saved.error) return answer(saved.status, { error: saved.error });
+    ctx.waitUntil(dropWipFilesAtOnce(env, user.id, gone.flatMap((c) => wipLeft(c, null))).catch((e) => console.error(`WIP courses: couldn't take out ${gone.length} courses' texts: ${(e && e.message) || e}`)));
+    return answer(200, { courses: await wipList(env, saved.data, user) });
+  }
 
   if (body.action === "delete") {
     let gone = null;

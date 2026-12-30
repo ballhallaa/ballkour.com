@@ -117,13 +117,20 @@ export function makeSite({ files = {}, env = {}, sent = [1, 100] } = {}) {
     if (query.includes("createCommitOnBranch")) {
       const { expectedHeadOid, message: said, fileChanges } = variables.input;
       if (expectedHeadOid !== oid()) return reply({ errors: [{ message: `Expected branch to point to "${expectedHeadOid}" but it did not.` }] });
-      for (const f of fileChanges.additions || []) data.set(f.path, unb64(f.contents));
-      for (const f of fileChanges.deletions || []) data.delete(f.path);
+      const repo = variables.input.branch.repositoryNameWithOwner, files = repos[repo];
+      const missing = (fileChanges.deletions || []).find((f) => !files.has(f.path));
+      if (missing) return reply({ errors: [{ message: `A path was requested for deletion which does not exist: ${missing.path}` }] });
+      for (const f of fileChanges.additions || []) files.set(f.path, unb64(f.contents));
+      for (const f of fileChanges.deletions || []) files.delete(f.path);
       head++;
-      site.commits.push({ repo: REPO, message: said.headline, files: (fileChanges.additions || []).map((f) => f.path) });
+      site.commits.push({ repo, message: said.headline, files: [...(fileChanges.additions || []), ...(fileChanges.deletions || [])].map((f) => f.path) });
       return reply({ data: { createCommitOnBranch: { commit: { oid: oid() } } } });
     }
-    if (query.includes("ref(qualifiedName")) return reply({ data: { repository: { ref: { target: { oid: oid() } } } } });
+    if (query.includes("ref(qualifiedName")) {
+      // With a folder's files, when it asks for those too
+      const folder = variables.at && `${variables.at.split(":")[1]}/`, files = folder ? [...repos[`${variables.owner}/${variables.repo}`].keys()].filter((k) => k.startsWith(folder)) : [];
+      return reply({ data: { repository: { ref: { target: { oid: oid() } }, ...(folder ? { object: files.length ? { entries: files.map((k) => ({ name: k.slice(folder.length) })) } : null } : {}) } } });
+    }
     if (/:leaderboards$/.test(variables.at || "")) {
       const entries = [...data].filter(([k]) => /^leaderboards\/[^/]+$/.test(k)).map(([k, v]) => ({ name: k.slice("leaderboards/".length), object: { text: v, isTruncated: false } }));
       return reply({ data: { repository: { object: { entries } } } });
