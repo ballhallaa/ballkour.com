@@ -42,3 +42,19 @@ test("a post that would be too long for Discord has its reason cut, and the cour
   assert.ok(size(e) <= 6000 && size(e) > 5900, `${size(e)} letters`);
   assert.match(e.description, /^\*\*Why the map changed\*\*\n> (\\\*)+…\n\*\*Why it's broken\*\*\n> (\\_){300}$/);
 });
+
+test("a reason keeps its line breaks, saved and posted", async () => {
+  const site = makeSite(), kept = "* Fixed CP 4\n* New hints\n\nMore soon";
+  assert.equal((await edit(site, PLAYER, { reason: "  * Fixed  CP 4 \r\n* New\thints\n\n \n\nMore soon\n" })).status, 200);
+  assert.equal(line(site).edits.at(-1).reason, kept);
+  assert.equal(post(site).description, "**Why the map changed**\n>>> \\* Fixed CP 4\n\\* New hints\n\nMore soon");
+  // An undo's too
+  assert.equal((await site.post("/api/courses/undo", PLAYER, { id: "100", reason: "One\nTwo" })).status, 200);
+  assert.equal(line(site).edits.at(-1).reason, "One\nTwo");
+  assert.equal(post(site).description, "**Why it was undone**\n>>> One\nTwo");
+  // Beside why it's broken, each line is in the quote
+  await edit(site, PLAYER, { reason: "One\n\nTwo", broken: true, brokenReason: "Stuck" });
+  assert.equal(post(site).description, "**Why the map changed**\n> One\n> \n> Two\n**Why it's broken**\n> Stuck");
+  // Only line breaks isn't a reason
+  assert.deepEqual((await edit(site, PLAYER, { map: "ilios", reason: "\n \n" })).body, { error: "reason" });
+});

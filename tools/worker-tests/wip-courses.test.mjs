@@ -384,7 +384,7 @@ test("a big change is cut to what Discord takes, and odd text never stops a save
 test("why it changed is quoted at the top of the DM, only when they said, and saved nowhere", async () => {
   const { site, dms, said } = await changes(made(line), made(line.slice(1)), { why: " Too *long*,\n @everyone said " });
   assert.deepEqual(dms.map((d) => d.to).sort(), [PLAYER.id, OTHER.id]);
-  for (const d of dms) assert.equal(d.embeds[0].description, "**Why**\n>>> Too \\*long\\*, @everyone said");
+  for (const d of dms) assert.equal(d.embeds[0].description, "**Why**\n>>> Too \\*long\\*,\n@everyone said");
   assert.ok(said.Checkpoints);
   assert.doesNotMatch(JSON.stringify([site.read("wip-courses.json", PRIVATE_REPO), await list(site, PLAYER)]), /everyone/);
   for (const why of [undefined, "", " \n "]) assert.equal((await changes(made(line), made(line.slice(1)), { why })).dms[0].embeds[0].description, undefined);
