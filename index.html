@@ -2451,6 +2451,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     <symbol id="i-down" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></g></symbol>
     <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M7 4.5v15a1 1 0 0 0 1.52.85l12-7.5a1 1 0 0 0 0-1.7l-12-7.5A1 1 0 0 0 7 4.5Z"/></symbol>
     <symbol id="i-upload" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></g></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></g></symbol>
     <symbol id="i-voice" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></g></symbol>
     <symbol id="i-notes" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 13H8"/><path d="M16 17H8"/><path d="M16 13h-2"/></g></symbol>
     <!-- The game's Paste settings button (orange, a page with a plus over a second page) -->
@@ -2714,7 +2715,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
               <div class="sc-file-row">
                 <button class="btn btn-sm" type="button" id="mc-new-data-copy" hidden><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span data-i18n="sc.detailsCopy">Copy details</span></button>
                 <button class="btn btn-sm" type="button" id="mc-new-data-paste"><svg class="icon" aria-hidden="true"><use href="#i-clipboard"/></svg><span data-i18n="sc.detailsPaste">Paste details</span></button>
-                <button class="btn btn-sm" type="button" id="mc-new-data-download" hidden><span data-i18n="ed.download">Download</span></button>
+                <button class="btn btn-sm" type="button" id="mc-new-data-download" hidden><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span data-i18n="ed.download">Download</span></button>
               </div>
               <!-- Where the browser doesn't let the page read the clipboard -->
               <textarea id="mc-new-data-box" rows="3" spellcheck="false" autocomplete="off" hidden data-i18n-aria="sc.detailsBox" aria-label="Paste the details here" data-i18n-placeholder="sc.detailsBox" placeholder="Paste the details here"></textarea>
@@ -2748,7 +2749,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
               <span class="cc-meta"></span>
               <div class="sc-file-row">
                 <button class="btn btn-sm" type="button" data-mc-copy><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span data-i18n="ed.copy">Copy</span></button>
-                <button class="btn btn-sm" type="button" data-mc-download><span data-i18n="ed.download">Download</span></button>
+                <button class="btn btn-sm" type="button" data-mc-download><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span data-i18n="ed.download">Download</span></button>
               </div>
               <div data-mc-clip="/assets/paste-settings.mp4?v=3"></div>
             </div>
@@ -2835,7 +2836,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
               <div class="sc-file-row">
                 <button class="btn btn-sm" type="button" id="mc-data-copy"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span data-i18n="sc.detailsCopy">Copy details</span></button>
                 <button class="btn btn-sm" type="button" id="mc-data-paste"><svg class="icon" aria-hidden="true"><use href="#i-clipboard"/></svg><span data-i18n="sc.detailsPaste">Paste details</span></button>
-                <button class="btn btn-sm" type="button" id="mc-data-download"><span data-i18n="ed.download">Download</span></button>
+                <button class="btn btn-sm" type="button" id="mc-data-download"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span data-i18n="ed.download">Download</span></button>
                 <button class="btn btn-sm" type="button" data-mc-submit><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg><span data-i18n="ed.submit">Review and submit course</span></button>
               </div>
               <!-- Old details, put in the newest format as they're read (see "Older details") -->
@@ -2845,7 +2846,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
                 <div class="sc-file-row">
                   <button class="btn btn-sm btn-primary" type="button" data-update><span data-i18n="upd.update">Update</span></button>
                   <button class="btn btn-sm" type="button" data-update-copy><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span data-i18n="ed.copy">Copy</span></button>
-                  <button class="btn btn-sm" type="button" data-update-download><span data-i18n="ed.download">Download</span></button>
+                  <button class="btn btn-sm" type="button" data-update-download><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span data-i18n="ed.download">Download</span></button>
                 </div>
               </div>
               <!-- Where the browser doesn't let the page read the clipboard -->
@@ -2886,7 +2887,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
               <div class="sc-file-row">
                 <button class="btn btn-sm btn-primary" type="button" data-mc-make="play" data-i18n="ed.make">Make Workshop code</button>
                 <button class="btn btn-sm" type="button" data-mc-copy><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span data-i18n="ed.copy">Copy</span></button>
-                <button class="btn btn-sm" type="button" data-mc-download><span data-i18n="ed.download">Download</span></button>
+                <button class="btn btn-sm" type="button" data-mc-download><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span data-i18n="ed.download">Download</span></button>
               </div>
             </div>
             <div class="mc-build field-wide" data-mc-build="editor">
@@ -2897,7 +2898,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
               <div class="sc-file-row">
                 <button class="btn btn-sm" type="button" data-mc-make="editor" data-i18n="ed.makeNew">Make editor code</button>
                 <button class="btn btn-sm" type="button" data-mc-copy><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span data-i18n="ed.copy">Copy</span></button>
-                <button class="btn btn-sm" type="button" data-mc-download><span data-i18n="ed.download">Download</span></button>
+                <button class="btn btn-sm" type="button" data-mc-download><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span data-i18n="ed.download">Download</span></button>
                 <button class="btn btn-sm" type="button" id="mc-reimport"><span data-i18n="ed.reimport">Reimport</span></button>
               </div>
             </div>
@@ -2922,7 +2923,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
               <div class="sc-file-row">
                 <button class="btn btn-sm" type="button" data-mc-make="lobby" data-i18n="ed.makeFinder">Make lobby code</button>
                 <button class="btn btn-sm" type="button" data-mc-copy><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span data-i18n="ed.copy">Copy</span></button>
-                <button class="btn btn-sm" type="button" data-mc-download><span data-i18n="ed.download">Download</span></button>
+                <button class="btn btn-sm" type="button" data-mc-download><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span data-i18n="ed.download">Download</span></button>
               </div>
               <div class="field" id="mc-lobby-drop">
                 <label class="mc-ask" for="mc-lobby-pasted"><span data-i18n-html="ed.lobbyLog">Then pick or drop that game’s <b>log file</b>, or paste the log here</span></label>
@@ -3114,7 +3115,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
               <div class="sc-file-row">
                 <button class="btn btn-sm btn-primary" type="button" data-update><span data-i18n="upd.update">Update</span></button>
                 <button class="btn btn-sm" type="button" data-update-copy><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span data-i18n="ed.copy">Copy</span></button>
-                <button class="btn btn-sm" type="button" data-update-download><span data-i18n="ed.download">Download</span></button>
+                <button class="btn btn-sm" type="button" data-update-download><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span data-i18n="ed.download">Download</span></button>
               </div>
             </div>
             <textarea id="sc-details-box" rows="3" spellcheck="false" autocomplete="off" hidden data-i18n-aria="sc.detailsBox" aria-label="Paste the details here" data-i18n-placeholder="sc.detailsBox" placeholder="Paste the details here"></textarea>
@@ -9956,7 +9957,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     return status + `<p class="cc-paste" data-path-icon="paste-settings">${safeHtml(t("cc.paste"))}</p>` +
       `<div class="cc-build"><span class="cc-meta${tooBig ? " too-big" : ""}">${esc(t("cc.elements", { count: j.build.elements.toLocaleString(htmlLang()) }))}</span>` +
       `<button class="btn btn-primary" type="button" data-cc-copy>${icon("copy")}<span>${esc(t("cc.copy"))}</span></button>` +
-      `<button class="btn" type="button" data-cc-download>${esc(t("cc.download"))}</button></div>`;
+      `<button class="btn" type="button" data-cc-download>${icon("download")}<span>${esc(t("cc.download"))}</span></button></div>`;
   }
   /* Whoever can change the course, as its Edit button on the list shows for (see renderScEditStyle): an admin, the
      one who sent it, or a maker it tags. To edit then has an Edit course button that opens that form, so its export can go straight in
