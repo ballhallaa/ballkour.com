@@ -1193,6 +1193,7 @@
   "ed.elements": "{count} elementi",
   "ed.tooBig": "{count} elementi: più dei 32.768 del Workshop, quindi non si potrà incollare. Togli qualche checkpoint o suggerimento.",
   "ed.copied": "Copiato",
+  "ed.pasted": "Incollato",
   "ed.err.read": "Impossibile leggere quel file.",
   "ed.err.no-export": "In quel log non c’è nessun percorso. Ospita l’editor con il file di log del gioco attivo (Options → Gameplay → General: Enable Workshop Inspector e Enable Workshop Inspector Log File), poi scegli il log di quella partita.",
   "ed.err.export-incomplete": "Non è stato possibile leggere il percorso in quel log. Ospita di nuovo l’editor e scegli il log di quella partita.",

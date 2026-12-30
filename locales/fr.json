@@ -1193,6 +1193,7 @@
   "ed.elements": "{count} éléments",
   "ed.tooBig": "{count} éléments : plus que les 32 768 du Workshop, donc impossible à coller. Retire quelques points de contrôle ou indices.",
   "ed.copied": "Copié",
+  "ed.pasted": "Collé",
   "ed.err.read": "Impossible de lire ce fichier.",
   "ed.err.no-export": "Ce journal ne contient aucun parcours. Héberge l’éditeur avec le fichier journal du jeu activé (Options → Gameplay → General : Enable Workshop Inspector et Enable Workshop Inspector Log File), puis choisis le journal de cette partie.",
   "ed.err.export-incomplete": "Impossible de lire le parcours dans ce journal. Héberge à nouveau l’éditeur et choisis le journal de cette partie.",

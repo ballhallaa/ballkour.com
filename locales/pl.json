@@ -1193,6 +1193,7 @@
   "ed.elements": "{count} elementów",
   "ed.tooBig": "{count} elementów: ponad 32 768 Warsztatu, więc nie da się tego wkleić. Usuń kilka punktów kontrolnych lub podpowiedzi.",
   "ed.copied": "Skopiowano",
+  "ed.pasted": "Wklejono",
   "ed.err.read": "Nie udało się odczytać tego pliku.",
   "ed.err.no-export": "W tym logu nie ma trasy. Hostuj edytor z włączonym plikiem logu gry (Options → Gameplay → General: Enable Workshop Inspector i Enable Workshop Inspector Log File), potem wybierz log z tego meczu.",
   "ed.err.export-incomplete": "Nie udało się odczytać trasy z tego logu. Hostuj edytor jeszcze raz i wybierz log z tego meczu.",

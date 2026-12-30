@@ -1193,6 +1193,7 @@
   "ed.elements": "{count} elementos",
   "ed.tooBig": "{count} elementos: acima dos 32.768 do Workshop, então não vai colar. Tire alguns pontos de controle ou dicas.",
   "ed.copied": "Copiado",
+  "ed.pasted": "Colado",
   "ed.err.read": "Não foi possível ler esse arquivo.",
   "ed.err.no-export": "Esse log não tem nenhum percurso. Hospede o editor com o arquivo de log do jogo ligado (Options → Gameplay → General: Enable Workshop Inspector e Enable Workshop Inspector Log File) e depois escolha o log dessa partida.",
   "ed.err.export-incomplete": "Não deu para ler o percurso nesse log. Hospede o editor de novo e escolha o log dessa partida.",

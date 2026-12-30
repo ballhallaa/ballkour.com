@@ -1193,6 +1193,7 @@
   "ed.elements": "{count}要素",
   "ed.tooBig": "{count}要素：ワークショップの上限32,768を超えているため貼り付けできません。チェックポイントかヒントをいくつか減らしてください。",
   "ed.copied": "コピーしました",
+  "ed.pasted": "貼り付けました",
   "ed.err.read": "そのファイルを読み込めませんでした。",
   "ed.err.no-export": "そのログにはコースがありません。ゲームのログファイルをオンにして（Options → Gameplay → General：Enable Workshop Inspector と Enable Workshop Inspector Log File）エディターをホストし、そのマッチのログを選んでください。",
   "ed.err.export-incomplete": "そのログのコースを読み取れませんでした。もう一度エディターをホストして、そのマッチのログを選んでください。",

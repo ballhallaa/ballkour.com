@@ -1193,6 +1193,7 @@
   "ed.elements": "{count}個元素",
   "ed.tooBig": "{count} 個元素：超過了工作坊的 32,768 上限，無法貼上。請刪掉一些檢查點或提示。",
   "ed.copied": "已複製",
+  "ed.pasted": "已貼上",
   "ed.err.read": "無法讀取該檔案。",
   "ed.err.no-export": "那份日誌裡沒有關卡。請開啟遊戲的記錄檔（Options → Gameplay → General：Enable Workshop Inspector 和 Enable Workshop Inspector Log File）後主持編輯器，然後選擇那場比賽的日誌。",
   "ed.err.export-incomplete": "無法讀取那份日誌中的關卡。請重新主持編輯器，並選擇那場比賽的日誌。",

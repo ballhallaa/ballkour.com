@@ -1220,6 +1220,7 @@
   "ed.elements": "{count} elements",
   "ed.tooBig": "{count} elements: over Workshop’s 32,768, so it won’t paste. Take out some checkpoints or hints.",
   "ed.copied": "Copied",
+  "ed.pasted": "Pasted",
   "ed.err.read": "Couldn’t read that file.",
   "ed.err.no-export": "That log has no course in it. Host the editor with the game’s log file on (Options → Gameplay → General: Enable Workshop Inspector and Enable Workshop Inspector Log File), then pick that match’s log.",
   "ed.err.export-incomplete": "Couldn’t read the course in that log. Host the editor again and pick that match’s log.",

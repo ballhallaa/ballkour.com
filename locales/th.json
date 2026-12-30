@@ -1193,6 +1193,7 @@
   "ed.elements": "{count} องค์ประกอบ",
   "ed.tooBig": "{count} องค์ประกอบ: เกิน 32,768 ของ Workshop จึงวางไม่ได้ ลองเอาเช็กพอยต์หรือคำใบ้ออกบ้าง",
   "ed.copied": "คัดลอกแล้ว",
+  "ed.pasted": "วางแล้ว",
   "ed.err.read": "อ่านไฟล์นั้นไม่ได้",
   "ed.err.no-export": "ล็อกนั้นไม่มีด่าน ให้โฮสต์ตัวแก้ไขโดยเปิดไฟล์ล็อกของเกมไว้ (Options → Gameplay → General: Enable Workshop Inspector และ Enable Workshop Inspector Log File) แล้วเลือกล็อกของแมตช์นั้น",
   "ed.err.export-incomplete": "อ่านด่านในล็อกนั้นไม่ได้ ให้โฮสต์ตัวแก้ไขอีกครั้งแล้วเลือกล็อกของแมตช์นั้น",

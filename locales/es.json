@@ -1193,6 +1193,7 @@
   "ed.elements": "{count} elementos",
   "ed.tooBig": "{count} elementos: más de los 32 768 del Workshop, así que no se podrá pegar. Quita algunos puntos de control o pistas.",
   "ed.copied": "Copiado",
+  "ed.pasted": "Pegado",
   "ed.err.read": "No se pudo leer ese archivo.",
   "ed.err.no-export": "Ese registro no tiene ningún recorrido. Aloja el editor con el archivo de registro del juego activado (Options → Gameplay → General: Enable Workshop Inspector y Enable Workshop Inspector Log File) y luego elige el registro de esa partida.",
   "ed.err.export-incomplete": "No se pudo leer el recorrido de ese registro. Vuelve a alojar el editor y elige el registro de esa partida.",
