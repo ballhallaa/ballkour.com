@@ -681,6 +681,9 @@ main:focus { outline: none; }
 /* Show me how, under the steps: the paste clip, there only once it's pressed (it loads then) */
 .steps-how { display: grid; justify-items: start; gap: 10px; padding: 0 18px 14px 50px; background: rgba(0, 223, 176, .035); }
 .steps-how .sc-howto { width: 100%; }
+/* Why the courses are pasted in rather than loaded with a share code, small, as the steps are what most came for */
+.steps-why { margin: 0; font: 500 13px/1.5 var(--body); color: var(--ink-3); }
+.steps-why b { font-weight: 600; color: var(--ink-2); }
 #steps-how .chev { width: 14px; height: 14px; transition: transform .15s; }
 #steps-how[aria-expanded="true"] .chev { transform: rotate(180deg); }
 @media (max-width: 520px) { .steps-how { padding-left: 18px; } }
@@ -2634,6 +2637,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
             </div>
           </div>
         </figure>
+        <p class="steps-why" data-i18n-html="steps.why"><b>Why no share code?</b> Overwatch only lets us update one every few minutes, and we have over a dozen courses.</p>
       </div>
       <!-- Make your own: one row for Make a course (ballkour.com/make-course) and Submit a course (/submit-course), each a
            button that opens its part under the row, one at a time (see openSubmitCourse). They were a section each until

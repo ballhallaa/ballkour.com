@@ -182,6 +182,7 @@
   "ed.logLag": "If players start lagging because the Workshop Inspector has recorded a lot of course data, export your course data here and restart the match with the new code.",
   "steps.goto": "In Overwatch, go to <b>Play → More → Custom Games → Create</b>.",
   "steps.get": "Press <b>Get code</b> on a course below, copy its code, then paste it in-game with <b>Settings → Paste settings</b>.",
+  "steps.why": "<b>Why no share code?</b> Overwatch only lets us update one every few minutes, and we have over a dozen courses.",
   "ed.pasteLog": "Pick or drop the game’s <b>log file</b>, or paste the log here",
   "ed.paste": "Paste it in-game with <b>Settings → Paste settings</b>.",
   "ed.lobbyLog": "Then pick or drop that game’s <b>log file</b>, or paste the log here",
