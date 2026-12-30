@@ -19,6 +19,7 @@
   "steps.start": "Lancez la partie.",
   "steps.luck": "Bonne chance !",
   "steps.how": "Montre-moi comment",
+  "steps.why": "<b>Pourquoi pas de code de partage ?</b> Overwatch ne nous laisse en mettre à jour qu’un toutes les quelques minutes, et nous avons plus d’une douzaine de parcours.",
   "make.title": "Crée le tien",
   "make.text": "Crée un parcours sur n’importe quelle carte, puis envoie-le pour qu’il ait son propre classement.",
   "make.open": "Créer un parcours",

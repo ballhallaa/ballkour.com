@@ -19,6 +19,7 @@
   "steps.start": "Inicia la partida.",
   "steps.luck": "¡Buena suerte!",
   "steps.how": "Muéstrame cómo",
+  "steps.why": "<b>¿Por qué no hay un código para compartir?</b> Overwatch solo nos deja actualizar uno cada pocos minutos, y tenemos más de una docena de recorridos.",
   "make.title": "Crea el tuyo",
   "make.text": "Crea un recorrido en cualquier mapa y luego envíalo para que tenga su propia clasificación.",
   "make.open": "Crear un recorrido",

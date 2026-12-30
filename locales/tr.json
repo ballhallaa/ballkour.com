@@ -19,6 +19,7 @@
   "steps.start": "Maçı başlat.",
   "steps.luck": "Bol şans!",
   "steps.how": "Nasıl yapıldığını göster",
+  "steps.why": "<b>Neden paylaşım kodu yok?</b> Overwatch birkaç dakikada yalnızca bir kodu güncellememize izin veriyor ve bir düzineden fazla parkurumuz var.",
   "make.title": "Kendin yap",
   "make.text": "İstediğin haritada bir parkur oluştur, sonra kendi sıralama tablosu olması için gönder.",
   "make.open": "Parkur oluştur",
