@@ -729,7 +729,8 @@ main:focus { outline: none; }
 .sc-editing { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 10px 12px; border: 1px solid rgba(79, 163, 255, .4); border-radius: 10px; background: rgba(79, 163, 255, .08); font: 600 14px/1.35 var(--body); color: var(--ink); }
 .sc-form #sc-reason { min-height: 60px; font: 500 15px/1.4 var(--body); }
 /* Delete: a button by Edit on the sender's list, and under the form while a course is changed, which opens what it
-   does, a reason, and Delete for good after a 3-second wait (see "Deleting a course") */
+   does, a reason, and Delete for good after a 3-second wait (see "Deleting a course"). A WIP course's Delete opens one
+   too, with no reason (see tickWipDel). */
 .sc-del-act { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
 /* Archive is the plain one, with Retired's flag; Delete, which leaves nothing behind, is red */
 .sc-del-go[data-sc-del-purge], .sc-del-yes { color: var(--coral); border-color: rgba(255, 106, 79, .45); }
@@ -13897,6 +13898,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   const SC_DEL_WAIT = 3000;
   let scDel = { id: "", where: "", purge: false, ready: 0, reason: "", err: "" };
   let scDelTimer = 0;
+  const delLeft = (ready) => Math.max(0, Math.ceil(((ready || 0) - Date.now()) / 1000)); // the seconds left, for a WIP course's too (see tickWipDel)
   const scDelCourse = () => (scDel.where === "hidden" && hiddenList && hiddenList.find((x) => x.id === scDel.id)) || [...scSent, ...scList].find((x) => x && x.id === scDel.id && x.status === "approved") || null;
   // The words that change between Archive and Delete
   const scDelKey = (k) => (scDel.purge ? k.replace("sc.del", "sc.purge") : k);
@@ -13907,7 +13909,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   }).join("");
   function scDelBoxHtml(c, where) {
     const theirs = sentByMe(c);
-    const left = Math.max(0, Math.ceil((scDel.ready - Date.now()) / 1000));
+    const left = delLeft(scDel.ready);
     return `<div class="sc-del" data-sc-del-box="${esc(c.id)}">` +
       `<p class="sc-del-q">${esc(t(scDelKey("sc.delAsk"), { n: c.n, map: (MAP_FLAGS[c.map] || ["", c.map]).join(" ").trim(), name: c.name }))}</p>` +
       `<span class="field-hint">${esc(t(scDelKey("sc.delHint")))}</span>` +
@@ -13938,7 +13940,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   function tickScDel() {
     clearInterval(scDelTimer);
     scDelTimer = setInterval(() => {
-      const left = Math.max(0, Math.ceil((scDel.ready - Date.now()) / 1000));
+      const left = delLeft(scDel.ready);
       document.querySelectorAll("[data-sc-del-yes]").forEach((b) => {
         b.disabled = left > 0;
         b.querySelector("span").textContent = left ? t(scDelKey("sc.delWait"), { s: left }) : t(scDelKey("sc.delYes"));
@@ -16311,7 +16313,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     let wip = null; // the one that's open, as it was opened or last saved: { id, v, text, makers, blank (only started), picks (picksKey, for one of those) }
     let wipFields = ""; // the id of the open one whose difficulty, description, and video are in the boxes
     let wipBusy = false;
-    let wipAsk = { id: "", act: "", err: "" }; // the one being asked about on the list: "open", "delete", or "link" (a new private link, done: it has it)
+    let wipAsk = { id: "", act: "", err: "" }; // the one being asked about on the list: "open", "delete", or "link" (a new private link, done: it has it). ready: when Delete for good can be pressed (see tickWipDel)
     let wipOver = ""; // the one someone else saved meanwhile, which the next press goes over
     let wipKept = null; // the course from before signing in
     let wipChecking = false; // while it's busy: whether it's what changed that's being asked for
@@ -16515,9 +16517,13 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       const row = (c) => {
         const asked = wipAsk.id === c.id, name = c.name;
         const btn = (act, ic, key, label) => `<button class="btn btn-sm" type="button" data-wip-${act}="${esc(c.id)}"${label ? ` aria-label="${esc(t(label, { name }))}"` : ""}${wipBusy ? " disabled" : ""}>${icon(ic)}<span>${esc(t(key))}</span></button>`;
+        const left = delLeft(wipAsk.ready);
         return wipCard(c,
-          (asked && wipAsk.act ? `<div class="rev-ask" role="group"><span class="rev-q">${esc(t({ open: "wip.openAsk", link: "wip.linkAsk" }[wipAsk.act] || "wip.deleteAsk", { name }))}</span>` +
-              btn("yes", { open: "pencil", link: "link" }[wipAsk.act] || "x", { open: "wip.open", link: "wip.linkNew" }[wipAsk.act] || "wip.delete") +
+          (asked && wipAsk.act === "delete" ? `<div class="sc-del" role="group" aria-label="${esc(t("wip.deleteLabel", { name }))}"><p class="sc-del-q">${esc(t("wip.deleteAsk", { name }))}</p>` +
+              `<div class="sc-del-act"><button class="btn btn-sm sc-del-yes" type="button" data-wip-yes="${esc(c.id)}"${wipBusy || left ? " disabled" : ""}>${icon("x")}<span>${esc(wipDelWords(left))}</span></button>` +
+              `<button class="btn btn-sm" type="button" data-wip-no="${esc(c.id)}"${wipBusy ? " disabled" : ""}><span>${esc(t("rev.cancel"))}</span></button></div></div>`
+            : asked && wipAsk.act ? `<div class="rev-ask" role="group"><span class="rev-q">${esc(t(wipAsk.act === "open" ? "wip.openAsk" : "wip.linkAsk", { name }))}</span>` +
+              (wipAsk.act === "open" ? btn("yes", "pencil", "wip.open") : btn("yes", "link", "wip.linkNew")) +
               `<button class="btn btn-sm" type="button" data-wip-no="${esc(c.id)}"${wipBusy ? " disabled" : ""}><span>${esc(t("rev.cancel"))}</span></button></div>`
             : `<span class="rev-line">` +
               btn("open", "pencil", "wip.open", "wip.openLabel") + (c.mine ? btn("delete", "x", "wip.delete", "wip.deleteLabel") : "") + `</span>`) +
@@ -16529,6 +16535,22 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
           (asked && wipAsk.done ? `<p class="sc-found ok" role="status">${icon("check")}<span>${esc(t("wip.linkMade"))}</span></p>` : ""));
       };
       wipBox.innerHTML = `${wipTitle("wip.title", wips.length)}<p class="wip-hint">${esc(t("wip.linkHint"))}</p><ul class="rev-list">${wips.map(row).join("")}</ul>`;
+    }
+    /* Delete opens the same box a published course's does (see "Archive and Delete"): Delete for good can't be pressed for
+       its first 3 seconds, with the ones left on it (user, 2026-12-30). Every quarter second until it can, or until the
+       box is closed. */
+    const wipDelWords = (left) => (left ? t("sc.purgeWait", { s: left }) : t("sc.purgeYes"));
+    let wipDelTimer = 0;
+    function tickWipDel() {
+      clearInterval(wipDelTimer);
+      wipDelTimer = setInterval(() => {
+        const left = delLeft(wipAsk.ready), b = wipAsk.act === "delete" && $("[data-wip-yes]", wipBox);
+        if (b) {
+          b.disabled = wipBusy || left > 0;
+          $("span", b).textContent = wipDelWords(left);
+        }
+        if (!left || !b) clearInterval(wipDelTimer);
+      }, 250);
     }
     // One saved as New Course goes by its map's name here too
     const wipNamed = (c) => (isUnnamed(c.name, c.map) ? { ...c, name: nameFor(c.map) } : c);
@@ -16939,8 +16961,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       if (wipOpen && !wipUnsaved()) return openWip(wipOpen);
       if (wipYes) return ({ open: openWip, link: newWipLink }[wipAsk.act] || deleteWip)(wipYes);
       const id = wipOpen || wipDelete || wipLink || wipNo, was = wipAsk.act;
-      wipAsk = { id: wipNo ? "" : id, act: wipOpen ? "open" : wipDelete ? "delete" : wipLink ? "link" : "", err: "" };
+      wipAsk = { id: wipNo ? "" : id, act: wipOpen ? "open" : wipDelete ? "delete" : wipLink ? "link" : "", err: "", ...(wipDelete ? { ready: Date.now() + SC_DEL_WAIT } : {}) };
       renderWips();
+      if (wipDelete) tickWipDel();
       if (wipNo) wipFocus(was, id); else wipFocus("no", id);
     });
     ["wip", "sc-wip"].forEach((part) => wipWhy(part).addEventListener("input", () => countWhy(part)));
