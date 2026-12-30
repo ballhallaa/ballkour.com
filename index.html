@@ -10014,6 +10014,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const tooBig = j.build.elements > 32768;
     return status + `<p class="cc-paste" data-path-icon="paste-settings">${safeHtml(t("cc.paste"))}</p>` +
       `<div class="cc-build"><span class="cc-meta${tooBig ? " too-big" : ""}">${esc(t("cc.elements", { count: j.build.elements.toLocaleString(htmlLang()) }))}</span>` +
+      // Under Preview's To edit, Make a course's Reimport: back to the form's Export, for the log of the game it's for.
+      // Without a preview, Edit course does that.
+      (ccPreview && ccCodeFor() === "edit" ? `<button class="btn" type="button" data-cc-reimport>${icon("upload")}<span>${esc(t("ed.reimport"))}</span></button>` : "") +
       `<button class="btn btn-primary" type="button" data-cc-copy>${icon("copy")}<span>${esc(t("cc.copy"))}</span></button>` +
       `<button class="btn" type="button" data-cc-download>${icon("download")}<span>${esc(t("cc.download"))}</span></button></div>`;
   }
@@ -10612,6 +10615,16 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         scf("log").scrollIntoView({ block: "center", behavior: reduced ? "auto" : "smooth" });
         scf("log").focus({ preventScroll: true });
       } else scStartEdit(c.id, "log");
+      return;
+    }
+    // Reimport, in a preview: the Edit form is under the dialog, as it was. The last log is selected, so pasting the new
+    // one replaces it.
+    if (e.target.closest("[data-cc-reimport]")) {
+      cc.close();
+      showLink(editUrl(ccCourse.n)); // it can be the page's by now, from where it was scrolled to
+      scf("log").scrollIntoView({ block: "center", behavior: reduced ? "auto" : "smooth" });
+      scf("log").focus({ preventScroll: true });
+      scf("log").select();
       return;
     }
     const copy = e.target.closest("[data-cc-copy]");
