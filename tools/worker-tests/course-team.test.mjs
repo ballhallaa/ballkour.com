@@ -54,3 +54,20 @@ test("its export, post, and Undo have the team", async () => {
   assert.equal("team" in line(site), false);
   assert.equal(last(), "2 checkpoints, 0 hints, team 2's spawn → **2 checkpoints, 0 hints, team 1's spawn, 29,570 elements**");
 });
+
+test("a new layout's elements are compared with the old one's as counted now, in its post and Undo's", async () => {
+  const site = makeSite();
+  await edit(site, { log: lines(text), elements: 28515 });
+  const last = () => site.posts.filter((p) => p.channel === "edits").at(-1).embeds[0].fields.find((f) => f.name === "Layout").value;
+  const moved = lines(text.replace("[10, 1, 2]", "[12, 1, 2]"));
+  assert.equal((await edit(site, { log: moved, elements: 25533, elementsWas: 24825 })).status, 200);
+  assert.equal(last(), "2 checkpoints, 0 hints, 24,825 elements → **2 checkpoints, 0 hints, 25,533 elements**");
+  await site.post("/api/courses/undo", PLAYER, { id: "100", reason: "back" });
+  assert.equal(last(), "2 checkpoints, 0 hints, 25,533 elements → **2 checkpoints, 0 hints, 24,825 elements**");
+  // Without a count of it, or with one that can't be, as its line has it
+  for (const elementsWas of [undefined, -1, "lots"]) {
+    await edit(site, { log: moved, elements: 25533, elementsWas });
+    assert.equal(last(), "2 checkpoints, 0 hints, 24,825 elements → **2 checkpoints, 0 hints, 25,533 elements**");
+    await site.post("/api/courses/undo", PLAYER, { id: "100", reason: "back" });
+  }
+});
