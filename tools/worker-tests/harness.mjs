@@ -47,6 +47,7 @@ const ROLES = { [MOD.id]: ["1"], [ADMIN.id]: ["2"] };
 export function cardOf({ components, content, embeds }) {
   if (content !== undefined || embeds !== undefined) throw new Error("it has content or embeds, which Discord turns down with these components");
   const [box, ...under] = components, [head, ...parts] = box.components.map((x) => x.content), [, linked, url, plain] = /^### (?:\[(.*)\]\((\S+)\)|(.*))$/.exec(head);
+  if (linked && /\p{RI}|\p{Extended_Pictographic}/u.test(linked)) throw new Error(`Discord shows the link as it's typed with an emoji in it: ${head}`);
   const fields = [], said = [];
   for (const x of parts) {
     const own = /^\*\*([^*\n]+)\*\*\n([^]*)$/.exec(x);
