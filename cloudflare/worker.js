@@ -15,6 +15,9 @@
                        Looked up with Ballkyrie's token, only for players on a board, each about once an hour.
    /data/code/<n>.json A course's Workshop code, made ahead of time, for Get code, and /data/code/<n>-editor.json its code
                        to edit it. See "Codes made ahead".
+   /data/details/<n>.json
+                       What Get code's Copy details puts together as text: a course's line and its layout. See "A
+                       course's details, for anyone".
    /api/…              Signing in with Discord, and runs sent from the form under Submit a run, which go on the boards
                        straight away. See "Signing in with Discord, and runs sent from the website" below. Players'
                        stats on their Discord profiles too: see "Stats on Discord profiles". And players claiming their
@@ -3177,6 +3180,27 @@ async function courseDataOf(request, env) {
     return answer(200, { ok: true, export: hash, log: ex.raw || "", notes: notes.raw || "", steps: await stepLayouts(env, headers, c, ex.raw), lobbies: await stepLobbies(env, c, ex.raw) });
   } catch (e) { console.error(`course data: ${e.message}`); return answer(502, { error: "off" }); }
 }
+
+/* ---------- A course's details, for anyone ----------
+   Get code's Copy details, on every course there's a code for, signed in or not (user, 2026-12-30): what the page makes
+   the same text from as the Edit form's Copy details (courseDetails in index.html). GET /data/details/<n>.json →
+   { name, author, makers, map, difficulty, description, video, lobby (left out when it's the layout's), hintTexts, log
+   (its layout's export) }. All of it is on the game repo's data branch already, where anyone can read it. The comments
+   in its course data aren't (see above), and whether there are any isn't said. null for a course that isn't on the
+   list (a hidden or deleted one too), or with no layout kept. Its line and its layout are read together, so they're
+   always of the same version. */
+const DETAILS_TTL = 60;
+const DETAILS_KEYS = ["name", "author", "makers", "map", "difficulty", "description", "video", "lobby", "hintTexts"];
+async function buildDetails(env, n) {
+  const headers = await runsApi(env);
+  const c = loadList((await readData(env, headers, COURSES_FILE)).raw).courses.find((x) => isApproved(x) && x.n === n);
+  const hash = c ? layoutHash(c) : "";
+  if (!HASH_OK.test(hash)) return "null";
+  const { raw } = await readData(env, headers, `${EXPORTS_DIR}/${hash}.txt`);
+  if (!raw) return "null";
+  return JSON.stringify({ ...Object.fromEntries(DETAILS_KEYS.filter((k) => c[k]).map((k) => [k, c[k]])), log: raw });
+}
+const detailsJson = (env, ctx, n) => cached(`details-${n}-${dataBranch(env)}`, DETAILS_TTL, ctx, () => buildDetails(env, n));
 
 /* ---------- WIP courses ----------
    Courses people are still making, saved from Make a course to come back to. Only whoever saved one first (its owner) and
@@ -7799,6 +7823,11 @@ async function handle(request, env, ctx) {
       const { courses } = await gameInfo(env, ctx);
       const adding = courses.some((c) => c.n === n && !c.retired);
       return adding ? answer(409, { error: "adding" }) : answer(404, { error: "That course can't be compiled here" });
+    }
+    const details = /^\/data\/details\/(\d{1,3})\.json$/.exec(path);
+    if (details) {
+      const body = await detailsJson(env, ctx, Number(details[1]));
+      return body === "null" ? answer(404, { error: "gone" }) : json(body, DETAILS_TTL);
     }
     if (SUBMIT_RUN_OLD.test(path)) return Response.redirect(new URL("/submit-run" + new URL(request.url).search, request.url).href, 301);
     if (MAKE_COURSE_OLD.test(path)) return Response.redirect(new URL("/make-course" + new URL(request.url).search, request.url).href, 301);
