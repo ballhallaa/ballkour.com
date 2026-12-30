@@ -237,6 +237,10 @@ The in-game top 10s follow their boards on their own: after posting the boards, 
 
 To move the lobby and previews are always compiled in the browser.
 
+### Copy details
+
+**Copy details** in **Get code**, on **To edit**, copies any course as text, for anyone, signed in or not. It's the same text as **Copy details** in the course's Edit form: who made it, its map, difficulty, description, video, text hints, and layout. Pasted with **Paste details** at ballkour.com/make-course, it's a start for their own version. The page makes the text (`courseDetails` in `index.html`) from the course's line and its layout's export, which `/data/details/<n>.json` has (`buildDetails` in `cloudflare/worker.js`), up to a minute old. Comments in the course data aren't in it: only whoever can change the course sees those. A hidden or deleted course has none.
+
 ### Courses sent from the website
 
 Under **Make your own** on the courses list, **Submit a course** (`ballkour.com/submit-course`) takes a course made with the game's editor: its **Export Course** from a Workshop Inspector log (pasted, or the file picked or dropped), the map it's on (picked for them when the site knows the export's map name), its name, who made it (**Anonymous** if that's left blank), and optionally how hard it is, a short description, and a video of a run, with a box to tick that it's theirs to send, and **Publish course**. That asks first: a box in the button's place shows the course's details (name, makers, map, lobby, spawn, checkpoints, objects, hints, text hints, difficulty, description, and video, with **Left blank** for what isn't given), with its own **Publish course** and **Cancel**. Changing any of it closes the box (`scPublishNow` in `index.html`). Senders sign in with Discord, like for runs. The page reads the export with the editor's `editor/import.js` and compiles it with the editor's compiler before it's sent, so a course that doesn't compile, or is over the Workshop's 32,768 elements, is caught right away. Only the export's own lines are sent.

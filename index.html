@@ -1699,11 +1699,17 @@ button.dc-open { padding: 0; border: 0; background: none; text-align: left; curs
 .cc-signin { justify-self: start; }
 .cc-foot { flex: none; display: grid; gap: 10px; padding: 12px 16px 14px; border-top: 1px solid var(--line); }
 .cc-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-/* Make Workshop code takes the row's room (Edit course next to it only grows on a row of its own), and moves under
+/* Make Workshop code takes the row's room (Copy details and Edit course only grow on a row without it), and moves under
    Edit course rather than wrap its words when both don't fit (on a phone) */
 .cc-make { flex: 1000 1 auto; justify-content: center; white-space: nowrap; }
-.cc-actions [data-cc-edit] { flex: 1 1 auto; justify-content: center; }
+.cc-actions :is([data-cc-edit], [data-cc-details]) { flex: 1 1 auto; justify-content: center; }
 .cc-actions [data-cc-reset]:disabled { opacity: .4; cursor: default; }
+.cc-actions [data-cc-details]:disabled { cursor: progress; }
+/* What Copy details did, and its text when the browser wouldn't copy it */
+.cc-details { display: grid; gap: 8px; }
+.cc-details:empty { display: none; }
+.cc-details a { color: var(--volt-hi); text-underline-offset: 3px; }
+.cc-details textarea { width: 100%; min-width: 0; padding: 8px 10px; border: 1px solid var(--line-hi); border-radius: 9px; background: rgba(0, 0, 0, .35); color: var(--ink); font: 400 12px/1.4 var(--mono); resize: vertical; }
 .cc-result { display: grid; gap: 8px; }
 .cc-result:empty { display: none; }
 .cc-status { margin: 0; text-align: center; color: var(--ink-2); font-size: 14px; }
@@ -3640,6 +3646,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "cc.copy": "Copy",
   "cc.copied": "Copied",
   "cc.download": "Download",
+  "cc.detailsCopied": "Copied: the whole course, as text. To make your own version of it, open ballkour.com/make-course and press <b>Paste details</b>.",
+  "cc.detailsByHand": "Your browser didn’t let us copy it, so here’s the text to copy yourself. To make your own version of the course, paste it at ballkour.com/make-course with <b>Paste details</b>.",
+  "cc.detailsError": "Couldn’t get the course’s details. Try again in a minute.",
   "cc.err.engine": "Couldn’t get Ballkour’s code just now. Try again in a minute.",
   "cc.err.overpy": "OverPy couldn’t compile the course:",
   "foot.overwatch": "Overwatch",
@@ -10054,6 +10063,56 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       `<button class="btn btn-primary" type="button" data-cc-copy>${icon("copy")}<span>${esc(t("cc.copy"))}</span></button>` +
       `<button class="btn" type="button" data-cc-download>${icon("download")}<span>${esc(t("cc.download"))}</span></button></div>`;
   }
+  /* Copy details: the course as text, for anyone, on every course (user, 2026-12-30), as its Edit form's Copy details
+     has it, to build on in Make a course or read. It's with To edit and To move the lobby, not To play (user, 2026-12-30). It's made from the course as it's saved now (/data/details/<n>.json),
+     without the comments in its course data, which stay with whoever can change it. A preview has none, as the form
+     under it has its own. ccDetails: what's said about it, for the course it was pressed on: { n, busy, said, text (to
+     copy by hand) }. */
+  let ccDetails = {};
+  async function courseDetails(n) {
+    const [c, lib] = await Promise.all([fetch(`/data/details/${n}.json`, { signal: AbortSignal.timeout(15000) }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status))))), loadImport()]);
+    let data = lib.courseData(lib.parseExport(lib.latestExport(c.log)));
+    // A lobby moved since goes over the layout's (as in scOwnStart)
+    if (c.lobby) data = lib.dataWithLobby(data, c.lobby);
+    const makers = makersIn(c.author, c.makers).map((m) => (m.id ? { id: m.id, name: m.name } : m));
+    return scDetailsText({ data: lib.bareData(data), d: {
+      [DETAILS_MARK]: DETAILS_VERSION, course: n, name: c.name, makers: makers.length ? makers : [NOBODY], map: mapName(c.map),
+      difficulty: c.difficulty || "", description: c.description || "", video: c.video || "",
+      hintTexts: (Array.isArray(c.hintTexts) ? c.hintTexts : []).map((h) => ({ cp: h.cp, text: String(h.text || "") })),
+    } });
+  }
+  async function ccCopyDetails() {
+    const n = ccCourse.n, mine = ccDetails = { n, busy: true };
+    renderCc();
+    const focus = () => { const b = cc.querySelector("[data-cc-details]"); if (b && (document.activeElement === document.body || document.activeElement === cc)) b.focus(); return b; };
+    let text = "", copied = false;
+    const read = courseDetails(n).then((x) => (text = x)), blob = read.then((x) => new Blob([x], { type: "text/plain" }));
+    blob.catch(() => {}); // said below, as read's
+    try {
+      // Handed over before it's read, as Safari only lets a page copy right as the button's pressed
+      if (window.ClipboardItem && navigator.clipboard.write) await navigator.clipboard.write([new ClipboardItem({ "text/plain": blob })]);
+      else await navigator.clipboard.writeText(await read);
+      copied = true;
+    } catch (e) { /* the text to copy by hand, or it couldn't be read */ }
+    try {
+      await read;
+      // A browser that can't copy what's still being read, or the wait was too long
+      if (!copied) { await navigator.clipboard.writeText(text); copied = true; }
+    } catch (e) { if (!text) console.error(e); }
+    // Pressed on another course meanwhile
+    if (ccDetails !== mine) return;
+    ccDetails = { n, said: !text ? "cc.detailsError" : copied ? "cc.detailsCopied" : "cc.detailsByHand", text: text && !copied ? text : "" };
+    if (!cc.open) return;
+    renderCc();
+    const box = cc.querySelector(".cc-details textarea"), btn = focus();
+    if (box) { box.focus(); box.select(); } else if (copied && btn) sayDone(btn, "sc.detailsCopy");
+  }
+  function ccDetailsHtml() {
+    const { n, said, text } = ccDetails;
+    if (ccPreview || ccCodeFor() === "play" || !said || n !== ccCourse.n) return "";
+    return `<p class="cc-status${said === "cc.detailsError" ? " error" : ""}">${safeHtml(t(said))}</p>` +
+      (text ? `<textarea rows="4" readonly spellcheck="false" aria-label="${esc(t("sc.detailsCopy"))}">${esc(text)}</textarea>` : "");
+  }
   /* Whoever can change the course, as its Edit button on the list shows for (see renderScEditStyle): an admin, the
      one who sent it, or a maker it tags. To edit then has an Edit course button that opens that form, so its export can go straight in
      (see scStartEdit). */
@@ -10384,11 +10443,14 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       `<div class="cc-hud"><div class="cc-top">${box(HUD_TOP)}</div>${HUD_BOXES.map((col) => `<div class="cc-col">${col.map(box).join("")}</div>`).join("")}<div class="cc-top">${box(HUD_BOTTOM)}</div></div></fieldset></div>`) +
       // Reset: every setting back to how it starts, with no preset (only for To play, which has settings)
       `<div class="cc-foot"><div class="cc-actions">${codeFor === "play" ? `<button class="btn" type="button" data-cc-reset${busy || (!ccPreset && sameHost(host, HOST_DEFAULTS)) ? " disabled" : ""}>${esc(t("cc.reset"))}</button>` : ""}` +
+      // The course as text, but not on To play (see "Copy details")
+      (codeFor !== "play" && !ccPreview ? `<button class="btn" type="button" data-cc-details${ccDetails.busy && ccDetails.n === c.n ? " disabled" : ""}>${icon("copy")}<span>${esc(t("sc.detailsCopy"))}</span></button>` : "") +
       // To edit and To move the lobby, for whoever can change the course: its Edit form, to paste the log in (see ccMayEdit);
       // a preview's is open under the dialog already
       (codeFor !== "play" && ccMayEdit(c) && !ccPreview ? `<button class="btn" type="button" data-cc-edit>${icon("pencil")}<span>${esc(t("cc.editCourse"))}</span></button>` : "") +
       // Make Workshop code, for To edit and To move the lobby only once their warning's Understood is pressed
       (codeFor === "play" || ccOk ? `<button class="btn btn-primary cc-make" type="button" data-cc-make${busy ? " disabled" : ""}>${esc(t("cc.make"))}</button>` : "") + `</div>` +
+      `<div class="cc-details" role="status" aria-live="polite">${ccDetailsHtml()}</div>` +
       `<div class="cc-result" role="status" aria-live="polite">${ccResultHtml()}</div>` +
       // How to paste it in-game, once there's a code: the paste clip (see placeCcPaste)
       (ccJob.build ? `<div data-cc-paste-clip></div>` : "") +
@@ -10434,6 +10496,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     ccCourse = c;
     ccPreview = null;
     ccPresetNote = "";
+    if (!cc.open && !ccDetails.busy) ccDetails = {};
     // Opening it, its warning asks again, but only once from the same Edit form (its Get editor code and Move the lobby)
     if (!cc.open) {
       if (!codeFor) ccOkId = "";
@@ -10635,6 +10698,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       cc.querySelector("[data-cc-make]").focus();
       return;
     }
+    if (e.target.closest("[data-cc-details]")) { ccCopyDetails(); return; }
     if (e.target.closest("[data-cc-make]")) { if (ccCodeFor() === "play" || ccOk) startCompile(); return; }
     // Edit course: the dialog closes, and the course's Edit form opens with the export box ready to paste in (the one
     // that's open already, as it was, when it's this course's, say after its Move the lobby)
