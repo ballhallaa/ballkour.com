@@ -2653,7 +2653,7 @@ async function reviewClaim(request, env, ctx) {
    changes (see toPing). Its sender gets the role only by tagging
    themselves (from December 2026, sending a course gave it), so a maker who'd rather stay anonymous isn't marked as
    one. It's never taken away, and the test copy never gives it.
-   COURSES_CHANNEL (wrangler.toml) is where Ballkyrie posts each course as it's published, with its number, map, maker,
+   COURSES_CHANNEL (wrangler.toml) is where Ballkyrie posts each course as it's published, with its number, name, map, maker,
    and who sent it (Anonymous, unless they tagged themselves as a maker, see senderOf), and a button to it. Without it, nothing is posted. courses.json:
      { "lastId": 3, "courses": [{ "id", "status": "approved" or "deleted"
        (see "Deleting a course", where "purged": true says it was deleted completely) (and, from before December 2026, "pending" or "declined"),
@@ -2806,13 +2806,13 @@ const newlyTagged = (c, was = null) => (Array.isArray(c.makers) ? c.makers : [])
 // And the ones to ping in its post as it's published or changed (undone and redone too), marked broken or fixed,
 // archived, or deleted: every maker it tags, as it is now, whoever sent it and whoever changed it included
 const toPing = (c) => [...new Set((Array.isArray(c.makers) ? c.makers : []).map((m) => m.id).filter((id) => /^\d{17,20}$/.test(id || "")))];
-// Its ping line, over the post, when it tags anyone (ids, from toPing): every maker in its Made by, as Made by says
-// them, the ones it tags as their @mention, which pings them ("Course Maker: @A", "Course Makers: Spiz & @B"). Makers who
-// aren't tagged (not on our Discord, say) are named too, so the line has them all.
-const pings = (c, ids) => {
-  if (!ids.length) return {};
+// The line over every post about a course: every maker in its Made by, as Made by says them, the ones it tags as their
+// @mention, which pings them ("Course Maker: @A", "Course Makers: Spiz & @B"). Makers who aren't tagged (not on our
+// Discord, say) are named too, so the line has them all, and with nobody entered it's "Course Maker: Anonymous". The DMs
+// to a course's sender (mine) go without it.
+const makersLine = (c) => {
   const many = String(c.author || "").split(/\s*(?:,\s*&|,|&)\s*/).filter((s) => s.trim()).length > 1;
-  return { content: `Course Maker${many ? "s" : ""}: ${madeBy(c)}` };
+  return `Course Maker${many ? "s" : ""}: ${madeBy(c) || "Anonymous"}`;
 };
 // Whoever sent it, as its posts name them: their @name if they tagged themselves as a maker, or else Anonymous, so a
 // maker who left themselves out of Made by isn't named on Discord either. The posts get c with its sender as
@@ -4047,7 +4047,7 @@ async function unpurgeRuns(env, c, moved, user) {
   await showSaved(env, saved.text, null).catch((e) => console.error(`course ${c.id}: couldn't update the cached copy after putting its runs back: ${(e && e.message) || e}`));
 }
 // Its post in COURSE_EDITS_CHANNEL, in red, with the reason quoted at the top (if there is one) and the Course Maker line
-// over it (see pings), and the DM to whoever sent it, when it wasn't them and the post doesn't ping them (mine)
+// over it (see makersLine), and the DM to whoever sent it, when it wasn't them and the post doesn't ping them (mine)
 function deletePost(c, user, admin, archived, removed, site, mine) {
   const board = archived && `${site}/courses/${c.n}/leaderboard/legacy/${archived.i}`;
   const runs = c.purged ? (removed ? `${removed} taken off every board` : "None yet")
@@ -4055,7 +4055,7 @@ function deletePost(c, user, admin, archived, removed, site, mine) {
   const done = c.purged ? "deleted completely" : "archived";
   const ping = mine ? [] : toPing(c);
   return {
-    ...pings(c, ping),
+    ...(mine ? {} : { content: makersLine(c) }),
     allowed_mentions: { parse: [], users: ping },
     embeds: [{
       title: mine ? `Your course ${c.n}, ${titleSafe(c.name)}, was ${done}` : `Course ${c.n} ${done}: ${titleSafe(c.name)}`,
@@ -4148,7 +4148,7 @@ async function showBroken(env, text) {
   await saveCopy(env, "game", 60, JSON.stringify(withBroken(d)));
 }
 // Its post in COURSE_EDITS_CHANNEL: in red with the reason quoted at the top when it's marked broken (mark), or in green
-// once it's fixed, with who did it, and the Course Maker line over it (see pings), like a change's. mine: the DM
+// once it's fixed, with who did it, and the Course Maker line over it (see makersLine), like a change's. mine: the DM
 // to its sender, when someone else did it and the post doesn't ping them.
 function brokenPost(c, mark, reason, user, admin, site, mine) {
   const link = `${site}/courses/${c.n}`;
@@ -4156,7 +4156,7 @@ function brokenPost(c, mark, reason, user, admin, site, mine) {
   const who = c.discord ? byWho(c, user, admin) : `<@${user.id}>${admin ? " (admin)" : ""}`;
   const ping = mine ? [] : toPing(c);
   return {
-    ...pings(c, ping),
+    ...(mine ? {} : { content: makersLine(c) }),
     allowed_mentions: { parse: [], users: ping },
     embeds: [{
       title: mine ? `Your course ${c.n} ${name} was marked ${mark ? "broken" : "fixed"}` : `Course ${c.n} ${mark ? "marked broken" : "fixed"}: ${name}`,
@@ -4542,11 +4542,12 @@ const difficultyName = (d) => {
   const [from, to] = String(d || "").split("-");
   return !DIFFICULTY_NAMES[from] ? "Not given" : to ? `Progressive, ${DIFFICULTY_NAMES[from]} → ${DIFFICULTY_NAMES[to]}` : DIFFICULTY_NAMES[from];
 };
-// A course sent from the website, for its post: its fields, then who sent it
+// A course sent from the website, for its post: its fields, then who sent it. Its makers are in the line over the post
+// (see makersLine), so they aren't a field too.
 function courseFields(c) {
   return [
+    { name: "Course name", value: `${mdSafe(c.name)}${GAP}`, inline: true },
     { name: "Map", value: `${MAP_FLAGS[c.map][0]} ${MAP_FLAGS[c.map][1]}${GAP}`, inline: true },
-    { name: "Made by", value: `${madeBy(c)}${GAP}`, inline: true },
     { name: "Difficulty", value: `${difficultyName(c.difficulty)}${GAP}`, inline: true },
     { name: "Checkpoints", value: `${c.cps}${GAP}`, inline: true },
     { name: "Hints", value: `${c.hints}${GAP}`, inline: true },
@@ -4560,7 +4561,7 @@ function coursePost(c, site) {
   const link = `${site}/courses/${c.n}`;
   const ping = toPing(c);
   return {
-    ...pings(c, ping),
+    content: makersLine(c),
     allowed_mentions: { parse: [], users: ping },
     embeds: [{
       title: `New course ${c.n}: ${titleSafe(c.name)}`,
@@ -4680,7 +4681,7 @@ function editPost(was, c, changed, user, admin, reason, site, archived, step = n
     Object.assign(embed, cut(most));
   }
   return {
-    ...pings(c, ping),
+    content: makersLine(c),
     allowed_mentions: { parse: [], users: ping },
     embeds: [embed],
     components: [{ type: 1, components: [{ type: 2, style: 5, label: "Open course", url: link }] }],

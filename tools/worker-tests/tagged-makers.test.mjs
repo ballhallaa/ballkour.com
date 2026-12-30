@@ -2,8 +2,14 @@
 // in cloudflare/worker.js).
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createRequire } from "node:module";
 import { ADMIN, BROKEN, COURSES, MOD, OTHER, PLAYER, REPO, course, makeSite } from "./harness.mjs";
 
+const I = createRequire(import.meta.url)("../../editor/import.js");
+// A new course's export, as the page sends it
+const LOG = I.latestExport(I.courseData(I.readCourseData(JSON.stringify({ courseDataVersion: 1, name: "Fresh", author: "Someone", map: "Hanamura", mode: "Skirmish",
+  checkpoints: [{ at: [0, 1, 2], grapples: 1, piledriver: true }, { at: [10, 1, 2], grapples: 0, piledriver: true }, { at: [20, 1, 2] }] }))))
+  .map(([k, r]) => `editor export ${k}${r ? ` ${r}` : ""}`).join("\n") + "\n";
 const MAKERS = [{ id: OTHER.id, name: OTHER.name }];
 const tagged = () => makeSite({ files: { [COURSES]: { lastId: 1, courses: [course(1, "Remake", { author: "Other", makers: MAKERS })] } } });
 const edit = (site, who, more) => site.post("/api/courses/edit", who, { id: "1", name: "Remake", author: "@Other", makers: MAKERS, map: "hanamura", difficulty: "", description: "", video: "", ...more });
@@ -117,4 +123,22 @@ test("the line over a post names its course makers", async () => {
   };
   assert.equal(await said(tagged()), `Course Maker: <@${OTHER.id}>`);
   assert.equal(await said(three(), AS_IS), `Course Makers: <@${OTHER.id}>, Spiz, & <@${MOD.id}>`);
+  // With nobody tagged, or nobody entered, too
+  assert.equal(await said(tagged(), { author: "Spiz & Boo", makers: [] }), "Course Makers: Spiz & Boo");
+  assert.equal(await said(tagged(), { author: "", makers: [] }), "Course Maker: Anonymous");
+});
+
+test("a new course's post has its name beside its map, and its makers once", async () => {
+  const post = async (author, makers) => {
+    const site = tagged();
+    const { status, body } = await site.post("/api/courses/submit", PLAYER, { log: LOG, name: "Fresh-one", author, makers, map: "hanamura", difficulty: "", description: "", video: "" });
+    assert.equal(status, 200, JSON.stringify(body));
+    const [p] = site.posts.filter((x) => x.channel === "courses");
+    assert.deepEqual(p.embeds[0].fields.map((f) => f.name), ["Course name", "Map", "Difficulty", "Checkpoints", "Hints", "Elements", "Sent by", "Video"]);
+    assert.equal(p.embeds[0].fields[0].value, "Fresh\\-one\n\u200b");
+    return [p.content, p.allowed_mentions.users];
+  };
+  assert.deepEqual(await post("@Other", MAKERS), [`Course Maker: <@${OTHER.id}>`, [OTHER.id]]);
+  assert.deepEqual(await post("Someone", []), ["Course Maker: Someone", []]);
+  assert.deepEqual(await post("", []), ["Course Maker: Anonymous", []]);
 });
