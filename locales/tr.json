@@ -1193,6 +1193,7 @@
   "ed.elements": "{count} öğe",
   "ed.tooBig": "{count} öğe: Workshop'un 32.768 sınırını aşıyor, bu yüzden yapıştırılamaz. Birkaç kontrol noktası veya ipucu çıkar.",
   "ed.copied": "Kopyalandı",
+  "ed.pasted": "Yapıştırıldı",
   "ed.err.read": "O dosya okunamadı.",
   "ed.err.no-export": "O günlükte parkur yok. Editörü oyunun log dosyası açıkken host et (Options → Gameplay → General: Enable Workshop Inspector ve Enable Workshop Inspector Log File), sonra o maçın günlüğünü seç.",
   "ed.err.export-incomplete": "O günlükteki parkur okunamadı. Editörü yeniden host et ve o maçın günlüğünü seç.",

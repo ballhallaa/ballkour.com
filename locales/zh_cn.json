@@ -1193,6 +1193,7 @@
   "ed.elements": "{count}个元素",
   "ed.tooBig": "{count} 个元素：超过了地图工坊的 32,768 上限，无法粘贴。请删掉一些检查点或提示。",
   "ed.copied": "已复制",
+  "ed.pasted": "已粘贴",
   "ed.err.read": "无法读取该文件。",
   "ed.err.no-export": "那份日志里没有关卡。请开启游戏的日志文件（Options → Gameplay → General：Enable Workshop Inspector 和 Enable Workshop Inspector Log File）后主持编辑器，然后选择那场比赛的日志。",
   "ed.err.export-incomplete": "无法读取那份日志中的关卡。请重新主持编辑器，并选择那场比赛的日志。",

@@ -4552,6 +4552,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "ed.elements": "{count} elements",
   "ed.tooBig": "{count} elements: over Workshop’s 32,768, so it won’t paste. Take out some checkpoints or hints.",
   "ed.copied": "Copied",
+  "ed.pasted": "Pasted",
   "ed.err.read": "Couldn’t read that file.",
   "ed.err.no-export": "That log has no course in it. Host the editor with the game’s log file on (Options → Gameplay → General: Enable Workshop Inspector and Enable Workshop Inspector Log File), then pick that match’s log.",
   "ed.err.export-incomplete": "Couldn’t read the course in that log. Host the editor again and pick that match’s log.",
@@ -6329,6 +6330,17 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     try { pending = navigator.clipboard.writeText(offEdges(text)); } catch (err) { pending = Promise.reject(err); }
     pending.then(() => say("cc.copied", 1500), () => say("pic.copyFail", 4000));
   }
+  // A copy or paste button's word is Copied or Pasted (said) for a moment, each time it's pressed. key: its own word. The
+  // button keeps its width, so the ones next to it stay where they are.
+  function sayDone(btn, key, said = "ed.copied") {
+    const word = $("span", btn);
+    if (!btn.style.minWidth) btn.style.minWidth = `${btn.offsetWidth}px`;
+    word.textContent = t(said);
+    clearTimeout(btn._timer);
+    btn._timer = setTimeout(() => { word.textContent = t(key); btn.style.minWidth = ""; }, 1500);
+  }
+  // A line that says what went wrong fades in again, as it can be there already, saying the same, from the last time
+  const sayAgain = (line) => line.animate([{ opacity: 0 }, { opacity: 1 }], 400);
   // Copy-link buttons (ballkour.com/discord, /make-course, and /submit-course): the copy icon turns into a check for a moment
   document.addEventListener("click", (e) => {
     const btn = e.target.closest("button[data-copy], button[data-copy-mailto]");
@@ -13123,7 +13135,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
      nothing waits on it. Pasted or picked at the top of the form, a line there (older) leads down to the box, which is
      too far down to be seen from there. box and older: those elements, copy(said) and download(): that form's. */
   function updateBox(box, older, copy, download) {
-    const update = $("[data-update]", box), copyBtn = $("[data-update-copy]", box), word = $("span", copyBtn), title = $(".sc-update-title", box);
+    const update = $("[data-update]", box), copyBtn = $("[data-update-copy]", box), title = $(".sc-update-title", box);
     let from = null; // the text, and the box it was pasted in, if any
     // Whether it's updated yet
     function show(done) {
@@ -13147,10 +13159,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       box.scrollIntoView({ block: "center", behavior: reduced ? "auto" : "smooth" });
       update.focus({ preventScroll: true });
     });
-    copyBtn.addEventListener("click", () => copy(() => {
-      word.textContent = t("ed.copied");
-      setTimeout(() => { word.textContent = t("ed.copy"); }, 1500);
-    }));
+    copyBtn.addEventListener("click", () => copy(() => sayDone(copyBtn, "ed.copy")));
     $("[data-update-download]", box).addEventListener("click", download);
     return {
       hide: () => { box.hidden = older.hidden = true; },
@@ -14417,7 +14426,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       scDetailsBox.select();
     });
   }
-  scf("details-copy").addEventListener("click", () => scCopyDetails(() => { scDetailsSay(""); scDetailsSay("ok", "sc.detailsCopied"); }));
+  scf("details-copy").addEventListener("click", () => scCopyDetails(() => {
+    scDetailsSay("");
+    scDetailsSay("ok", "sc.detailsCopied");
+    sayDone(scf("details-copy"), "sc.detailsCopy"); // the line under it can be there already, from the last time
+  }));
   scf("details-paste").addEventListener("click", async () => {
     let text = null;
     try { text = await navigator.clipboard.readText(); } catch (e) { /* not allowed: the box */ }
@@ -14427,7 +14440,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       scDetailsBox.focus();
       return;
     }
-    scPasteDetails(text);
+    const read = await scPasteDetails(text);
+    if (read) sayDone(scf("details-paste"), "sc.detailsPaste", "ed.pasted");
+    else if (read === false) sayAgain(scf("details-found"));
   });
   // Pasted in, it goes in the form, and the box goes; the details copied out of it stay for the next paste
   scDetailsBox.addEventListener("input", () => { if (scDetailsBox.value.trim()) scPasteDetails(scDetailsBox.value); });
@@ -16432,7 +16447,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     // come from above it.
     function detailsFor(btn, go) {
       const top = btn.getBoundingClientRect().top;
-      go(detailsAt(btn.closest("[data-mc-details]")));
+      go(detailsAt(btn.closest("[data-mc-details]")), btn);
       const by = btn.getBoundingClientRect().top - top;
       if (by) window.scrollBy({ top: by, behavior: "instant" });
     }
@@ -16470,14 +16485,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       dataText.focus();
       dataText.select();
     });
-    // A button's word is Copied for a moment
-    function sayCopied(btn, key) {
-      const word = $("span", btn);
-      word.textContent = t("ed.copied");
-      setTimeout(() => { word.textContent = t(key); }, 1500);
-    }
-    onDetails("copy", () => copyDetails(() => sayData("sc.detailsCopied")));
-    mc("lobby-copy").addEventListener("click", () => copyDetails(() => sayCopied(mc("lobby-copy"), "sc.detailsCopy")));
+    onDetails("copy", (moved, btn) => copyDetails(() => { sayData("sc.detailsCopied"); sayDone(btn, "sc.detailsCopy"); }));
+    mc("lobby-copy").addEventListener("click", () => copyDetails(() => sayDone(mc("lobby-copy"), "sc.detailsCopy")));
     // What's wrong with details, a log, or a code that's pasted, as sayData takes it, or null when it can be read
     function pasteWrong(text) {
       const lib = BallkourImport;
@@ -16502,22 +16511,28 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       }
       return null;
     }
+    // → whether it went in
     const pasteDetails = (text) => withLib(() => {
       const [wrong, vars] = pasteWrong(text) || [];
       const picks = goodPicks(text);
-      if (wrong && !picks) return sayData(wrong, vars, true);
+      if (wrong && !picks) { sayData(wrong, vars, true); return false; }
       fileInput.value = "";
       pasted.value = "";
       textKept = false;
       readLog(picks ? null : text, null, null, picks ? "" : pastedFrom(text));
-      if (!picks) return;
+      if (!picks) return !state.error;
       putBlank(picks);
       sayData("sc.detailsPasted");
+      return true;
     });
-    onDetails("paste", async () => {
+    onDetails("paste", async (moved, btn) => {
       let text = null;
       try { text = await navigator.clipboard.readText(); } catch (e) { /* not allowed: the box */ }
-      if (text !== null) return pasteDetails(text);
+      if (text !== null) {
+        if (await pasteDetails(text)) sayDone(btn, "sc.detailsPaste", "ed.pasted");
+        else sayAgain(mc("data-said"));
+        return;
+      }
       sayData("");
       dataBox.hidden = false;
       dataBox.focus();

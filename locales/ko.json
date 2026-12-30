@@ -1193,6 +1193,7 @@
   "ed.elements": "요소 {count}개",
   "ed.tooBig": "{count}개 요소: 워크샵 한도 32,768개를 넘어서 붙여넣을 수 없습니다. 체크포인트나 힌트를 몇 개 빼세요.",
   "ed.copied": "복사됨",
+  "ed.pasted": "붙여넣음",
   "ed.err.read": "그 파일을 읽을 수 없습니다.",
   "ed.err.no-export": "그 로그에는 코스가 없습니다. 게임의 로그 파일을 켜고(Options → Gameplay → General: Enable Workshop Inspector와 Enable Workshop Inspector Log File) 에디터를 호스트한 뒤 그 매치의 로그를 고르세요.",
   "ed.err.export-incomplete": "그 로그의 코스를 읽지 못했습니다. 에디터를 다시 호스트하고 그 매치의 로그를 고르세요.",
