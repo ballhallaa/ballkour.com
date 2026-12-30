@@ -1393,12 +1393,26 @@ rule "Checkpoints":
   /* The course data's own "author", which a form's details leave out, as their makers say it (user, 2026-12-27: the names
      were in there twice). It's put back as the text is read, where courseData writes it: before whatever comes after
      the name, so taking it out again leaves the text, comments and all, as it was. */
-  function dataWithAuthor(text, author) {
-    const clean = withoutNotes(text), at = !valueAt(text, "author") && ["name", DATA_MARK, OLD_DATA_MARK].map((k) => valueAt(text, k)).find(Boolean);
+  const dataWithAuthor = (text, author) => (valueAt(text, "author") ? dataWith(text, "author", author) : dataAfter(text, "author", author, ["name", DATA_MARK, OLD_DATA_MARK]));
+  // Course data with a key it hasn't, after the first of these others it has
+  function dataAfter(text, key, value, others) {
+    const clean = withoutNotes(text), at = others.map((k) => valueAt(text, k)).find(Boolean);
     const gap = at && /^\s*,\s*(?=")/.exec(clean.slice(at[1]));
-    if (!gap) return dataWith(text, "author", author);
+    if (!gap) return dataWith(text, key, value);
     const next = at[1] + gap[0].length, line = /(?:^|\n)([ \t]*)$/.exec(text.slice(0, next));
-    return `${text.slice(0, next)}"author": ${JSON.stringify(author)},${line ? `\n${line[1]}` : " "}${text.slice(next)}`;
+    return `${text.slice(0, next)}${JSON.stringify(key)}: ${inline(value)},${line ? `\n${line[1]}` : " "}${text.slice(next)}`;
+  }
+  /* What a course is called, who made it, and its map are in a form's details themselves, so their course data has none of
+     them (user, 2026-12-29: the map was in there twice): bareData takes them out, and wholeData puts in the ones it hasn't,
+     where courseData writes them. */
+  const bareData = (text) => ["name", "author", "map"].reduce(withoutKey, text);
+  function wholeData(text, { name = "", author = "", map = "" }) {
+    const before = [OLD_DATA_MARK, DATA_MARK];
+    for (const [key, value] of [["name", name], ["author", author], ["map", map]]) {
+      if (!valueAt(text, key)) text = dataAfter(text, key, value, [...before].reverse());
+      before.push(key);
+    }
+    return text;
   }
   const withoutAuthor = (text) => withoutKey(text, "author");
   function withoutKey(text, key) {
@@ -1415,9 +1429,10 @@ rule "Checkpoints":
     return clean[before] === "," ? text.slice(0, before) + text.slice(before + 1, from).trimEnd() + text.slice(at[1]) : text.slice(0, from) + text.slice(at[1]);
   }
   /* A course form's Copy details (index.html), whole: { detailsVersion, name, makers (a name each, or { id, name } for
-     one tagged), map (its settings key), lobby, …, courseData, hintTexts }, the course data being one part of it. Until
+     one tagged), map (its English name), lobby, …, courseData, hintTexts }, the course data being one part of it. Until
      2026-12-27 it had "author" too, as the course says it, with only the tagged ones in makers, and its course data had
-     its own. All of them are read. */
+     its own. Until 2026-12-29 map was its settings key, and the course data had the name and map as well. All of them are
+     read. */
   const isDetails = (text) => /^\s*\{/.test(String(text)) && ["detailsVersion", "ballkourDetails"].some((k) => String(text).includes(`"${k}"`));
   // Where the course data is in the text, all of it or a part of a form's details, or null when there's none (or it's in quotes)
   function dataAt(text) {
@@ -1429,6 +1444,32 @@ rule "Checkpoints":
   function withData(text, change) {
     const at = dataAt(text);
     return at ? text.slice(0, at[0]) + change(text.slice(...at)) + text.slice(at[1]) : text;
+  }
+  // A form's details with another value for one of their own keys, a new one going where a form writes it
+  const DETAILS_ORDER = ["detailsVersion", "course", "name", "makers", "map", "difficulty", "description", "video", "lobby", "courseData", "hintTexts"];
+  function detailsWith(text, key, value) {
+    if (valueAt(text, key)) return dataWith(text, key, value);
+    const next = DETAILS_ORDER.slice(DETAILS_ORDER.indexOf(key) + 1).find((k) => valueAt(text, k));
+    if (!next) return dataWith(text, key, value);
+    const at = withoutNotes(text).lastIndexOf(JSON.stringify(next), valueAt(text, next)[0] - 1);
+    return `${text.slice(0, at)}${JSON.stringify(key)}: ${inline(value)},\n  ${text.slice(at)}`;
+  }
+  // Whether a map's settings key ("volskaya") and its English name ("Volskaya Industries") are for the same one
+  const plainMap = (map) => map.replace(/^blizzWorld/, "blizzardWorld").replace(/^volskaya$/, "volskayaIndustries").replace(/Lny$/, "LunarNewYear")
+    .normalize("NFD").replace(/[^a-z0-9]/gi, "").toLowerCase();
+  // A form's details with the name and map their course data has as their own, and only there. The details' own win. Their
+  // map can be the settings key of another one, whose name isn't known here, and then both stay.
+  function saidOnce(text) {
+    if (!isDetails(text) || !dataAt(text)) return text;
+    let d;
+    try { d = JSON.parse(withoutNotes(text)); } catch (e) { return text; }
+    for (const key of ["name", "map"]) {
+      const its = d.courseData[key], own = typeof d[key] === "string" ? d[key].trim() : "";
+      if (typeof its !== "string" || (key === "map" && own && its.trim() && plainMap(own) !== plainMap(its))) continue;
+      text = withData(text, (data) => withoutKey(data, key));
+      if (d[key] === undefined || (its.trim() && (!own || key === "map"))) text = detailsWith(text, key, its.trim());
+    }
+    return text;
   }
   // Names as a course's Made by says them ("A", "A & B", "A, B, & C"), and back
   const joinNames = (names) => (names.length < 3 ? names.join(" & ") : `${names.slice(0, -1).join(", ")}, & ${names[names.length - 1]}`);
@@ -1445,8 +1486,8 @@ rule "Checkpoints":
   // Whether a form's details say who made it, so their course data needn't
   const saysMakers = (text) => isDetails(text) && ["makers", "author"].some((k) => valueAt(text, k));
   // Course data, or a form's details with it in them, as it's shown: its checkpoints' numbers put right (numberCps), and
-  // the names only once
-  const tidyText = (text) => { const once = saysMakers(text); return newDetails(withData(text, (data) => numberCps(once ? withoutAuthor(data) : data))); };
+  // its name, makers, and map only once
+  const tidyText = (text) => { const once = saysMakers(text); return saidOnce(newDetails(withData(text, (data) => numberCps(once ? withoutAuthor(data) : data)))); };
   // A form's details with their mark by its name now, and whoever "author" said in their makers (see detailsAuthor)
   function newDetails(text) {
     if (!isDetails(text)) return text;
@@ -1468,9 +1509,10 @@ rule "Checkpoints":
     const unnumbered = (t) => t.replace(/("cp"\s*:\s*)[^\s,}]+/g, "$1");
     return unnumbered(tidyText(text)) !== unnumbered(text);
   }
-  // The text with another "author" or "lobby", in a form's details too when they have their own. The author's names go
-  // in their makers, where whoever was tagged still is, and only there.
+  // The text with another "name", "author", or "lobby", in a form's details too when they have their own. The name is only
+  // theirs, and the author's names go in their makers, where whoever was tagged still is, and only there.
   function textWith(text, key, value) {
+    if (key === "name" && isDetails(text)) return detailsWith(withData(text, (data) => withoutKey(data, key)), key, value);
     const isAuthor = key === "author";
     const out = withData(text, (data) => (!isAuthor ? dataWith(data, key, value) : saysMakers(text) ? withoutAuthor(data) : dataWithAuthor(data, value)));
     if (!isDetails(out)) return out;
@@ -1493,15 +1535,15 @@ rule "Checkpoints":
     if (isDetails(text)) return dataWith(withoutAuthor(withData(text, withoutAuthor)), "makers", makers);
     return makers.some((m) => typeof m === "object") ? inDetails(text, makers, n) : dataWithAuthor(text, joinNames(makers.map(makerName)));
   }
-  // Course data in a form's details, with these makers
+  // Course data in a form's details, with these makers, and its name and map as theirs
   const inDetails = (text, makers, n) =>
-    `{\n  "detailsVersion": 1,\n  "course": ${n >= 0 ? n : null},\n  "makers": ${inline(makers)},\n  "courseData": ${withoutAuthor(text).trim().replace(/\n(?=.)/g, "\n  ")}\n}\n`;
+    saidOnce(`{\n  "detailsVersion": 1,\n  "course": ${n >= 0 ? n : null},\n  "makers": ${inline(makers)},\n  "courseData": ${withoutAuthor(text).trim().replace(/\n(?=.)/g, "\n  ")}\n}\n`);
   // The text with these of a form's fields too ({ difficulty, description, video }), where it has none of its own. Course
   // data on its own goes in a form's details for them, with these makers.
   function textWithFields(text, fields, makers, n = -1) {
     const more = Object.entries(fields).filter(([k, v]) => typeof v === "string" && v && !(isDetails(text) && valueAt(text, k)));
     if (!more.length) return text;
-    return more.reverse().reduce((out, [k, v]) => dataWith(out, k, v), isDetails(text) ? text : inDetails(text, makers, n));
+    return more.reduce((out, [k, v]) => detailsWith(out, k, v), isDetails(text) ? text : inDetails(text, makers, n));
   }
   // A form's details' own { difficulty, description, video }, "" for each they don't have, as course data on its own doesn't
   const FIELDS = ["difficulty", "description", "video"];
@@ -1510,40 +1552,34 @@ rule "Checkpoints":
     if (isDetails(text)) try { d = JSON.parse(withoutNotes(text)); } catch (e) { /* none */ }
     return Object.fromEntries(FIELDS.map((k) => [k, d && typeof d[k] === "string" ? d[k] : ""]));
   }
-  // The text with these as its own, in place of any there, so "" takes one out. New ones go before its course data. Course
+  // The text with these as its own, in place of any there, so "" takes one out. Course
   // data on its own goes in a form's details for them, like textWithFields'.
   function textWithSet(text, fields, makers, n = -1) {
     if (!isDetails(text)) {
       if (!FIELDS.some((k) => fields[k])) return text;
       text = inDetails(text, makers, n);
     }
-    for (const k of FIELDS) {
-      const value = fields[k] || "", data = valueAt(text, "courseData");
-      if (valueAt(text, k)) text = dataWith(text, k, value);
-      else if (value && data) {
-        const at = withoutNotes(text).slice(0, data[0]).lastIndexOf('"courseData"');
-        text = `${text.slice(0, at)}"${k}": ${JSON.stringify(value)},\n  ${text.slice(at)}`;
-      } else if (value) text = dataWith(text, k, value);
-    }
+    for (const k of FIELDS) if (fields[k] || valueAt(text, k)) text = detailsWith(text, k, fields[k] || "");
     return text;
   }
   /* A course that's only been started: what's picked in Make a course's Start a course so far (its name and map, "" for none yet,
      team, and control point), with nothing built yet, to save with the WIP courses. It's a form's details whose course data has no checkpoints, which
-     nothing else reads as a course. map is its settings key, mapName its English name, and makers as detailsMakers'. */
-  const blankDetails = ({ map, mapName, name = "", team, point, makers }) =>
-    dataWith(inDetails(courseData({ name, author: "", map: mapName, team, point, defaults: {}, cps: [], hints: [] }), makers, -1), "map", map);
-  // What was picked for one, from its text → { name, map, team, point, makers, difficulty, description, video }, or null for any other text
+     nothing else reads as a course. map is its English name, and makers as detailsMakers'. */
+  const blankDetails = ({ map, name = "", team, point, makers }) =>
+    inDetails(courseData({ name, author: "", map, team, point, defaults: {}, cps: [], hints: [] }), makers, -1);
+  // What was picked for one, from its text → { name, map (its English name, or its settings key in text from before
+  // 2026-12-29), team, point, makers, difficulty, description, video }, or null for any other text
   function blankCourse(text) {
     if (!isDetails(text)) return null;
     let d;
     try { d = JSON.parse(withoutNotes(text)); } catch (e) { return null; }
     const data = d.courseData;
     if (!data || !Array.isArray(data.checkpoints) || data.checkpoints.length) return null;
-    const name = [d.name, data.name].find((n) => typeof n === "string" && n.trim()) || "";
-    return { name: name === "New Course" ? "" : name.trim(), map: typeof d.map === "string" ? d.map : "", team: data.team === 2 ? 2 : 1, point: isPoint(data.point) ? data.point : 0, makers: detailsMakers(text) || [], ...detailsFields(text) };
+    const said = (key) => ([d[key], data[key]].find((v) => typeof v === "string" && v.trim()) || "").trim(), name = said("name");
+    return { name: name === "New Course" ? "" : name, map: said("map"), team: data.team === 2 ? 2 : 1, point: isPoint(data.point) ? data.point : 0, makers: detailsMakers(text) || [], ...detailsFields(text) };
   }
-  // Only the course data in the text, with the name, maker, map (mapNameOf: its settings key → its name), and lobby a
-  // form's details have, as those are newer than its own
+  // Only the course data in the text, with the name, maker, map, and lobby a form's details have, as those are newer than
+  // its own. mapNameOf: a map's settings key, as the details said it until 2026-12-29 → its name, or "" for anything else.
   function plainData(text, mapNameOf) {
     const at = isDetails(text) && dataAt(text);
     if (!at) return text;
@@ -1552,7 +1588,7 @@ rule "Checkpoints":
     if (typeof d.name === "string" && d.name.trim()) data = dataWith(data, "name", d.name);
     const author = detailsAuthor(d);
     if (author !== null) data = dataWithAuthor(data, author);
-    const map = typeof d.map === "string" && d.map && mapNameOf(d.map);
+    const map = typeof d.map === "string" && d.map && (mapNameOf(d.map) || (valueAt(data, "map") ? "" : d.map));
     if (map) data = dataWith(data, "map", map);
     return d.lobby ? dataWith(data, "lobby", d.lobby) : data;
   }
@@ -1684,10 +1720,10 @@ rule "Checkpoints":
     // A course form's Copy details (index.html), whole: the course data in it. They were marked "ballkourDetails" until
     // 2026-12-26.
     if (data && (data.detailsVersion === 1 || data.ballkourDetails === 1) && data.courseData) {
-      // Who made it is in the details' makers
-      const author = detailsAuthor(data);
+      // What it's called, who made it, and its map are in the details themselves
+      const author = detailsAuthor(data), own = { name: data.name, map: data.map, ...(author !== null ? { author } : {}) };
       data = data.courseData;
-      if (author !== null && data && typeof data === "object" && !Array.isArray(data) && data.author === undefined) data.author = author;
+      if (data && typeof data === "object" && !Array.isArray(data)) for (const [k, v] of Object.entries(own)) if (typeof v === "string" && data[k] === undefined) data[k] = v;
     }
     if (data && typeof data === "object" && data[OLD_DATA_MARK] !== undefined) {
       if (data[DATA_MARK] === undefined) data[DATA_MARK] = data[OLD_DATA_MARK];
@@ -1864,7 +1900,7 @@ rule "Checkpoints":
     return out;
   }
 
-  const api = { isOldFormat, textWithFields, textWithSet, detailsFields, latestExport, clearedCps, latestLobby, loggedMakers, parseExport, parseCode, courseFiles, codeFiles, newCourseFiles, simplify, slug, gamemodeSetting, defaultMode, opyString, hintLines, withHintTexts, cpLocs, objectCounts, isCourseData, withoutNotes, courseData, readCourseData, exportLines, valueAt, dataWithLobby, dataWithTeam, withTeam, numberCps, layoutKey, isDetails, withData, dataWithAuthor, withoutAuthor, tidyText, textWith, detailsMakers, textWithMakers, plainData, inDetails, blankDetails, blankCourse };
+  const api = { isOldFormat, textWithFields, textWithSet, detailsFields, latestExport, clearedCps, latestLobby, loggedMakers, parseExport, parseCode, courseFiles, codeFiles, newCourseFiles, simplify, slug, gamemodeSetting, defaultMode, opyString, hintLines, withHintTexts, cpLocs, objectCounts, isCourseData, withoutNotes, courseData, readCourseData, exportLines, valueAt, dataWithLobby, dataWithTeam, withTeam, numberCps, layoutKey, isDetails, withData, dataWithAuthor, withoutAuthor, bareData, wholeData, tidyText, textWith, detailsMakers, textWithMakers, plainData, inDetails, blankDetails, blankCourse };
   // Node (the tests) by its own process object, as the worker has a module stand-in of its own for OverPy
   if (typeof process === "object" && process.versions && process.versions.node) module.exports = api;
   else root.BallkourImport = api;

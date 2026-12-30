@@ -142,17 +142,19 @@ test("a checkpoint's abilities, freewalk, bhops, colors, and objects are in word
   // Text with numbers gets the words when it's loaded or pasted, its comments too, however far in it is
   assert.equal(I.numberCps(NUMBERS), words);
   assert.equal(I.numberCps(words), words);
-  const inside = (t) => `{\n  "detailsVersion": 1,\n  "makers": ["A"],\n  "courseData": ${t.replace(/ {2}"author": "A",\n/, "").trim().replace(/\n(?=.)/g, "\n  ")}\n}\n`;
+  const inside = (t) => `{\n  "detailsVersion": 1,\n  "name": "A",\n  "makers": ["A"],\n  "map": "Rialto",\n  "courseData": ${I.bareData(t).trim().replace(/\n(?=.)/g, "\n  ")}\n}\n`;
   assert.equal(I.tidyText(inside(NUMBERS)), inside(words));
   assert.equal(I.numberCps(NUMBERS.replace(/\n/g, "\r\n")), words.replace(/\n/g, "\r\n"));
 });
 
 test("older text is told from new text, however its checkpoints are numbered", () => {
-  const words = I.numberCps(NUMBERS), inside = (t, top = '"detailsVersion": 1,\n  "makers": ["A"]') => `{\n  ${top},\n  "courseData": ${I.withoutAuthor(t).trim()}\n}\n`;
+  const words = I.numberCps(NUMBERS), inside = (t, top = '"detailsVersion": 1,\n  "name": "A",\n  "makers": ["A"],\n  "map": "Rialto"') => `{\n  ${top},\n  "courseData": ${I.bareData(t).trim()}\n}\n`;
   const added = words.replace('    { "cp": 1,', '    { "cp": 7, "at": [5, 5, 5], "grapples": 1, "piledriver": true }, // mine\n    { "cp": 1,');
   for (const now of [words, added, inside(words), inside(added), I.withoutNotes(words)]) assert.equal(I.isOldFormat(now), false, now);
   const older = [NUMBERS, I.withoutNotes(NUMBERS), inside(NUMBERS), words.replace('"courseDataVersion"', '"ballkourCourse"'), words.replace('"hintEffects"', '"hints"'), words.replace('"team": 1,', '"team": 1, "course": 3,'),
-    words.replace('"cp": 0, ', ""), words.replace('"grapples": 1, "cooldown": 5, "piledriver": true', '"abilities": [41, 1]'), inside(words, '"ballkourDetails": 1,\n  "makers": ["A"]'), inside(words, '"detailsVersion": 1,\n  "author": "A"')];
+    words.replace('"cp": 0, ', ""), words.replace('"grapples": 1, "cooldown": 5, "piledriver": true', '"abilities": [41, 1]'), inside(words, '"ballkourDetails": 1,\n  "makers": ["A"]'), inside(words, '"detailsVersion": 1,\n  "author": "A"'),
+    // With the name and map in the course data, there only or in both places
+    ...['"detailsVersion": 1', '"detailsVersion": 1,\n  "name": "A",\n  "map": "rialto"'].map((top) => `{\n  ${top},\n  "makers": ["A"],\n  "courseData": ${I.withoutAuthor(words).trim()}\n}\n`)];
   for (const old of older) {
     const now = I.tidyText(old);
     assert.equal(I.isOldFormat(old), true, old);
@@ -163,10 +165,10 @@ test("older text is told from new text, however its checkpoints are numbered", (
 });
 
 test("a form's older details get makers for their author, with whoever's tagged still tagged", () => {
-  const tag = '{ "id": "123456789012345678", "name": "B" }', tidy = (top) => I.tidyText(`{\n  ${top},\n  "map": "rialto", // "author": "Z"\n  "courseData": ${NUMBERS.trim()}\n}\n`).split("\n").slice(0, 4).join("\n");
-  assert.equal(tidy('"ballkourDetails": 1,\n  "author": "A, B, & C"'), '{\n  "detailsVersion": 1,\n  "makers": ["A", "B", "C"],\n  "map": "rialto", // "author": "Z"');
-  assert.equal(tidy(`"detailsVersion": 1, "author": "A & B",\n  "makers": [${tag}]`), `{\n  "detailsVersion": 1, "makers": ["A", ${tag}],\n  "map": "rialto", // "author": "Z"\n  "courseData": {`);
-  assert.equal(tidy('"detailsVersion": 1,\n  "author": ""'), '{\n  "detailsVersion": 1,\n  "makers": [],\n  "map": "rialto", // "author": "Z"');
+  const tag = '{ "id": "123456789012345678", "name": "B" }', tidy = (top) => I.tidyText(`{\n  ${top},\n  "map": "rialto", // "author": "Z"\n  "courseData": ${NUMBERS.trim()}\n}\n`).split("\n").slice(0, 5).join("\n");
+  assert.equal(tidy('"ballkourDetails": 1,\n  "author": "A, B, & C"'), '{\n  "detailsVersion": 1,\n  "name": "A",\n  "makers": ["A", "B", "C"],\n  "map": "Rialto", // "author": "Z"');
+  assert.equal(tidy(`"detailsVersion": 1, "author": "A & B",\n  "makers": [${tag}]`), `{\n  "detailsVersion": 1, "name": "A",\n  "makers": ["A", ${tag}],\n  "map": "Rialto", // "author": "Z"\n  "courseData": {`);
+  assert.equal(tidy('"detailsVersion": 1,\n  "author": ""'), '{\n  "detailsVersion": 1,\n  "name": "A",\n  "makers": [],\n  "map": "Rialto", // "author": "Z"');
 });
 
 test("every number the game has for them comes back the same from its words", () => {
