@@ -271,6 +271,7 @@ function objectsChanged(kind, x, y, sizeOf) {
    only made the log longer (user, 2026-12-30):
      ["moved"]
      ["grapples" (as its abilities have it: how many, 7 for unlimited, + 8 a second of cooldown), from, to]
+     ["grappleCooldown" (in seconds, with as many grapples as before, or none: user, 2026-12-30), from, to]
      ["piledriver" (1 or 0), from, to], ["ring" (its start ring) or "endRing", "Resized"]
      ["ringColor", "endRingColor", or "lightShaftColor" (the game's number), from, to]
      ["landing", "Added", "Removed", or "Moved"] (where its end ring is, when that isn't on the next checkpoint. "Added" is also
@@ -281,11 +282,12 @@ function objectsChanged(kind, x, y, sizeOf) {
 function cpChanged(x, y, a, b) {
   const far = apart(x.at, y.at), to = (what, p, q) => (p === q ? [] : [[what, p, q]]);
   const own = (cp, k, i, save) => (cp.colors[i] ? cp.colors[i] - 1 : save.colors[k]);
+  const grapples = (p, q) => (p % 8 !== q % 8 ? to("grapples", p, q) : to("grappleCooldown", Math.floor(p / 8), Math.floor(q / 8)));
   const freewalk = (n) => (n % 8) & 6, bhops = (n) => [1, 2, 3, 4, 5, 0, -1, 0][Math.floor(n / 8) % 8];
   return [
     ...(far > 2 * SAME ? [["moved"]] : []),
     // The finish has no abilities of its own, so one that was the finish, or is now, has none to compare
-    ...(x.grapples === null || y.grapples === null ? [] : [...to("grapples", x.grapples, y.grapples), ...to("piledriver", x.piledriver, y.piledriver)]),
+    ...(x.grapples === null || y.grapples === null ? [] : [...grapples(x.grapples, y.grapples), ...to("piledriver", x.piledriver, y.piledriver)]),
     // Only where its own changed, as the course's say so once for all of them
     ...["ring", "endRing"].flatMap((k) => (x[k] === y[k] || round(x[k] ?? a.sizes[k]) === round(y[k] ?? b.sizes[k]) ? [] : [[k, "Resized"]])),
     ...Object.keys(COLORS).flatMap((k, i) => (x.colors[i] === y.colors[i] ? [] : to(`${k}Color`, own(x, k, i, a), own(y, k, i, b)))),
@@ -363,9 +365,9 @@ export function textChanges(was, now) {
 
 /* ---------- In English ---------- */
 const color = (what, n) => (n === NO_SHAFT && what === "lightShaftColor" ? "None" : COLOR[n] || "Another color");
-const NAMES = { ring: "start ring", endRing: "end ring", ringColor: "start ring color", endRingColor: "end ring color", lightShaftColor: "light shaft color", ringSize: "start ring size", goalOrbSize: "goal orb size", endRingSize: "end ring size", team: "spawn", point: "control point" };
+const NAMES = { grappleCooldown: "grapple cooldown", ring: "start ring", endRing: "end ring", ringColor: "start ring color", endRingColor: "end ring color", lightShaftColor: "light shaft color", ringSize: "start ring size", goalOrbSize: "goal orb size", endRingSize: "end ring size", team: "spawn", point: "control point" };
 const value = (what, n) => (what === "grapples" ? (n % 8 === 7 ? "unlimited" : String(n % 8)) + (n >= 8 ? ` (${Math.floor(n / 8)} s cooldown)` : "")
-  : what === "piledriver" ? (n ? "on" : "off") : what === "freewalk" ? FREEWALK[n] : what === "bhops" ? (n < 0 ? "unlimited" : String(n))
+  : what === "grappleCooldown" ? `${n} s` : what === "piledriver" ? (n ? "on" : "off") : what === "freewalk" ? FREEWALK[n] : what === "bhops" ? (n < 0 ? "unlimited" : String(n))
   : what === "team" ? `Team ${n}` : what === "point" ? ["None", "First", "Second", "Third"][n] : what.endsWith("Color") ? color(what, n) : `${n} m`);
 function itemInWords([what, x, y, how]) {
   if (what === "moved") return "moved";

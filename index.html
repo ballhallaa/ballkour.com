@@ -4098,6 +4098,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "sc.step.fireball": "Fireball",
   "sc.step.unlimited": "unlimited",
   "sc.step.cooldown": "{count} ({seconds} s cooldown)",
+  "sc.step.grappleCooldown": "grapple cooldown",
+  "sc.step.seconds": "{count} s",
   "sc.step.landingAdded": "end ring no longer on the next CP",
   "sc.step.landingRemoved": "end ring now on the next CP",
   "sc.step.landingMoved": "end ring moved",
@@ -15167,6 +15169,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const num = (n) => Number(n).toLocaleString(htmlLang(), { maximumFractionDigits: 2 });
     const cp = (at) => at.join(", "), at = (text, cps) => t("sc.stepHint", { cp: cp(cps), text });
     const value = (what, n) => (what === "grapples" ? (n >= 8 ? t("sc.step.cooldown", { count: n % 8 === 7 ? t("sc.step.unlimited") : num(n % 8), seconds: num(Math.floor(n / 8)) }) : n === 7 ? t("sc.step.unlimited") : num(n))
+      : what === "grappleCooldown" ? t("sc.step.seconds", { count: num(n) })
       : what === "piledriver" ? t(n ? "sc.step.on" : "sc.step.off")
       : what === "freewalk" ? t(`sc.step.${{ 2: "grappleFireball", 4: "on", 6: "fireball" }[n] || "off"}`)
       : what === "bhops" ? (n < 0 ? t("sc.step.unlimited") : num(n))

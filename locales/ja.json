@@ -702,6 +702,8 @@
   "sc.step.fireball": "ファイアボール",
   "sc.step.unlimited": "無制限",
   "sc.step.cooldown": "{count}（クールダウン{seconds}秒）",
+  "sc.step.grappleCooldown": "グラップリング・クローのクールダウン",
+  "sc.step.seconds": "{count}秒",
   "sc.step.landingAdded": "終点リングが次のCPの位置ではなくなった",
   "sc.step.landingRemoved": "終点リングが次のCPの位置になった",
   "sc.step.landingMoved": "終点リングを移動",

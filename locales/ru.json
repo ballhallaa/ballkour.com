@@ -702,6 +702,8 @@
   "sc.step.fireball": "огненный шар",
   "sc.step.unlimited": "без ограничений",
   "sc.step.cooldown": "{count} (перезарядка {seconds} с)",
+  "sc.step.grappleCooldown": "перезарядка крюка",
+  "sc.step.seconds": "{count} с",
   "sc.step.landingAdded": "финишное кольцо больше не на следующем CP",
   "sc.step.landingRemoved": "финишное кольцо теперь на следующем CP",
   "sc.step.landingMoved": "финишное кольцо сдвинуто",

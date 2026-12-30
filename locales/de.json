@@ -702,6 +702,8 @@
   "sc.step.fireball": "Feuerball",
   "sc.step.unlimited": "unbegrenzt",
   "sc.step.cooldown": "{count} ({seconds} s Abklingzeit)",
+  "sc.step.grappleCooldown": "Greifhaken-Abklingzeit",
+  "sc.step.seconds": "{count} s",
   "sc.step.landingAdded": "Endring nicht mehr am nächsten CP",
   "sc.step.landingRemoved": "Endring jetzt am nächsten CP",
   "sc.step.landingMoved": "Endring verschoben",
