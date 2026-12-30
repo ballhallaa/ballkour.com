@@ -346,7 +346,7 @@ test("each name that says what it's for now is still read by its old one, on its
   const more = now.replace('"controlPoint": 2', '"controlPoint": 3').replace('"goalOrb": 2', '"goalOrb": 1').replace('"at": [1, 2, 3], "angle"', '"at": [9, 2, 3], "angle"').replace('"grappleCooldown": 4', '"grappleCooldown": 2').replace('"endRingAt": [5, 1, 2]', '"endRingAt": [6, 1, 2]');
   for (const was of olds) {
     const { settings, cps, lobby } = textChanges(was, more);
-    assert.deepEqual([settings, cps.changed, lobby.map((l) => l.spot)], [[["point", 2, 3], ["goalOrbSize", 2, 1]], [[["0"], [["grapples", 33, 17], ["landing", "Moved"]]]], [[1, 2, 3], [9, 2, 3]]]);
+    assert.deepEqual([settings, cps.changed, lobby.map((l) => l.spot)], [[["point", 2, 3], ["goalOrbSize", 2, 1]], [[["0"], [["grappleCooldown", 4, 2], ["landing", "Moved"]]]], [[1, 2, 3], [9, 2, 3]]]);
   }
 });
 
@@ -486,7 +486,7 @@ test("older text with no cooldown still has none, says so once it's updated, and
   assert.match(I.numberCps(old), /\/\/ grappleCooldown: seconds between grapples, 0 to 5, left out for 5\n/);
   assert.equal(textChanges(old, I.numberCps(old)).notes, null);
   // A real change from older text to new is said
-  assert.deepEqual(textChanges(was, I.numberCps(was).replace('"grapples": 1, "grappleCooldown": 0', '"grapples": 1')).cps.changed, [[["0"], [["grapples", 1, 41]]]]);
+  assert.deepEqual(textChanges(was, I.numberCps(was).replace('"grapples": 1, "grappleCooldown": 0', '"grapples": 1')).cps.changed, [[["0"], [["grappleCooldown", 0, 5]]]]);
 });
 
 test("the recorded hints are hintEffects, and older copies that call them hints still work", () => {

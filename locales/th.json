@@ -702,6 +702,8 @@
   "sc.step.fireball": "ลูกไฟ",
   "sc.step.unlimited": "ไม่จำกัด",
   "sc.step.cooldown": "{count} (คูลดาวน์ {seconds} วิ)",
+  "sc.step.grappleCooldown": "คูลดาวน์ตะขอเกี่ยว",
+  "sc.step.seconds": "{count} วิ",
   "sc.step.landingAdded": "วงปลายทางไม่อยู่ที่ CP ถัดไปแล้ว",
   "sc.step.landingRemoved": "ตอนนี้วงปลายทางอยู่ที่ CP ถัดไป",
   "sc.step.landingMoved": "ย้ายวงปลายทาง",

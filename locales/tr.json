@@ -702,6 +702,8 @@
   "sc.step.fireball": "ateş topu",
   "sc.step.unlimited": "sınırsız",
   "sc.step.cooldown": "{count} ({seconds} sn bekleme süresi)",
+  "sc.step.grappleCooldown": "kanca bekleme süresi",
+  "sc.step.seconds": "{count} sn",
   "sc.step.landingAdded": "bitiş halkası artık sonraki CP'de değil",
   "sc.step.landingRemoved": "bitiş halkası şimdi sonraki CP'de",
   "sc.step.landingMoved": "bitiş halkası taşındı",

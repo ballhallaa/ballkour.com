@@ -702,6 +702,8 @@
   "sc.step.fireball": "파이어볼",
   "sc.step.unlimited": "무제한",
   "sc.step.cooldown": "{count} (재사용 대기시간 {seconds}초)",
+  "sc.step.grappleCooldown": "갈고리 발사 재사용 대기시간",
+  "sc.step.seconds": "{count}초",
   "sc.step.landingAdded": "도착 링이 더 이상 다음 CP에 없음",
   "sc.step.landingRemoved": "도착 링이 이제 다음 CP에 있음",
   "sc.step.landingMoved": "도착 링 이동",

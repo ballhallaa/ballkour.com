@@ -702,6 +702,8 @@
   "sc.step.fireball": "kula ognia",
   "sc.step.unlimited": "bez limitu",
   "sc.step.cooldown": "{count} ({seconds} s odnowienia)",
+  "sc.step.grappleCooldown": "odnowienie haka",
+  "sc.step.seconds": "{count} s",
   "sc.step.landingAdded": "pierścień końcowy już nie na następnym CP",
   "sc.step.landingRemoved": "pierścień końcowy teraz na następnym CP",
   "sc.step.landingMoved": "przesunięto pierścień końcowy",

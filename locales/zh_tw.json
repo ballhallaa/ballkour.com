@@ -702,6 +702,8 @@
   "sc.step.fireball": "火球",
   "sc.step.unlimited": "無限",
   "sc.step.cooldown": "{count}（冷卻 {seconds} 秒）",
+  "sc.step.grappleCooldown": "抓鉤冷卻",
+  "sc.step.seconds": "{count} 秒",
   "sc.step.landingAdded": "終點圈不再位於下一個 CP",
   "sc.step.landingRemoved": "終點圈現在位於下一個 CP",
   "sc.step.landingMoved": "移動終點圈",

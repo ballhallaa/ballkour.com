@@ -63,6 +63,13 @@ test("checkpoints with the same change share a line, however far each moved and 
   assert.deepEqual(fields(site)[1], ["Checkpoints", diff("CPs 0–3: moved", "CPs 5, 7: start ring resized, end ring resized")]);
 });
 
+test("a cooldown that changed on its own says so, with no grapples too", async () => {
+  const site = makeSite(), held = (...list) => lines(cps(5, (i) => (i < 4 ? { grapples: list[i][0], grappleCooldown: list[i][1] } : {})));
+  await edit(site, { log: held([0, 0], ["Unlimited", 0], [0, 0], [1, 0]) });
+  await edit(site, { log: held([0, 5], [0, 5], [1, 5], [1, 5]) });
+  assert.deepEqual(fields(site)[1], ["Checkpoints", diff("CPs 0, 3: grapple cooldown 0 s → 5 s", "CP 1: grapples unlimited → 0 (5 s cooldown)", "CP 2: grapples 0 → 1 (5 s cooldown)")]);
+});
+
 test("a layout that can't be compared still gets its post", async () => {
   const site = makeSite();
   await edit(site, { log: lines(cps(5)) });

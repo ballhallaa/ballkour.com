@@ -702,6 +702,8 @@
   "sc.step.fireball": "bola de fogo",
   "sc.step.unlimited": "ilimitado",
   "sc.step.cooldown": "{count} ({seconds} s de recarga)",
+  "sc.step.grappleCooldown": "recarga do gancho",
+  "sc.step.seconds": "{count} s",
   "sc.step.landingAdded": "anel de chegada não está mais no próximo CP",
   "sc.step.landingRemoved": "anel de chegada agora no próximo CP",
   "sc.step.landingMoved": "anel de chegada movido",

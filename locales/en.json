@@ -747,6 +747,8 @@
   "sc.step.fireball": "Fireball",
   "sc.step.unlimited": "unlimited",
   "sc.step.cooldown": "{count} ({seconds} s cooldown)",
+  "sc.step.grappleCooldown": "grapple cooldown",
+  "sc.step.seconds": "{count} s",
   "sc.step.landingAdded": "end ring no longer on the next CP",
   "sc.step.landingRemoved": "end ring now on the next CP",
   "sc.step.landingMoved": "end ring moved",
