@@ -52,9 +52,9 @@ test("someone tagged can open and save it, but not delete it, and no longer once
   assert.match((await open(site, PLAYER, c.id)).body.text, /ours/);
   const [mine] = await list(site, PLAYER);
   assert.deepEqual([mine.mine, mine.by.name], [true, "Other"]);
-  // The text before it is off the branch, and it's still its owner's
-  assert.equal(texts(site).length, 1);
-  assert.ok(texts(site)[0].startsWith(`wip-courses/${PLAYER.id}/`));
+  // The text before it stays for Undo, and they're still its owner's
+  assert.equal(texts(site).length, 2);
+  assert.ok(texts(site).every((f) => f.startsWith(`wip-courses/${PLAYER.id}/`)));
   assert.deepEqual((await site.post(API, OTHER, { action: "delete", id: c.id })).body, { error: "mine" });
   await save(site, PLAYER, { id: c.id, v: 2 });
   assert.deepEqual(await list(site, OTHER), []);
@@ -67,7 +67,7 @@ test("a save over one that changed since it was opened is turned down, unless it
   const late = await site.post(API, PLAYER, wip({ ...tagged, id: c.id, v: 1, name: "Sky 3" }));
   assert.equal(late.status, 409);
   assert.deepEqual([late.body.error, late.body.course.name, late.body.course.by.name], ["changed", "Sky 2", "Other"]);
-  assert.equal(texts(site).length, 1);
+  assert.equal(texts(site).length, 2);
   const over = await save(site, PLAYER, { ...tagged, id: c.id, v: 1, name: "Sky 3", over: true });
   assert.deepEqual([over.v, over.name], [3, "Sky 3"]);
 });
@@ -288,7 +288,6 @@ test("each save tells its owner and makers what changed, whoever saved it includ
   assert.equal(dms[0].embeds[0].title, "WIP course changed: 🇮🇹 Sky 2");
   assert.deepEqual(said, { Name: "- Sky\n+ Sky 2", Checkpoints: "- 4 checkpoints\n+ 5 checkpoints\n+ CP 2", "Changed by": `<@${OTHER.id}>` });
   assert.deepEqual(site.posts, []);
-  assert.equal(texts(site).length, 1);
   // Not for the same course again, however it's spaced
   assert.equal((await changes(made(line), made(line))).said, null);
   assert.equal((await changes(made(line), JSON.stringify(JSON.parse(made(line)), null, 2))).said, null);
@@ -441,4 +440,103 @@ test("when the early try at its text fails, it's asked for again", async () => {
   site.intercept = (url, init) => ((init.method || "GET") === "GET" && url.pathname.endsWith(".txt") && !failed++ ? new Response("no", { status: 500 }) : null);
   const got = await open(site, PLAYER, c.id);
   assert.deepEqual([got.status, got.body.text, failed], [200, TEXT, 2]);
+});
+
+const steps = async (site, who, id) => (await site.ask("GET", `${API}?id=${id}&steps=1`, { as: who })).body;
+const step = (site, who, id, v, action = "undo", more = {}) => site.post(API, who, { action, id, v, ...more });
+
+test("comparing says what a save would change, and saves nothing", async () => {
+  const site = makeSite(), c = await save(site, PLAYER, { ...tagged, text: made(line), cps: 5, hints: 0, objects: [] });
+  const commits = site.commits.length, files = texts(site);
+  site.dms.length = 0;
+  const ask = (who, more) => site.post(API, who, { ...wip({ ...tagged, id: c.id, v: 1, cps: 5, hints: 0, text: made(line) }), action: "compare", ...more });
+  const { status, body } = await ask(OTHER, { name: "Sky 2", cps: 4, text: made(line.slice(1)) });
+  assert.equal(status, 200);
+  assert.deepEqual([body.course.name, body.course.v, body.next, body.same], ["Sky", 1, { name: "Sky 2", map: "rialto", author: "Other & Player", makers: ["Other"], cps: 4, hints: 0 }, false]);
+  assert.deepEqual(body.changes.cps, { gone: ["0"], added: [], changed: [] });
+  // The same again, and one that's only written another way
+  assert.deepEqual((({ same, changes }) => [same, changes])((await ask(PLAYER)).body), [true, null]);
+  const spaced = (await ask(PLAYER, { text: JSON.stringify(JSON.parse(made(line)), null, 2) })).body;
+  assert.deepEqual([spaced.same, spaced.changes.cps.changed, spaced.changes.settings], [false, [], []]);
+  // It's turned down like the save would be
+  assert.deepEqual([(await ask(MOD)).body, (await ask(PLAYER, { id: undefined })).body], [{ error: "gone" }, { error: "gone" }]);
+  assert.deepEqual((await ask(OTHER, { author: "@Other" })).body, { error: "makers", names: ["Player"] });
+  assert.equal((await ask(PLAYER, { v: 7 })).body.error, "changed");
+  assert.equal((await ask(PLAYER, { v: 7, over: true })).status, 200);
+  assert.equal((await ask(PLAYER, { text: "no" })).status, 400);
+  assert.deepEqual([site.commits.length, texts(site), site.dms], [commits, files, []]);
+  // Even when the one before can't be read, so it can still be saved
+  site.intercept = (url) => (url.pathname.endsWith(".txt") ? new Response("no", { status: 500 }) : null);
+  const { out } = await quietly(() => ask(PLAYER, { text: made(line.slice(1)) }));
+  assert.deepEqual([out.status, out.body.same, out.body.changes], [200, false, null]);
+});
+
+test("undo and redo go back and forth through its versions, whoever's allowed to save it", async () => {
+  const site = makeSite(), c = await save(site, PLAYER, { ...tagged, text: made(line), cps: 5, hints: 1, objects: [["ed.objGoalOrb", 2]] });
+  assert.deepEqual([c.undo, c.redo, await steps(site, PLAYER, c.id)], [undefined, undefined, { v: 1 }]);
+  await save(site, OTHER, { ...tagged, id: c.id, v: 1, name: "Sky 2", text: made(line.slice(1)), cps: 4 });
+  await save(site, PLAYER, { ...tagged, id: c.id, v: 2, name: "Sky 3", map: "ilios", text: made(line.slice(2)), cps: 3 });
+  const last = await steps(site, OTHER, c.id);
+  assert.deepEqual([last.v, last.undo.was.name, last.undo.was.map, last.undo.changes.cps.gone, last.redo], [3, "Sky 2", "rialto", ["0"], undefined]);
+  assert.doesNotMatch(JSON.stringify(last), /\d{17}/);
+  site.dms.length = 0;
+  const back = await step(site, OTHER, c.id, 3, "undo", { why: "Too short" });
+  assert.deepEqual([back.status, back.body.course.name, back.body.course.map, back.body.course.cps, back.body.course.v, back.body.text], [200, "Sky 2", "rialto", 4, 4, made(line.slice(1))]);
+  assert.deepEqual([back.body.course.undo, back.body.course.redo], [true, true]);
+  assert.deepEqual(site.dms.map((d) => d.to).sort(), [PLAYER.id, OTHER.id]);
+  const [{ embeds: [dm] }] = site.dms;
+  assert.deepEqual([dm.title, dm.description, dm.fields[0].value, dm.fields.at(-1)], ["WIP course change undone: 🇮🇹 Sky 2", "**Why**\n>>> Too short", "```diff\n- Sky 3\n+ Sky 2\n```", { name: "Undone by", value: `<@${OTHER.id}>`, inline: true }]);
+  const mid = await steps(site, PLAYER, c.id);
+  assert.deepEqual([mid.undo.was.name, mid.redo.next.name, mid.redo.changes.cps.gone], ["Sky", "Sky 3", ["0"]]);
+  // To the first one, with the counts it had
+  const first = (await step(site, PLAYER, c.id, 4)).body.course;
+  assert.deepEqual([first.name, first.cps, first.hints, first.objects, first.undo, first.redo], ["Sky", 5, 1, [["ed.objGoalOrb", 2]], undefined, true]);
+  assert.deepEqual((await step(site, PLAYER, c.id, 5)).body, { error: "step" });
+  assert.equal((await open(site, OTHER, c.id)).body.text, made(line));
+  // And forward again
+  for (const [v, name] of [[5, "Sky 2"], [6, "Sky 3"]]) assert.equal((await step(site, OTHER, c.id, v, "redo")).body.course.name, name);
+  assert.match(site.dms.at(-1).embeds[0].title, /^WIP course change redone/);
+  assert.deepEqual((await step(site, PLAYER, c.id, 7, "redo")).body, { error: "step" });
+  assert.equal(texts(site).length, 3);
+  // A new save clears what could be redone, and its text goes
+  await step(site, PLAYER, c.id, 7);
+  const next = await save(site, PLAYER, { ...tagged, id: c.id, v: 8, name: "Sky 4" });
+  assert.deepEqual([next.undo, next.redo, texts(site).length], [true, undefined, 3]);
+  // Deleting it takes all of them
+  await site.post(API, PLAYER, { action: "delete", id: c.id });
+  assert.deepEqual(texts(site), []);
+});
+
+test("nobody else can undo, nor over a newer save, nor take other makers out with it", async () => {
+  const site = makeSite(), c = await save(site, PLAYER, { author: "@Other", makers: tagged.makers });
+  await save(site, OTHER, { ...tagged, author: "@Other & Boo", id: c.id, v: 1 });
+  for (const action of ["undo", "redo"]) assert.deepEqual((await step(site, MOD, c.id, 2, action)).body, { error: "gone" });
+  assert.deepEqual((await site.ask("GET", `${API}?id=${c.id}&steps=1`, { as: MOD })).body, { error: "gone" });
+  assert.equal((await step(site, PLAYER, c.id, 1)).body.error, "changed");
+  // Boo came in with it, so only its owner can undo it
+  assert.deepEqual((await step(site, OTHER, c.id, 2)).body, { error: "makers", names: ["Boo"] });
+  assert.equal((await step(site, PLAYER, c.id, 2)).status, 200);
+});
+
+test("a save that changes nothing isn't a step, and only the last 10 are kept", async () => {
+  const site = makeSite(), c = await save(site, PLAYER);
+  for (let v = 1; v <= 12; v++) await save(site, PLAYER, { id: c.id, v, name: `Sky ${v}` });
+  assert.equal(texts(site).length, 11);
+  await step(site, PLAYER, c.id, 13);
+  const { undo, redo } = await save(site, PLAYER, { id: c.id, v: 14, name: "Sky 11", why: "Forgot to say" });
+  assert.deepEqual([undo, redo, texts(site).length], [true, true, 11]);
+  for (let v = 15; v < 24; v++) assert.equal((await step(site, PLAYER, c.id, v)).status, 200);
+  assert.deepEqual((await step(site, PLAYER, c.id, 24)).body, { error: "step" });
+  assert.equal((await list(site, PLAYER))[0].name, "Sky 2");
+});
+
+test("when an undo doesn't go through, everything stays", async () => {
+  const site = makeSite(), c = await save(site, PLAYER);
+  await save(site, PLAYER, { id: c.id, v: 1, name: "Sky 2" });
+  site.dms.length = 0;
+  site.intercept = (url, init) => (init.method === "PUT" ? new Response("no", { status: 500 }) : null);
+  const { out } = await quietly(() => step(site, PLAYER, c.id, 2));
+  assert.deepEqual([out.status, out.body], [502, { error: "off" }]);
+  site.intercept = null;
+  assert.deepEqual([(await list(site, PLAYER))[0].name, texts(site).length, site.dms.length], ["Sky 2", 2, 0]);
 });

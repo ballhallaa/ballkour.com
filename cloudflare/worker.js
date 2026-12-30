@@ -3086,24 +3086,37 @@ async function courseDataOf(request, env) {
                         page calls it ("ed.objGoalOrb"), how many]], left out before 2026-12-29), at, by and byName (who
                         saved it last), file, told: [the Discord IDs of
                         who got the DM, so a tag taken off and put back doesn't send another], links: how many new links
-                        it was given (left out for none) }] }, one a line
+                        it was given (left out for none), undo and redo: [wipStep] (the versions Undo and Redo go to, the
+                        nearest one last, up to WIP_STEPS each, left out for none), did: { at, by, byName } (who saved
+                        this version and when, after an undo or a redo, as at and by are that one's) }] }, one a line
      wip-courses/<owner's Discord ID>/<file>.txt   its details as text, as Make a course has them, never compiled here
    Each save is a new file, and its line then names that one, so a save never half happens and two at once can't mix. The
-   file before it is deleted after (it's still in the repo's history).
+   file before it stays for Undo, and is deleted once no step names it (it's still in the repo's history).
+   Undo and Redo (user, 2026-12-29) are for whoever can save it, and work like a published course's (see "Undoing a
+   change"), but with no reason needed: they swap its line's fields and its text for the version before, or the one that
+   was undone, which its owner and makers get a DM about too. A new save clears what could be redone, and one that changes
+   nothing isn't a step.
      GET  /api/wip-courses           → { courses: [wipLine] }, newest first: theirs, and the ones that tag them
      GET  /api/wip-courses?id=<id>   → { course, text }
+     GET  /api/wip-courses?id=<id>&steps=1 → { v, undo, redo }: what the last change did, and what a redo would do, each
+                             { at (when it was saved, or undone), was (for undo) or next (for redo): the version that one goes
+                             to (wipFacts), same, changes } (see wipCompared), left out for none
      GET  /api/wip-courses?key=<key> → { course: wipShown, text }, for anyone: from its private link
      POST /api/wip-courses   { action: "save", id and v (the one it was opened as; left out for a new one), over: true (over
                              a newer one too), why (why it changed, up to WIP_WHY_MAX characters, never needed, and
                              left out for a new one), name, map, author, makers, cps, hints, objects, text } → { course, courses }
+                             { action: "compare", and the rest as for a save, but why } (what that save would change, for the
+                             page to show before it: nothing's saved) → { course (as it is now), next (wipFacts), same, changes }
+                             { action: "undo" or "redo", id, v, why } → { course, courses, text (that version's) }
                              { action: "link", id } (a new private link) → { courses }
                              { action: "delete", id, v (once it's published: only if nobody saved it since) } → { courses }
      or { error }: login, gone, mine (only its owner can delete it or give it a new link), changed (with course: someone saved it since v),
-     makers (with names: someone tagged would take these other makers out, see takenOut),
+     makers (with names: someone tagged would take these other makers out, see takenOut), step (nothing to undo or redo),
      full (MAX_WIP), big, rate, bad, or off */
 const WIP_FILE = "wip-courses.json";
 const MAX_WIP = 50; // that one person owns
 const WIP_NAME_MAX = 60;
+const WIP_STEPS = 10; // back, and as many forward. Each is about 300 bytes on the list, which GitHub's API reads up to 1 MB of.
 const WIP_WHY_MAX = 2000; // index.html has it too. It fits in a DM whole, with a \ on every letter (see mdSafe).
 // The end of a course's private link: its id and a code for it only this Worker can make, so a link can't be guessed. It's
 // worked out, not saved, so every course has one, and it stays the same until its owner asks for a new one (links).
@@ -3137,8 +3150,9 @@ async function readWip(env, fresh = false, headers = null) {
 /* One of them with its text, as they are on GitHub now → { c, raw }, or null when find (the list → its line, only if
    whoever asks may see it) has none. GitHub is slow to answer, so its text is asked for along with the list, from where
    the last list kept here says it is. Whether it's shown, and which text is its newest, still only goes by the list as
-   it is now: a text from somewhere else is thrown away, and the right one is asked for. */
-async function openWipText(env, find) {
+   it is now: a text from somewhere else is thrown away, and the right one is asked for. lost: raw is null for a text
+   that can't be read, rather than failing. */
+async function openWipText(env, find, lost = false) {
   const headers = await runsApi(env), where = { ...privateWhere(env), asIs: true };
   const read = (path) => readData(env, headers, path, where).then((x) => x.raw);
   let likely = "", early = null;
@@ -3149,9 +3163,42 @@ async function openWipText(env, find) {
   const c = await find(await readWip(env, true, headers));
   if (!c) return null;
   const path = wipPath(c.owner, c.file);
-  const raw = (path === likely ? await early : null) ?? (await read(path));
-  if (raw === null) throw new Error(`${c.file} isn't there`);
+  const raw = (path === likely ? await early : null) ?? (await read(path).catch((e) => { if (!lost) throw e; console.error(`WIP course ${c.id}: couldn't read its text: ${(e && e.message) || e}`); return null; }));
+  if (raw === null && !lost) throw new Error(`${c.file} isn't there`);
   return { c, raw };
+}
+// One of its versions' texts, or null when it isn't there
+const wipTextOf = async (env, headers, owner, file) => (await readData(env, headers, wipPath(owner, file), { ...privateWhere(env), asIs: true })).raw;
+/* Its version as it is on its line c, for Undo or Redo to go back to: the line's own fields and its text's file, with at,
+   by, and byName: when it was saved and by whom. One that was undone also has undone: when that was. */
+const WIP_KEEPS = ["name", "map", "author", "makers", "cps", "hints", "objects", "file"];
+const wipStep = (c) => ({ ...Object.fromEntries(WIP_KEEPS.filter((k) => c[k] !== undefined).map((k) => [k, c[k]])), ...wipSavedBy(c) });
+const wipSavedBy = (c) => { const { at, by, byName } = c.did || c; return { at, by, byName }; };
+const wipSteps = (c, how) => (Array.isArray(c && c[how]) ? c[how] : []);
+// Every text its line names, and the ones a change to it (was → now, null for deleted) leaves unnamed
+const wipFiles = (c) => (c ? [c.file, ...["undo", "redo"].flatMap((how) => wipSteps(c, how).map((s) => s.file))] : []);
+const wipLeft = (was, now) => { const kept = new Set(wipFiles(now)); return [...new Set(wipFiles(was))].filter((f) => f && !kept.has(f)); };
+// A version's own fields, for the page to say what changed between two (see scWipLog in index.html). Its tagged makers
+// are only their names there.
+const wipFacts = (c) => ({ name: c.name, map: c.map, author: c.author, makers: (Array.isArray(c.makers) ? c.makers : []).map((m) => m.name), cps: c.cps, ...(Number.isInteger(c.hints) ? { hints: c.hints } : {}) });
+// What's different from one text to another → { same (they're the same), changes (textChanges, or null when they're the
+// same, or one of them can't be read) }
+function wipCompared(was, now) {
+  if (was === null || now === null || was === now) return { same: was !== null && was === now, changes: null };
+  try { return { same: false, changes: textChanges(was, now) }; } catch (e) { console.error(`WIP courses: couldn't compare two texts: ${(e && e.message) || e}`); return { same: false, changes: null }; }
+}
+// What its last change did, and what a redo would do → { v, undo, redo } (see "WIP courses"), or null when find has none
+async function wipStepLogs(env, find) {
+  const headers = await runsApi(env), c = find(await readWip(env, true, headers));
+  if (!c) return null;
+  const [undo, redo] = ["undo", "redo"].map((how) => wipSteps(c, how).at(-1) || null);
+  if (!undo && !redo) return { v: c.v };
+  const [now, before, after] = await Promise.all([c, undo, redo].map((x) => (x ? wipTextOf(env, headers, c.owner, x.file) : null)));
+  return {
+    v: c.v,
+    ...(undo ? { undo: { at: wipSavedBy(c).at, was: wipFacts(undo), ...wipCompared(before, now) } } : {}),
+    ...(redo ? { redo: { at: redo.undone, next: wipFacts(redo), ...wipCompared(now, after) } } : {}),
+  };
 }
 async function editWip(env, edit) {
   const saved = await editData(env, WIP_FILE, loadWip, dumpWip, edit, privateWhere(env));
@@ -3169,6 +3216,8 @@ const wipLine = (c, user, pics = new Map()) => {
     with: (Array.isArray(c.makers) ? c.makers : []).filter((m) => m.id !== c.owner && m.id !== user.id).map((m) => who(m.id, m.name)),
     author: c.author, makers: (Array.isArray(c.makers) ? c.makers : []).map((m) => who(m.id, m.name)),
     ...(Number.isInteger(c.hints) && Array.isArray(c.objects) ? { hints: c.hints, objects: c.objects } : {}),
+    // Whether there's anything to undo or redo
+    ...Object.fromEntries(["undo", "redo"].filter((how) => wipSteps(c, how).length).map((how) => [how, true])),
   };
 };
 // Their pictures on Discord. The players list has whoever's on a board or tagged in a published course. Discord is asked
@@ -3291,8 +3340,8 @@ function wipFields(was, now, texts, most) {
 }
 // The DM to its owner and makers after a save, with why it changed quoted at the top when they said, like the other
 // posts (see editWhy). null when it changed nothing and they didn't say why: a why on its own still goes out, say one
-// they forgot to give with the save before.
-function wipEditPost(was, now, texts, user, link, why = "") {
+// they forgot to give with the save before. how: "undo" or "redo" for one of those, which says so.
+function wipEditPost(was, now, texts, user, link, why = "", how = "") {
   const [flag] = MAP_FLAGS[now.map] || [""];
   let embed = null;
   // Shorter lists when it's more than Discord takes
@@ -3300,11 +3349,11 @@ function wipEditPost(was, now, texts, user, link, why = "") {
     const fields = wipFields(was, now, texts, most);
     if (!fields.length && !why) return null;
     embed = {
-      title: `WIP course changed: ${flag ? `${flag} ` : ""}${titleSafe(now.name)}`,
+      title: `WIP course ${{ undo: "change undone", redo: "change redone" }[how] || "changed"}: ${flag ? `${flag} ` : ""}${titleSafe(now.name)}`,
       url: link,
       color: BLUE,
       ...(why ? { description: `**Why**\n>>> ${mdSafe(why)}` } : {}),
-      fields: [...fields, { name: "Changed by", value: `<@${user.id}>`, inline: true }],
+      fields: [...fields, { name: { undo: "Undone by", redo: "Redone by" }[how] || "Changed by", value: `<@${user.id}>`, inline: true }],
       timestamp: new Date().toISOString(),
     };
     if (embedFits(embed)) break;
@@ -3312,10 +3361,10 @@ function wipEditPost(was, now, texts, user, link, why = "") {
   return { embeds: [embed], components: [{ type: 1, components: [{ type: 2, style: 5, label: "Open course", url: link }] }] };
 }
 // Tells these people what a save changed. The text before it is still on the branch then.
-async function tellWipEdit(env, to, was, now, text, user, link, why) {
+async function tellWipEdit(env, to, was, now, text, user, link, why, how = "") {
   let before = null;
   try { before = (await readData(env, await runsApi(env), wipPath(was.owner, was.file), { ...privateWhere(env), asIs: true })).raw; } catch (e) { console.error(`WIP course ${now.id}: couldn't read its text before: ${(e && e.message) || e}`); }
-  const post = wipEditPost(was, now, before === null ? null : [before, text], user, link, why);
+  const post = wipEditPost(was, now, before === null ? null : [before, text], user, link, why, how);
   if (post) await Promise.all(to.map((id) => tellPlayer(env, id, post, `WIP course ${now.id}`)));
 }
 // How many hints and objects it has, as the page counted them → { hints, objects }, or {} when that isn't what came
@@ -3323,18 +3372,23 @@ function wipCounts({ hints, objects }) {
   const ok = (n) => Number.isInteger(n) && n >= 0 && n < 100000;
   return ok(hints) && Array.isArray(objects) && objects.length <= 20 && objects.every((o) => Array.isArray(o) && o.length === 2 && /^ed\.obj[A-Za-z]{1,30}$/.test(o[0]) && ok(o[1])) ? { hints, objects } : {};
 }
-// Its text comes off the branch once nothing names it
-async function dropWipFile(env, owner, file) {
-  const headers = await runsApi(env), path = wipPath(owner, file), where = { ...privateWhere(env), asIs: true };
-  const { sha } = await readData(env, headers, path, where);
-  if (!sha) return;
-  const r = await fetch(`https://api.github.com/repos/${where.repo}/contents/${path}`, {
-    method: "DELETE",
-    headers: { ...headers, "Content-Type": "application/json" },
-    body: JSON.stringify({ message: "chore: take out a WIP course's old text", sha, branch: where.branch }),
-    signal: AbortSignal.timeout(8000),
-  });
-  if (!r.ok) throw new Error(`GitHub said ${r.status}`);
+// Its texts come off the branch once nothing names them: one after another, as each is a commit
+async function dropWipFiles(env, owner, files) {
+  const headers = await runsApi(env), where = { ...privateWhere(env), asIs: true };
+  const there = await Promise.all(files.map(async (file) => {
+    const path = wipPath(owner, file);
+    return { path, sha: (await readData(env, headers, path, where).catch((e) => { console.error(`WIP courses: ${file}: ${(e && e.message) || e}`); return {}; })).sha };
+  }));
+  for (const { path, sha } of there) {
+    if (!sha) continue;
+    const r = await fetch(`https://api.github.com/repos/${where.repo}/contents/${path}`, {
+      method: "DELETE",
+      headers: { ...headers, "Content-Type": "application/json" },
+      body: JSON.stringify({ message: "chore: take out a WIP course's old text", sha, branch: where.branch }),
+      signal: AbortSignal.timeout(8000),
+    }).catch((e) => ({ ok: false, status: (e && e.message) || e }));
+    if (!r.ok) console.error(`WIP courses: couldn't take out ${path.split("/").pop()}: GitHub said ${r.status}`);
+  }
 }
 async function wipCourses(request, env, ctx) {
   if (request.method !== "GET" && request.method !== "POST") return answer(405, { error: "bad" });
@@ -3346,7 +3400,7 @@ async function wipCourses(request, env, ctx) {
   if (key !== null) try { return await wipByLink(request, env, key); } catch (e) { return off(e); }
   const user = await readSession(request, env);
   if (!user) return answer(401, { error: "login" });
-  const drop = (owner, file) => ctx.waitUntil(dropWipFile(env, owner, file).catch((e) => console.error(`WIP courses: couldn't take out ${file}: ${(e && e.message) || e}`)));
+  const drop = (owner, files) => files.length && ctx.waitUntil(dropWipFiles(env, owner, files).catch((e) => console.error(`WIP courses: couldn't take out ${files.join(", ")}: ${(e && e.message) || e}`)));
 
   if (request.method === "GET") {
     const id = url.searchParams.get("id");
@@ -3354,18 +3408,25 @@ async function wipCourses(request, env, ctx) {
       try { return answer(200, { courses: await wipList(env, await readWip(env), user) }); } catch (e) { return off(e); }
     }
     if (env.MEMBERS_LIMIT && !(await env.MEMBERS_LIMIT.limit({ key: `wip:${user.id}` })).success) return answer(429, { error: "rate" });
+    const theirs = (data) => data.courses.find((x) => x.id === id && maySeeWip(x, user));
     try {
-      const got = await openWipText(env, (data) => data.courses.find((x) => x.id === id && maySeeWip(x, user)));
+      if (url.searchParams.has("steps")) {
+        const steps = await wipStepLogs(env, theirs);
+        return steps ? answer(200, steps) : answer(404, { error: "gone" });
+      }
+      const got = await openWipText(env, theirs);
       return got ? answer(200, { course: wipLine(got.c, user), text: got.raw }) : answer(404, { error: "gone" });
     } catch (e) { return off(e); }
   }
 
-  if (env.SUBMIT_LIMIT && !(await env.SUBMIT_LIMIT.limit({ key: `wip:${user.id}` })).success) return answer(429, { error: "rate" });
   let body;
   try {
     const raw = await request.text();
     body = raw.length <= 2 * MAX_NOTES + 8192 ? JSON.parse(raw) : { action: "big" };
   } catch (e) { body = null; }
+  // Comparing saves nothing, so it only counts as much as opening one
+  const comparing = !!body && body.action === "compare", limit = comparing ? env.MEMBERS_LIMIT : env.SUBMIT_LIMIT;
+  if (limit && !(await limit.limit({ key: `wip:${user.id}` })).success) return answer(429, { error: "rate" });
   if (!body || typeof body !== "object") return answer(400, { error: "bad" });
   if (body.action === "big") return answer(400, { error: "big" });
   const id = body.id === undefined || body.id === null ? "" : String(body.id);
@@ -3382,7 +3443,7 @@ async function wipCourses(request, env, ctx) {
       return { message: `chore: delete the WIP course ${c.name}`, data };
     });
     if (saved.error) return answer(saved.status, { error: saved.error });
-    drop(gone.owner, gone.file);
+    drop(gone.owner, wipLeft(gone, null));
     return answer(200, { courses: await wipList(env, saved.data, user) });
   }
 
@@ -3397,7 +3458,49 @@ async function wipCourses(request, env, ctx) {
     return saved.error ? answer(saved.status, { error: saved.error }) : answer(200, { courses: await wipList(env, saved.data, user) });
   }
 
-  if (body.action !== "save") return answer(400, { error: "bad" });
+  if (body.action === "undo" || body.action === "redo") {
+    const how = body.action, other = how === "undo" ? "redo" : "undo";
+    // Whether it can be, asked again as it is → { c, step } or the error
+    const stepIn = (data) => {
+      const c = data.courses.find((x) => x.id === id);
+      if (!c || !maySeeWip(c, user)) return { error: "gone", status: 404 };
+      if (c.v !== body.v) return { error: "changed", status: 409, course: wipLine(c, user) };
+      const step = wipSteps(c, how).at(-1);
+      if (!step) return { error: "step", status: 409 };
+      const names = c.owner === user.id ? [] : takenOut(c, step, user);
+      return names.length ? { error: "makers", status: 403, names } : { c, step };
+    };
+    const no = ({ status, ...said }) => answer(status, said);
+    let text;
+    try {
+      const headers = await runsApi(env), first = stepIn(await readWip(env, true, headers));
+      if (first.error) return no(first);
+      text = await wipTextOf(env, headers, first.c.owner, first.step.file);
+    } catch (e) { return off(e); }
+    if (text === null) return answer(409, { error: "step" });
+    let before = null, line = null;
+    const saved = await editWip(env, (data) => {
+      const { c, step, ...refused } = stepIn(data);
+      if (!c) return refused;
+      before = c;
+      const kept = Object.fromEntries(Object.entries(c).filter(([k]) => !WIP_KEEPS.includes(k) && !["undo", "redo", "did"].includes(k)));
+      const left = wipSteps(c, how).slice(0, -1), at = stamp();
+      line = {
+        ...kept, ...Object.fromEntries(WIP_KEEPS.filter((k) => step[k] !== undefined).map((k) => [k, step[k]])),
+        v: c.v + 1, at, by: user.id, byName: user.name, did: wipSavedBy(step),
+        ...(left.length ? { [how]: left } : {}),
+        [other]: [...wipSteps(c, other), { ...wipStep(c), ...(how === "undo" ? { undone: at } : {}) }].slice(-WIP_STEPS),
+      };
+      data.courses[data.courses.indexOf(c)] = line;
+      return { message: `chore: ${how} a change to the WIP course ${line.name}`, data };
+    });
+    if (saved.error) { const { data, text: none, ...said } = saved; return no(said); }
+    const link = `${url.origin}/courses/wip/${await wipKey(env, line)}`, to = [...new Set([line.owner, user.id, ...line.makers.map((m) => m.id)])];
+    ctx.waitUntil(tellWipEdit(env, to, before, line, text, user, link, oneLine(body.why, WIP_WHY_MAX), how).catch((e) => console.error(`WIP course ${line.id}: couldn't say what changed: ${(e && e.message) || e}`)).then(() => drop(line.owner, wipLeft(before, line))));
+    return answer(200, { course: wipLine(line, user), courses: await wipList(env, saved.data, user), text });
+  }
+
+  if (body.action !== "save" && !comparing) return answer(400, { error: "bad" });
   const text = cleanNotes(body.text), name = oneLine(body.name, WIP_NAME_MAX);
   if (!text || !name || !/^\{/.test(text) || !/"(?:courseDataVersion|ballkourCourse)"/.test(text)) return answer(400, { error: "bad" });
   if (utf8.encode(text).length > MAX_NOTES) return answer(400, { error: "big" });
@@ -3409,15 +3512,17 @@ async function wipCourses(request, env, ctx) {
     return body.over !== true && c.v !== body.v ? { error: "changed", status: 409, course: wipLine(c, user) } : null;
   };
   const no = (r) => answer(r.status, { error: r.error, ...(r.course ? { course: r.course } : {}), ...(r.names ? { names: r.names } : {}) });
-  let was;
+  let was, had = null; // had: its text as it is now, or null when it couldn't be read
   try {
-    const data = await readWip(env, true), first = refused(data);
+    const got = id ? await openWipText(env, (data) => data.courses.find((x) => x.id === id && maySeeWip(x, user)), true) : null;
+    const first = id || !comparing ? refused(got ? { courses: [got.c] } : id ? { courses: [] } : await readWip(env, true)) : { error: "gone", status: 404 };
     if (first) return no(first);
-    was = data.courses.find((c) => id && c.id === id) || null;
+    if (got) { was = got.c; had = got.raw; } else was = null;
   } catch (e) { return off(e); }
   const { makers, author } = await readMakers(env, oneLine(body.author, 101), body.makers, (was && was.makers) || []);
   const lost = was && was.owner !== user.id ? takenOut(was, { author, makers }, user) : [];
   if (lost.length) return answer(403, { error: "makers", names: lost });
+  if (comparing) return answer(200, { course: wipLine(was, user), next: wipFacts({ ...body, name, map: Object.hasOwn(MAP_FLAGS, String(body.map)) ? String(body.map) : "", author, makers, cps: Number.isInteger(body.cps) ? body.cps : 0 }), ...wipCompared(had, text) });
   const random = () => crypto.randomUUID().replace(/-/g, "").slice(0, 12);
   const owner = was ? was.owner : user.id, file = random();
   const put = await editData(env, wipPath(owner, file), () => ({}), () => text, () => ({ message: `chore: save the WIP course ${name}` }), { ...privateWhere(env), asIs: true });
@@ -3429,8 +3534,8 @@ async function wipCourses(request, env, ctx) {
     const c = data.courses.find((x) => id && x.id === id), names = c && c.owner !== user.id ? takenOut(c, { author, makers }, user) : [];
     if (names.length) return { error: "makers", status: 403, names };
     before = c || null;
-    const told = (c && c.told) || [], had = new Set([owner, user.id, ...told, ...((c && c.makers) || []).map((m) => m.id)]);
-    tagged = makers.map((m) => m.id).filter((x) => !had.has(x));
+    const told = (c && c.told) || [], knew = new Set([owner, user.id, ...told, ...((c && c.makers) || []).map((m) => m.id)]);
+    tagged = makers.map((m) => m.id).filter((x) => !knew.has(x));
     line = {
       id: c ? c.id : random(), v: c ? c.v + 1 : 1, owner, ownerName: owner === user.id ? user.name : c.ownerName, name,
       map: Object.hasOwn(MAP_FLAGS, String(body.map)) ? String(body.map) : "", author, makers,
@@ -3438,15 +3543,19 @@ async function wipCourses(request, env, ctx) {
       ...(told.length || tagged.length ? { told: [...told, ...tagged] } : {}),
       ...(c && c.links ? { links: c.links } : {}),
     };
+    // The version before is what Undo goes back to, unless this one's the same
+    const same = c && c.file === was.file && had === text && JSON.stringify(wipFacts(c)) === JSON.stringify(wipFacts(line));
+    if (same) Object.assign(line, { did: wipSavedBy(c) }, ...["undo", "redo"].map((k) => c[k] && { [k]: c[k] }));
+    else if (c) line.undo = [...wipSteps(c, "undo"), wipStep(c)].slice(-WIP_STEPS);
     if (c) data.courses[data.courses.indexOf(c)] = line; else data.courses.push(line);
     return { message: `chore: list the WIP course ${name}`, data };
   });
-  if (saved.error) { drop(owner, file); return no(saved); }
+  if (saved.error) { drop(owner, [file]); return no(saved); }
   const link = `${url.origin}/courses/wip/${await wipKey(env, line)}`;
   if (before) {
     // Whoever was just tagged gets the DM that says so instead
     const to = [...new Set([owner, user.id, ...makers.map((m) => m.id)])].filter((x) => !tagged.includes(x));
-    ctx.waitUntil(tellWipEdit(env, to, before, line, text, user, link, oneLine(body.why, WIP_WHY_MAX)).catch((e) => console.error(`WIP course ${line.id}: couldn't say what changed: ${(e && e.message) || e}`)).then(() => drop(owner, before.file)));
+    ctx.waitUntil(tellWipEdit(env, to, before, line, text, user, link, oneLine(body.why, WIP_WHY_MAX)).catch((e) => console.error(`WIP course ${line.id}: couldn't say what changed: ${(e && e.message) || e}`)).then(() => drop(owner, wipLeft(before, line))));
   } else ctx.waitUntil(tellPlayer(env, user.id, wipPost(line, user, link, url.origin, true), `WIP course ${line.id}`));
   if (tagged.length) {
     const post = wipPost(line, user, link, url.origin);

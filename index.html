@@ -861,6 +861,10 @@ main:focus { outline: none; }
 /* Save changes' box, which asks first (see scSureNow), in green */
 .sc-del.sc-sure-box { border-color: rgba(0, 223, 176, .45); }
 .sc-sure-box .field-label { color: var(--ink-2); }
+.sc-sure-box:focus { outline: none; }
+/* A WIP course's, with its log in it. It starts under the site's bar when it's scrolled to. */
+#mc-wip-sure, #sc-wip-sure, #mc-wip .sc-file-row, #sc-wip .sc-file-row { scroll-margin: 72px 0 16px; }
+#mc-wip-sure .sc-sure-box, #sc-wip-sure .sc-sure-box { min-width: 0; margin-top: 0; }
 .lb-broken { padding-top: 12px; }
 .lb-broken .tag-broken { margin-right: 4px; }
 .course-desc { margin-top: 6px; }
@@ -2786,8 +2790,12 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
                 <button class="btn btn-sm" type="button" data-wip-save="over" hidden></button>
                 <button class="btn btn-sm" type="button" data-wip-save="new" aria-describedby="mc-wip-hint"></button>
               </div>
+              <!-- What Save changes would change, in the buttons' place, before it's saved (see sureWip) -->
+              <div id="mc-wip-sure" hidden></div>
               <span class="field-hint" id="mc-wip-hint" data-i18n="wip.hint">Keeps the course on your Discord account, to open again in any browser. Anyone you tag with @ in Made by can open it and save changes to it too. Ballkyrie sends all of you a DM about it, and another with what’s different each time it changes. It’s saved at its own private link, ballkour.com/courses/wip/…, and nobody else can see it without that link.</span>
               <p class="sc-found" id="mc-wip-said" role="status" hidden></p>
+              <!-- What its last change did, with Undo, and what a redo would do (see renderWipLast) -->
+              <div class="sc-last" id="mc-wip-last" hidden></div>
             </div>
             <div class="mc-go field-wide" data-mc-only="new"><button class="btn btn-sm btn-primary" id="mc-make-new" type="button" disabled data-i18n="ed.makeNew">Make editor code</button></div>
             <p class="sub-status field-wide" id="mc-new-status" role="status"></p>
@@ -3066,8 +3074,12 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
               <button class="btn btn-sm" type="button" data-wip-save="over" hidden></button>
               <button class="btn btn-sm" type="button" data-wip-save="new" aria-describedby="sc-wip-hint"></button>
             </div>
+            <!-- What Save changes would change, in the buttons' place, before it's saved (see sureWip) -->
+            <div id="sc-wip-sure" hidden></div>
             <span class="field-hint" id="sc-wip-hint" data-i18n="wip.hint">Keeps the course on your Discord account, to open again in any browser. Anyone you tag with @ in Made by can open it and save changes to it too. Ballkyrie sends all of you a DM about it, and another with what’s different each time it changes. It’s saved at its own private link, ballkour.com/courses/wip/…, and nobody else can see it without that link.</span>
             <p class="sc-found" id="sc-wip-said" role="status" hidden></p>
+            <!-- What its last change did, with Undo, and what a redo would do (see renderWipLast) -->
+            <div class="sc-last" id="sc-wip-last" hidden></div>
           </div>
           <!-- Broken, while a course is changed: marked broken or fixed with the rest (see renderScBroken) -->
           <div class="field field-wide" id="sc-broken-field" hidden>
@@ -3995,6 +4007,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "sc.step.removed": "Removed:",
   "sc.step.changed": "changed",
   "sc.step.from": "{what} {from} → {to}",
+  "sc.step.mode": "mode",
   "sc.step.meters": "{count} m",
   "sc.step.moved": "moved {count} m",
   "sc.step.grapples": "grapples",
@@ -4380,6 +4393,15 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "wip.whyHint": "Optional. Ballkyrie’s DM about this WIP course says it, with what changed.",
   "wip.signin": "Sign in with Discord to save it",
   "wip.saving": "Saving…",
+  "wip.checking": "Checking what changed…",
+  "wip.sureAsk": "Save these changes to {name}?",
+  "wip.sureWritten": "Nothing in the course is different, only how its details are written.",
+  "wip.sureUnread": "What changed in its layout can’t be shown, as one of the two versions couldn’t be read.",
+  "wip.sureWhy": "Nothing’s changed since the last save. Ballkyrie’s DM only says why.",
+  "wip.last": "Last change to {name}, {date}",
+  "wip.undoAsk": "Undo the last change to {name}?",
+  "wip.redoAsk": "Redo the change to {name}?",
+  "wip.stepLose": "What you’ve changed here since the last save will be gone.",
   "wip.saved": "{name} is saved. It’s under WIP courses, right under Make a course.",
   "wip.opened": "{name} is open. Press Make editor code to keep building it in-game. Or change it here, then save it again.",
   "ed.dataSub": "Your course as text: its checkpoints, objects, and hints. Copy it to keep or share it, or change it here, then make its Workshop code. Pasted in the box above, or in a course’s Edit form on ballkour.com, it works like a log.",
@@ -4420,6 +4442,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "wip.err.changed": "{name} saved it after you opened it. Open it again to get their changes, or press Save changes again to replace them with yours.",
   "wip.err.built": "Some of it was built since you opened it, so your picks weren’t saved. Open it again to get what’s there now.",
   "wip.err.makers": "That would take {names} out of Made by, which only whoever first saved this course can do. Put them back, or save it as a new one.",
+  "wip.err.stepMakers": "That would take {names} out of Made by, which only whoever first saved this course can do.",
+  "wip.err.step": "Couldn’t do that just now. Try again in a minute.",
   "wip.err.gone": "That WIP course isn’t there anymore, or you’re not tagged in it now. You can still save this as a new one.",
   "wip.err.full": "You have {max} WIP courses, the most there can be. Delete one to save another.",
   "wip.err.big": "This course is too big to save here. Use Download to keep it.",
@@ -14306,7 +14330,50 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
      once the Worker has compared them (see scLayoutLog). */
   // The order its sections are in (user, 2026-12-29): the course's own, its settings, then what's along the way. Ballkyrie's
   // DMs have the same (wipFields in cloudflare/worker.js).
-  const SC_LAST_ORDER = ["name", "author", "map", "lobby", "settings", "checkpoints", "hints", "hintTexts", "difficulty", "description", "video"];
+  const SC_LAST_ORDER = ["name", "author", "map", "mode", "lobby", "settings", "checkpoints", "hints", "hintTexts", "difficulty", "description", "video", "notes"];
+  const scInOrder = (rows) => rows.sort(([x], [y]) => SC_LAST_ORDER.indexOf(x) - SC_LAST_ORDER.indexOf(y)).map(([, html]) => `<li>${html}</li>`).join("");
+  // Made by as the form shows it: its names, with an "@" on each it tags (see setAuthor in makerBox)
+  function scMadeBy(author, makers) {
+    const names = String(author || "").split(/\s*,\s*(?:&\s*)?|\s+&\s+/).map(scLine).filter(Boolean);
+    const tagged = (Array.isArray(makers) ? makers : []).map(fold);
+    return names.length ? names.map((n) => (tagged.includes(fold(n)) ? `@${n}` : n)).join(", ") : "Anonymous";
+  }
+  // Field k of x as its line shows, or "" for none (its line is left out, as git leaves out an empty side)
+  function scShown(k, x) {
+    if (k === "author") return scMadeBy(x.author, x.makers);
+    if (k === "lobby") {
+      const l = x.lobby, num = (v) => (Number(v) || 0).toLocaleString(htmlLang());
+      return !l || typeof l !== "object" ? t("sc.stepLobbyLayout") : Array.isArray(l.spot)
+        ? t("sc.stepLobbyAt", { spot: l.spot.map(num).join(", "), angle: num(l.angle), tilt: num(l.tilt) }) : t("sc.stepLobbyUsual");
+    }
+    const v = String(x[k] || "");
+    if (k === "map") return MAP_FLAGS[v] ? `${MAP_FLAGS[v][0]} ${MAP_FLAGS[v][1]}` : v || t("sc.lastNone");
+    if (k === "difficulty") return diffText(v);
+    return v;
+  }
+  // When it was, where they are, or "" for a time that can't be read
+  function scWhen(time) {
+    const at = Date.parse(time || "");
+    if (!Number.isFinite(at)) return "";
+    try { return new Intl.DateTimeFormat(htmlLang(), { dateStyle: "medium", timeStyle: "short" }).format(at); } catch (err) { return new Date(at).toLocaleString(); }
+  }
+  /* What changed between two versions of a WIP course, the same way: from and to are wipFacts in cloudflare/worker.js, and
+     log is what textChanges there says about their texts, or null when they're the same, or couldn't be compared
+     → its sections, or "" for nothing different */
+  function scWipLog(from, to, log) {
+    const field = (k, x, y) => [k, scDiffHtml(scFieldName(k), scShown(k, x), scShown(k, y))];
+    const rows = ["name", "author", "map"].filter((k) => scShown(k, from) !== scShown(k, to)).map((k) => field(k, from, to));
+    const some = (x) => x.gone.length + x.added.length + x.changed.length > 0;
+    if (from.cps !== to.cps || ([from.hints, to.hints].every(Number.isInteger) && from.hints !== to.hints) || (log && (log.settings.length || some(log.cps) || some(log.hints))))
+      rows.push(...scLayoutLog(from, to, log));
+    if (log) {
+      if (log.mode) rows.push(["mode", scDiffHtml(t("sc.step.mode"), ...log.mode)]);
+      for (const k of ["lobby", "difficulty", "description", "video"]) if (log[k]) rows.push(field(k, ...log[k].map((v) => ({ [k]: v }))));
+      if (log.hintTexts) rows.push(["hintTexts", scDiffHtml(scFieldName("hintTexts"), "", "", scHintLines(...log.hintTexts.map((hintTexts) => ({ hintTexts }))))]);
+      if (log.notes) rows.push(["notes", scDiffHtml(t("sc.sureNotes"), "", "", ["del", "add"].flatMap((kind, i) => log.notes[i].map((note) => [kind, note])))]);
+    }
+    return scInOrder(rows);
+  }
   function renderScLast(undo, redo) {
     const box = scf("last");
     box.hidden = (!undo && !redo) || !scEdit;
@@ -14316,30 +14383,6 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     }
     if (box.hidden) return;
     const now = { ...scEdit, makers: (Array.isArray(scEdit.makers) ? scEdit.makers : []).map((m) => m && m.name) };
-    // Made by as the form shows it: its names, with an "@" on each it tags (see setAuthor in makerBox)
-    const madeBy = (author, makers) => {
-      const names = String(author || "").split(/\s*,\s*(?:&\s*)?|\s+&\s+/).map(scLine).filter(Boolean);
-      const tagged = (Array.isArray(makers) ? makers : []).map(fold);
-      return names.length ? names.map((n) => (tagged.includes(fold(n)) ? `@${n}` : n)).join(", ") : "Anonymous";
-    };
-    // A field as its line shows, or "" for none (its line is left out, as git leaves out an empty side)
-    const shown = (k, x) => {
-      if (k === "author") return madeBy(x.author, x.makers);
-      if (k === "lobby") {
-        const l = x.lobby, num = (v) => (Number(v) || 0).toLocaleString(htmlLang());
-        return !l || typeof l !== "object" ? t("sc.stepLobbyLayout") : Array.isArray(l.spot)
-          ? t("sc.stepLobbyAt", { spot: l.spot.map(num).join(", "), angle: num(l.angle), tilt: num(l.tilt) }) : t("sc.stepLobbyUsual");
-      }
-      const v = String(x[k] || "");
-      if (k === "map") return MAP_FLAGS[v] ? `${MAP_FLAGS[v][0]} ${MAP_FLAGS[v][1]}` : v || t("sc.lastNone");
-      if (k === "difficulty") return diffText(v);
-      return v;
-    };
-    const when = (step) => {
-      const at = Date.parse(step.at || "");
-      if (!Number.isFinite(at)) return "";
-      try { return new Intl.DateTimeFormat(htmlLang(), { dateStyle: "medium", timeStyle: "short" }).format(at); } catch (err) { return new Date(at).toLocaleString(); }
-    };
     const part = (step, how) => {
       const was = step.was || {};
       const then = { ...Object.fromEntries(SC_STEP_SHOWN.map((k) => [k, Object.hasOwn(was, k) ? was[k] : ""])), makers: was.makers || [],
@@ -14348,14 +14391,14 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       const [from, to] = how === "undo" ? [then, now] : [now, then];
       const rows = step.changed.flatMap((k) => {
         if (k === "layout") return scLayoutLog(from, to, (scStepLogs[how] || {}).at === step.at ? scStepLogs[how] : null);
-        const a = shown(k, from), b = shown(k, to);
+        const a = scShown(k, from), b = scShown(k, to);
         return [[k, k === "hintTexts" ? scDiffHtml(scFieldName(k), "", "", scHintLines(from, to)) : scDiffHtml(scFieldName(k), a, b)]];
-      }).sort(([x], [y]) => SC_LAST_ORDER.indexOf(x) - SC_LAST_ORDER.indexOf(y)).map(([, html]) => `<li>${html}</li>`);
-      const date = when(step);
+      });
+      const date = scWhen(step.at);
       const head = how === "undo" ? (date ? t(step.redone ? "sc.lastRedone" : "sc.last", { date }) : t("sc.lastUndated"))
         : (date ? t("sc.undoneLast", { date }) : t("sc.undoneUndated"));
       return `<p class="sc-last-head">${esc(head)}</p>` +
-        `<ul class="sc-last-list">${rows.join("")}</ul>` +
+        `<ul class="sc-last-list">${scInOrder(rows)}</ul>` +
         (step.reason ? `<p class="sc-last-why">${esc(t(how === "undo" ? "sc.lastWhy" : "sc.undoneWhy", { reason: step.reason }))}</p>` : "");
     };
     if (undo) scf("last-undo-what").innerHTML = part(undo, "undo");
@@ -14731,6 +14774,15 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     }
     await scPasteDetails(x.text, was);
     if (!scEdit) scWipFrom(x.wip);
+  }
+  // The version of its WIP course that Undo or Redo went to, into the form in place of what's there, which Undo paste
+  // brings back. x: that WIP course, as scWipFrom takes it.
+  async function scPutWip(text, x, blank) {
+    const editing = scEdit, was = scFormNow(), pastes = scPastes;
+    // With nothing built yet, its details have no layout to go over the one in the form
+    if (blank && !editing && scLayout()) { scClear(); scPastes = pastes; }
+    await scPasteDetails(text, was);
+    if (scEdit === editing) scWipFrom(x);
   }
   // Back from signing in: what was kept before it, for an hour
   try {
@@ -15806,6 +15858,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
        if anything, with 0 checkpoints, which no built course has. Open puts it back up, and the first log of a course on its map (any, with none picked) goes over it with Save changes.
        The Submit form saves its course here as well, with all its details (user, 2026-12-29): with no layout in it yet,
        as one that's only been started. Open puts either in here, and Review and publish course back in that form.
+       Save changes asks first, like the Edit form's (user, 2026-12-29): the Worker compares what's here with what's saved, and
+       a box in the buttons' place says what's different, git-style (see scWipLog), with Save changes and Cancel (see sureWip).
+       Under them is what its last change did, with Undo, and Redo once something's undone (see renderWipLast).
        Each place has a box for why it changed, optional, by its Save changes (user, 2026-12-29): only Ballkyrie's DM says
        it, so it isn't kept, and it's emptied once it's sent. */
     const WIP_KEPT = "ballkour-wip", WIP_MAX = 50;
@@ -15817,6 +15872,15 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     let wipAsk = { id: "", act: "", err: "" }; // the one being asked about on the list: "open", "delete", or "link" (a new private link, done: it has it)
     let wipOver = ""; // the one someone else saved meanwhile, which the next press goes over
     let wipKept = null; // the course from before signing in
+    let wipChecking = false; // while it's busy: whether it's what changed that's being asked for
+    // The box that asks before Save changes: { part, id, v (the version it was compared with), key (what'd be saved), name,
+    // out (what the Worker said) }, or null
+    let wipSure = null;
+    // What its last change did, and what a redo would do, by "<id> <version>": as the Worker says it, {} when it couldn't,
+    // or null while it's being asked
+    const wipLogs = new Map();
+    let wipLogAsked = Promise.resolve(); // the newest being asked for
+    let wipStepAsk = null; // the Undo or Redo being asked about: { part, how, id }
     // Which form's button was pressed last, or has the open one: "wip" (this one's), or "sc-wip" (the Submit form's)
     let wipPart = "wip";
     const wipEl = (part) => (part.startsWith("sc-") ? $(`#${part}`) : mc(part));
@@ -15841,9 +15905,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       wipSaid.className = `sc-found ${kind}`;
       wipSaid.innerHTML = kind ? `${icon(kind === "ok" ? "check" : "help")}<span>${esc(t(key, vars))}</span>` : "";
     }
-    async function askWip(body, id, key) {
+    async function askWip(body, id, key, steps) {
       try {
-        const r = await fetch(`/api/wip-courses${id ? `?id=${encodeURIComponent(id)}` : key ? `?key=${encodeURIComponent(key)}` : ""}`, body
+        const r = await fetch(`/api/wip-courses${id ? `?id=${encodeURIComponent(id)}${steps ? "&steps=1" : ""}` : key ? `?key=${encodeURIComponent(key)}` : ""}`, body
           ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : { cache: "no-store" });
         const out = await r.json();
         return out && typeof out === "object" ? out : { error: "off" };
@@ -15913,19 +15977,70 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       renderWipButtons("sc-wip", me && formTarget(layout), false);
       if (scEdit && !layout) $("#sc-wip").hidden = true;
     };
+    // Which one it goes over, by name. In an Edit form, whose own Save changes is for the published course, it says so (WIP).
+    const wipCalled = (part, to) => to.x.name + (part === "sc-wip" && scEdit ? " (WIP)" : "");
+    const wipRow = (part) => $(".sc-file-row", wipEl(part));
     function renderWipButtons(part, to, none) {
       wipEl(part).hidden = !loginOn || !meKnown;
       const off = wipBusy || none;
+      // Another course is in the form now, so what the box says isn't what'd be saved
+      if (wipSure && wipSure.part === part && !(to && to.x.id === wipSure.id)) wipSure = null;
+      if (wipStepAsk && wipStepAsk.part === part && !(to && to.same && to.x.id === wipStepAsk.id)) wipStepAsk = null;
+      renderWipSure(part, off);
+      renderWipLast(part, to && to.same ? to : null, off);
       wipEl(`${part}-why-field`).hidden = !to;
       $$("[data-wip-save]", wipEl(part)).forEach((b) => {
         const over = b.dataset.wipSave === "over";
         b.hidden = over && !to;
         b.disabled = off;
-        // In an Edit form, whose own Save changes is for the published course, it says which one it goes over (WIP)
         b.style.order = to && !to.same && !over ? "-1" : ""; // another course is in here now: a new one first
-        b.innerHTML = `${icon(me ? "notes" : "discord")}<span>${esc(wipBusy ? t("wip.saving") : !me ? t("wip.signin") : over ? t("wip.saveOver", { name: to ? to.x.name + (part === "sc-wip" && scEdit ? " (WIP)" : "") : "" }) : t(to ? "wip.saveNew" : "wip.save"))}</span>`;
+        b.innerHTML = `${icon(me ? "notes" : "discord")}<span>${esc(wipBusy ? t(wipChecking ? "wip.checking" : "wip.saving") : !me ? t("wip.signin") : over ? t("wip.saveOver", { name: to ? wipCalled(part, to) : "" }) : t(to ? "wip.saveNew" : "wip.save"))}</span>`;
       });
     }
+    // Into a box only when it isn't there already, so what's focused or scrolled in it stays that way
+    function putBox(box, html) {
+      box.hidden = !html;
+      if (box.wipHtml !== html) box.innerHTML = box.wipHtml = html;
+    }
+    // Two versions' log, as { was, next, same, changes }: its sections, or why there are none
+    function wipLogHtml({ was, next, same, changes }, none = "wip.sureWritten") {
+      const rows = scWipLog(wipNamed(was), wipNamed(next), changes);
+      return (rows ? `<ul class="sc-last-list">${rows}</ul>` : "") +
+        (!changes && !same ? `<span class="field-hint">${esc(t("wip.sureUnread"))}</span>` : rows ? "" : `<span class="field-hint">${esc(t(none))}</span>`);
+    }
+    const wipBtn = (attr, ic, label, off, more = "") => `<button class="btn btn-sm${more}" type="button" ${attr}${off ? " disabled" : ""}>${ic ? icon(ic) : ""}<span>${esc(label)}</span></button>`;
+    function renderWipSure(part, off) {
+      const x = wipSure && wipSure.part === part ? wipSure : null, box = wipEl(`${part}-sure`), ask = x ? t("wip.sureAsk", { name: x.name }) : "";
+      wipRow(part).hidden = !!x;
+      putBox(box, x ? `<div class="sc-del sc-sure-box" role="group" tabindex="-1" aria-label="${esc(ask)}"><p class="sc-del-q">${esc(ask)}</p>${wipLogHtml(x.out, x.out.same ? "wip.sureWhy" : "wip.sureWritten")}` +
+        `<div class="sc-del-act">${wipBtn("data-wip-sure-yes", "notes", t(!off || !wipBusy ? "sc.save" : wipChecking ? "wip.checking" : "wip.saving"), off, " btn-primary")}${wipBtn("data-wip-sure-no", "", t("rev.cancel"), off)}</div></div>` : "");
+    }
+    /* What the last change to the one in the form did, with Undo under it, and what a redo would do, with Redo, laid out
+       like the Edit form's own (see renderScLast). Not once someone else has saved it since: the last change is theirs then,
+       to a version that isn't the one here. Each asks first, in its button's place. */
+    function renderWipLast(part, to, off) {
+      const x = to && to.v === to.x.v && (to.x.undo || to.x.redo) && !wipEl(part).hidden ? to.x : null, key = x && `${x.id} ${x.v}`;
+      if (x && !wipLogs.has(key)) {
+        wipLogs.set(key, null);
+        wipLogAsked = askWip(null, x.id, null, true).then((out) => { wipLogs.set(key, out.v === x.v ? out : {}); renderWipSave(); });
+      }
+      const logs = x && wipLogs.get(key), name = x && wipCalled(part, to);
+      const piece = (how) => {
+        const log = logs[how], asked = wipStepAsk && wipStepAsk.part === part && wipStepAsk.how === how, date = log ? scWhen(log.at) : "";
+        const ask = asked ? t(`wip.${how}Ask`, { name }) : "";
+        return `<div class="sc-last-part"><p class="sc-last-head">${esc(how === "undo" ? (date ? t("wip.last", { name, date }) : t("sc.lastUndated")) : date ? t("sc.undoneLast", { date }) : t("sc.undoneUndated"))}</p>` +
+          (log ? wipLogHtml({ was: log.was || wipFactsOf(x), next: log.next || wipFactsOf(x), ...log }) : "") +
+          (asked ? `<div class="sc-del sc-sure-box" role="group" aria-label="${esc(ask)}"><p class="sc-del-q">${esc(ask)}</p>` +
+              // The Submit form has Undo paste for that
+              (part === "wip" && wipUnsaved() ? `<span class="field-hint">${esc(t("wip.stepLose"))}</span>` : "") +
+              `<div class="sc-del-act">${wipBtn(`data-wip-step-yes="${how}"`, how, t(`sc.${how}`), off, " btn-primary")}${wipBtn("data-wip-step-no", "", t("rev.cancel"), off)}</div></div>`
+            : wipBtn(`data-wip-step="${how}"`, how, t(`sc.${how}`), off, " sc-last-act")) + `</div>`;
+      };
+      // Nor beside the box that asks before a save, whose changes are other ones
+      putBox(wipEl(`${part}-last`), logs && !(wipSure && wipSure.part === part) ? ["undo", "redo"].filter((how) => x[how]).map(piece).join("") : "");
+    }
+    // One on the list as wipFacts in cloudflare/worker.js has it
+    const wipFactsOf = (c) => ({ ...c, makers: c.makers.map((m) => m.name) });
     // Someone's name there: a button to their profile with their Discord picture, as on the course list. Someone who's
     // on no board isn't in the players list, so their picture and name come with the course.
     function wipWho(p) {
@@ -16051,13 +16166,16 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       const text = scDetailsText();
       try { return { c: { ...courseOf(lib.readCourseData(text)), name }, text, blank: false }; } catch (e) { return wrong(); }
     }
-    async function saveWip(over, part) {
+    // yes: its box's Save changes was pressed
+    async function saveWip(over, part, yes = false) {
+      const go = over ? (p) => sureWip(p, yes) : sendWip;
       if (part === "sc-wip") {
         if (wipBusy || scBusy || !me) return;
         wipPart = part;
         sayWip("");
         const now = await formCourse();
-        return now && sendWip({ ...now, map: scMap, author: scMakers, to: over ? formTarget(!now.blank) : null });
+        const to = now && over ? formTarget(!now.blank) : null;
+        return now && (to || !over) && go({ ...now, map: scMap, author: scMakers, to });
       }
       const blank = !built;
       if (wipBusy || state.reading || (blank ? !maps : me && !state.course)) return;
@@ -16069,21 +16187,75 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       if (!me) { openSignIn("make"); return; }
       if (stopName()) return;
       const to = over ? (blank ? blankTarget() : wipTarget()) : null;
-      if (!blank) return sendWip({ c: state.course, text: to ? wipText() : dataText.value, blank, map: wipMap(), author: courseAuthor, to });
+      if (over && !to) return;
+      if (!blank) return go({ c: state.course, text: to ? wipText() : dataText.value, blank, map: wipMap(), author: courseAuthor, to });
       const name = scLine(courseName.value) || nameFor(pickedMap);
-      return sendWip({ c: { name, cps: 0, hints: 0, objects: [] }, text: blankText(), blank, map: MAP_FLAGS[pickedMap] ? pickedMap : "", author: courseAuthor, to });
+      return go({ c: { name, cps: 0, hints: 0, objects: [] }, text: blankText(), blank, map: MAP_FLAGS[pickedMap] ? pickedMap : "", author: courseAuthor, to });
+    }
+    // What a save sends of it
+    const wipBody = ({ c, text, map, author }) => ({ name: c.name, map, author: author.author(), makers: author.tagged(), cps: c.cps, hints: c.hints, objects: c.objects.filter(([, count]) => count), text });
+    /* Save changes asks first: what's saved now and what's here are compared, and the box says what's different. Its Save
+       changes (yes) saves it, over the version it was compared with and no newer one, once what's here is still what the box
+       said. If not, it's compared again. p: as sendWip takes it. */
+    async function sureWip(p, yes) {
+      const part = wipPart, { to } = p, id = to.x.id, body = wipBody(p), key = JSON.stringify([id, body]), editing = scEdit;
+      const place = (el) => el.scrollIntoView({ block: "nearest", behavior: "instant" });
+      if (yes && wipSure && wipSure.part === part && wipSure.key === key) {
+        const { v } = wipSure;
+        wipSure = null;
+        renderWipSave();
+        place(wipRow(part));
+        await sendWip({ ...p, to: { ...to, v } });
+        if (document.activeElement === document.body) wipOverBtn(part).focus({ preventScroll: true });
+        return;
+      }
+      wipBusy = wipChecking = true;
+      sayWip("");
+      drawWips();
+      const out = await askWip({ action: "compare", id, v: to.v, over: wipOver === id, ...body });
+      wipBusy = wipChecking = false;
+      wipSure = null;
+      if (!out.next) return wipRefused(out, p, part, editing);
+      const all = { ...out, was: wipFactsOf(out.course) };
+      // Why on its own still goes out, say one they forgot to give with the last save
+      if (out.same && !scWipLog(wipNamed(all.was), wipNamed(all.next), null) && !scLine(wipWhy(part).value)) {
+        drawWips();
+        return sayWip("err", "sc.err.nothing");
+      }
+      wipSure = { part, id, v: out.course.v, key, name: wipCalled(part, to), out: all };
+      drawWips();
+      const box = wipEl(`${part}-sure`);
+      if (box.hidden) return; // the form went on to another course meanwhile
+      place(box);
+      box.firstElementChild.focus({ preventScroll: true });
+    }
+    const wipOverBtn = (part) => $('[data-wip-save="over"]', wipEl(part));
+    // The Worker didn't take it: says why, by the form's buttons
+    function wipRefused(out, { blank, to, c }, part, editing) {
+      const built = blank && out.error === "changed" && !!out.course && !isBlank(out.course);
+      wipOver = out.error === "changed" && !built ? to.x.id : "";
+      if (out.error === "login") {
+        // The form goes until they've signed in again, and then has it back (see scTakeKept)
+        const kept = part === "sc-wip" && { text: scDetailsText(), n: editing ? editing.n : -1, name: c.name };
+        signedIn(null);
+        if (kept) scKeep(kept);
+      }
+      drawWips();
+      sayWip("err", { changed: built ? "wip.err.built" : "wip.err.changed", makers: "wip.err.makers", gone: "wip.err.gone", full: "wip.err.full", big: "wip.err.big", login: "wip.err.login", rate: "wip.err.rate" }[out.error] || "wip.err.save",
+        { max: WIP_MAX, ...namesOut(out), name: (out.course && out.course.by && out.course.by.name) || t("wip.title") });
+      if (out.error === "gone" || built) loadWips();
     }
     // c: the course (courseOf), author: its Made by box, to: the one it goes over (wipTarget), or null for a new one
-    async function sendWip({ c, text, blank, map, author, to }) {
+    async function sendWip(p) {
+      const { c, text, blank, author, to } = p;
       const part = wipPart, inForm = part === "sc-wip", why = to ? wipWhy(part).value : "", makers = author.list(), had = dataText.value, name = c.name, editing = scEdit, picks = picksKey();
       wipBusy = true;
       sayWip("");
       drawWips();
-      const out = await askWip({ action: "save", ...(to ? { id: to.x.id, v: to.v, over: wipOver === to.x.id, why: scLine(why) } : {}), name, map, author: author.author(), makers: author.tagged(), cps: c.cps, hints: c.hints, objects: c.objects.filter(([, count]) => count), text });
+      const out = await askWip({ action: "save", ...(to ? { id: to.x.id, v: to.v, why: scLine(why) } : {}), ...wipBody(p) });
       wipBusy = false;
-      const built = blank && out.error === "changed" && !!out.course && !isBlank(out.course);
-      wipOver = out.error === "changed" && !built ? to.x.id : "";
       if (out.course && !out.error) {
+        wipOver = "";
         // It went with this save, unless more was typed meanwhile
         if (to && wipWhy(part).value === why) setWhy(part, "");
         if (!inForm) {
@@ -16103,16 +16275,44 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         if (by) window.scrollBy({ top: by, behavior: "instant" });
         return sayWip("ok", "wip.saved", { name });
       }
-      if (out.error === "login") {
-        // The form goes until they've signed in again, and then has it back (see scTakeKept)
-        const kept = inForm && { text: scDetailsText(), n: editing ? editing.n : -1, name };
-        signedIn(null);
-        if (kept) scKeep(kept);
-      }
+      wipRefused(out, p, part, editing);
+    }
+    /* Undo (how: "undo") or Redo of the last change to the one in the form (to: as wipTarget gives it). The version it goes
+       to is then in the form, ready for the next step, like the Edit form's own (see "Undoing a change" in
+       cloudflare/worker.js). Why goes with it, for Ballkyrie's DM. */
+    async function stepWip(part, how) {
+      const to = part === "sc-wip" ? formTarget() : built ? wipTarget() : blankTarget(), editing = scEdit;
+      if (wipBusy || scBusy || state.reading || !me || !to || !to.same || !wipStepAsk || to.x.id !== wipStepAsk.id) return;
+      const why = wipWhy(part).value, { id } = to.x;
+      wipPart = part;
+      wipBusy = true;
+      sayWip("");
       drawWips();
-      sayWip("err", { changed: built ? "wip.err.built" : "wip.err.changed", makers: "wip.err.makers", gone: "wip.err.gone", full: "wip.err.full", big: "wip.err.big", login: "wip.err.login", rate: "wip.err.rate" }[out.error] || "wip.err.save",
-        { max: WIP_MAX, ...namesOut(out), name: (out.course && out.course.by && out.course.by.name) || t("wip.title") });
-      if (out.error === "gone" || built) loadWips();
+      const out = await askWip({ action: how, id, v: to.v, why: scLine(why) });
+      wipBusy = false;
+      wipStepAsk = null;
+      if (typeof out.text !== "string") {
+        if (out.error === "login") return wipRefused(out, { to, c: to.x }, part, editing);
+        drawWips();
+        sayWip("err", { changed: "sc.err.moved", step: "sc.err.step", makers: "wip.err.stepMakers", gone: "wip.err.gone", rate: "wip.err.rate" }[out.error] || "wip.err.step", namesOut(out));
+        if (["changed", "step", "gone"].includes(out.error)) loadWips();
+        return;
+      }
+      if (wipWhy(part).value === why) setWhy(part, "");
+      wipOver = "";
+      wipSure = null;
+      wips = out.courses.map(wipNamed);
+      const { v, mine, name } = out.course, blank = isBlank(out.course);
+      if (part === "wip") await fillWip(out.course, out.text);
+      else if (scEdit === editing) await scPutWip(out.text, mine || blank ? { id, v, name, blank } : null, blank);
+      wipPart = part;
+      drawWips();
+      sayWip("ok", `sc.${how}ne`);
+      // On to the next step, once its button's there, unless they've gone somewhere else
+      await wipLogAsked;
+      if (document.activeElement !== document.body) return;
+      const next = [how, how === "undo" ? "redo" : "undo"].map((h) => $(`[data-wip-step="${h}"]`, wipEl(part))).find(Boolean) || wipOverBtn(part);
+      next.focus({ preventScroll: true });
     }
     async function openWip(id) {
       wipBusy = true;
@@ -16133,19 +16333,24 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       sayWip("");
       wipOver = "";
       setWhy("wip", ""); // it was for the one before
-      fileInput.value = "";
-      pasted.value = "";
-      let blank = null;
-      await withLib(() => { blank = BallkourImport.blankCourse(out.text); });
-      await useLog(blank ? null : out.text, null, null, "open");
-      if (blank) putBlank(blank);
-      // As it's shown, so a change since can be told
-      wip = { id, v: out.course.v, text: blank ? out.text : dataText.value, makers: courseAuthor.list(), blank: !!blank, picks: picksKey() };
-      wipPart = "wip";
-      wipFields = id;
+      const blank = await fillWip(out.course, out.text);
       drawWips();
       if (!blank) sayWip("ok", "wip.opened", { name: wipNamed(out.course).name }); // one that's only started says it at the top
       toForm();
+    }
+    // One of them into this form, as the open one → whether it's only started
+    async function fillWip({ id, v }, text) {
+      fileInput.value = "";
+      pasted.value = "";
+      let blank = null;
+      await withLib(() => { blank = BallkourImport.blankCourse(text); });
+      await useLog(blank ? null : text, null, null, "open");
+      if (blank) putBlank(blank);
+      // As it's shown, so a change since can be told
+      wip = { id, v, text: blank ? text : dataText.value, makers: courseAuthor.list(), blank: !!blank, picks: picksKey() };
+      wipPart = "wip";
+      wipFields = id;
+      return !!blank;
     }
     async function deleteWip(id) {
       wipBusy = true;
@@ -16298,6 +16503,32 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     });
     ["wip", "sc-wip"].forEach((part) => wipWhy(part).addEventListener("input", () => countWhy(part)));
     ["wip", "sc-wip"].forEach((part) => wipEl(part).addEventListener("click", (e) => { const b = e.target.closest("[data-wip-save]"); if (b) saveWip(b.dataset.wipSave === "over", part); }));
+    ["wip", "sc-wip"].forEach((part) => wipEl(part).addEventListener("click", (e) => {
+      const b = e.target.closest("button");
+      if (!b || wipBusy) return;
+      const { wipSureYes, wipSureNo, wipStep, wipStepYes, wipStepNo } = b.dataset, find = (what) => $(what, wipEl(part));
+      if (wipSureYes !== undefined) saveWip(true, part, true);
+      else if (wipSureNo !== undefined) {
+        wipSure = null;
+        renderWipSave();
+        wipRow(part).scrollIntoView({ block: "nearest", behavior: "instant" });
+        wipOverBtn(part).focus({ preventScroll: true });
+      } else if (wipStep) {
+        const to = part === "sc-wip" ? formTarget() : built ? wipTarget() : blankTarget();
+        if (!to) return;
+        wipStepAsk = { part, how: wipStep, id: to.x.id };
+        renderWipSave();
+        const yes = find("[data-wip-step-yes]");
+        if (yes) yes.focus();
+      } else if (wipStepYes) stepWip(part, wipStepYes);
+      else if (wipStepNo !== undefined) {
+        const { how } = wipStepAsk || {};
+        wipStepAsk = null;
+        renderWipSave();
+        const back = find(`[data-wip-step="${how}"]`);
+        if (back) back.focus({ preventScroll: true });
+      }
+    }));
     // Back from signing in, or from cancelling it: the course from before it, for an hour. A private link leaves it there.
     if (!WIP_LINK.test(location.pathname)) try {
       const x = JSON.parse(sessionStorage.getItem(WIP_KEPT));
@@ -16305,7 +16536,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       if (x && typeof x.text === "string" && Date.now() - x.at < 60 * 60 * 1000) wipKept = x.text;
     } catch (e) { /* none */ }
     async function wipSignedIn() {
-      if (!me) { wips = []; wip = null; wipOver = ""; wipAsk = { id: "", act: "", err: "" }; }
+      if (!me) { wips = []; wip = null; wipOver = ""; wipSure = wipStepAsk = null; wipLogs.clear(); wipAsk = { id: "", act: "", err: "" }; }
       drawWips();
       renderView();
       const text = wipKept;
