@@ -549,29 +549,24 @@ main:focus { outline: none; }
 .mc-body { padding-top: 16px; border-top: 1px solid var(--line); }
 .sub-form.mc-part { padding-top: 16px; border-top: 1px solid var(--line); }
 .mc-part[hidden], .mc-build[hidden] { display: none; }
-/* Start a course and Import/update a course, one at a time */
-.mc-tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 4px; margin: 0 18px 16px; padding: 4px; border: 1px solid var(--line); border-radius: 11px; }
-.mc-tab { min-height: 38px; padding: 6px 11px; border: 0; border-radius: 7px; background: none; color: var(--ink-2); font: 600 15px/1.2 var(--body); cursor: pointer; transition: color .15s, background-color .15s, box-shadow .15s; }
-@media (hover: hover) { .mc-tab:hover { color: var(--ink); background: var(--glass-hi); } }
-.mc-tab[aria-selected="true"] { color: var(--ink); background: rgba(0, 223, 176, .12); box-shadow: inset 0 0 0 1px rgba(0, 223, 176, .35); }
-.mc-tab:focus-visible { outline: 2px solid var(--volt); outline-offset: 1px; }
-.mc-tabs ~ .mc-part:is(#mc-new, #mc-import) { padding-top: 0; border-top: 0; }
-/* The import with no course in it yet: only where one goes in, as the rest is about that course */
-#mc-import.empty > :not(#mc-drop, #mc-data, #mc-status), #mc-import.empty #mc-data :is(#mc-data-copy, #mc-data-download, [data-mc-submit]) { display: none; }
+/* The one form, right under the text above it, and the line between its two ways to begin */
+.mc-body > #mc-form { padding-top: 0; border-top: 0; }
+#mc-form:focus { outline: none; }
+.mc-or { padding-top: 16px; border-top: 1px solid var(--line); }
 .mc-title { margin: 0; font: italic 700 20px/1 var(--display); letter-spacing: .02em; text-transform: uppercase; color: var(--ink); }
 .mc-sub { margin: 0; font: 600 15.5px/1.25 var(--body); color: var(--ink); }
 .mc-text { margin: 0; font: 400 14px/1.45 var(--body); color: var(--ink-2); }
 .mc-ask { display: grid; gap: 3px; font: 500 14.5px/1.4 var(--body); color: var(--ink-2); }
 .mc-ask b { font-weight: 600; color: var(--ink); }
 .mc-body textarea { width: 100%; min-height: 76px; padding: 10px 12px; border: 1px solid var(--line-hi); border-radius: 10px; background: rgba(0, 0, 0, .3); color: var(--ink); font: 400 13px/1.4 var(--mono); resize: vertical; transition: border-color .15s; }
-.mc-body :is(#mc-new-desc, #mc-desc), .wip-why textarea:is(.mc-body *, .sc-form *) { min-height: 60px; font: 500 15px/1.4 var(--body); }
+.mc-body #mc-desc, .wip-why textarea:is(.mc-body *, .sc-form *) { min-height: 60px; font: 500 15px/1.4 var(--body); }
 .mc-body textarea::placeholder { color: var(--ink-3); opacity: 1; }
 @media (hover: hover) { .mc-body textarea:hover { border-color: rgba(196, 255, 232, .42); } }
 .mc-body textarea:focus-visible { outline: 2px solid var(--volt); outline-offset: 1px; border-color: var(--volt); }
 .mc-body .field.over textarea { border-color: var(--volt); background: rgba(0, 223, 176, .06); }
-:is(#mc-data-body, #mc-new-data-body) { contain: inline-size; width: 100%; }
-#mc-new-data .btn[hidden] { display: none; }
-.mc-body :is(#mc-data-text, #mc-new-data-text) { min-height: 260px; max-height: 75dvh; field-sizing: content; white-space: pre; overflow-wrap: normal; overflow-x: auto; }
+#mc-data-body { contain: inline-size; width: 100%; }
+.mc-data-more { display: contents; }
+.mc-body #mc-data-text { min-height: 260px; max-height: 75dvh; field-sizing: content; white-space: pre; overflow-wrap: normal; overflow-x: auto; }
 .mc-picked { min-width: 0; font: 500 13.5px/1.4 var(--body); color: var(--ink-2); overflow-wrap: anywhere; }
 .mc-go { display: flex; justify-content: flex-end; }
 /* A clip's seek bar isn't one of the form's fields */
@@ -804,7 +799,7 @@ main:focus { outline: none; }
 .group { padding: 4px 0 10px; }
 .group + .group { border-top: 1px solid var(--line); }
 
-#leaderboards, #runs, #submit, #make-own, #mc-tabs, #wip-view { scroll-margin-top: 72px; }
+#leaderboards, #runs, #submit, #make-own, #mc-form, #wip-view { scroll-margin-top: 72px; }
 /* Below the nav bar when Get code's Edit course scrolls to the course form */
 #sc-form, #sc-want { scroll-margin-top: 72px; }
 .course, .qa { scroll-margin-top: 80px; }
@@ -999,10 +994,10 @@ main:focus { outline: none; }
 .wip-why { margin-bottom: 4px; }
 .wip-hint { margin: 6px 0 0; font: 400 13px/1.45 var(--body); color: var(--ink-3); }
 /* Make a course while a WIP course's private link is open: only the course, its details to read, and its code to play */
-#wip-view[hidden], .mc-body.viewing > :is(.own-link, .sc-how, #wip-courses, .mc-tabs, #mc-new) { display: none; }
-.viewing #mc-import > :not(#mc-found:not([hidden]), #mc-data, #mc-status), .viewing #mc-data :is(.sc-file-row, #mc-data-hint) { display: none; }
+#wip-view[hidden], .mc-body.viewing > :is(.own-link, .sc-how, #wip-courses) { display: none; }
+.viewing #mc-form > :not(#mc-found:not([hidden]), #mc-data, #mc-status), .viewing #mc-data :is(.sc-file-row, #mc-data-hint) { display: none; }
 .viewing #mc-results :is([data-mc-build]:not([data-mc-build="play"]), [data-mc-build="play"] > :is(.mc-sub, .mc-text)) { display: none; }
-.viewing > .mc-part:is(#wip-view, #mc-import) { padding-top: 0; border-top: 0; }
+.viewing > .mc-part:is(#wip-view, #mc-form) { padding-top: 0; border-top: 0; }
 .wip-view-top { min-width: 0; display: grid; gap: 7px; }
 .wip-view-top > * { margin: 0; }
 .wip-view-top .tag { justify-self: start; }
@@ -2612,21 +2607,80 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
           <!-- The courses they saved from here to come back to, and the ones that tag them (see "WIP courses") -->
           <div class="sc-mine wip-list" id="wip-courses" hidden></div>
 
-          <!-- One part at a time, as both ask for the same things about a course (see showTab) -->
-          <div class="mc-tabs" id="mc-tabs" role="tablist" aria-label="Make a course" data-i18n-aria="make.open">
-            <button class="mc-tab" type="button" role="tab" id="mc-new-title" data-mc-tab="new" aria-selected="true" aria-controls="mc-new" data-i18n="ed.new">Start a course</button>
-            <button class="mc-tab" type="button" role="tab" id="mc-import-title" data-mc-tab="import" aria-selected="false" aria-controls="mc-import" tabindex="-1" data-i18n="ed.import">Import/update a course</button>
-          </div>
-
-          <!-- A blank course on a map, to make it in the game's editor (tools/editor.py new) -->
-          <section class="sub-form mc-part" id="mc-new" role="tabpanel" aria-labelledby="mc-new-title">
+          <!-- One form for a course that's being started and one that's been built, as both ask for the same things (user,
+               2026-12-29: they were two tabs with the same boxes). What's only for one of them says which (data-mc-only: "new" or
+               "course"), and shows only then (see showParts). -->
+          <section class="sub-form mc-part" id="mc-form" tabindex="-1" aria-label="Make a course" data-i18n-aria="make.open">
+            <h4 class="mc-title field-wide" data-mc-only="new" data-i18n="ed.have">Already have a course?</h4>
+            <!-- A log, or a course's Workshop code, read back into its course and compiled again with the newest engine
+                 (BallkourImport.parseCode). Details as text go in here too. -->
+            <div class="field field-wide" id="mc-drop">
+              <label class="mc-ask" for="mc-pasted"><span data-i18n-html="ed.pasteLog">Pick or drop the game’s <b>log file</b>, or paste the log here</span><span data-i18n="ed.pasteCode">Or to update, paste its Workshop code or details instead</span></label>
+              <textarea id="mc-pasted" rows="3" spellcheck="false" autocomplete="off" aria-describedby="mc-drop-hint mc-drop-linux" placeholder="[00:00:00] Welcome to …&#10;[00:00:02] editor cleared …&#10;[00:00:02] editor export start …"></textarea>
+              <span class="field-hint" id="mc-drop-hint" data-i18n="ed.dropCode">Log-….txt in Documents/Overwatch/Workshop, from the game you edited in (or a code file)</span>
+              <span class="field-hint path-hint" id="mc-drop-linux" data-i18n="ed.dropLinux">On Linux (Steam): ~/.local/share/Steam/steamapps/compatdata/2357570/pfx/drive_c/users/steamuser/Documents/Overwatch/Workshop</span>
+              <div class="sc-file-row">
+                <label class="btn btn-sm sc-file"><input type="file" id="mc-file" accept=".txt,.json,text/plain,application/json"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg><span data-i18n="ed.pickFile">Pick a file</span></label>
+                <span class="mc-picked" id="mc-picked" role="status" hidden></span>
+              </div>
+            </div>
+            <p class="sub-status field-wide" id="mc-status" role="status"></p>
+            <p class="sc-found ok field-wide" id="mc-found" role="status" hidden></p>
+            <!-- Leads down to the box with Update in it (see "Older details") -->
+            <p class="sc-found sc-older field-wide" id="mc-older" role="status" hidden><svg class="icon" aria-hidden="true"><use href="#i-bulb"/></svg><span><span data-i18n="upd.older">These details are in an older format.</span> <button class="text-link" type="button" data-i18n="upd.go">Update them below.</button></span></p>
+            <!-- The course as text, like the Submit form's View or edit details: course data (BallkourImport.courseData), or
+                 a form's whole details as they were pasted, to copy, keep, or change by hand. Before there's a course,
+                 it's what's picked under it (see "The details as text"). It's here with the other ways to bring one in,
+                 and again under the boxes (user, 2026-12-29): the same text, which opens where it's pressed. -->
+            <div class="field field-wide" id="mc-data" data-mc-details>
+              <button class="sc-hints-toggle" type="button" data-mc-text="toggle" aria-expanded="false" aria-controls="mc-data-body">
+                <span class="field-label" id="mc-data-label" data-i18n="sc.detailsView">View or edit details</span>
+                <svg class="icon chev" aria-hidden="true"><use href="#i-chev"/></svg>
+              </button>
+              <div class="sc-hints-body" id="mc-data-body" hidden>
+                <span class="field-hint" id="mc-data-hint" data-i18n="ed.newDataSub">What you’ve picked so far, as text. Change it here, or paste the details of a course you already have.</span>
+                <textarea id="mc-data-text" rows="14" spellcheck="false" autocomplete="off" aria-labelledby="mc-data-label" aria-describedby="mc-data-hint"></textarea>
+              </div>
+              <div class="sc-file-row">
+                <button class="btn btn-sm" type="button" data-mc-text="copy" hidden><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span data-i18n="sc.detailsCopy">Copy details</span></button>
+                <button class="btn btn-sm" type="button" data-mc-text="paste"><svg class="icon" aria-hidden="true"><use href="#i-clipboard"/></svg><span data-i18n="sc.detailsPaste">Paste details</span></button>
+                <button class="btn btn-sm" type="button" data-mc-text="download" hidden><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span data-i18n="ed.download">Download</span></button>
+              </div>
+              <!-- What goes with the text, wherever it's open (see detailsAt) -->
+              <div class="mc-data-more" id="mc-data-more">
+                <!-- Old details, put in the newest format as they're read (see "Older details") -->
+                <div class="sc-update" id="mc-update" role="status" hidden>
+                  <p class="sc-update-title"><svg class="icon" aria-hidden="true"><use href="#i-bulb"/></svg><span data-i18n="upd.title">These details are in an older format</span></p>
+                  <p class="sc-warn-text" data-i18n="upd.text">They still work, but the newest format is easier to read. Copy and Download give you the updated text: it’s the same course, with your comments in it.</p>
+                  <div class="sc-file-row">
+                    <button class="btn btn-sm btn-primary" type="button" data-update><span data-i18n="upd.update">Update</span></button>
+                    <button class="btn btn-sm" type="button" data-update-copy><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span data-i18n="ed.copy">Copy</span></button>
+                    <button class="btn btn-sm" type="button" data-update-download><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span data-i18n="ed.download">Download</span></button>
+                  </div>
+                </div>
+                <!-- Where the browser doesn't let the page read the clipboard -->
+                <textarea id="mc-data-box" rows="3" spellcheck="false" autocomplete="off" hidden data-i18n-aria="sc.detailsBox" aria-label="Paste the details here" data-i18n-placeholder="sc.detailsBox" placeholder="Paste the details here"></textarea>
+                <p class="sc-found" id="mc-data-said" role="status" hidden></p>
+              </div>
+            </div>
+            <!-- Back to starting one, with a course in here -->
+            <div class="field field-wide" data-mc-only="course" hidden>
+              <div class="sc-file-row"><button class="btn btn-sm" type="button" id="mc-restart"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg><span data-i18n="ed.restart">Start a new course</span></button></div>
+              <div class="rev-ask" id="mc-restart-ask" role="group" aria-labelledby="mc-restart-q" hidden>
+                <span class="rev-q" id="mc-restart-q" data-i18n="ed.restartAsk">Start a new course? The one that’s in here now has changes that aren’t saved, and they’ll be gone.</span>
+                <button class="btn btn-sm" type="button" id="mc-restart-yes"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg><span data-i18n="ed.restart">Start a new course</span></button>
+                <button class="btn btn-sm" type="button" id="mc-restart-no"><span data-i18n="rev.cancel">Cancel</span></button>
+              </div>
+            </div>
+            <!-- A blank course on a map, to make it in the game's editor (tools/editor.py new) -->
+            <h4 class="mc-title mc-or field-wide" data-mc-only="new" data-i18n="ed.orNew">Or start a new one</h4>
             <!-- Left empty, it's the map's name, in English, or "New Course" with no map picked yet (see courseNameFor) -->
             <div class="field">
-              <span class="sc-desc-head"><label class="field-label" for="mc-new-name" data-i18n="sc.name">Course name</label><span class="sc-count" id="mc-new-name-count" aria-hidden="true">0/25</span></span>
-              <input id="mc-new-name" maxlength="25" autocomplete="off" spellcheck="false" placeholder="New Course" aria-describedby="mc-new-name-said">
-              <p class="sc-found err" id="mc-new-name-said" role="status" hidden></p>
+              <span class="sc-desc-head"><label class="field-label" for="mc-name" data-i18n="sc.name">Course name</label><span class="sc-count" id="mc-name-count" aria-hidden="true">0/25</span></span>
+              <input id="mc-name" maxlength="25" autocomplete="off" spellcheck="false" placeholder="New Course" aria-describedby="mc-name-said">
+              <p class="sc-found err" id="mc-name-said" role="status" hidden></p>
             </div>
-            <div class="field">
+            <div class="field" data-mc-only="new">
               <label class="field-label" id="mc-map-label" for="mc-map" data-i18n="ed.map">Map</label>
               <div class="sub-pick-wrap" id="mc-map-wrap">
                 <button class="sub-pick" id="mc-map" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="mc-map-menu" aria-labelledby="mc-map-label mc-map-current" disabled>
@@ -2647,7 +2701,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
                 <ul class="menu sub-course-menu sc-team-menu" id="mc-point-menu" role="listbox" tabindex="-1" aria-labelledby="mc-point-label" hidden></ul>
               </div>
             </div>
-            <div class="field">
+            <div class="field" data-mc-only="new">
               <label class="field-label" id="mc-team-label" for="mc-team" data-i18n="ed.spawn">Spawn</label>
               <div class="sub-pick-wrap" id="mc-team-wrap">
                 <button class="sub-pick" id="mc-team" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="mc-team-menu" aria-labelledby="mc-team-label mc-team-current">
@@ -2656,127 +2710,6 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
                 </button>
                 <ul class="menu sub-course-menu sc-team-menu" id="mc-team-menu" role="listbox" tabindex="-1" aria-labelledby="mc-team-label" hidden></ul>
               </div>
-            </div>
-            <div class="field">
-              <label class="field-label" id="mc-new-diff-label" for="mc-new-diff" data-i18n="sc.diff">Difficulty</label>
-              <div class="sub-pick-wrap" id="mc-new-diff-wrap">
-                <button class="sub-pick" id="mc-new-diff" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="mc-new-diff-menu" aria-labelledby="mc-new-diff-label mc-new-diff-current">
-                  <span class="sub-pick-current empty" id="mc-new-diff-current"></span>
-                  <svg class="icon chev" aria-hidden="true"><use href="#i-chev"/></svg>
-                </button>
-                <ul class="menu sub-course-menu sc-diff-menu" id="mc-new-diff-menu" role="listbox" tabindex="-1" aria-labelledby="mc-new-diff-label" hidden></ul>
-              </div>
-            </div>
-            <div class="field field-wide">
-              <label class="field-label" id="mc-new-author-label" for="mc-new-author" data-i18n="ed.author">Made by</label>
-              <div class="sub-pick-wrap">
-                <div class="sc-makers"><span class="sc-chips" role="list" aria-labelledby="mc-new-author-label"></span>
-                <input type="text" id="mc-new-author" maxlength="100" autocomplete="off" spellcheck="false" placeholder="Type @ to tag yourself and others" data-i18n-placeholder="sc.authorPlaceholder" aria-describedby="mc-new-author-hint" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="mc-new-author-menu"></div>
-                <ul class="menu sc-author-menu" id="mc-new-author-menu" role="listbox" aria-labelledby="mc-new-author-label" hidden></ul>
-              </div>
-              <span class="field-hint" id="mc-new-author-hint" data-i18n="ed.authorHint">Left blank, it says Anonymous. Press Enter, a space, or a comma after each name. Everyone you tag with @ can edit the course too, once it’s submitted. Press a tagged name to change how it’s shown in-game. All text in-game is automatically capitalized.</span>
-            </div>
-            <!-- For its leaderboard once it's submitted, as in the Submit form (see "Course name, difficulty, description, and video") -->
-            <div class="field field-wide">
-              <span class="sc-desc-head"><label class="field-label" for="mc-new-desc" data-i18n="sc.desc">Description</label><span class="sc-count" id="mc-new-desc-count" aria-hidden="true">0/200</span></span>
-              <textarea id="mc-new-desc" rows="2" maxlength="200" aria-describedby="mc-new-desc-hint"></textarea>
-              <span class="field-hint" id="mc-new-desc-hint" data-i18n="sc.descHint">Optional: what it’s like, in a sentence or two</span>
-            </div>
-            <div class="field field-wide">
-              <label class="field-label" for="mc-new-video" data-i18n="sc.video">Video of a run</label>
-              <input id="mc-new-video" type="url" inputmode="url" placeholder="https://youtu.be/…" maxlength="300" autocomplete="off" spellcheck="false" aria-describedby="mc-new-video-hint">
-              <span class="field-hint" id="mc-new-video-hint" data-i18n="sc.videoHint">Optional: shows it can be beaten, and lets players see it first</span>
-            </div>
-            <!-- Its text hints, by the checkpoints it'll have, as in the Submit form (see "Text hints" in Make a course) -->
-            <div class="field field-wide" id="mc-new-hints-field">
-              <button class="sc-hints-toggle" type="button" id="mc-new-hints-toggle" aria-expanded="true" aria-controls="mc-new-hints-body">
-                <span class="field-label" id="mc-new-hints-label" data-i18n="sc.hintTexts">Text hints</span>
-                <span class="sc-count" id="mc-new-hints-count"></span>
-                <svg class="icon chev" aria-hidden="true"><use href="#i-chev"/></svg>
-              </button>
-              <div class="sc-hints-body" id="mc-new-hints-body">
-                <div class="sc-hints" id="mc-new-hints" role="group" aria-labelledby="mc-new-hints-label"></div>
-                <div class="sc-file-row">
-                  <button class="btn btn-sm" type="button" id="mc-new-hint-add"><svg class="icon" aria-hidden="true"><use href="#i-bulb"/></svg><span data-i18n="sc.hintAdd">Add a hint</span></button>
-                </div>
-                <p class="sc-found err" id="mc-new-hints-said" role="status" hidden></p>
-                <span class="field-hint" data-i18n="sc.hintTextsHint">Each one shows at the top of the screen on its checkpoint, while hints are on, in lines of up to 70 characters. All text in-game is automatically capitalized. A new layout of the same course moves each hint to the checkpoint in the same spot (e.g. deleting CP 4 moves CP 5’s hint to CP 4).</span>
-              </div>
-            </div>
-            <!-- What's picked above as text, like the import's View or edit details. A whole course's details pasted in it
-                 go in the import (see "Start a course's details as text"). -->
-            <div class="field field-wide" id="mc-new-data">
-              <button class="sc-hints-toggle" type="button" id="mc-new-data-toggle" aria-expanded="false" aria-controls="mc-new-data-body">
-                <span class="field-label" id="mc-new-data-label" data-i18n="sc.detailsView">View or edit details</span>
-                <svg class="icon chev" aria-hidden="true"><use href="#i-chev"/></svg>
-              </button>
-              <div class="sc-hints-body" id="mc-new-data-body" hidden>
-                <span class="field-hint" id="mc-new-data-hint" data-i18n="ed.newDataSub">What you’ve picked above, as text. Change it here, or paste the details of a course you already have: with checkpoints in them, the course opens under Import/update a course.</span>
-                <textarea id="mc-new-data-text" rows="14" spellcheck="false" autocomplete="off" aria-labelledby="mc-new-data-label" aria-describedby="mc-new-data-hint"></textarea>
-              </div>
-              <div class="sc-file-row">
-                <button class="btn btn-sm" type="button" id="mc-new-data-copy" hidden><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span data-i18n="sc.detailsCopy">Copy details</span></button>
-                <button class="btn btn-sm" type="button" id="mc-new-data-paste"><svg class="icon" aria-hidden="true"><use href="#i-clipboard"/></svg><span data-i18n="sc.detailsPaste">Paste details</span></button>
-                <button class="btn btn-sm" type="button" id="mc-new-data-download" hidden><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span data-i18n="ed.download">Download</span></button>
-              </div>
-              <!-- Where the browser doesn't let the page read the clipboard -->
-              <textarea id="mc-new-data-box" rows="3" spellcheck="false" autocomplete="off" hidden data-i18n-aria="sc.detailsBox" aria-label="Paste the details here" data-i18n-placeholder="sc.detailsBox" placeholder="Paste the details here"></textarea>
-              <p class="sc-found" id="mc-new-data-said" role="status" hidden></p>
-              <!-- Asks before a course goes over one in the import that isn't saved -->
-              <div class="rev-ask" id="mc-new-data-ask" role="group" aria-labelledby="mc-new-data-q" hidden>
-                <span class="rev-q" id="mc-new-data-q" data-i18n="ed.newDataAsk">Put this course in? The one under Import/update a course now has changes that aren’t saved, and they’ll be gone.</span>
-                <button class="btn btn-sm" type="button" id="mc-new-data-yes"><svg class="icon" aria-hidden="true"><use href="#i-clipboard"/></svg><span data-i18n="sc.detailsPaste">Paste details</span></button>
-                <button class="btn btn-sm" type="button" id="mc-new-data-no"><span data-i18n="rev.cancel">Cancel</span></button>
-              </div>
-            </div>
-            <!-- Its picks saved on the site before there's anything built (see "WIP courses") -->
-            <div class="field field-wide" id="mc-new-wip" hidden>
-              <!-- Why it changed, for Ballkyrie's DM: only with a Save changes to go with it -->
-              <div class="field wip-why" id="mc-new-wip-why-field" hidden>
-                <span class="sc-desc-head"><label class="field-label" for="mc-new-wip-why" data-i18n="sc.reason">Why it changed</label><span class="sc-count" id="mc-new-wip-why-count" aria-hidden="true"></span></span>
-                <textarea id="mc-new-wip-why" rows="2" maxlength="2000" aria-describedby="mc-new-wip-why-hint"></textarea>
-                <span class="field-hint" id="mc-new-wip-why-hint" data-i18n="wip.whyHint">Optional. Ballkyrie’s DM about this WIP course says it, with what changed.</span>
-              </div>
-              <div class="sc-file-row">
-                <button class="btn btn-sm" type="button" data-wip-save="over" hidden></button>
-                <button class="btn btn-sm" type="button" data-wip-save="new" aria-describedby="mc-new-wip-hint"></button>
-              </div>
-              <span class="field-hint" id="mc-new-wip-hint" data-i18n="wip.hint">Keeps the course on your Discord account, to open again in any browser. Anyone you tag with @ in Made by can open it and save changes to it too. Ballkyrie sends all of you a DM about it, and another with what’s different each time it changes. It’s saved at its own private link, ballkour.com/courses/wip/…, and nobody else can see it without that link.</span>
-              <p class="sc-found" id="mc-new-wip-said" role="status" hidden></p>
-            </div>
-            <div class="mc-go field-wide"><button class="btn btn-sm btn-primary" id="mc-make-new" type="button" disabled data-i18n="ed.makeNew">Make editor code</button></div>
-            <p class="sub-status field-wide" id="mc-new-status" role="status"></p>
-            <div class="mc-build field-wide" id="mc-new-build" data-mc-build="editor" hidden>
-              <p class="cc-paste" data-path-icon="paste-settings" data-i18n-html="ed.paste">Paste it in-game with <b>Settings → Paste settings</b>.</p>
-              <span class="cc-meta"></span>
-              <div class="sc-file-row">
-                <button class="btn btn-sm" type="button" data-mc-copy><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span data-i18n="ed.copy">Copy</span></button>
-                <button class="btn btn-sm" type="button" data-mc-download><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span data-i18n="ed.download">Download</span></button>
-              </div>
-              <div data-mc-clip="/assets/paste-settings.mp4?v=3"></div>
-            </div>
-          </section>
-
-          <section class="sub-form mc-part" id="mc-import" role="tabpanel" aria-labelledby="mc-import-title" hidden>
-            <!-- A log, or a course's Workshop code, read back into its course and compiled again with the newest engine
-                 (BallkourImport.parseCode) -->
-            <div class="field field-wide" id="mc-drop">
-              <label class="mc-ask" for="mc-pasted"><span data-i18n-html="ed.pasteLog">Pick or drop the game’s <b>log file</b>, or paste the log here</span><span data-i18n="ed.pasteCode">Or to update, paste its Workshop code or details instead</span></label>
-              <textarea id="mc-pasted" rows="3" spellcheck="false" autocomplete="off" aria-describedby="mc-drop-hint mc-drop-linux" placeholder="[00:00:00] Welcome to …&#10;[00:00:02] editor cleared …&#10;[00:00:02] editor export start …"></textarea>
-              <span class="field-hint" id="mc-drop-hint" data-i18n="ed.dropCode">Log-….txt in Documents/Overwatch/Workshop, from the game you edited in (or a code file)</span>
-              <span class="field-hint path-hint" id="mc-drop-linux" data-i18n="ed.dropLinux">On Linux (Steam): ~/.local/share/Steam/steamapps/compatdata/2357570/pfx/drive_c/users/steamuser/Documents/Overwatch/Workshop</span>
-              <div class="sc-file-row">
-                <label class="btn btn-sm sc-file"><input type="file" id="mc-file" accept=".txt,.json,text/plain,application/json"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg><span data-i18n="ed.pickFile">Pick a file</span></label>
-                <span class="mc-picked" id="mc-picked" role="status" hidden></span>
-              </div>
-            </div>
-            <p class="sc-found ok field-wide" id="mc-found" role="status" hidden></p>
-            <!-- Leads down to the box with Update in it (see "Older details") -->
-            <p class="sc-found sc-older field-wide" id="mc-older" role="status" hidden><svg class="icon" aria-hidden="true"><use href="#i-bulb"/></svg><span><span data-i18n="upd.older">These details are in an older format.</span> <button class="text-link" type="button" data-i18n="upd.go">Update them below.</button></span></p>
-            <div class="field">
-              <span class="sc-desc-head"><label class="field-label" for="mc-name" data-i18n="sc.name">Course name</label><span class="sc-count" id="mc-name-count" aria-hidden="true">0/25</span></span>
-              <input id="mc-name" maxlength="25" autocomplete="off" spellcheck="false" placeholder="New Course" aria-describedby="mc-name-said">
-              <p class="sc-found err" id="mc-name-said" role="status" hidden></p>
             </div>
             <div class="field">
               <label class="field-label" id="mc-diff-label" for="mc-diff" data-i18n="sc.diff">Difficulty</label>
@@ -2823,37 +2756,18 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
                 <span class="field-hint" data-i18n="sc.hintTextsHint">Each one shows at the top of the screen on its checkpoint, while hints are on, in lines of up to 70 characters. All text in-game is automatically capitalized. A new layout of the same course moves each hint to the checkpoint in the same spot (e.g. deleting CP 4 moves CP 5’s hint to CP 4).</span>
               </div>
             </div>
-            <!-- The course as text, like the Submit form's View or edit details: course data (BallkourImport.courseData), or
-                 a form's whole details as they were pasted, to copy, keep, or change by hand. Always here, so one can be
-                 pasted before there's a course. Under Made by, as in that form (see "The details as text") -->
-            <div class="field field-wide" id="mc-data">
-              <button class="sc-hints-toggle" type="button" id="mc-data-toggle" aria-expanded="false" aria-controls="mc-data-body">
-                <span class="field-label" id="mc-data-label" data-i18n="sc.detailsView">View or edit details</span>
+            <!-- The details again, whose text comes here when it's opened here -->
+            <div class="field field-wide" id="mc-data-low" data-mc-details>
+              <button class="sc-hints-toggle" type="button" data-mc-text="toggle" aria-expanded="false" aria-controls="mc-data-body">
+                <span class="field-label" data-i18n="sc.detailsView">View or edit details</span>
                 <svg class="icon chev" aria-hidden="true"><use href="#i-chev"/></svg>
               </button>
-              <div class="sc-hints-body" id="mc-data-body" hidden>
-                <span class="field-hint" id="mc-data-hint" data-i18n="ed.dataSub">Your course as text: its checkpoints, objects, and hints. Copy it to keep or share it, or change it here, then make its Workshop code. Pasted in the box above, or in a course’s Edit form on ballkour.com, it works like a log.</span>
-                <textarea id="mc-data-text" rows="14" spellcheck="false" autocomplete="off" aria-labelledby="mc-data-label" aria-describedby="mc-data-hint"></textarea>
-              </div>
               <div class="sc-file-row">
-                <button class="btn btn-sm" type="button" id="mc-data-copy"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span data-i18n="sc.detailsCopy">Copy details</span></button>
-                <button class="btn btn-sm" type="button" id="mc-data-paste"><svg class="icon" aria-hidden="true"><use href="#i-clipboard"/></svg><span data-i18n="sc.detailsPaste">Paste details</span></button>
-                <button class="btn btn-sm" type="button" id="mc-data-download"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span data-i18n="ed.download">Download</span></button>
-                <button class="btn btn-sm" type="button" data-mc-submit><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg><span data-i18n="ed.submit">Review and submit course</span></button>
+                <button class="btn btn-sm" type="button" data-mc-text="copy" hidden><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span data-i18n="sc.detailsCopy">Copy details</span></button>
+                <button class="btn btn-sm" type="button" data-mc-text="paste"><svg class="icon" aria-hidden="true"><use href="#i-clipboard"/></svg><span data-i18n="sc.detailsPaste">Paste details</span></button>
+                <button class="btn btn-sm" type="button" data-mc-text="download" hidden><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span data-i18n="ed.download">Download</span></button>
+                <button class="btn btn-sm" type="button" data-mc-submit data-mc-only="course" hidden><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg><span data-i18n="ed.submit">Review and publish course</span></button>
               </div>
-              <!-- Old details, put in the newest format as they're read (see "Older details") -->
-              <div class="sc-update" id="mc-update" role="status" hidden>
-                <p class="sc-update-title"><svg class="icon" aria-hidden="true"><use href="#i-bulb"/></svg><span data-i18n="upd.title">These details are in an older format</span></p>
-                <p class="sc-warn-text" data-i18n="upd.text">They still work, but the newest format is easier to read. Copy and Download give you the updated text: it’s the same course, with your comments in it.</p>
-                <div class="sc-file-row">
-                  <button class="btn btn-sm btn-primary" type="button" data-update><span data-i18n="upd.update">Update</span></button>
-                  <button class="btn btn-sm" type="button" data-update-copy><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span data-i18n="ed.copy">Copy</span></button>
-                  <button class="btn btn-sm" type="button" data-update-download><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span data-i18n="ed.download">Download</span></button>
-                </div>
-              </div>
-              <!-- Where the browser doesn't let the page read the clipboard -->
-              <textarea id="mc-data-box" rows="3" spellcheck="false" autocomplete="off" hidden data-i18n-aria="sc.detailsBox" aria-label="Paste the details here" data-i18n-placeholder="sc.detailsBox" placeholder="Paste the details here"></textarea>
-              <p class="sc-found" id="mc-data-said" role="status" hidden></p>
             </div>
             <!-- Saved on the site, to come back to in any browser (see "WIP courses") -->
             <div class="field field-wide" id="mc-wip" hidden>
@@ -2870,10 +2784,22 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
               <span class="field-hint" id="mc-wip-hint" data-i18n="wip.hint">Keeps the course on your Discord account, to open again in any browser. Anyone you tag with @ in Made by can open it and save changes to it too. Ballkyrie sends all of you a DM about it, and another with what’s different each time it changes. It’s saved at its own private link, ballkour.com/courses/wip/…, and nobody else can see it without that link.</span>
               <p class="sc-found" id="mc-wip-said" role="status" hidden></p>
             </div>
-            <p class="sub-status field-wide" id="mc-status" role="status"></p>
+            <div class="mc-go field-wide" data-mc-only="new"><button class="btn btn-sm btn-primary" id="mc-make-new" type="button" disabled data-i18n="ed.makeNew">Make editor code</button></div>
+            <p class="sub-status field-wide" id="mc-new-status" role="status"></p>
+            <div class="mc-build field-wide" id="mc-new-build" data-mc-build="editor" hidden>
+              <p class="cc-paste" data-path-icon="paste-settings" data-i18n-html="ed.paste">Paste it in-game with <b>Settings → Paste settings</b>.</p>
+              <span class="cc-meta"></span>
+              <div class="sc-file-row">
+                <button class="btn btn-sm" type="button" data-mc-copy><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span data-i18n="ed.copy">Copy</span></button>
+                <button class="btn btn-sm" type="button" data-mc-download><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span data-i18n="ed.download">Download</span></button>
+              </div>
+              <div data-mc-clip="/assets/paste-settings.mp4?v=3"></div>
+              <p class="mc-text" data-i18n="ed.newNext">Once you’ve built some of it, put that game’s log in the box at the top of this form to get its code to play.</p>
+              <div class="sc-file-row"><button class="btn btn-sm" type="button" data-mc-reimport><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg><span data-i18n="ed.importLog">Import its log</span></button></div>
+            </div>
           </section>
 
-          <!-- The import's three codes, each made with its own button (see "The import's three codes") -->
+          <!-- A built course's three codes, each made with its own button (see "A built course's three codes") -->
           <section class="sub-form mc-part" id="mc-results" aria-labelledby="mc-done-title" hidden>
             <h4 class="mc-title field-wide" id="mc-done-title" data-i18n="ed.done">Workshop code</h4>
             <!-- Goes under the first code that's made (see showPaste) -->
@@ -2901,7 +2827,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
                 <button class="btn btn-sm" type="button" data-mc-make="editor" data-i18n="ed.makeNew">Make editor code</button>
                 <button class="btn btn-sm" type="button" data-mc-copy><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span data-i18n="ed.copy">Copy</span></button>
                 <button class="btn btn-sm" type="button" data-mc-download><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span data-i18n="ed.download">Download</span></button>
-                <button class="btn btn-sm" type="button" id="mc-reimport"><span data-i18n="ed.reimport">Reimport</span></button>
+                <button class="btn btn-sm" type="button" id="mc-reimport" data-mc-reimport><span data-i18n="ed.reimport">Reimport</span></button>
               </div>
             </div>
             <!-- The lobby finder (the game's src/engine/lobby-finder.opy), then its log back for codes with the lobby where
@@ -2943,7 +2869,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
                 <p class="mc-text" data-i18n="ed.lobbyDetails">The course’s details have this lobby now.</p>
                 <div class="sc-file-row">
                   <button class="btn btn-sm" type="button" id="mc-lobby-copy"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span data-i18n="sc.detailsCopy">Copy details</span></button>
-                  <button class="btn btn-sm" type="button" data-mc-submit><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg><span data-i18n="ed.submit">Review and submit course</span></button>
+                  <button class="btn btn-sm" type="button" data-mc-submit><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg><span data-i18n="ed.submit">Review and publish course</span></button>
                 </div>
               </div>
               <div class="mc-go"><button class="btn btn-sm btn-primary" id="mc-make-lobby" type="button" disabled data-i18n="ed.makeLobby">Make code with this lobby</button></div>
@@ -4451,7 +4377,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "wip.saving": "Saving…",
   "wip.saved": "{name} is saved. It’s under WIP courses, right under Make a course.",
   "wip.opened": "{name} is open. Press Make editor code to keep building it in-game. Or change it here, then save it again.",
-  "wip.openedNew": "{name} is open. Make its editor code to build it in-game, then import that game’s log under Import/update a course and save it again.",
+  "ed.dataSub": "Your course as text: its checkpoints, objects, and hints. Copy it to keep or share it, or change it here, then make its Workshop code. Pasted in the box above, or in a course’s Edit form on ballkour.com, it works like a log.",
+  "wip.openedNew": "{name} is open. Make its editor code to build it in-game, then put that game’s log in the box at the top of Make a course and save it again.",
   "wip.blank": "Nothing built yet",
   "wip.viewBlank": "This course was only just started, so there’s nothing to play yet.",
   "wip.back": "Your course is back. You can save it now.",
@@ -14743,7 +14670,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     box.innerHTML = `<p class="rev-title">${icon("notes")}<span>${esc(t("sc.mine"))}</span><span class="rev-count">${mine.length}</span></p><ul class="rev-list">${mine.map(row).join("")}</ul>`;
   }
   /* ---------- A course from Make a course ----------
-     Its Review and submit course puts it in this form (see "Make a course"): { text (its details), n (its number, for one of
+     Its Review and publish course puts it in this form (see "Make a course"): { text (its details), n (its number, for one of
      Ballkour's, or -1), name }, or null for none yet, which only opens the form. One of Ballkour's that they can change
      goes in its Edit form, and any other is a new course. It's pasted in like Paste details, with Undo paste. Over
      another course in the form (by its name), that one's own fields are emptied first, or it'd keep them. Signed out, it's
@@ -14816,24 +14743,28 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     let worker = null;
     let maps = null; // OverPy's, once they're in: { key, names, points, deathmatch }
     let pickedMap = "";
-    // Each part's own: what it's compiled (builds), how far along it is (step), and what went wrong (error). The import's
-    // also has the log and the course in it: code is a course's Workshop code in place of a log, reading the number of the
+    // Whether the form has a course that's been read, or only what's picked for one to start. It stays while the course's
+    // text has a mistake in it.
+    let built = false;
+    // What's compiled (builds), how far along it is (step), and what went wrong (error), for a course that's been read
+    // (state) and for one to start (fresh). state also has the log and the course in it: code is a course's Workshop code in place of a log, reading the number of the
     // read the compiler is doing for it (codeRead), 0 once it's done, ex the course read (as BallkourImport.parseExport
     // gives it), and text its details as text when that's what it came as, kept as it's written, or once someone's
     // tagged (null for a log or a code until then). run is what its last compile was for (see RUNS), which says where its
     // status shows, or "import" when nothing's been compiled since the log. compiling is the message the compiler is
-    // working on, null once another log is in. Each build has the message it's from (from).
-    const state = { log: null, code: null, reading: 0, file: "", course: null, ex: null, text: null, step: "", error: null, builds: null, run: "import", compiling: null };
-    const fresh = { step: "", error: null, builds: null, slug: "" }; // slug: its name, for its code's file
+    // working on, null once another log is in. Each build has the message it's from (from). typed: whether the text is from
+    // the details' box, so what's wrong with it shows there.
+    const state = { typed: false, log: null, code: null, reading: 0, file: "", course: null, ex: null, text: null, step: "", error: null, builds: null, run: "import", compiling: null };
+    const fresh = { step: "", error: null, builds: null, from: null, slug: "" }; // from: what it was made for (see newMsg), slug: its name, for its code's file
     // The lobby finder's log, under To move the lobby: the lobby it set (BallkourImport.latestLobby), or what's wrong with
     // it. had is the lobby the course's details had before that one went in them (undefined: none has).
     const lobbyState = { file: "", lobby: null, error: null, had: undefined };
-    // Which part the compiler is working for ("import" or "new"), or null
+    // Which one the compiler is working for ("import" or "new"), or null
     let busy = null;
     const forPart = () => (busy === "new" ? fresh : state);
     // The finder's code still has the language it had, as it couldn't be made in the one picked
     const keepLang = (st) => { if (st.run === "finder" && st.builds && st.builds.lobby) pickedLang = st.builds.lobby.from.language; };
-    /* The import's three codes. Each is only made with its own button (data-mc-make), in any order, as most people only use
+    /* A built course's three codes. Each is only made with its own button (data-mc-make), in any order, as most people only use
        one of them, and all three at the same time took a compiler each, and about twice the memory (user, 2026-12-29).
        RUNS is which code each run makes: "play", "editor" (the one to keep editing), "finder" (the lobby finder's), or
        "lobby" (the one to play again, for the lobby the finder set). */
@@ -14841,7 +14772,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     // What the compiler needs for them, from the course as it is now
     function importMsg() {
       const l = lobbyState.lobby;
-      return { type: "compile", kind: "import", ...(state.code ? { code: state.code } : { log: state.log }), name: state.course.name, author: importAuthor.credit(), makers: importAuthor.list(), hintTexts: importHints.out(), lobby: l && { spot: l.spot, angle: l.angle, tilt: l.tilt }, language: pickedLang };
+      return { type: "compile", kind: "import", ...(state.code ? { code: state.code } : { log: state.log }), name: state.course.name, author: courseAuthor.credit(), makers: courseAuthor.list(), hintTexts: courseHints.out(), lobby: l && { spot: l.spot, angle: l.angle, tilt: l.tilt }, language: pickedLang };
     }
     // Whether a code (kind) is made from the course as it is now (msg). With its name, makers, or lobby changed since, its
     // button's back in place of Copy. Only the finder's has a language in it, and only the one to play text hints.
@@ -14850,6 +14781,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       const rest = (m) => JSON.stringify([m.name, m.author, m.makers, m.lobby, kind === "lobby" ? m.language : kind === "play" ? m.hintTexts : null]);
       return !!from && !!msg && from.log === msg.log && from.code === msg.code && rest(from) === rest(msg);
     }
+    // And for the code to start one: its picks
+    const newMsg = () => ({ type: "compile", kind: "new", name: scLine(courseName.value) || nameFor(pickedMap), map: pickedMap, team: teamFor(), point: (pickedMapInfo() || {}).points ? pickedPoint : 0, author: courseAuthor.credit(), makers: courseAuthor.list() });
+    // Whether that code is for what's picked now
+    const isFresh = () => !!fresh.builds && fresh.from === JSON.stringify(newMsg());
     function compileImport(run) {
       if (busy || !(state.log || state.code) || !state.course || state.reading) return;
       busy = "import";
@@ -14860,7 +14795,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       refresh();
       worker.postMessage({ ...msg, only: RUNS[run] });
     }
-    // What the compiler says of the part it's working for: a step, an error, or its codes
+    // What the compiler says of what it's working for: a step, an error, or its codes
     function compiled(m) {
       const st = forPart();
       // While the beta warning's up, how it ended waits for its Understood; closed without it, it's nobody's
@@ -14892,13 +14827,15 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     }
     function start() {
       if (worker) return;
-      loadImport().then(() => showNewData()).catch(() => {}); // asked for again when it's needed (withLib)
+      loadImport().then(() => showPicks()).catch(() => {}); // asked for again when it's needed (withLib)
       worker = new Worker("/editor/compile-worker.js");
       worker.onmessage = (e) => {
         const m = e.data || {};
         if (m.type === "maps") {
           maps = m.maps;
-          pickedMap = pickedMap && keyOfMap(pickedMap); // from a WIP course opened before they were in
+          // From a WIP course opened, or a log in another language, before they were in
+          pickedMap = pickedMap && keyOfMap(pickedMap);
+          boxesFor.map = (built && importMap()) || keyOfMap(boxesFor.map);
           // A log's map in another language is only known now
           if (state.course && isUnnamed(state.course.name, "")) { nameCourse(nameFor(importMap()), document.activeElement !== dataText); showData(); }
           return refresh();
@@ -14952,7 +14889,12 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       cur.classList.toggle("empty", empty);
       cur.innerHTML = `${flag ? `<span class="opt-flag" aria-hidden="true">${flag}</span>` : ""}<span class="opt-label">${esc(label)}</span>`;
     };
-    const mapPicker = makeMenu(mc("map-wrap"), mc("map"), mc("map-menu"), null, (key) => { pickedMap = key; refresh(); }, undefined, false, true);
+    const mapPicker = makeMenu(mc("map-wrap"), mc("map"), mc("map-menu"), null, (key) => {
+      pickedMap = key;
+      boxesFor = { map: key, names: [], picked: true };
+      mc("map").removeAttribute("aria-invalid");
+      refresh();
+    }, undefined, false, true);
     // The menu's maps, in the page's language's alphabetical order, drawn again only when the language changes. Their
     // English names can be searched for in any language.
     let filledFor = "";
@@ -14984,7 +14926,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const pointPicker = makeMenu(mc("point-wrap"), mc("point"), mc("point-menu"), 1, (point) => { pickedPoint = Number(point); refresh(); });
     function fillPoints() {
       const points = (pickedMapInfo() && pickedMapInfo().points) || 0;
-      mc("point-field").hidden = !points;
+      mc("point-field").hidden = built || !points;
       if (!points) return;
       pickedPoint = Math.min(pickedPoint, points);
       pointPicker.fill(Array.from({ length: points }, (_, i) => opt("point", i + 1, t(`ed.point${i + 1}`))).join(""));
@@ -15032,80 +14974,67 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       const logged = BallkourImport.loggedMakers(text);
       return logged.length ? logged : keptTags();
     }
-    const newAuthor = makerBox("mc-new-author", { asTyped: true, onChange: (gone) => keepTags(newAuthor, gone), kept: () => blankMakers() });
-    const importAuthor = makerBox("mc-author", { asTyped: true, onChange: (gone) => { keepTags(importAuthor, gone); putAuthor(); }, kept: () => wipMakers() });
+    const courseAuthor = makerBox("mc-author", { asTyped: true, onChange: (gone) => { keepTags(courseAuthor, gone); if (state.ex) putAuthor(); else refresh(); }, kept: () => (built ? wipMakers() : blankMakers()) });
 
-    /* ---------- Its two tabs ----------
-       Start a course and Import/update a course ask for the same things, so only one shows at a time (user, 2026-12-29:
-       everything was there twice). Each keeps what's in it, and a log gets what Start a course has (see fillFields).
-       With no course in the import yet, only where one goes in shows. */
-    let tab = "new";
+    /* ---------- One form ----------
+       Starting a course and bringing one in ask for the same things, so they're one form, with each box once (user,
+       2026-12-29: it was two tabs, and before that, two forms). A log, a code, or details go in the box at its top. Without
+       one, it's a course to start: its map, spawn, and control point are picked, and it makes its editor code. With one,
+       those are the course's own, so they go, and its codes are under it (built). What's in the other boxes stays when
+       it's for the same course (see fillName and fillFields). */
+    const PICKS = { name: "", map: "", team: 1, point: 1, makers: [], hintTexts: [] }; // nothing picked yet
+    let before = PICKS; // what was picked before the course that's in now, to put back when it's taken out
+    const picksNow = () => ({ name: scLine(courseName.value), map: pickedMap, team: pickedTeam, point: pickedPoint, makers: courseAuthor.credited(), ...courseFields.get(), hintTexts: courseHints.list() });
+    const anyPicked = () => !!pickedMap || !!scLine(courseName.value) || pickedTeam !== 1 || !courseAuthor.isEmpty() || courseFields.any() || courseHints.any();
     function showParts() {
-      mc("new").hidden = tab !== "new";
       // From a private link it's only that course, with no details or code to show for one that's only started
-      mc("import").hidden = view ? !view.course || isBlank(view.course) : tab !== "import";
-      // A code that's still being read is another one's, so it stays as it was, and so does text that's being changed
-      if (!state.reading) mc("import").classList.toggle("empty", !view && !state.course && !dataText.value.trim());
-      results.hidden = !state.course || (!view && tab !== "import");
+      mc("form").hidden = !!view && (!view.course || isBlank(view.course));
+      $$("[data-mc-only]", mc("form")).forEach((el) => { el.hidden = (el.dataset.mcOnly === "course") !== built; });
+      results.hidden = !state.course;
+      if (!built) askRestart(false);
     }
-    function showTab(to, focus) {
-      tab = to;
-      $$("[data-mc-tab]", mc("tabs")).forEach((b) => {
-        const on = b.dataset.mcTab === tab;
-        b.setAttribute("aria-selected", String(on));
-        b.tabIndex = on ? 0 : -1;
-        if (on && focus) b.focus({ preventScroll: true });
-      });
-      showParts();
-      showClips();
+    // To its top, for what was just opened
+    function toForm() {
+      mc("form").focus({ preventScroll: true });
+      mc("form").scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
     }
-    // To the tabs, on the one with what was just opened
-    function toTab(to) {
-      showTab(to, true);
-      mc("tabs").scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
-    }
-    mc("tabs").addEventListener("click", (e) => { const b = e.target.closest("[data-mc-tab]"); if (b) showTab(b.dataset.mcTab); });
-    mc("tabs").addEventListener("keydown", (e) => {
-      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
-      e.preventDefault();
-      showTab(tab === "new" ? "import" : "new", true);
-    });
 
     /* ---------- Course name, difficulty, description, and video ----------
-       In both parts (user, 2026-12-29), so they needn't wait for the Submit form. Start a course's name goes in the
-       editor's code, which logs it, so it comes back with the game's log. The log has no room for the other three, so
-       they come from Start a course, or the WIP course that's open (see fillFields). In the import, all four go in the
-       course's details, which Save to WIP courses and Review and submit course take along, and its name in its codes. */
-    const newName = mc("new-name"), importName = mc("name");
+       Here already (user, 2026-12-29), so they needn't wait for the Submit form. The name goes in the editor's code, which
+       logs it, so it comes back with the game's log. The log has no room for the other three, so they're the ones that are
+       in the boxes for that course, or the WIP course's that's open (see fillFields). For a course that's been read, all
+       four go in its details, which Save to WIP courses and Review and publish course take along, and its name in its codes. */
+    const courseName = mc("name");
     // What a course on a map (its settings key) is called with no name, and whether a name is only that. The Workshop's
     // own maps aren't in MAP_FLAGS.
     const nameFor = (map) => (MAP_FLAGS[map] ? courseNameFor(map) : courseNameFor("", mapNamed(map))) || UNNAMED;
     const isUnnamed = (name, map) => !name || fold(name) === fold(UNNAMED) || name === nameFor(map);
-    // The course the import's boxes are for: its map, "" before there's one, and the names it's had. They stay for the
-    // next log of that one, as a game that's still open logs the name its code had.
-    let boxesFor = { map: "", names: [] };
-    let nameTyped = false, fieldsTyped = false; // whether the import's were typed in, not read
-    // Whether what's typed in one can't be a course's name, as the Submit form checks it. One that was read is let through.
-    const nameWrong = (input) => { const name = scLine(input.value); return !!name && (input === newName || nameTyped) && !COURSE_NAME_OK.test(name); };
+    // The course the boxes are for: its map, "" before there's one, and the names it's had, ones its editor code was made
+    // with included, as a game that's still open logs the name its code had. picked: it's one to start, not one that was
+    // read. They stay for its next log.
+    let boxesFor = { map: "", names: [], picked: true };
+    let nameTyped = false, fieldsTyped = false; // whether they were typed in, not read
+    // Whether what's typed in it can't be a course's name, as the Submit form checks it. One that was read is let through.
+    const nameWrong = () => { const name = scLine(courseName.value); return !!name && (!built || nameTyped) && !COURSE_NAME_OK.test(name); };
     // Its box, to fix it, when it can't be → whether it can't
-    function stopName(input) {
-      if (!nameWrong(input)) return false;
-      input.focus();
+    function stopName() {
+      if (!nameWrong()) return false;
+      courseName.focus();
       return true;
     }
-    function showName(input) {
-      const wrong = nameWrong(input), said = $(`#${input.id}-said`), text = wrong ? t("sc.err.name") : "";
-      $(`#${input.id}-count`).textContent = `${input.value.length}/25`;
-      input.setAttribute("aria-invalid", String(wrong));
+    function showName() {
+      const wrong = nameWrong(), said = mc("name-said"), text = wrong ? t("sc.err.name") : "";
+      mc("name-count").textContent = `${courseName.value.length}/25`;
+      courseName.setAttribute("aria-invalid", String(wrong));
       said.hidden = !wrong;
       if (said.textContent !== text) said.innerHTML = text && `${icon("help")}<span>${esc(text)}</span>`;
     }
-    // A part's difficulty, description, and video (pre: its boxes' ids) → { get() and set() (all three, "" for none), any(), draw() }
-    function fieldsBox(pre, onChange) {
-      const desc = mc(`${pre}desc`), video = mc(`${pre}video`);
+    // Its difficulty, description, and video → { get() and set() (all three, "" for none), any(), draw() }
+    function fieldsBox(onChange) {
+      const desc = mc("desc"), video = mc("video");
       let diff = "";
-      const picker = makeMenu(mc(`${pre}diff-wrap`), mc(`${pre}diff`), mc(`${pre}diff-menu`), null, (k) => { diff = k; box.draw(); onChange(); });
-      const count = () => { mc(`${pre}desc-count`).textContent = `${desc.value.length}/200`; };
+      const picker = makeMenu(mc("diff-wrap"), mc("diff"), mc("diff-menu"), null, (k) => { diff = k; box.draw(); onChange(); });
+      const count = () => { mc("desc-count").textContent = `${desc.value.length}/200`; };
       const box = {
         get: () => ({ difficulty: diff, description: desc.value.trim(), video: scLine(video.value) }),
         set({ difficulty = "", description = "", video: link = "" }) {
@@ -15115,25 +15044,24 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
           box.draw();
         },
         any: () => Object.values(box.get()).some(Boolean),
-        draw() { fillDiffs(`mc-${pre}diff`, picker, diff); count(); },
+        draw() { fillDiffs("mc-diff", picker, diff); count(); },
       };
       desc.addEventListener("input", () => { count(); onChange(); });
       video.addEventListener("input", onChange);
       return box;
     }
-    const importTyped = () => { fieldsTyped = true; if (state.course) { putFields(); showData(); } refresh(); };
-    const newFields = fieldsBox("new-", () => refresh());
-    const importFields = fieldsBox("", importTyped);
+    const fieldTyped = () => { fieldsTyped = true; if (state.course) { putFields(); showData(); } refresh(); };
+    const courseFields = fieldsBox(fieldTyped);
 
     /* ---------- Text hints ----------
-       In both parts too, as the Submit form has them (user, 2026-12-29), with the same rows (see "Text hints" there). A
-       hint in Start a course is by the number its checkpoint will have, as there are none yet. The game's log has no text
-       hints, so they come along like the difficulty does (see fillFields), a code to play has its own, and each goes with its checkpoint when a new
-       log has it at another number. A layout here is { locs (where its checkpoints are, or null) }, or null for none yet.
+       As the Submit form has them (user, 2026-12-29), with the same rows (see "Text hints" there). Before there's a course,
+       a hint is by the number its checkpoint will have. The game's log has no text hints, so the ones here stay like the
+       difficulty does (see fillFields), a code to play has its own, and each goes with its checkpoint when a new log has it
+       at another number. A layout here is { locs (where its checkpoints are, or null) }, or null for none yet.
        layoutNow() → the one they're on. → { list() (as the details have them), out() (the ones a code can have), rows(),
        set(list, layout, typed), setRows(), move(), any(), stop(), draw() } */
-    function hintsBox(pre, layoutNow, onChange) {
-      const el = (k) => mc(`${pre}${k}`), list = el("hints"), id = `mc-${pre}`;
+    function hintsBox(layoutNow, onChange) {
+      const el = mc, list = el("hints"), id = "mc-";
       let rows = [], open = true;
       const max = () => { const on = layoutNow(); return on && on.locs ? on.locs.length - 1 : null; };
       const say = (msg) => { el("hints-said").hidden = !msg; el("hints-said").innerHTML = msg ? `${icon("help")}<span>${esc(msg)}</span>` : ""; };
@@ -15227,7 +15155,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       });
       return box;
     }
-    // The import's layout, the same one until its checkpoints are others
+    // The course's layout, the same one until its checkpoints are others, or null for one to start
     const layouts = new WeakMap();
     function importLayout() {
       const cps = state.ex && state.ex.cps;
@@ -15235,24 +15163,23 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       if (!layouts.has(cps)) layouts.set(cps, { locs: cps.map((c) => c.loc) });
       return layouts.get(cps);
     }
-    const newHints = hintsBox("new-", () => null, () => refresh());
-    const importHints = hintsBox("", importLayout, importTyped);
+    const courseHints = hintsBox(importLayout, fieldTyped);
     // One of Ballkour's that they can change has its published ones, or they'd be gone with the first one added here. Its
     // own layout is read from its files, and until then, or without it, each says to check it.
     function fillOurHints(ours) {
       const layout = { locs: null }, ex = state.ex;
-      importHints.set((ours && ours.hintTexts) || [], ours ? layout : undefined);
-      if (importHints.any()) cpLocsOf(ours.n).then((locs) => {
+      courseHints.set((ours && ours.hintTexts) || [], ours ? layout : undefined);
+      if (courseHints.any()) cpLocsOf(ours.n).then((locs) => {
         if (!locs || !state.ex || state.ex.cps !== ex.cps) return;
         layout.locs = locs;
-        importHints.move();
+        courseHints.move();
         if (view) return;
         putFields();
         showData();
         refresh();
       });
     }
-    // The course in the import, by another name. inText: in its details too
+    // The course, by another name. inText: in its details too
     function nameCourse(name, inText = true) {
       state.ex = { ...state.ex, name };
       if (state.text !== null && inText) state.text = BallkourImport.textWith(state.text, "name", name);
@@ -15261,29 +15188,43 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     // Its other three, and its text hints, into its text, which is a form's whole details once there's one of the three, as
     // course data has none
     function putFields() {
-      const fields = { ...importFields.get(), hintTexts: importHints.list() };
-      if (state.text !== null || importFields.any() || importHints.any()) state.text = BallkourImport.textWithSet(state.text ?? BallkourImport.courseData(state.ex), fields, importAuthor.credited(), state.ex.courseId);
+      const fields = { ...courseFields.get(), hintTexts: courseHints.list() };
+      if (state.text !== null || courseFields.any() || courseHints.any()) state.text = BallkourImport.textWithSet(state.text ?? BallkourImport.courseData(state.ex), fields, courseAuthor.credited(), state.ex.courseId);
     }
-    // The name of the course just read, or the one that's there when it's for that course (from: as readLog's, whose text
-    // says its own) → "same" for the course that was there, "first" with none there before, or "" for another one
-    function fillName(from) {
-      const read = state.ex.name, was = scLine(importName.value), map = wipMap() || state.ex.map || "";
-      const how = from ? "" : !boxesFor.map ? "first" : boxesFor.map === map && (isUnnamed(read, importMap()) || boxesFor.names.some((name) => fold(name) === fold(read))) ? "same" : "";
+    /* A course that was read (ex), with its boxes filled: its name first, then the rest with fillFields. from and text:
+       readLog's → whether what's in the boxes is for it: "same" for the course that was there, "first" for the one that
+       was being started here, or "" for another one. */
+    function take(ex, from, text) {
+      Object.assign(state, { ex, course: courseOf(ex) });
+      built = true;
+      textKept = false;
+      const how = fillName(from, text);
+      if (!how && from !== "typed") courseAuthor.set([]); // whoever made the other one
+      [pickedMap, pickedTeam, pickedPoint] = [importMap(), ex.team === 2 ? 2 : 1, ex.point || 1];
+      return how;
+    }
+    // The name of the course just read, or the one that's there when it's for that course → how, as take gives it
+    function fillName(from, text) {
+      const read = state.ex.name, was = scLine(courseName.value), map = importMap() || state.ex.map || "", { picked } = boxesFor;
+      const named = (picked ? [...boxesFor.names, was] : boxesFor.names).some((name) => fold(name) === fold(read));
+      const same = boxesFor.map === map && (named || isUnnamed(read, importMap()) || (picked && isUnnamed(was, map)));
+      // Details say all of it themselves, and one of Ballkour's courses isn't the one being started on its map
+      const other = !!from || (picked && (BallkourImport.isDetails(text) || (!!boxesFor.map && state.ex.courseId >= 0)));
+      const how = other ? "" : !boxesFor.map ? "first" : !same ? "" : picked ? "first" : "same";
       if (how) state.course.had.push(...boxesFor.names);
       if (how && was) nameCourse(was);
       else {
         const none = isUnnamed(read, importMap()), value = none ? "" : read;
-        if (scLine(importName.value) !== value) importName.value = value;
+        if (scLine(courseName.value) !== value) courseName.value = value;
         nameTyped = false;
         // Its map's name instead of New Course. The details' text stays as it is while it's typed in.
         if (none && read !== nameFor(importMap())) nameCourse(nameFor(importMap()), from !== "typed");
       }
-      boxesFor = { map, names: state.course.had };
+      boxesFor = { map, names: state.course.had, picked: false };
       return how;
     }
     // Its other three and its text hints, after its Made by: its details' own, or for a log or a code, what's there for that course (how:
-    // fillName's), else the open WIP course's, Start a course's, or for one of Ballkour's that they can change, the
-    // published ones. from and text: readLog's.
+    // take's), else the open WIP course's, or for one of Ballkour's that they can change, the published ones. from and text: readLog's.
     function fillFields(from, text, how) {
       const lib = BallkourImport, found = state.ex.courseId >= 0 && scList.find((y) => y && y.n === state.ex.courseId && y.status === "approved");
       const ours = found && scMayEdit(found) ? found : null;
@@ -15291,59 +15232,69 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       // A code to play's own, unless there are some here for that course already, which can be newer. Nobody else has them for a course
       // that isn't published (user, 2026-12-29).
       const inCode = (state.code && state.ex.hintTexts) || null;
-      const orCode = () => { if (inCode && !importHints.any()) importHints.set(inCode); };
+      const orCode = () => { if (inCode && !courseHints.any()) courseHints.set(inCode); };
       if (from === "typed" || from === "open" || lib.isDetails(text)) {
-        importFields.set(lib.detailsFields(text));
+        courseFields.set(lib.detailsFields(text));
         // Typed in, each is on the checkpoint it's in
-        if (its || from === "typed" || !ours) importHints.set(its || [], undefined, from === "typed");
-        else { fillOurHints(ours); if (importHints.any() && !view) putFields(); }
+        if (its || from === "typed" || !ours) courseHints.set(its || [], undefined, from === "typed");
+        else { fillOurHints(ours); if (courseHints.any() && !view) putFields(); }
         fieldsTyped = false;
         if (from !== "typed") wipFields = "";
         return;
       }
-      if (how === "same" || (how === "first" && (importFields.any() || importHints.any()))) {
-        if (its) importHints.set(its); else { importHints.move(); orCode(); }
+      if (how === "same" || (how === "first" && (courseFields.any() || courseHints.any()))) {
+        if (its) courseHints.set(its); else { courseHints.move(); orCode(); }
         return putFields();
       }
       const to = me ? wipTarget() : null;
-      let fields = {}, hints = () => importHints.set([]);
+      let fields = {}, hints = () => courseHints.set([]);
       wipFields = "";
       if (wip && to && to.same && to.x.id === wip.id) {
-        fields = wip.blank ? newFields.get() : lib.detailsFields(wip.text);
-        hints = () => (wip.blank ? importHints.setRows(newHints.rows()) : importHints.set(...hintsOfWip()));
+        fields = lib.detailsFields(wip.text);
+        hints = () => courseHints.set(...hintsOfWip());
         wipFields = wip.id;
       } else if (ours) {
         fields = ours;
-        hints = () => (inCode ? importHints.set(inCode) : fillOurHints(ours));
-      } else if (!found && pickedMap && pickedMap === wipMap() && (isUnnamed(state.ex.name, pickedMap) || isUnnamed(scLine(newName.value), pickedMap) || fold(scLine(newName.value)) === fold(state.ex.name))) {
-        fields = newFields.get();
-        hints = () => importHints.setRows(newHints.rows());
+        hints = () => (inCode ? courseHints.set(inCode) : fillOurHints(ours));
       }
-      importFields.set(fields);
-      if (its) importHints.set(its); else { hints(); orCode(); }
+      courseFields.set(fields);
+      if (its) courseHints.set(its); else { hints(); orCode(); }
       fieldsTyped = false;
       putFields();
     }
-    // The open WIP course's text hints, and the layout they're on, as importHints.set takes them
+    // The open WIP course's text hints, and the layout they're on, as courseHints.set takes them
     function hintsOfWip() {
       const lib = BallkourImport;
       try { return [lib.detailsHints(wip.text) || [], { locs: lib.readCourseData(lib.plainData(wip.text, mapNamed)).cps.map((c) => c.loc) }]; } catch (e) { return [[]]; }
     }
-    // No course: what was read goes with it, and what was typed stays for the next one
-    function emptyBoxes() {
-      if (!nameTyped) importName.value = "";
-      if (!fieldsTyped) { importFields.set({}); importHints.set([]); }
-      if (!nameTyped && !fieldsTyped) boxesFor = { map: "", names: [] };
+    // No course in it any more: what was typed stays for its next log, and with nothing typed, what was picked before it
+    // is back
+    function endCourse() {
+      built = false;
+      if (!nameTyped && !fieldsTyped) return putPicks(before);
+      if (!nameTyped) courseName.value = "";
+      if (!fieldsTyped) { courseFields.set({}); courseHints.set([]); }
     }
-    newName.addEventListener("input", () => refresh());
-    importName.addEventListener("input", () => {
+    // What's picked for a course to start (as picksNow gives it), in the boxes. typed: from its text, so it's the same course
+    function putPicks({ name, map: said, team, point, makers, hintTexts, ...fields }, typed) {
+      const map = keyOfMap(said), names = typed && boxesFor.map === map ? boxesFor.names : [];
+      courseName.value = isUnnamed(name, map) ? "" : name;
+      courseFields.set(fields);
+      if (JSON.stringify(hintTexts) !== JSON.stringify(courseHints.list())) courseHints.set(hintTexts);
+      [pickedMap, pickedTeam, pickedPoint] = [map, team, point || 1];
+      // Left as they are when they're the same, with the pictures of anyone on no board
+      if (JSON.stringify(makers) !== JSON.stringify(courseAuthor.credited())) courseAuthor.set(makers.filter((m) => typeof m === "string" || scMakerOk(m)));
+      nameTyped = fieldsTyped = false;
+      boxesFor = { map, names: name && !typed ? [name] : names, picked: true };
+    }
+    courseName.addEventListener("input", () => {
       nameTyped = true;
-      if (state.course) { nameCourse(scLine(importName.value) || nameFor(importMap())); showData(); }
+      if (state.course) { nameCourse(scLine(courseName.value) || nameFor(importMap())); showData(); }
       refresh();
     });
 
     /* ---------- Drawing it ---------- */
-    // A part's status line and builds
+    // A status line and its builds
     function showStatus(el, st) {
       const text = st.error ? t(`ed.err.${st.error.key}`, st.error.vars) : st.step === "done" ? t(st === state && state.run === "lobby" ? "ed.readyLobby" : "ed.ready") : st.step ? t(`ed.step.${st.step}`) : "";
       el.className = `sub-status field-wide${st.error ? " err" : st.step === "done" ? " ok" : ""}`;
@@ -15369,14 +15320,12 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       fillTeams();
       fillPoints();
       fillLangs();
-      newName.placeholder = nameFor(pickedMap);
-      importName.placeholder = nameFor(state.course ? importMap() : "");
-      showName(newName);
-      showName(importName);
-      mc("make-new").disabled = !!busy || !pickedMap;
+      courseName.placeholder = nameFor(!built ? pickedMap : state.course ? importMap() : "");
+      showName();
+      mc("make-new").disabled = !!busy || !maps || !!state.reading;
       mc("make-lobby").disabled = !!busy || !state.course || !lobbyState.lobby;
       $$("[data-mc-submit]").forEach((b) => { b.disabled = !!state.reading; });
-      // Each of the import's codes, or the button that makes it. One that's being made again stays, but can't be copied.
+      // Each of a built course's codes, or the button that makes it. One that's being made again stays, but can't be copied.
       const msg = state.course ? importMsg() : null, made = {};
       $$("[data-mc-build]", results).forEach((el) => {
         const kind = el.dataset.mcBuild, making = busy === "import" && RUNS[state.run] === kind, build = state.builds && state.builds[kind];
@@ -15388,12 +15337,16 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       });
       mc("paste").hidden = !state.builds;
       mc("reimport").hidden = !state.builds || !state.builds.editor;
-      showStatus(mc("new-status"), fresh);
-      mc("new-build").hidden = !fresh.builds;
-      if (fresh.builds) showBuild(mc("new-build"), fresh.builds.editor);
-      showNewData();
+      // The code to start one, while it's for what's picked
+      const isOurs = !built && isFresh();
+      showStatus(mc("new-status"), built || (fresh.step === "done" && !isOurs) ? {} : fresh);
+      mc("new-build").hidden = !isOurs;
+      if (isOurs) showBuild(mc("new-build"), fresh.builds.editor);
+      showPicks();
+      mc("data-hint").dataset.i18n = built ? "ed.dataSub" : "ed.newDataSub"; // for a change of language
+      mc("data-hint").textContent = t(mc("data-hint").dataset.i18n);
       showPicked(mc("picked"), state.file);
-      ["data-copy", "data-download"].forEach((k) => { mc(k).disabled = !dataText.value.trim(); });
+      $$('[data-mc-text="copy"], [data-mc-text="download"]', body).forEach((b) => { b.hidden = !dataText.value.trim(); });
       let found = "";
       if (state.course) {
         const c = state.course, kinds = c.objects.filter(([, count]) => count);
@@ -15407,7 +15360,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
           (kinds.length ? "\n" + kinds.map(([key, count]) => t("ed.objCount", { count, name: t(key) })).join(" · ") : "");
       }
       showFound(mc("found"), found);
-      showStatus(mc("status"), state.reading ? { step: "course" } : state.run === "import" ? state : {});
+      showStatus(mc("status"), state.reading ? { step: "course" } : state.run === "import" && !state.typed ? state : {});
       // How far along a run is, or that it's done while its code is still the course's
       const ofRun = (run) => (state.run === run && (state.step !== "done" || made[RUNS[run]]) ? state : {});
       showStatus(mc("play-status"), ofRun("play"));
@@ -15466,16 +15419,27 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       if (lost && !pressed.hidden) pressed.focus({ preventScroll: true });
     });
 
-    /* ---------- Start a course ---------- */
-    mc("make-new").addEventListener("click", () => !stopName(newName) && afterBeta(mc("make-new"), () => {
-      if (busy || !pickedMap) return;
-      busy = "new";
-      Object.assign(fresh, { step: "engine", error: null, builds: null });
-      refresh();
-      worker.postMessage({ type: "compile", kind: "new", name: scLine(newName.value) || nameFor(pickedMap), map: pickedMap, team: teamFor(), point: pickedMapInfo().points ? pickedPoint : 0, author: newAuthor.credit(), makers: newAuthor.list() });
-    }));
+    /* ---------- Starting a course: its editor code ---------- */
+    mc("make-new").addEventListener("click", () => {
+      if (stopName()) return;
+      // It's made on a map, so that's what's left to do
+      if (!pickedMap) {
+        mc("map").setAttribute("aria-invalid", "true");
+        mc("map").focus();
+        return;
+      }
+      afterBeta(mc("make-new"), () => {
+        if (busy || !pickedMap) return;
+        busy = "new";
+        const msg = newMsg();
+        Object.assign(fresh, { step: "engine", error: null, builds: null, from: JSON.stringify(msg) });
+        if (!boxesFor.names.includes(msg.name)) boxesFor.names.push(msg.name); // its log has this one, whatever it's renamed to since
+        refresh();
+        worker.postMessage(msg);
+      });
+    });
 
-    /* ---------- Import a course: the log, the course in it, and its Workshop code ---------- */
+    /* ---------- Bringing in a course: the log, the course in it, and its Workshop code ---------- */
     // The course in an export (BallkourImport.parseExport) or a code (parseCode), as it's shown
     // had: the names it's had here, as a log or a WIP course can still have one from before it was renamed
     const courseOf = (ex) => ({ name: ex.name || UNNAMED, had: [ex.name || UNNAMED], courseId: ex.courseId, cps: ex.cps.length - 1, objects: BallkourImport.objectCounts(ex), hints: ex.hints.length, map: ex.map || "?", mapKey: ex.mapKey || null });
@@ -15483,20 +15447,21 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const isCode = (text) => text.length > 2000 && /^\s*[^\s{}]+\s*\{/.test(text);
     let reads = 0;
     // Made by, from the course's export or code when it's empty. Names it put there (filledAuthor) go with that course,
-    // so the next course pasted or picked gets its own; names typed in stay.
+    // so the next log gets its own; names typed in stay, unless it's another course's (see take).
     let filledAuthor = null;
     // The makers the details have, as last read or put there: their names, and who's tagged
     let textMakers = "";
     const makersKey = (author, tagged) => JSON.stringify([author, tagged.map((m) => [m.id, m.name])]);
     function fillAuthor(author, tagged) {
-      if (!importAuthor.isEmpty() || !author || author === "Unknown" || isNobody([author])) return;
-      importAuthor.setAuthor(author, tagged);
-      filledAuthor = importAuthor.author(false);
+      if (!courseAuthor.isEmpty() || !author || author === "Unknown" || isNobody([author])) return;
+      courseAuthor.setAuthor(author, tagged);
+      filledAuthor = courseAuthor.author(false);
     }
     // A map's name in any language OverPy knows, or true before the maps are in
     const knownMap = (name) => !maps || maps.some((m) => Object.values(m.names).some((n) => String(n).replace(/<\/?en>/g, "").toLowerCase() === String(name).toLowerCase()));
     // The details' box: the text as it came, or written from the course read. What's typed in it that isn't a course stays.
     function showData(typed) {
+      if (!built) return showPicks();
       const text = state.text !== null ? state.text : state.ex ? BallkourImport.courseData(state.ex) : typed ? dataText.value : "";
       if (dataText.value !== text) dataText.value = text;
     }
@@ -15509,11 +15474,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     // Made by, as it was changed, in the details too, which are a form's whole details once someone's tagged, as course
     // data only has names. Empty, they say Anonymous, as its Workshop code does.
     function putAuthor() {
-      const author = importAuthor.credit(), tagged = importAuthor.tagged(), key = makersKey(author, tagged);
+      const author = courseAuthor.credit(), tagged = courseAuthor.tagged(), key = makersKey(author, tagged);
       if (!state.ex || key === textMakers) return;
       textMakers = key;
       state.ex = { ...state.ex, author };
-      if (state.text !== null || tagged.length) state.text = BallkourImport.textWithMakers(state.text ?? BallkourImport.courseData(state.ex), importAuthor.credited(), state.ex.courseId);
+      if (state.text !== null || tagged.length) state.text = BallkourImport.textWithMakers(state.text ?? BallkourImport.courseData(state.ex), courseAuthor.credited(), state.ex.courseId);
       showData();
       refresh();
     }
@@ -15524,11 +15489,12 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     // A log, from a file picked or dropped (fileName) or pasted from the Workshop Inspector, which copies its log as text
     // on Windows (under Proton the clipboard copy fails, hence the file)
     // from: "typed" in the details' box, "pasted" with Paste details, or "open" for a WIP course. The last two's name,
-    // maker, and so on go in their boxes over any there.
+    // maker, and so on go in their boxes over any there. With no course in it, the form is for one to start.
     const useLog = (...a) => withLib(() => readLog(...a));
     function readLog(text, fileName, error, from = "") {
       const whole = from === "pasted" || from === "open";
-      if (whole || (filledAuthor !== null && importAuthor.author(false) === filledAuthor)) importAuthor.set([]);
+      if (!built) before = picksNow();
+      if (whole || (filledAuthor !== null && courseAuthor.author(false) === filledAuthor)) courseAuthor.set([]);
       if (whole) nameTyped = fieldsTyped = false;
       filledAuthor = null;
       sayData("");
@@ -15536,7 +15502,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       if (from !== "typed" || !text) mcUpdate.hide(); // it stays while the text's changed
       const isText = !!text && (BallkourImport.isCourseData(text) || BallkourImport.isDetails(text));
       if (isText && from !== "typed") text = BallkourImport.tidyText(text);
-      Object.assign(state, { error: error ? { key: error, detail: "" } : null, builds: null, step: "", course: null, ex: null, text: isText ? text : null, file: fileName, log: isText ? BallkourImport.plainData(text, mapNamed) : text, code: null, reading: 0, run: "import", compiling: null });
+      Object.assign(state, { typed: from === "typed", error: error ? { key: error, detail: "" } : null, builds: null, step: "", course: null, ex: null, text: isText ? text : null, file: fileName, log: isText ? BallkourImport.plainData(text, mapNamed) : text, code: null, reading: 0, run: "import", compiling: null });
       // Another course's, or the same one again: its lobby log goes too
       Object.assign(lobbyState, { file: "", lobby: null, error: null, had: undefined });
       lobbyPasted.value = "";
@@ -15562,14 +15528,12 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
             if (isText) try { BallkourImport.detailsHints(text); } catch (e) { wrong = wrong || e.detail; }
             if (wrong) state.error = { key: "data", detail: wrong };
             else {
-              state.ex = ex;
-              state.course = courseOf(ex);
-              const how = fillName(from);
+              const how = take(ex, from, text);
               // Who's tagged, as the details say, or for a course from the game, as it has no tags
               const makers = isText ? BallkourImport.detailsMakers(text) : null;
               const tagged = (makers || []).filter((m) => typeof m === "object" && scMakerOk(m)), key = makersKey(ex.author, tagged);
               // The makers changed in the details' text are the ones in Made by
-              if (from === "typed" && (ex.author || makers) && key !== textMakers) importAuthor.set([]);
+              if (from === "typed" && (ex.author || makers) && key !== textMakers) courseAuthor.set([]);
               fillAuthor(ex.author, makers || from === "typed" ? tagged : tagsOf(ex, text));
               textMakers = key;
               fillFields(from, text, how);
@@ -15577,29 +15541,30 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
           } catch (e) { state.error = { key: "export-incomplete", detail: "" }; }
         }
       }
-      if (!state.course && !state.reading && !(from === "typed" && text)) emptyBoxes(); // not while its text is being changed
+      if (!state.course && !state.reading && (built || whole) && !(from === "typed" && text)) endCourse(); // not while its text is being changed
       showData(from === "typed");
       // Names typed in Made by before the course was read are its makers, and the tags it got here go in its details
-      if (from !== "typed" && (filledAuthor === null || importAuthor.tagged().length)) putAuthor();
+      if (from !== "typed" && (filledAuthor === null || courseAuthor.tagged().length)) putAuthor();
       // One that's opened is saved on the site, where there's no old copy to replace
       if (isText && state.course && from !== "open") mcUpdate.check(given, from ? null : pasted);
+      // What's wrong with text that's being changed, under it
+      if (state.typed && state.error) sayData(state.error.key === "data" ? "sc.detailsBad" : `ed.err.${state.error.key}`, { detail: state.error.detail }, true);
       refresh();
     }
     // The compiler's read of the code (compile-worker.js readCode), if it's still the one in the box
     function codeRead(m) {
       if (m.id !== state.reading) return;
       state.reading = 0;
-      if (m.error) { state.error = { key: m.error, detail: "" }; emptyBoxes(); }
+      if (m.error) { state.error = { key: m.error, detail: "" }; if (built) endCourse(); }
       else {
-        state.ex = m.course;
-        state.course = courseOf(m.course);
-        const how = fillName("");
+        if (!built) before = picksNow();
+        const how = take(m.course, "", state.code);
         fillAuthor(m.course.author, tagsOf(m.course, state.code));
         textMakers = makersKey(m.course.author, []);
         fillFields("", "", how);
       }
       showData(true);
-      if (filledAuthor === null || importAuthor.tagged().length) putAuthor();
+      if (filledAuthor === null || courseAuthor.tagged().length) putAuthor();
       refresh();
     }
     async function read(file) {
@@ -15607,10 +15572,16 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       pasted.value = "";
       let text = null;
       try { text = scDecode(await file.arrayBuffer()); } catch (e) { /* says so */ }
-      if (text === null) useLog(null, file.name, "read"); else useLog(text, file.name);
+      if (text === null) useLog(null, file.name, "read"); else bringIn(text, file.name);
     }
+    // What's put in the box at the top: a log, a code, or details, which can be of a course that's only started
+    const bringIn = (text, fileName) => withLib(() => {
+      const picks = goodPicks(text);
+      readLog(picks ? null : text, fileName);
+      if (picks) putBlank(picks);
+    });
     fileInput.addEventListener("change", () => read(fileInput.files[0]));
-    pasted.addEventListener("input", () => { fileInput.value = ""; useLog(pasted.value.trim() ? pasted.value : null, null); });
+    pasted.addEventListener("input", () => { fileInput.value = ""; if (pasted.value.trim()) bringIn(pasted.value, null); else useLog(null, null); });
     function dropOn(box, go) {
       box.addEventListener("dragover", (e) => { e.preventDefault(); box.classList.add("over"); });
       box.addEventListener("dragleave", () => box.classList.remove("over"));
@@ -15628,7 +15599,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
        View or edit details, as in the Submit form: the course as text, with Copy details and Paste details. Typed in, the
        box is the course its codes are made from, so the box above isn't read again until something's pasted or picked
        there. A form's whole details stay whole (the description, text hints, and so on), so what's copied can go back in
-       that form. Paste details puts in what it can read, and leaves what's here alone when it can't. */
+       that form. Paste details puts in what it can read, and leaves what's here alone when it can't.
+       Before there's a course, it's what's picked (user, 2026-12-29), as Save to WIP courses saves it (blankText), and
+       changed in the text, it changes in the boxes. With checkpoints in it, it's a course, and one with them all taken out
+       is only picks again. Text with a mistake in it stays until it's fixed, or something else is pasted or opened. */
     const dataBox = mc("data-box");
     function sayData(key, vars, wrong) {
       const p = mc("data-said");
@@ -15638,12 +15612,86 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       dataBox.hidden = true;
       dataBox.value = "";
     }
-    const showDetails = (on) => { mc("data-body").hidden = !on; mc("data-toggle").setAttribute("aria-expanded", String(on)); };
-    mc("data-toggle").addEventListener("click", () => showDetails(mc("data-body").hidden));
-    dataText.addEventListener("input", () => { fileInput.value = ""; useLog(dataText.value.trim() ? dataText.value : null, null, null, "typed"); });
+    let textKept = false; // whether the box has text with a mistake in it, with no course to change
+    // What's picked, as text, with nothing picked too, to see what can be filled in, like the Submit form's. left: the box is being left, so what's typed in it can be written over.
+    function showPicks(left) {
+      if (built || textKept || (!left && document.activeElement === dataText)) return;
+      const text = blankText();
+      if (dataText.value !== text) dataText.value = text;
+    }
+    // The picks in a text, as BallkourImport.blankCourse gives them, or null when it has a course, or a mistake. The
+    // Submit form's details have no course data at all until there's a layout.
+    function picksIn(text) {
+      const lib = BallkourImport;
+      if (!lib.isDetails(text)) return null;
+      let all;
+      try { all = JSON.parse(lib.withoutNotes(text)); lib.detailsHints(text); } catch (e) { return null; }
+      if (lib.detailsWrong(all)) return null; // pasteWrong says what
+      const picks = lib.blankCourse(all.courseData ? text : JSON.stringify({ ...all, courseData: { checkpoints: [] } }));
+      if (!picks) return null;
+      return { ...picks, map: keyOfMap(picks.map), name: picks.name.slice(0, courseName.maxLength), description: picks.description.slice(0, mc("desc").maxLength) };
+    }
+    const isMap = (key) => !maps || maps.some((m) => m.key === key);
+    const goodPicks = (text) => { const picks = picksIn(text); return picks && (!picks.map || isMap(picks.map)) ? picks : null; };
+    // The text as it's typed in, or pasted in the box itself (isPaste)
+    function readTyped(text, isPaste) {
+      const picks = goodPicks(text);
+      textKept = false;
+      if (picks) {
+        if (built) readLog(null, null, null, "typed");
+        sayData("");
+        return putBlank(picks, true);
+      }
+      if (built) return readLog(text, null, null, "typed");
+      const [wrong, vars] = pasteWrong(text) || [];
+      if (!wrong) return readLog(text, null, null, isPaste ? pastedFrom(text) : "typed");
+      textKept = true;
+      sayData(wrong, vars, true);
+    }
+    // Pasted over picks, a log or course data is for them, as in the box at the top, and whole details say it all themselves
+    const pastedFrom = (text) => (built || BallkourImport.isDetails(text) ? "pasted" : "");
+    // It's in two places, under the box at the top and under the others, but it's one text: it goes where it's opened,
+    // with what's said about it
+    const dataBody = mc("data-body");
+    const showDetails = (on) => {
+      dataBody.hidden = !on;
+      $$('[data-mc-text="toggle"]', body).forEach((b) => b.setAttribute("aria-expanded", String(on && b.nextElementSibling === dataBody)));
+    };
+    function detailsAt(place) {
+      if (place.contains(dataBody)) return false;
+      $('[data-mc-text="toggle"]', place).after(dataBody);
+      place.append(mc("data-more"));
+      showDetails(!dataBody.hidden);
+      return true;
+    }
+    // Pressed in one of them (btn), it's there from then on. The button stays where it is on the screen, as the text can
+    // come from above it.
+    function detailsFor(btn, go) {
+      const top = btn.getBoundingClientRect().top;
+      go(detailsAt(btn.closest("[data-mc-details]")));
+      const by = btn.getBoundingClientRect().top - top;
+      if (by) window.scrollBy({ top: by, behavior: "instant" });
+    }
+    const onDetails = (act, go) => body.addEventListener("click", (e) => { const b = e.target.closest(`[data-mc-text="${act}"]`); if (b) detailsFor(b, go); });
+    onDetails("toggle", (moved) => showDetails(moved || dataBody.hidden));
+    // A whole course pasted there before there's one takes the place of the picks' text, wherever the caret is in it
+    dataText.addEventListener("paste", (e) => {
+      const text = (e.clipboardData && e.clipboardData.getData("text/plain")) || "";
+      if (built || !window.BallkourImport || !text.trim() || (!goodPicks(text) && pasteWrong(text))) return;
+      e.preventDefault();
+      pasteDetails(text);
+    });
+    dataText.addEventListener("input", (e) => {
+      fileInput.value = "";
+      if (dataText.value.trim()) return withLib(() => readTyped(dataText.value, /^insertFrom(Paste|Drop)/.test(e.inputType)));
+      textKept = false;
+      sayData("");
+      if (built) useLog(null, null, null, "typed"); else refresh();
+    });
     // Left, its checkpoints' numbers are put right, for any lines added, moved, or taken out, and names its makers
     // already say come out of its course data
     dataText.addEventListener("change", () => withLib(() => {
+      if (!built) { showPicks(true); return refresh(); }
       const text = BallkourImport.tidyText(dataText.value), top = dataText.scrollTop;
       if (text === dataText.value) return;
       if (state.text !== null) state.text = text;
@@ -15664,7 +15712,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       word.textContent = t("ed.copied");
       setTimeout(() => { word.textContent = t(key); }, 1500);
     }
-    mc("data-copy").addEventListener("click", () => copyDetails(() => sayData("sc.detailsCopied")));
+    onDetails("copy", () => copyDetails(() => sayData("sc.detailsCopied")));
     mc("lobby-copy").addEventListener("click", () => copyDetails(() => sayCopied(mc("lobby-copy"), "sc.detailsCopy")));
     // What's wrong with details, a log, or a code that's pasted, as sayData takes it, or null when it can be read
     function pasteWrong(text) {
@@ -15676,6 +15724,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
           const wrong = lib.detailsWrong(all);
           if (wrong) return ["sc.detailsBad", { detail: wrong }];
           lib.detailsHints(text);
+          const picks = picksIn(text);
+          if (picks && picks.map && !isMap(picks.map)) return ["sc.detailsBad", { detail: t("ed.err.dataMap") }];
           if (lib.isDetails(text) && !all.courseData) return ["ed.err.noData"];
           if (!knownMap(lib.readCourseData(lib.plainData(text, mapNamed)).map)) detail = t("ed.err.dataMap");
         } catch (e) { detail = e.detail || e.message; }
@@ -15690,12 +15740,17 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     }
     const pasteDetails = (text) => withLib(() => {
       const [wrong, vars] = pasteWrong(text) || [];
-      if (wrong) return sayData(wrong, vars, true);
+      const picks = goodPicks(text);
+      if (wrong && !picks) return sayData(wrong, vars, true);
       fileInput.value = "";
       pasted.value = "";
-      useLog(text, null, null, "pasted");
+      textKept = false;
+      readLog(picks ? null : text, null, null, picks ? "" : pastedFrom(text));
+      if (!picks) return;
+      putBlank(picks);
+      sayData("sc.detailsPasted");
     });
-    mc("data-paste").addEventListener("click", async () => {
+    onDetails("paste", async () => {
       let text = null;
       try { text = await navigator.clipboard.readText(); } catch (e) { /* not allowed: the box */ }
       if (text !== null) return pasteDetails(text);
@@ -15705,117 +15760,16 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     });
     dataBox.addEventListener("input", () => { if (dataBox.value.trim()) pasteDetails(dataBox.value); });
     const slugOf = () => (state.course && state.course.slug) || BallkourImport.slug((state.course && state.course.name) || "course");
-    const downloadDetails = () => withLib(() => downloadText(BallkourImport.tidyText(dataText.value), detailsFile(state.course && state.course.name), "application/json"));
-    mc("data-download").addEventListener("click", downloadDetails);
+    const downloadDetails = () => withLib(() => downloadText(BallkourImport.tidyText(dataText.value), detailsFile(built ? state.course && state.course.name : scLine(courseName.value) || nameFor(pickedMap)), "application/json"));
+    onDetails("download", downloadDetails);
     const mcUpdate = updateBox(mc("update"), mc("older"), copyDetails, downloadDetails);
 
-    /* ---------- Start a course's details as text ----------
-       View or edit details there too (user, 2026-12-29): what's picked, as Save to WIP courses saves it (blankText), and
-       changed in the text, it changes in the boxes. A course's details with checkpoints in them, a log, or a Workshop
-       code can't be only picks, so they go in the import, which opens. Pasted, that's right away, and typed, once the
-       box is left. Text with a mistake in it stays until it's fixed, or something else is pasted or opened. */
-    const newText = mc("new-data-text"), newBox = mc("new-data-box"), newAsk = mc("new-data-ask");
-    let newKept = false; // whether the box has text that isn't what's picked: a mistake, or a whole course
-    let newCourse = ""; // the course's text that's being asked about
-    const anyPicked = () => !!pickedMap || !!scLine(newName.value) || pickedTeam !== 1 || !newAuthor.isEmpty() || newFields.any() || newHints.any();
-    // left: the box is being left, so what's typed in it can be written over
-    function showNewData(left) {
-      if (!newKept && (left || document.activeElement !== newText)) {
-        const text = anyPicked() ? blankText() : "";
-        if (newText.value !== text) newText.value = text;
-      }
-      ["new-data-copy", "new-data-download"].forEach((k) => { mc(k).hidden = !newText.value.trim(); });
-    }
-    function sayNewData(key, vars, wrong) {
-      const p = mc("new-data-said");
-      p.hidden = !key;
-      p.className = `sc-found ${wrong ? "err" : "ok"}`;
-      p.innerHTML = key ? `${icon(wrong ? "help" : "check")}<span>${esc(t(key, vars))}</span>` : "";
-      newBox.hidden = newAsk.hidden = true;
-      newBox.value = newCourse = "";
-    }
-    // The picks in a text, as BallkourImport.blankCourse gives them, or null when it has a course, or a mistake. The
-    // Submit form's details have no course data at all until there's a layout.
-    function picksIn(text) {
-      const lib = BallkourImport;
-      if (!lib.isDetails(text)) return null;
-      let all;
-      try { all = JSON.parse(lib.withoutNotes(text)); lib.detailsHints(text); } catch (e) { return null; }
-      if (lib.detailsWrong(all)) return null; // pasteWrong says what
-      const picks = lib.blankCourse(all.courseData ? text : JSON.stringify({ ...all, courseData: { checkpoints: [] } }));
-      if (!picks) return null;
-      return { ...picks, map: keyOfMap(picks.map), name: picks.name.slice(0, newName.maxLength), description: picks.description.slice(0, mc("new-desc").maxLength) };
-    }
-    // how: "typed" in the box, "left" once it's left, or "pasted"
-    const readNewData = (text, how) => loadImport().then(() => {
-      sayNewData("");
-      const picks = picksIn(text);
-      newKept = false;
-      if (picks && !(picks.map && maps && !maps.some((m) => m.key === picks.map))) {
-        putBlank(picks);
-        showNewData(how !== "typed");
-        if (how === "pasted") sayNewData("sc.detailsPasted");
-        return;
-      }
-      const [wrong, vars] = picks ? ["sc.detailsBad", { detail: t("ed.err.dataMap") }] : pasteWrong(text) || [];
-      // What's in the box stays there. Pasted with the button, it's only what's wrong with it that shows.
-      newKept = how !== "pasted" || newText.value === text;
-      if (wrong) return sayNewData(wrong, vars, true);
-      if (how === "typed") return;
-      if (!state.course || (wip && wip.text === dataText.value)) return toImport(text);
-      newCourse = text;
-      newAsk.hidden = false;
-      mc("new-data-no").focus({ preventScroll: true });
-    }, () => sayNewData("ed.err.engine", {}, true));
-    function toImport(text) {
-      sayNewData("");
-      newKept = false;
-      showNewData(true);
-      fileInput.value = "";
-      pasted.value = "";
-      useLog(text, null, null, "pasted");
-      // Only a form's details say that nobody's in Made by, so any other text gets who's in Start a course's
-      if (state.course && !BallkourImport.isDetails(text) && importAuthor.isEmpty() && !newAuthor.isEmpty()) { importAuthor.set(newAuthor.list()); putAuthor(); refresh(); }
-      toTab("import");
-    }
-    const showNewDetails = (on) => { mc("new-data-body").hidden = !on; mc("new-data-toggle").setAttribute("aria-expanded", String(on)); };
-    mc("new-data-toggle").addEventListener("click", () => showNewDetails(mc("new-data-body").hidden));
-    newText.addEventListener("input", (e) => {
-      if (newText.value.trim()) return readNewData(newText.value, /^insertFrom(Paste|Drop)/.test(e.inputType) ? "pasted" : "typed");
-      newKept = false;
-      sayNewData("");
-      showNewData();
-    });
-    newText.addEventListener("change", () => { if (newKept) readNewData(newText.value, "left"); else showNewData(true); });
-    newBox.addEventListener("input", () => { if (newBox.value.trim()) readNewData(newBox.value, "pasted"); });
-    mc("new-data-copy").addEventListener("click", () => navigator.clipboard.writeText(newText.value).then(() => sayNewData("sc.detailsCopied")).catch(() => {
-      showNewDetails(true);
-      newText.focus();
-      newText.select();
-    }));
-    mc("new-data-paste").addEventListener("click", async () => {
-      let text = null;
-      try { text = await navigator.clipboard.readText(); } catch (e) { /* not allowed: the box */ }
-      if (text !== null) return readNewData(text, "pasted");
-      sayNewData("");
-      newBox.hidden = false;
-      newBox.focus();
-    });
-    mc("new-data-download").addEventListener("click", () => downloadText(newText.value, detailsFile(scLine(newName.value) || nameFor(pickedMap)), "application/json"));
-    mc("new-data-yes").addEventListener("click", () => { if (newCourse) toImport(newCourse); });
-    mc("new-data-no").addEventListener("click", () => {
-      newKept = false;
-      sayNewData("");
-      showNewData(true);
-      mc("new-data-paste").focus({ preventScroll: true });
-    });
-
-    /* Review and submit course: its details into the Submit form, which opens in this one's place, with no copying (see scTake). Without a
+    /* Review and publish course: its details into the Submit form, which opens in this one's place, with no copying (see scTake). Without a
        course yet, that form just opens; with something wrong in what's here, that's shown instead. */
     body.addEventListener("click", (e) => {
       if (!e.target.closest("[data-mc-submit]") || state.reading) return;
       if (state.error && !state.course) {
-        mc("status").scrollIntoView({ block: "center", behavior: reduced ? "auto" : "smooth" });
+        mc(state.typed ? "data-said" : "status").scrollIntoView({ block: "center", behavior: reduced ? "auto" : "smooth" });
         return;
       }
       const to = wipTarget(), ofWip = to && wip && to.same && to.x.id === wip.id ? wipCourse() : -1;
@@ -15830,28 +15784,29 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
        over it: a save from someone else since is never replaced without a second press. For a course that isn't open,
        that's the one on the list with its name and map (but not only its map's name, or New Course, which one is with no name). Signed out,
        the course is kept in this tab (WIP_KEPT) until they're back from Discord.
-       One can be saved from Start a course too, before anything's built (user, 2026-12-29): only what's picked there
-       (BallkourImport.blankDetails), if anything, with 0 checkpoints, which no built course has. Open puts it back up
-       there, and the first log of a course on its map (any, with none picked) goes over it with Save changes.
+       One can be saved before anything's built too (user, 2026-12-29): only what's picked (BallkourImport.blankDetails),
+       if anything, with 0 checkpoints, which no built course has. Open puts it back up, and the first log of a course on its map (any, with none picked) goes over it with Save changes.
        The Submit form saves its course here as well, with all its details (user, 2026-12-29): with no layout in it yet,
-       as one that's only been started. Open puts either in here, and Review and submit course back in that form.
+       as one that's only been started. Open puts either in here, and Review and publish course back in that form.
        Each place has a box for why it changed, optional, by its Save changes (user, 2026-12-29): only Ballkyrie's DM says
        it, so it isn't kept, and it's emptied once it's sent. */
     const WIP_KEPT = "ballkour-wip", WIP_MAX = 50;
     const wipBox = $("#wip-courses");
     let wips = []; // the list, as /api/wip-courses gives it
-    let wip = null; // the one that's open, as it was opened or last saved: { id, v, text, makers, blank (only started) }
-    let wipFields = ""; // the id of the open one whose difficulty, description, and video are in the import's boxes
+    let wip = null; // the one that's open, as it was opened or last saved: { id, v, text, makers, blank (only started), picks (picksKey, for one of those) }
+    let wipFields = ""; // the id of the open one whose difficulty, description, and video are in the boxes
     let wipBusy = false;
     let wipAsk = { id: "", act: "", err: "" }; // the one being asked about on the list: "open", "delete", or "link" (a new private link, done: it has it)
     let wipOver = ""; // the one someone else saved meanwhile, which the next press goes over
     let wipKept = null; // the course from before signing in
-    // Which part's button was pressed last, or has the open one: "wip" (the import's), "new-wip" (Start a course's), or
-    // "sc-wip" (the Submit form's)
+    // Which form's button was pressed last, or has the open one: "wip" (this one's), or "sc-wip" (the Submit form's)
     let wipPart = "wip";
     const wipEl = (part) => (part.startsWith("sc-") ? $(`#${part}`) : mc(part));
     const isBlank = (c) => c.cps === 0;
-    // Why it changed, by the part's Save changes. Its count only shows close to its limit.
+    const picksKey = () => JSON.stringify(picksNow());
+    // Whether there's anything in here that opening another one, or starting one, would lose
+    const wipUnsaved = () => (built ? !(wip && wip.text === dataText.value) : anyPicked() && !(wip && wip.blank && wip.picks === picksKey()));
+    // Why it changed, by the form's Save changes. Its count only shows close to its limit.
     const wipWhy = (part) => wipEl(`${part}-why`);
     function countWhy(part) {
       const { value, maxLength } = wipWhy(part);
@@ -15862,7 +15817,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       countWhy(part);
     }
     function sayWip(kind, key, vars) {
-      ["wip", "new-wip", "sc-wip"].forEach((part) => { wipEl(`${part}-said`).hidden = true; });
+      ["wip", "sc-wip"].forEach((part) => { wipEl(`${part}-said`).hidden = true; });
       const wipSaid = wipEl(`${wipPart}-said`);
       wipSaid.hidden = !kind;
       wipSaid.className = `sc-found ${kind}`;
@@ -15911,13 +15866,13 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       return from && to.x.id === from.id ? { ...to, same: true } : to;
     }
     // The makers someone tagged in the open one can't take out: everyone it has, as only its owner can
-    let wipMakersSeen = "[[],[]]";
+    let wipMakersSeen = "[]";
     function wipMakers() {
       const to = wip && me ? wipTarget() : null;
       return to && to.x.id === wip.id && to.same && !to.x.mine ? wip.makers : [];
     }
-    // The same for Start a course: the open one, while it's only started. Once someone's built some of it, picks alone
-    // never go over it.
+    // The same before there's a course in here: the open one, while it's only started. Once someone's built some of it,
+    // picks alone never go over it.
     function blankTarget() {
       const x = wip && wip.blank && wips.find((y) => y.id === wip.id && isBlank(y));
       return x ? { x, v: wip.v, same: true } : null;
@@ -15927,12 +15882,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       return to && !to.x.mine ? wip.makers : [];
     }
     function renderWipSave() {
-      const makers = JSON.stringify([wipMakers(), blankMakers()]);
-      if (makers !== wipMakersSeen) { wipMakersSeen = makers; importAuthor.draw(); newAuthor.draw(); }
-      // Signed out, the import's opens the sign-in panel with no course in too. Start a course's saves whatever's picked,
-      // even nothing (user, 2026-12-29), once the maps are in, so a pick isn't lost.
-      renderWipButtons("wip", me && wipTarget(), !!me && (!state.course || !!state.reading));
-      renderWipButtons("new-wip", me && blankTarget(), !maps);
+      const makers = JSON.stringify(built ? wipMakers() : blankMakers());
+      if (makers !== wipMakersSeen) { wipMakersSeen = makers; courseAuthor.draw(); }
+      // Before there's a course, it saves whatever's picked, even nothing (user, 2026-12-29), once the maps are in, so a
+      // pick isn't lost
+      renderWipButtons("wip", me && (built ? wipTarget() : blankTarget()), !!state.reading || (built ? !!me && !state.course : !maps));
       drawScWip();
     }
     // Always there for a new course. One of Ballkour's is only saved with its layout, which says what it's a change to.
@@ -16013,7 +15967,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     // never in the boxes (as for a log with another course's name), and these have none
     function wipText() {
       const to = wipTarget();
-      return wip && to && to.x.id === wip.id ? withKept(dataText.value, importAuthor.credited(), state.course.courseId) : dataText.value;
+      return wip && to && to.x.id === wip.id ? withKept(dataText.value, courseAuthor.credited(), state.course.courseId) : dataText.value;
     }
     function withKept(text, makers, n) {
       const lib = BallkourImport;
@@ -16024,7 +15978,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         if (wipFields !== wip.id) {
           const [hintTexts] = hintsOfWip();
           out = lib.textWithFields(text, lib.detailsFields(wip.text), makers, of);
-          if (!importHints.any() && hintTexts.length) out = lib.textWithSet(out, { ...lib.detailsFields(out), hintTexts }, makers, of);
+          if (!courseHints.any() && hintTexts.length) out = lib.textWithSet(out, { ...lib.detailsFields(out), hintTexts }, makers, of);
         }
         return of >= 0 && !lib.isDetails(out) ? lib.inDetails(out, makers, of) : out;
       } catch (e) { return text; }
@@ -16038,29 +15992,22 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     }
     // Off to sign in to save it (see openSignIn): the course is kept in this tab until they're back
     function keepWip() {
-      const text = wipPart === "new-wip" ? blankText() : state.course ? dataText.value : "";
+      const text = !built ? blankText() : state.course ? dataText.value : "";
       if (!text) return;
       try { sessionStorage.setItem(WIP_KEPT, JSON.stringify({ text, at: Date.now() })); } catch (e) { /* too big, or private mode */ }
     }
-    // What's picked in Start a course so far, as text to save, or "" before the maps are in
+    // What's picked for a course to start so far, as text to save, or "" before the maps are in
     function blankText() {
       const m = pickedMapInfo();
-      return maps && window.BallkourImport ? BallkourImport.blankDetails({ map: m ? mapNamed(m.key) : "", name: scLine(newName.value) || nameFor(pickedMap), team: teamFor(), point: m && m.points ? pickedPoint : 0, makers: newAuthor.credited(), ...newFields.get(), hintTexts: newHints.list() }) : "";
+      return maps && window.BallkourImport ? BallkourImport.blankDetails({ map: m ? mapNamed(m.key) : "", name: scLine(courseName.value) || nameFor(pickedMap), team: teamFor(), point: m && m.points ? pickedPoint : 0, makers: courseAuthor.credited(), ...courseFields.get(), hintTexts: courseHints.list() }) : "";
     }
-    // And back in there, from its text as BallkourImport.blankCourse reads it. The code up there was for other picks, or
-    // is being made for them, which is then nobody's.
-    function putBlank({ name, map: said, team, point, makers, hintTexts, ...fields }) {
-      const map = keyOfMap(said);
-      newName.value = isUnnamed(name, map) ? "" : name;
-      newFields.set(fields);
-      if (JSON.stringify(hintTexts) !== JSON.stringify(newHints.list())) newHints.set(hintTexts);
-      pickedMap = map;
-      pickedTeam = team;
-      pickedPoint = point || 1;
-      // Left as they are when they're the same, with the pictures of anyone on no board
-      if (JSON.stringify(makers) !== JSON.stringify(newAuthor.credited())) newAuthor.set(makers.filter((m) => typeof m === "string" || scMakerOk(m)));
+    // And back in there, from its text as BallkourImport.blankCourse reads it. A code that's being made for other picks is
+    // then nobody's. typed: from the text as it's being changed.
+    function putBlank(picks, typed) {
+      putPicks(picks, typed);
+      if (!typed) textKept = false;
       if (busy === "new") unwanted = true;
-      Object.assign(fresh, { step: "", error: null, builds: null });
+      if (!isFresh()) Object.assign(fresh, { step: "", error: null, builds: null });
       refresh();
     }
     /* What's in the Submit form, to save: { c (as courseOf gives it), text, blank (no layout in it yet) }, or null once it
@@ -16093,23 +16040,23 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         const now = await formCourse();
         return now && sendWip({ ...now, map: scMap, author: scMakers, to: over ? formTarget(!now.blank) : null });
       }
-      const blank = part === "new-wip";
-      if (wipBusy || (blank ? !maps : me && (!state.course || state.reading))) return;
+      const blank = !built;
+      if (wipBusy || state.reading || (blank ? !maps : me && !state.course)) return;
       wipPart = part;
       if (blank && !window.BallkourImport) {
         try { await loadImport(); } catch (e) { return sayWip("err", "wip.err.save"); }
         if (wipBusy) return;
       }
       if (!me) { openSignIn("make"); return; }
-      if (stopName(blank ? newName : importName)) return;
+      if (stopName()) return;
       const to = over ? (blank ? blankTarget() : wipTarget()) : null;
-      if (!blank) return sendWip({ c: state.course, text: to ? wipText() : dataText.value, blank, map: wipMap(), author: importAuthor, to });
-      const name = scLine(newName.value) || nameFor(pickedMap);
-      return sendWip({ c: { name, cps: 0, hints: 0, objects: [] }, text: blankText(), blank, map: MAP_FLAGS[pickedMap] ? pickedMap : "", author: newAuthor, to });
+      if (!blank) return sendWip({ c: state.course, text: to ? wipText() : dataText.value, blank, map: wipMap(), author: courseAuthor, to });
+      const name = scLine(courseName.value) || nameFor(pickedMap);
+      return sendWip({ c: { name, cps: 0, hints: 0, objects: [] }, text: blankText(), blank, map: MAP_FLAGS[pickedMap] ? pickedMap : "", author: courseAuthor, to });
     }
     // c: the course (courseOf), author: its Made by box, to: the one it goes over (wipTarget), or null for a new one
     async function sendWip({ c, text, blank, map, author, to }) {
-      const part = wipPart, inForm = part === "sc-wip", why = to ? wipWhy(part).value : "", makers = author.list(), had = dataText.value, name = c.name, editing = scEdit;
+      const part = wipPart, inForm = part === "sc-wip", why = to ? wipWhy(part).value : "", makers = author.list(), had = dataText.value, name = c.name, editing = scEdit, picks = picksKey();
       wipBusy = true;
       sayWip("");
       drawWips();
@@ -16120,8 +16067,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       if (out.course && !out.error) {
         // It went with this save, unless more was typed meanwhile
         if (to && wipWhy(part).value === why) setWhy(part, "");
-        if (!inForm && !blank) { c.had.push(name); wipFields = out.course.id; }
-        if (!inForm) wip = { id: out.course.id, v: out.course.v, text, makers, blank };
+        if (!inForm) {
+          if (!blank) c.had.push(name);
+          wipFields = out.course.id;
+          wip = { id: out.course.id, v: out.course.v, text, makers, blank, picks };
+        }
         // Only its owner's leaves the list once it's published, by the name its layout has, as the form's can change
         else if (scEdit === editing) scWip = out.course.mine ? { id: out.course.id, v: out.course.v, name: (scEx && scEx.name) || name, blank } : null;
         // What it kept from before shows here too
@@ -16158,20 +16108,20 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       showLink(formAddress("make-course"));
       sayWip("");
       wipOver = "";
-      ["wip", "new-wip"].forEach((part) => setWhy(part, "")); // it was for the one before
+      setWhy("wip", ""); // it was for the one before
       fileInput.value = "";
       pasted.value = "";
       let blank = null;
       await withLib(() => { blank = BallkourImport.blankCourse(out.text); });
       await useLog(blank ? null : out.text, null, null, "open");
-      if (blank) { newKept = false; sayNewData(""); putBlank(blank); }
+      if (blank) putBlank(blank);
       // As it's shown, so a change since can be told
-      wip = blank ? { id, v: out.course.v, text: out.text, makers: newAuthor.list(), blank: true } : { id, v: out.course.v, text: dataText.value, makers: importAuthor.list() };
-      wipPart = blank ? "new-wip" : "wip";
-      if (!blank) wipFields = id;
+      wip = { id, v: out.course.v, text: blank ? out.text : dataText.value, makers: courseAuthor.list(), blank: !!blank, picks: picksKey() };
+      wipPart = "wip";
+      wipFields = id;
       drawWips();
       sayWip("ok", blank ? "wip.openedNew" : "wip.opened", { name: wipNamed(out.course).name });
-      toTab(blank ? "new" : "import");
+      toForm();
     }
     async function deleteWip(id) {
       wipBusy = true;
@@ -16243,11 +16193,12 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     function renderView() {
       renderOthers();
       body.classList.toggle("viewing", !!view);
-      mc("import").setAttribute("aria-labelledby", view ? "wip-view-title" : "mc-import-title");
+      if (view) mc("form").setAttribute("aria-labelledby", "wip-view-title"); else mc("form").removeAttribute("aria-labelledby");
       showParts();
       viewBox.hidden = !view;
       // Its details, comments and all, to read but not change (user, 2026-12-29)
       dataText.readOnly = !!view;
+      if (view) detailsAt(mc("data"));
       const label = mc("data-label");
       label.dataset.i18n = view ? "wip.viewDetails" : "sc.detailsView";
       label.textContent = t(label.dataset.i18n);
@@ -16270,7 +16221,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     }
     async function openView(key) {
       // Already open, or back to its link with something else in Make a course since, which stays
-      if (!key || (view ? view.key === key : !!state.course)) { open(); if (!view) showLink(formAddress("make-course")); return; }
+      if (!key || (view ? view.key === key : built)) { open(); if (!view) showLink(formAddress("make-course")); return; }
       const mine = view = { key, course: null, err: "" };
       open();
       renderView();
@@ -16303,26 +16254,26 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       if (id) { endView(true); openWip(id); return; }
       endView();
       // Its makers' names stay, but not their tags: saved, a copy is nobody else's to open, and nobody gets a DM about it
-      importAuthor.setAuthor(author, []);
+      courseAuthor.setAuthor(author, []);
       putAuthor();
       showLink(formAddress("make-course"));
       sayWip("ok", "wip.viewCopied", { name });
-      toTab("import");
+      toForm();
     });
     wipBox.addEventListener("click", (e) => {
       const b = e.target.closest("button");
       if (!b || wipBusy) return;
-      const { wipOpen, wipDelete, wipLink, wipYes, wipNo } = b.dataset, unsaved = !!state.course && !(wip && wip.text === dataText.value);
+      const { wipOpen, wipDelete, wipLink, wipYes, wipNo } = b.dataset;
       if (!wipOpen && !wipDelete && !wipLink && !wipYes && !wipNo) return; // someone's name, which opens their profile, or a link to copy
-      if (wipOpen && !unsaved) return openWip(wipOpen);
+      if (wipOpen && !wipUnsaved()) return openWip(wipOpen);
       if (wipYes) return ({ open: openWip, link: newWipLink }[wipAsk.act] || deleteWip)(wipYes);
       const id = wipOpen || wipDelete || wipLink || wipNo, was = wipAsk.act;
       wipAsk = { id: wipNo ? "" : id, act: wipOpen ? "open" : wipDelete ? "delete" : wipLink ? "link" : "", err: "" };
       renderWips();
       if (wipNo) wipFocus(was, id); else wipFocus("no", id);
     });
-    ["wip", "new-wip", "sc-wip"].forEach((part) => wipWhy(part).addEventListener("input", () => countWhy(part)));
-    ["wip", "new-wip", "sc-wip"].forEach((part) => wipEl(part).addEventListener("click", (e) => { const b = e.target.closest("[data-wip-save]"); if (b) saveWip(b.dataset.wipSave === "over", part); }));
+    ["wip", "sc-wip"].forEach((part) => wipWhy(part).addEventListener("input", () => countWhy(part)));
+    ["wip", "sc-wip"].forEach((part) => wipEl(part).addEventListener("click", (e) => { const b = e.target.closest("[data-wip-save]"); if (b) saveWip(b.dataset.wipSave === "over", part); }));
     // Back from signing in, or from cancelling it: the course from before it, for an hour. A private link leaves it there.
     if (!WIP_LINK.test(location.pathname)) try {
       const x = JSON.parse(sessionStorage.getItem(WIP_KEPT));
@@ -16340,8 +16291,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         let blank = null;
         await withLib(() => { blank = BallkourImport.blankCourse(text); });
         if (blank) putBlank(blank); else await useLog(text, null, null, "open");
-        wipPart = blank ? "new-wip" : "wip";
-        showTab(blank ? "new" : "import");
+        wipPart = "wip";
         if (me) sayWip("ok", "wip.back");
       }
       if (me) loadWips();
@@ -16350,9 +16300,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     // Each code's own button. From a private link, the name in the box isn't there to change.
     results.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-mc-make]");
-      if (!btn || busy || (!view && stopName(importName))) return;
+      if (!btn || busy || (!view && stopName())) return;
       const kind = btn.dataset.mcMake;
-      if (kind === "play" && !view && importHints.stop()) return;
+      if (kind === "play" && !view && courseHints.stop()) return;
       if (kind === "play") compileImport("play"); else afterBeta(btn, () => compileImport(kind === "lobby" ? "finder" : "editor"));
     });
 
@@ -16389,20 +16339,42 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     lobbyInput.addEventListener("change", () => readLobby(lobbyInput.files[0]));
     lobbyPasted.addEventListener("input", () => { lobbyInput.value = ""; useLobbyLog(lobbyPasted.value.trim() ? lobbyPasted.value : null, null); });
     dropOn(mc("lobby-drop"), readLobby);
-    mc("make-lobby").addEventListener("click", () => { if (lobbyState.lobby && !stopName(importName) && !importHints.stop()) compileImport("lobby"); });
+    mc("make-lobby").addEventListener("click", () => { if (lobbyState.lobby && !stopName() && !courseHints.stop()) compileImport("lobby"); });
 
-    // Reimport: back up to the log's box, with the last log selected so pasting the new one replaces it
-    mc("reimport").addEventListener("click", () => {
+    // Reimport, and Import its log: back up to the log's box, with the last log selected so pasting the new one replaces it
+    body.addEventListener("click", (e) => {
+      if (!e.target.closest("[data-mc-reimport]")) return;
       pasted.focus({ preventScroll: true });
       pasted.select();
-      mc("import").scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+      mc("form").scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
     });
 
-    // Copy and Download, for either part's builds
+    // Start a new course, with one in here: an empty form, once they've said so if it isn't saved
+    const askRestart = (on) => { mc("restart-ask").hidden = !on; mc("restart").hidden = on; };
+    function restart() {
+      askRestart(false);
+      fileInput.value = pasted.value = "";
+      wip = null;
+      wipFields = wipOver = "";
+      sayWip("");
+      setWhy("wip", "");
+      readLog(null, null);
+      putBlank(PICKS);
+      toForm();
+    }
+    mc("restart").addEventListener("click", () => {
+      if (!wipUnsaved()) return restart();
+      askRestart(true);
+      mc("restart-no").focus({ preventScroll: true });
+    });
+    mc("restart-yes").addEventListener("click", restart);
+    mc("restart-no").addEventListener("click", () => { askRestart(false); mc("restart").focus({ preventScroll: true }); });
+
+    // Copy and Download, for a built course's codes and the one to start it
     body.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-mc-copy], [data-mc-download]");
       if (!btn) return;
-      const kind = btn.closest("[data-mc-build]").dataset.mcBuild, isNew = !!btn.closest("#mc-new");
+      const kind = btn.closest("[data-mc-build]").dataset.mcBuild, isNew = !!btn.closest("#mc-new-build");
       const builds = isNew ? fresh.builds : state.builds;
       if (!builds || !builds[kind]) return;
       if (btn.hasAttribute("data-mc-copy")) copyCode(btn, builds[kind].text, "ed.copy");
@@ -16432,12 +16404,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       draw() {
         renderWips();
         renderView();
-        newAuthor.draw();
-        importAuthor.draw();
-        newFields.draw();
-        importFields.draw();
-        newHints.draw();
-        importHints.draw();
+        courseAuthor.draw();
+        courseFields.draw();
+        courseHints.draw();
         // The credit, with OverPy's name and license as links
         mc("credit").innerHTML = esc(t("ed.credit")).replace("{overpy}", () => outLink("https://github.com/Zezombye/overpy", "OverPy"))
           .replace("{license}", () => outLink("/editor/OVERPY-LICENSE.txt", "GPL-3.0"));

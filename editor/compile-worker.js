@@ -368,7 +368,7 @@ function postCompile(content, script) {
   return script ? String(new Function("content", "script", "return eval(script);")(content, script)) : content;
 }
 
-// The maps a course can be made on (Start a course): every one Skirmish has, which the courses use, the deathmatch maps
+// The maps a course can be started on: every one Skirmish has, which the courses use, the deathmatch maps
 // (Kanezaka, Petra, …), whose courses are made in Team Deathmatch (import.js defaultMode), and the Practice Range, each
 // with its name in every language OverPy has (mapKw). deathmatch: its course is in Team Deathmatch, where players
 // spawn all over the map, not in a team's spawn room. points: a Control map's, whose course is on one of them.
