@@ -118,6 +118,9 @@ function lobbyFrom({ d, inDetails, data }) {
   const l = [inDetails ? d.lobby : null, data.lobby].find(isObj);
   return { spot: vec(l && (l.at ?? l.spot)), angle: num(l && l.angle), tilt: num(l && l.tilt) };
 }
+// Where the usual lobby is: this far above CP 0 (at: where that is)
+const LOBBY_HEIGHT = 500; // m, the game's (src/engine/lobby.opy)
+export const usualLobby = (at) => [at[0], round(at[1] + LOBBY_HEIGHT), at[2]];
 // Where a save's text has its lobby → { spot (null for the usual one), angle, tilt }, or null when it was never moved or
 // turned, or the text can't be read
 export function savedLobby(text) {
@@ -340,7 +343,7 @@ export function layoutChanges(was, now) {
   return { settings, cps, hints };
 }
 /* A WIP course's before and after, a save's text each → the same, and: mode, lobby, difficulty, description, and
-   video: [from, to], or null when it's the same; hintTexts: [from, to] (with from's checkpoints as they're numbered now),
+   video: [from, to], or null when it's the same (each lobby has usual too: where its usual spot is, or null without a CP 0); hintTexts: [from, to] (with from's checkpoints as they're numbered now),
    or null; notes: [gone, added] (the makers' comments), or null. Null when either can't be read. */
 export function textChanges(was, now) {
   const a = readSave(was), b = readSave(now);
@@ -349,10 +352,13 @@ export function textChanges(was, now) {
   // One whose checkpoint is gone went with it
   const texts = a.hintTexts.filter((h) => (nowAt.get(h.cp) ?? h.cp) >= 0).map((h) => ({ ...h, cp: nowAt.get(h.cp) ?? h.cp }));
   const pair = (x, y) => (JSON.stringify(x) === JSON.stringify(y) ? null : [x, y]), notes = only(a.notes, b.notes);
-  return {
+  const out = {
     settings, cps, hints, hintTexts: pair(texts, b.hintTexts), notes: notes.some((n) => n.length) ? notes : null,
     ...Object.fromEntries(["mode", "lobby", "difficulty", "description", "video"].map((k) => [k, pair(a[k], b[k])])),
   };
+  // Only once they're compared, as moving CP 0 isn't a change to the lobby
+  if (out.lobby) out.lobby = [a, b].map((x) => ({ ...x.lobby, usual: x.cps.length && x.cps[0].at ? usualLobby(x.cps[0].at) : null }));
+  return out;
 }
 
 /* ---------- In English ---------- */

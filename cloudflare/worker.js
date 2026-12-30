@@ -62,7 +62,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { loadCourses, rate, combine, standings, playerKey, score, sameRun } from "./ratings.js";
 import { COMPILER, PREMADE } from "./compiler.js";
-import { cpsInWords, hintsInWords, layoutChanges, savedLobby, settingInWords, textChanges } from "../editor/course-log.js";
+import { cpsInWords, hintsInWords, layoutChanges, savedLobby, settingInWords, textChanges, usualLobby } from "../editor/course-log.js";
 
 const GUILD_ID = "1212553452283101245";
 // Where players open a ticket on our Discord, linked in the bot's messages about runs and claims turned down
@@ -3141,6 +3141,20 @@ async function stepLayouts(env, headers, c, log) {
   }));
   return out;
 }
+/* Where its lobby was before that change, or would be after that redo, and where it is now, as lobbyOf has them, for the
+   form to say it as the change's post does: { undo, redo }, each { at (the step's), then, now }, left out when that step
+   left the lobby alone. log: c's own export. */
+async function stepLobbies(env, c, log) {
+  const out = {}, own = lobbyIn(log);
+  await Promise.all(["undo", "redo"].map(async (how) => {
+    const step = (Array.isArray(c[how]) ? c[how] : []).at(-1);
+    if (!step || !Array.isArray(step.changed) || !step.changed.includes("lobby")) return;
+    const x = putKept({ ...c }, step.changed, step.was);
+    const then = layoutHash(x) === layoutHash(c) ? { ...x, layoutLobby: own } : await withLayoutLobby(env, x);
+    out[how] = { at: step.at, then: lobbyOf(then), now: lobbyOf({ ...c, layoutLobby: own }) };
+  }));
+  return out;
+}
 async function courseDataOf(request, env) {
   if (!loginOn(env)) return answer(503, { error: "off" });
   const user = await readSession(request, env);
@@ -3157,7 +3171,7 @@ async function courseDataOf(request, env) {
     const hash = layoutHash(c);
     if (!HASH_OK.test(hash)) return answer(200, { ok: true });
     const [ex, notes] = await Promise.all([readData(env, headers, `${EXPORTS_DIR}/${hash}.txt`), readData(env, headers, notesFile(sender, hash), privateWhere(env))]);
-    return answer(200, { ok: true, export: hash, log: ex.raw || "", notes: notes.raw || "", steps: await stepLayouts(env, headers, c, ex.raw) });
+    return answer(200, { ok: true, export: hash, log: ex.raw || "", notes: notes.raw || "", steps: await stepLayouts(env, headers, c, ex.raw), lobbies: await stepLobbies(env, c, ex.raw) });
   } catch (e) { console.error(`course data: ${e.message}`); return answer(502, { error: "off" }); }
 }
 
@@ -5207,14 +5221,18 @@ const editsChannel = (env) => env.COURSE_EDITS_CHANNEL || env.COURSES_CHANNEL;
 // quote of its own at the top. An admin's change to someone else's course says so.
 const EDIT_LABELS = { name: "Name", author: "Made by", map: "Map", layout: "Layout", lobby: "Lobby", hintTexts: "Text hints", difficulty: "Difficulty", description: "Description", video: "Video" };
 // Where a course's lobby is and which way it looks: where the lobby finder moved it (x.lobby), or else where its layout
-// has it (x.layoutLobby, see withLayoutLobby). The usual spot is LOBBY_HEIGHT above CP 0. Without its layout's (it
-// couldn't be read), it says so in words.
-const LOBBY_HEIGHT = 500; // m, the game's (src/engine/lobby.opy)
-function lobbyShown(x) {
+// has it (x.layoutLobby, see withLayoutLobby) → { spot (null for the usual one), angle, tilt, usual (where the usual one
+// is, when that's known), moved (whether the lobby finder moved it) }, or null when its layout's couldn't be read
+function lobbyOf(x) {
   const own = x.layoutLobby, l = x.lobby || own;
+  return l ? { spot: l.spot || null, angle: l.angle || 0, tilt: l.tilt || 0, usual: (own && own.usual) || null, moved: !!x.lobby } : null;
+}
+// The same in words. The page says it the same way in its language (scShown in index.html): keep the two in step.
+function lobbyShown(x) {
+  const l = lobbyOf(x);
   if (!l) return "As its layout has it";
-  const at = l.spot || (own && own.usual);
-  return `${l.spot ? `${x.lobby ? "Moved to" : "At"} ` : `The usual spot, above CP 0${at ? " " : ""}`}${at ? `(${at.join(", ")})` : ""}, facing ${l.angle || 0}°, tilted down ${l.tilt || 0}°`;
+  const at = l.spot || l.usual;
+  return `${l.spot ? `${l.moved ? "Moved to" : "At"} ` : `The usual spot, above CP 0${at ? " " : ""}`}${at ? `(${at.join(", ")})` : ""}, facing ${l.angle}°, tilted down ${l.tilt}°`;
 }
 // The lobby in a layout's export → { spot: [x, y, z], or null for the usual one, angle, tilt, usual: where the usual one
 // is }, or null without a CP 0. An export from before the editor logged the lobby has the usual one.
@@ -5226,7 +5244,7 @@ function lobbyIn(raw) {
   const cp = nums("cp 0"), l = nums("lobby");
   if (cp.length < 3) return null;
   return { spot: l.length > 4 ? l.slice(0, 3) : null, angle: l[l.length - 2] || 0, tilt: l[l.length - 1] || 0,
-    usual: [cp[0], Math.round((cp[1] + LOBBY_HEIGHT) * 100) / 100, cp[2]] };
+    usual: usualLobby(cp) };
 }
 // Course x with its layout's lobby, for a post that says where its lobby is. One the lobby finder moved to a spot of its
 // own doesn't need it.
