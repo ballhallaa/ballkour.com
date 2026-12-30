@@ -167,7 +167,7 @@
   // yet, "export-incomplete" for edits that don't add up.
   function latestExport(text) {
     // Course data (see "Course data"), written out as the export it is
-    if (isCourseData(text)) return exportLines(readCourseData(text));
+    if (isCourseData(text) || isDetails(text)) return exportLines(readCourseData(text));
     const lines = String(text).split(/\r?\n/);
     return replayExport(lines) || replayExport(lines.slice().reverse());
   }
@@ -1235,6 +1235,9 @@ rule "Checkpoints":
   // its and the course's colors, and its objects' kinds, as numbers. So is "objects", from when all but the goal orbs
   // were in one list, each with its "kind" (see OBJECT_LISTS).
   const CP_KEYS = ["cp", "at", "grapples", "cooldown", "piledriver", "ring", "endRing", "landing", "freewalk", "bhops", "colors", "goalOrbs", "antiOrbs", "grappleOrbs", "antiGrappleOrbs", "freewalkClouds", "hintText", "objects", "abilities", "rules", "bot"];
+  const DATA_KEYS = [DATA_MARK, "name", "author", "map", "point", "team", "mode", "courseId", "lobby", "sizes", "colors", "checkpoints", HINTS_KEY, "hintTexts", OLD_DATA_MARK, "course", OLD_HINTS_KEY];
+  const OLD_DATA_KEYS = [OLD_DATA_MARK, "course", OLD_HINTS_KEY]; // read by their names now
+  const DATA_UNMARKED = `The course data needs "${DATA_MARK}": ${DATA_VERSION}`;
   const OLD_CP_KEYS = ["objects", "abilities", "rules", "bot"]; // not suggested when a key isn't one of them
   /* A checkpoint's abilities and rules in words, as the game has each as one number (ABILITY_ANY, ABILITY_COOLDOWN,
      CP_FREEWALK, CP_WALK, and CP_BHOPS in its src/declarations.opy): grapples + 8 for each second of cooldown, and
@@ -1337,7 +1340,8 @@ rule "Checkpoints":
   // The text without its comments, each a space for every character, so JSON.parse's errors still say the right place.
   // Text in quotes is matched first, so a // in a name stays.
   const withoutNotes = (text) => String(text).replace(/"(?:\\.|[^"\\\n])*"|\/\/[^\n]*|\/\*[\s\S]*?\*\//g, (m) => (m[0] === '"' ? m : m.replace(/[^\r\n]/g, " ")));
-  const isCourseData = (text) => /^\s*\{/.test(String(text)) && [DATA_MARK, OLD_DATA_MARK].some((k) => String(text).includes(`"${k}"`));
+  // By its mark, or by its checkpoints when that's missing, for its mistake to be said
+  const isCourseData = (text) => /^\s*\{/.test(String(text)) && ([DATA_MARK, OLD_DATA_MARK].some((k) => String(text).includes(`"${k}"`)) || /"checkpoints"\s*:/.test(String(text)));
   // A value on one line, with a space after each comma and colon
   const inline = (v) => (Array.isArray(v) ? `[${v.map(inline).join(", ")}]`
     : v && typeof v === "object" ? `{ ${Object.entries(v).map(([k, x]) => `${JSON.stringify(k)}: ${inline(x)}`).join(", ")} }`
@@ -1468,6 +1472,34 @@ rule "Checkpoints":
      its own. Until 2026-12-29 map was its settings key, the course data had the name and map as well, and its text
      hints were in "hintTexts" here, after the course data. All of them are read. */
   const isDetails = (text) => /^\s*\{/.test(String(text)) && ["detailsVersion", "ballkourDetails"].some((k) => String(text).includes(`"${k}"`));
+  // The first key in what's read (v) that isn't one of these, said, or "". A blank one ("") counts, or what's under it
+  // would be lost without a word (user, 2026-12-29).
+  function extraKey(v, where, keys, old = []) { // old: keys still read, but not suggested
+    const extra = Object.keys(v).find((k) => !keys.includes(k));
+    return extra === undefined ? "" : `${where} "${extra}", which isn't one of ${keys.filter((k) => !old.includes(k)).map((k) => `"${k}"`).join(", ")}`;
+  }
+  /* What's wrong with a form's details (d, read) themselves, or "" for nothing, or for only course data. Their mark comes
+     first: without it, they'd be taken for course data, as that's in them with a mark of its own, which is fine but
+     would get the blame (user, 2026-12-29). So do a key that isn't one of theirs, as nothing else would say it's left out, and
+     their course data's own mark and keys, as it isn't always read on its own (a course that's only been started). */
+  const HOW_HARD = ["easy", "medium", "hard", "expert"];
+  function detailsWrong(d) {
+    const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v), unmarked = (v) => v[DATA_MARK] === undefined && v[OLD_DATA_MARK] === undefined;
+    if (!isObj(d)) return "";
+    const mark = d.detailsVersion ?? d.ballkourDetails;
+    if (mark === undefined) return unmarked(d) && d.courseData !== undefined ? 'The details need "detailsVersion": 1' : "";
+    if (mark !== 1) return '"detailsVersion" should be 1';
+    const extra = extraKey(d, "The details have", [...DETAILS_ORDER, "ballkourDetails", "author"], ["ballkourDetails", "author"]);
+    if (extra) return extra;
+    const text = ["name", "author", "map", "difficulty", "description", "video"].find((k) => typeof (d[k] ?? "") !== "string");
+    if (text) return `"${text}" should be text in quotes`;
+    const [from, to, more] = (d.difficulty || "easy").split("-").map((k) => HOW_HARD.indexOf(k)); // as the page's difficultyOk
+    if (from < 0 || more !== undefined || (to !== undefined && to <= from)) return `"difficulty" should be ${HOW_HARD.map((k) => `"${k}"`).join(", ")}, or from one to a harder one, like "easy-hard"`;
+    const isMaker = (m) => typeof m === "string" || (isObj(m) && typeof m.id === "string" && typeof m.name === "string");
+    if (!(Array.isArray(d.makers ?? []) && (d.makers ?? []).every(isMaker))) return '"makers" should be a list, like ["Someone", { "id": "#…", "name": "Someone tagged" }]';
+    if (!isObj(d.courseData)) return "";
+    return unmarked(d.courseData) ? DATA_UNMARKED : extraKey(d.courseData, "The course has", DATA_KEYS, OLD_DATA_KEYS);
+  }
   // Where the course data is in the text, all of it or a part of a form's details, or null when there's none (or it's in quotes)
   function dataAt(text) {
     if (!isDetails(text)) return isCourseData(text) ? [0, text.length] : null;
@@ -1523,7 +1555,7 @@ rule "Checkpoints":
     for (const more of [data && data.hintTexts, list]) {
       if (more === undefined || more === null) continue;
       const isCp = (cp) => cp === undefined || cp === null || Number.isInteger(cp);
-      if (!Array.isArray(more) || !more.every((h) => h && typeof h.text === "string" && isCp(h.cp))) wrong('"hintTexts" should be a list, like [{ "cp": 0, "text": "Jump" }]');
+      if (!Array.isArray(more) || !more.every((h) => h && typeof h.text === "string" && isCp(h.cp) && Object.keys(h).every((k) => k === "cp" || k === "text"))) wrong('"hintTexts" should be a list, like [{ "cp": 0, "text": "Jump" }]');
       const at = more.findIndex((h) => long(h.text));
       if (at >= 0) wrong(`Text hint ${at}'s "text" should be up to ${HINT_MOST} characters`);
       any = true;
@@ -1742,6 +1774,7 @@ rule "Checkpoints":
     if (!at) return isCourseData(text) ? takeHints(text) : text;
     let d, data = takeHints(text.slice(...at));
     try { d = JSON.parse(withoutNotes(text)); } catch (e) { return text; }
+    if (detailsWrong(d)) return text; // whole, for that to be said
     if (typeof d.name === "string" && d.name.trim()) data = dataWith(data, "name", d.name);
     const author = detailsAuthor(d);
     if (author !== null) data = dataWithAuthor(data, author);
@@ -1875,9 +1908,13 @@ rule "Checkpoints":
     const wrong = (what) => { throw Object.assign(new Error("data"), { detail: what }); };
     let data;
     try { data = JSON.parse(withoutNotes(text)); } catch (e) { wrong(e.message); }
+    const bad = detailsWrong(data);
+    if (bad) wrong(bad);
     // A course form's Copy details (index.html), whole: the course data in it. They were marked "ballkourDetails" until
     // 2026-12-26.
-    if (data && (data.detailsVersion === 1 || data.ballkourDetails === 1) && data.courseData) {
+    if (data && (data.detailsVersion === 1 || data.ballkourDetails === 1)) {
+      if (!data.courseData) wrong('The details need "courseData"');
+      if (typeof data.courseData !== "object" || Array.isArray(data.courseData)) wrong('"courseData" should be { … }');
       // What it's called, who made it, and its map are in the details themselves
       const author = detailsAuthor(data), own = { name: data.name, map: data.map, ...(author !== null ? { author } : {}) };
       data = data.courseData;
@@ -1887,7 +1924,8 @@ rule "Checkpoints":
       if (data[DATA_MARK] === undefined) data[DATA_MARK] = data[OLD_DATA_MARK];
       delete data[OLD_DATA_MARK];
     }
-    if (!data || typeof data !== "object" || Array.isArray(data) || data[DATA_MARK] !== DATA_VERSION) wrong(`"${DATA_MARK}" should be ${DATA_VERSION}`);
+    if (!data || typeof data !== "object" || Array.isArray(data) || data[DATA_MARK] === undefined) wrong(DATA_UNMARKED);
+    if (data[DATA_MARK] !== DATA_VERSION) wrong(`"${DATA_MARK}" should be ${DATA_VERSION}`);
     const isNum = (n) => typeof n === "number" && Number.isFinite(n);
     const num = (v, where, min = -Infinity) => (isNum(v) && v >= min ? v : wrong(`${where} should be a number${min > -Infinity ? ` of ${min} or more` : ""}`));
     const int = (v, where, min, max) => (Number.isInteger(v) && v >= min && v <= max ? v : wrong(`${where} should be a whole number from ${min} to ${max}`));
@@ -1934,10 +1972,10 @@ rule "Checkpoints":
       return FREEWALKS[walk] + 8 * ((count(row.bhops ?? 1, `${at}'s "bhops"`) + 7) % 8);
     };
     const str = (v, where) => (typeof v === "string" ? v.replace(/[\r\n]+/g, " ").trim() : wrong(`${where} should be text in quotes`));
-    const obj = (v, where, keys, old = []) => { // old: keys still read, but not suggested
+    const obj = (v, where, keys, old = []) => {
       if (!v || typeof v !== "object" || Array.isArray(v)) wrong(`${where} should be { … }`);
-      const extra = Object.keys(v).find((k) => !keys.includes(k));
-      if (extra) wrong(`${where} has "${extra}", which isn't one of ${keys.filter((k) => !old.includes(k)).map((k) => `"${k}"`).join(", ")}`);
+      const extra = extraKey(v, `${where} has`, keys, old);
+      if (extra) wrong(extra);
       return v;
     };
     // Its number was "course" until 2026-12-26
@@ -1950,7 +1988,7 @@ rule "Checkpoints":
       data[HINTS_KEY] = data[OLD_HINTS_KEY];
       delete data[OLD_HINTS_KEY];
     }
-    obj(data, "The course", [DATA_MARK, "name", "author", "map", "point", "team", "mode", "courseId", "lobby", "sizes", "colors", "checkpoints", HINTS_KEY, "hintTexts"]);
+    obj(data, "The course", DATA_KEYS.filter((k) => !OLD_DATA_KEYS.includes(k)));
     hintsIn(data); // only that nothing's wrong with them
     const ex = { defaults: {}, courseId: -1, name: "", author: "", map: "", mode: "", team: 0, point: 0, lobby: null };
     ex.name = str(data.name ?? "", '"name"');
@@ -2059,7 +2097,7 @@ rule "Checkpoints":
     return out;
   }
 
-  const api = { isOldFormat, textWithFields, textWithSet, detailsFields, detailsHints, takeHints, putHints, latestExport, clearedCps, latestLobby, loggedMakers, parseExport, parseCode, courseFiles, codeFiles, newCourseFiles, simplify, slug, gamemodeSetting, defaultMode, opyString, hintLines, withHintTexts, cpLocs, objectCounts, isCourseData, withoutNotes, courseData, readCourseData, exportLines, valueAt, dataWithLobby, dataWithTeam, withTeam, numberCps, layoutKey, isDetails, withData, dataWithAuthor, withoutAuthor, bareData, wholeData, tidyText, textWith, detailsMakers, textWithMakers, plainData, inDetails, blankDetails, blankCourse };
+  const api = { isOldFormat, textWithFields, textWithSet, detailsFields, detailsHints, takeHints, putHints, latestExport, clearedCps, latestLobby, loggedMakers, parseExport, parseCode, courseFiles, codeFiles, newCourseFiles, simplify, slug, gamemodeSetting, defaultMode, opyString, hintLines, withHintTexts, cpLocs, objectCounts, isCourseData, withoutNotes, courseData, readCourseData, exportLines, valueAt, dataWithLobby, dataWithTeam, withTeam, numberCps, layoutKey, isDetails, detailsWrong, withData, dataWithAuthor, withoutAuthor, bareData, wholeData, tidyText, textWith, detailsMakers, textWithMakers, plainData, inDetails, blankDetails, blankCourse };
   // Node (the tests) by its own process object, as the worker has a module stand-in of its own for OverPy
   if (typeof process === "object" && process.versions && process.versions.node) module.exports = api;
   else root.BallkourImport = api;

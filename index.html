@@ -13818,7 +13818,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   const DETAILS_VERSION = 1; // the text's format, not the course's version
   const scIsDetails = (text) => [DETAILS_MARK, OLD_DETAILS_MARK].some((k) => String(text).includes(`"${k}"`));
   // The details in the text, or only course data, with their mark by its name now, and hintTexts all their text hints,
-  // wherever they're written, or left out when nothing's said about them. An error when it isn't JSON, or one of those is wrong.
+  // wherever they're written, or left out when nothing's said about them. An error when it isn't JSON, or
+  // when something's wrong with one of those, or with the details' own keys (detailsWrong).
   function scReadDetails(text, lib) {
     const d = JSON.parse(lib.withoutNotes(text));
     if (d && typeof d === "object" && d[OLD_DETAILS_MARK] !== undefined) {
@@ -13826,6 +13827,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       delete d[OLD_DETAILS_MARK];
     }
     if (!d || typeof d !== "object" || Array.isArray(d)) return d;
+    const wrong = lib.detailsWrong(d);
+    if (wrong) throw new Error(wrong);
     let hints;
     try { hints = lib.detailsHints(text); } catch (e) { throw new Error(e.detail || e.message); }
     if (hints) d.hintTexts = hints; else delete d.hintTexts;
@@ -14081,7 +14084,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       if (changed(k) && !line(k, most)) return t(`sc.err.${key}`);
     if (changed("makers") && ok.makers() && joinMakers((d.makers || []).map((m) => m.name || String(m))).length > 100) return t("sc.err.author");
     const k = Object.keys(d).find((x) => !SC_DETAILS_KEYS.includes(x) || (ok[x] && changed(x) && !ok[x]()));
-    if (!k) return "";
+    if (k === undefined) return "";
     const v = JSON.stringify(d[k]);
     return `"${k}": ${v.length > 60 ? `${v.slice(0, 60)}…` : v}`;
   }
@@ -15655,6 +15658,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         let detail = "";
         try {
           const all = JSON.parse(lib.withoutNotes(text));
+          const wrong = lib.detailsWrong(all);
+          if (wrong) return ["sc.detailsBad", { detail: wrong }];
           lib.detailsHints(text);
           if (lib.isDetails(text) && !all.courseData) return ["ed.err.noData"];
           if (!knownMap(lib.readCourseData(lib.plainData(text, mapNamed)).map)) detail = t("ed.err.dataMap");
@@ -15721,6 +15726,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       if (!lib.isDetails(text)) return null;
       let all;
       try { all = JSON.parse(lib.withoutNotes(text)); lib.detailsHints(text); } catch (e) { return null; }
+      if (lib.detailsWrong(all)) return null; // pasteWrong says what
       const picks = lib.blankCourse(all.courseData ? text : JSON.stringify({ ...all, courseData: { checkpoints: [] } }));
       if (!picks) return null;
       return { ...picks, map: keyOfMap(picks.map), name: picks.name.slice(0, newName.maxLength), description: picks.description.slice(0, mc("new-desc").maxLength) };
