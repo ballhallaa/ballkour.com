@@ -344,9 +344,9 @@ test("its log says what happened at each checkpoint, by its number now, and to t
   const from = [...line.slice(0, 3), cp(300, { goalOrbs: [{ at: [1, 1, 1] }], objects: [{ kind: 10, size: 1, at: [1, 1, 1], value: 1 }] }), cp(400)];
   const to = [line[0], line[2], cp(303, { ringSize: 3, abilities: [17, 0], rules: 12, colors: [12, 0, 0], goalOrbs: [{ at: [1, 1, 2] }, { at: [2, 2, 2] }] }), cp(400), cp(500)];
   const { said } = await changes(made(from, { hintEffects: [hint(1), hint(2), hint(3)] }), made(to, { hintEffects: [hint(0), hint(1), hint(2, 5)], team: 2, defaultSizes: { ring: 4 }, lobby: { at: [1, 2, 3], angle: 90, tilt: 5 } }));
-  assert.equal(said.Checkpoints, "- CP 1\n+ CP 4\nCP 2: moved 3 m, grapples unlimited → 1 (2 s cooldown), piledriver on → off, ring 2.5 m → 3 m, ring color White → Red, freewalk Off → On, bhops 1 → 2, 1 Goal Orb added, 1 Goal Orb moved 1 m, 1 Grapple Orb removed");
+  assert.equal(said.Checkpoints, "- CP 1\n+ CP 4\nCP 2: moved, grapples unlimited → 1 (2 s cooldown), piledriver on → off, start ring resized, start ring color White → Red, freewalk Off → On, bhops 1 → 2, 1 Goal Orb added, 1 Goal Orb moved, 1 Grapple Orb removed");
   assert.equal(said.Hints, "- CP 1\n+ CP 0\nCP 2: changed");
-  assert.deepEqual([said.Spawn, said["Ring size"]], ["- Team 1\n+ Team 2", "- 2.5 m\n+ 4 m"]);
+  assert.deepEqual([said.Spawn, said["Start ring size"]], ["- Team 1\n+ Team 2", "- 2.5 m\n+ 4 m"]);
   assert.equal(said.Lobby, "- The usual spot, above CP 0 (0, 510, 0), facing 0°, tilted down 0°\n+ At (1, 2, 3), facing 90°, tilted down 5°");
 });
 
@@ -366,7 +366,7 @@ test("the log names tagged makers with an @, and nothing in it can end its code 
 });
 
 test("a big change is cut to what Discord takes, and odd text never stops a save", async () => {
-  const far = (d) => Array.from({ length: 200 }, (_, i) => cp(i * 60 + d * (i % 7 + 1), { ringSize: 1 + d }));
+  const far = (d) => Array.from({ length: 200 }, (_, i) => cp(i * 60 + d * (i % 7 + 1), { ringSize: 1 + d, colors: d ? [1 + i % 16, 1 + Math.floor(i / 16), 0] : [0, 0, 0] })); // other colors at each, as those with the same change share a line
   const more = (d) => ({ hintEffects: Array.from({ length: 199 }, (_, i) => hint(i, i % 2 ? d : 0)) });
   const notes = (c) => `\n${Array.from({ length: 50 }, (_, i) => `// ${c}${i}${"*".repeat(300)}`).join("\n")}`;
   const { dms, said } = await changes(made(far(0), more(0)) + notes("a"), made(far(1), more(1)) + notes("b"));
@@ -422,7 +422,7 @@ test("its log is in the same order as the Edit form's last change", async () => 
   const text = (more, xs) => JSON.stringify({ detailsVersion: 1, name: "Sky", ...more, courseData: JSON.parse(made(xs.map((x) => cp(x)), more.data)) });
   const { dms } = await changes(text({ data: { hintEffects: [hint(0)] } }, [0, 100, 200]), text({ difficulty: "hard", description: "Fun", video: "https://youtu.be/aaaaaaaaaaa", hintTexts: [{ cp: 0, text: "Go" }],
     lobby: { spot: [1, 2, 3], angle: 0, tilt: 0 }, data: { team: 2, controlPoint: 1, mode: "Skirmish", defaultSizes: { ring: 3, goalOrb: 2, endRing: 3 }, defaultColors: { ring: 4, endRing: 4, lightShaft: 4 } } }, [0, 100]), { name: "Sea", map: "ilios", author: "@Other, Player, & Boo" });
-  assert.deepEqual(dms[0].embeds[0].fields.map((f) => f.name), ["Name", "Made by", "Map", "Mode", "Lobby", "Spawn", "Control point", "Ring size", "Ring color", "End ring size", "End ring color",
+  assert.deepEqual(dms[0].embeds[0].fields.map((f) => f.name), ["Name", "Made by", "Map", "Mode", "Lobby", "Spawn", "Control point", "Start ring size", "Start ring color", "End ring size", "End ring color",
     "Goal orb size", "Light shaft color", "Checkpoints", "Hints", "Text hints", "Difficulty", "Description", "Video", "Changed by"]);
 });
 

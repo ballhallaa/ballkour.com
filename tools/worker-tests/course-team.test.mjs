@@ -48,7 +48,7 @@ test("its export, post, and Undo have the team", async () => {
   const layout = ["Layout", "2 checkpoints, 0 hints"];
   assert.deepEqual(said(), [layout, ["Spawn", "```diff\n- Team 1\n+ Team 2\n```"]]);
   assert.equal((await edit(site, { log: lines(I.dataWithTeam(text.replace("[10, 1, 2]", "[12, 1, 2]"), 2)) })).status, 200);
-  assert.deepEqual(said(), [layout, ["Checkpoints", "```diff\nCP 1: moved 2 m\n```"]]);
+  assert.deepEqual(said(), [layout, ["Checkpoints", "```diff\nCP 1: moved\n```"]]);
   assert.equal((await site.post("/api/courses/undo", PLAYER, { id: "100", reason: "back" })).status, 200);
   assert.equal((await site.post("/api/courses/undo", PLAYER, { id: "100", reason: "back" })).status, 200);
   assert.equal("team" in line(site), false);

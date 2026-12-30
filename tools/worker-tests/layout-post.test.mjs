@@ -33,26 +33,34 @@ test("its lists come after its counts and the lobby, the course's settings first
   const site = makeSite();
   await edit(site, { log: lines(cps(5)) });
   await edit(site, { log: lines(cps(6), { defaultSizes: { ring: 3 } }), lobby: { spot: [1, 2, 3], angle: 4, tilt: 5 }, difficulty: "hard" });
-  assert.deepEqual(fields(site).map(([name]) => name), ["Layout", "Lobby", "Ring size", "Checkpoints", "Difficulty", "Changed by"]);
+  assert.deepEqual(fields(site).map(([name]) => name), ["Layout", "Lobby", "Start ring size", "Checkpoints", "Difficulty", "Changed by"]);
   assert.equal(fields(site)[2][1], diff("- 2.5 m", "+ 3 m"));
 });
 
 test("a long list is said whole, and one that's too long for a post says how many more there are", async () => {
-  const moved = (n) => lines(cps(n, (i) => ({ at: [i * 10, 1 + (i + 1) / 10, 2] })));
+  // Something else at each checkpoint, as those with the same share a line
+  const own = (n) => lines(cps(n, (i) => (i < n - 1 ? { at: [i * 10, 2, 2], grapples: (i + 2) % 6, bhops: 1 + Math.floor((i + 2) / 6) % 5, freewalk: i + 2 < 30 ? "Off" : "On" } : {})));
   const site = makeSite();
-  await edit(site, { log: lines(cps(100)) });
-  await edit(site, { log: moved(100) });
+  await edit(site, { log: lines(cps(46)) });
+  await edit(site, { log: own(46) });
   const list = () => post(site).fields.filter((f) => f.value.startsWith("```diff"));
   assert.deepEqual(list().map((f) => f.name), ["Checkpoints"]);
-  assert.equal(list().flatMap((f) => f.value.split("\n").slice(1, -1)).length, 100);
+  assert.equal(list().flatMap((f) => f.value.split("\n").slice(1, -1)).length, 45);
   // With a reason that takes up most of the post, and one that takes up all of it
   for (const reason of ["x".repeat(2400), "*".repeat(5000)]) {
-    await edit(site, { log: lines(cps(100)), reason });
+    await edit(site, { log: lines(cps(46)), reason });
     assert.ok(post(site).size <= 4000);
     assert.match(list().at(-1).value, /\n…and \d+ more\n```$/);
     assert.ok(list().map((f) => f.value).join("").length > 900);
-    await edit(site, { log: moved(100) });
+    await edit(site, { log: own(46) });
   }
+});
+
+test("checkpoints with the same change share a line, however far each moved and whatever size its rings are", async () => {
+  const site = makeSite();
+  await edit(site, { log: lines(cps(9)) });
+  await edit(site, { log: lines(cps(9, (i) => (i < 4 ? { at: [i * 10, 2 + i, 2] } : i === 5 || i === 7 ? { ringSize: 1 + i / 10, endRingSize: i } : {}))) });
+  assert.deepEqual(fields(site)[1], ["Checkpoints", diff("CPs 0–3: moved", "CPs 5, 7: start ring resized, end ring resized")]);
 });
 
 test("a layout that can't be compared still gets its post", async () => {
