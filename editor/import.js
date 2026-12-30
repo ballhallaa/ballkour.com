@@ -1365,6 +1365,11 @@ rule "Checkpoints":
   }
   const oldCpBlock = (row, pad) => cpBlock(row, pad, OLD_CP_LINES);
   const hintBlock = (row, pad) => block(Object.keys(row).map((k) => pairs(row, [k])).filter(Boolean), pad);
+  /* A lobby as the text says it: "Default" for the usual one, and for its spot when only the way it looks was changed
+     (null until 2026-12-29, still read, in any case: user). lobby: { spot, angle, tilt }, null, or already in words. */
+  const DEFAULT_WORD = "Default";
+  const isDefault = (v) => v === undefined || v === null || (typeof v === "string" && v.trim().toLowerCase() === DEFAULT_WORD.toLowerCase());
+  const lobbyWords = (lobby) => (isDefault(lobby) ? DEFAULT_WORD : isDefault(lobby.spot) ? { ...lobby, spot: DEFAULT_WORD } : lobby);
   function courseData(ex) {
     const d = (i) => (typeof ex.defaults[i] === "number" ? ex.defaults[i] : TEMPLATE_DEFAULTS[i]);
     const last = ex.cps.length - 1;
@@ -1394,7 +1399,7 @@ rule "Checkpoints":
       team: ex.team || 1,
       ...(ex.mode ? { mode: ex.mode } : {}),
       ...(ex.courseId >= 0 ? { courseId: ex.courseId } : {}),
-      lobby: ex.lobby || null,
+      lobby: lobbyWords(ex.lobby),
       sizes: Object.fromEntries(SIZE_KEYS.map((k, i) => [k, d(i)])),
       colors: Object.fromEntries(COLOR_KEYS.map((k, i) => [k, colorWords(k)[d(3 + i)] || d(3 + i)])),
     };
@@ -1429,7 +1434,7 @@ rule "Checkpoints":
     const open = withoutNotes(text).indexOf("{") + 1;
     return `${text.slice(0, open)}\n  "${key}": ${put},${text.slice(open)}`;
   }
-  const dataWithLobby = (text, lobby) => dataWith(text, "lobby", lobby);
+  const dataWithLobby = (text, lobby) => dataWith(text, "lobby", lobbyWords(lobby));
   const dataWithTeam = (text, team) => dataWith(text, "team", team);
   /* The course data's own "author", which a form's details leave out, as their makers say it (user, 2026-12-27: the names
      were in there twice). It's put back as the text is read, where courseData writes it: before whatever comes after
@@ -1441,7 +1446,7 @@ rule "Checkpoints":
     const gap = at && /^\s*,\s*(?=")/.exec(clean.slice(at[1]));
     if (!gap) return dataWith(text, key, value);
     const next = at[1] + gap[0].length, line = /(?:^|\n)([ \t]*)$/.exec(text.slice(0, next));
-    return `${text.slice(0, next)}${JSON.stringify(key)}: ${inline(value)},${line ? `\n${line[1]}` : " "}${text.slice(next)}`;
+    return `${text.slice(0, next)}${JSON.stringify(key)}: ${inline(value)},${line ? `${text.includes("\r\n") ? "\r\n" : "\n"}${line[1]}` : " "}${text.slice(next)}`;
   }
   /* What a course is called, who made it, and its map are in a form's details themselves, so their course data has none of
      them (user, 2026-12-29: the map was in there twice): bareData takes them out, and wholeData puts in the ones it hasn't,
@@ -1701,16 +1706,18 @@ rule "Checkpoints":
   }
   /* Whether the text is course data, or a form's details, written the way they were before: tidyText changes more in it
      than its checkpoints' numbers, and a text hint typed in the course data's list, which are put right in new text too.
-     Only the comment about the text hints being new doesn't make it old. */
+     Only the comment about the text hints being new doesn't make it old, and neither does a lobby that was taken out. */
   function isOldFormat(text) {
     if (!isDetails(text) && !isCourseData(text)) return false;
     if (!isDetails(text) || !valueAt(text, "hintTexts")) text = placeHints(text);
+    text = withData(text, (data) => (valueAt(data, "lobby") ? data : wordedLobby(data)));
     const plain = (t) => t.replace(/("cp"\s*:\s*)[^\s,}]+/g, "$1").split(/\r?\n/).filter((l) => l.trim() !== `// ${HINT_NOTE}`).join("\n");
     return plain(tidyText(text)) !== plain(text);
   }
   // The text with another "name", "author", or "lobby", in a form's details too when they have their own. The name is only
   // theirs, and the author's names go in their makers, where whoever was tagged still is, and only there.
   function textWith(text, key, value) {
+    if (key === "lobby") value = lobbyWords(value);
     if (key === "name" && isDetails(text)) return detailsWith(withData(text, (data) => withoutKey(data, key)), key, value);
     const isAuthor = key === "author";
     const out = withData(text, (data) => (!isAuthor ? dataWith(data, key, value) : saysMakers(text) ? withoutAuthor(data) : dataWithAuthor(data, value)));
@@ -1794,7 +1801,7 @@ rule "Checkpoints":
     if (author !== null) data = dataWithAuthor(data, author);
     const map = typeof d.map === "string" && d.map && (mapNameOf(d.map) || (valueAt(data, "map") ? "" : d.map));
     if (map) data = dataWith(data, "map", map);
-    return d.lobby ? dataWith(data, "lobby", d.lobby) : data;
+    return d.lobby ? dataWithLobby(data, d.lobby) : data;
   }
   // A checkpoint's line (row: what's in it) with its abilities, rules, and colors in words, where they're still numbers, and
   // its objects in a list for each kind. One with a comment in the middle of them, or that has the new ones too, stays as
@@ -1895,10 +1902,20 @@ rule "Checkpoints":
     if (!at || withoutNotes(list) !== list) return text;
     return text.slice(0, at[0]) + list.replace(/\[\s*-?0(?:\.0+)?(?:\s*,\s*-?0(?:\.0+)?){2}\s*\]/g, "null") + text.slice(at[1]);
   }
+  // Course data with "Default" for its lobby, or its lobby's spot, where that's null (until 2026-12-29), or there's none:
+  // once it was taken out, there was nothing to say one can be filled in there (user, 2026-12-29)
+  function wordedLobby(text) {
+    const at = valueAt(text, "lobby"), was = at && text.slice(...at);
+    if (!at) return dataAfter(text, "lobby", DEFAULT_WORD, ["courseId", "course", "mode", "team", "point", "map", "author", "name", DATA_MARK, OLD_DATA_MARK]);
+    const spot = was[0] === "{" && valueAt(was, "spot");
+    const now = was === "null" ? inline(DEFAULT_WORD) : spot && was.slice(...spot) === "null" ? was.slice(0, spot[0]) + inline(DEFAULT_WORD) + was.slice(spot[1]) : was;
+    return text.slice(0, at[0]) + now + text.slice(at[1]);
+  }
   // Course data with each checkpoint's "cp" as its place in the list, put in where it's missing (text from before
   // 2026-12-26 has none), its abilities, rules, and colors in words (numbers until 2026-12-29), its objects in
-  // a list for each kind (listedObjects), its mark, number, and hints by their names now, and its checkpoints and
-  // hints over a few lines each, the rest as it's written. Text that can't be read stays as it is.
+  // a list for each kind (listedObjects), its mark, number, and hints by their names now, its lobby in
+  // words (wordedLobby), and its checkpoints and hints over a few lines each, the rest as it's written. Text that can't be
+  // read stays as it is.
   function numberCps(text) {
     let data;
     try { data = JSON.parse(withoutNotes(text)); } catch (e) { return text; }
@@ -1909,7 +1926,7 @@ rule "Checkpoints":
       const old = JSON.stringify(was), at = withoutNotes(text).search(new RegExp(`${old}\\s*:`));
       if (at >= 0) text = text.slice(0, at) + JSON.stringify(now) + text.slice(at + old.length);
     }
-    text = wordedNotes(wordedColors(text, data.colors));
+    text = wordedLobby(wordedNotes(wordedColors(text, data.colors)));
     text = withRows(text, "checkpoints", (was, i) => {
       const row = wordedCp(was, rows[i]), at = valueAt(row, "cp");
       return at ? row.slice(0, at[0]) + i + row.slice(at[1]) : `{ "cp": ${i},${row.slice(1)}`;
@@ -2016,9 +2033,10 @@ rule "Checkpoints":
     if (data.courseId !== undefined) ex.courseId = int(data.courseId, '"courseId"', -1, 9999);
     ex.team = int(data.team ?? 1, '"team"', 1, 2);
     ex.point = int(data.point ?? 0, '"point"', 0, 3);
-    if (data.lobby !== undefined && data.lobby !== null) {
+    if (!isDefault(data.lobby)) {
+      if (typeof data.lobby !== "object" || Array.isArray(data.lobby)) wrong('"lobby" should be "Default", or like { "spot": [1.5, 20, -3], "angle": 90, "tilt": 0 }');
       const l = obj(data.lobby, '"lobby"', ["spot", "angle", "tilt"]);
-      ex.lobby = { spot: l.spot === null || l.spot === undefined ? null : vec(l.spot, '"lobby" "spot"'), angle: num(l.angle ?? 0, '"lobby" "angle"'), tilt: num(l.tilt ?? 0, '"lobby" "tilt"') };
+      ex.lobby = { spot: isDefault(l.spot) ? null : vec(l.spot, '"lobby" "spot"'), angle: num(l.angle ?? 0, '"lobby" "angle"'), tilt: num(l.tilt ?? 0, '"lobby" "tilt"') };
     }
     const sizes = obj(data.sizes ?? {}, '"sizes"', SIZE_KEYS), colors = obj(data.colors ?? {}, '"colors"', COLOR_KEYS);
     SIZE_KEYS.forEach((k, i) => { ex.defaults[i] = num(sizes[k] ?? TEMPLATE_DEFAULTS[i], `"sizes" "${k}"`, 0); });
@@ -2115,7 +2133,7 @@ rule "Checkpoints":
     return out;
   }
 
-  const api = { isOldFormat, textWithFields, textWithSet, detailsFields, detailsHints, takeHints, putHints, latestExport, clearedCps, latestLobby, loggedMakers, parseExport, parseCode, courseFiles, codeFiles, newCourseFiles, simplify, slug, gamemodeSetting, defaultMode, opyString, hintLines, withHintTexts, cpLocs, objectCounts, isCourseData, withoutNotes, courseData, readCourseData, exportLines, valueAt, dataWithLobby, dataWithTeam, withTeam, numberCps, layoutKey, isDetails, detailsWrong, withData, dataWithAuthor, withoutAuthor, bareData, wholeData, tidyText, textWith, detailsMakers, textWithMakers, plainData, inDetails, blankDetails, blankCourse };
+  const api = { isOldFormat, textWithFields, textWithSet, detailsFields, detailsHints, takeHints, putHints, latestExport, clearedCps, latestLobby, loggedMakers, parseExport, parseCode, courseFiles, codeFiles, newCourseFiles, simplify, slug, gamemodeSetting, defaultMode, opyString, hintLines, withHintTexts, cpLocs, objectCounts, isCourseData, withoutNotes, courseData, readCourseData, exportLines, valueAt, dataWithLobby, dataWithTeam, withTeam, numberCps, layoutKey, isDetails, detailsWrong, withData, dataWithAuthor, withoutAuthor, bareData, wholeData, tidyText, textWith, detailsMakers, textWithMakers, plainData, inDetails, blankDetails, blankCourse, lobbyWords, isDefault };
   // Node (the tests) by its own process object, as the worker has a module stand-in of its own for OverPy
   if (typeof process === "object" && process.versions && process.versions.node) module.exports = api;
   else root.BallkourImport = api;
