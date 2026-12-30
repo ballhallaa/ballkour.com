@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import test from "node:test";
-import { textChanges } from "../../cloudflare/course-log.js";
+import { layoutChanges, textChanges } from "../../cloudflare/course-log.js";
 import { PLAYER, course, makeSite } from "./harness.mjs";
 
 const I = createRequire(import.meta.url)("../../editor/import.js");
@@ -430,4 +430,27 @@ test("the team whose spawn a layout is at is one of its settings", async () => {
   const team2 = (text) => text.replace("export team 1", "export team 2");
   const { body } = await formData({ undo: [step("2", { export: H.was })] }, { [H.now]: layout([0, 100]), [H.was]: team2(layout([0, 100])) });
   assert.deepEqual(body.steps.undo.settings, [["team", 2, 1]]);
+});
+
+test("an action with no anchor says null, never [0, 0, 0], wherever its hint came from", () => {
+  const hinted = (anchor) => log.replace("[00:01:00] editor export last", ["start 2", "points 0.00 (0.00, 1.00, 2.00) 1.00 (3.00, 1.00, 2.00)", `action (0.10, 0.35, 4.00) ${anchor}`, "action (0.40, 0.90, 1.00) (5.00, 0.00, 0.00)", "end"]
+    .map((l) => `[00:01:00] editor export hint 0 ${l}\n`).join("") + "[00:01:00] editor export last");
+  const none = hinted("0"), zeros = hinted("(0.00, 0.00, 0.00)");
+  const now = I.courseData(I.parseExport(I.latestExport(none)));
+  assert.match(now, /\n {6}"anchors": \[null, \[5, 0, 0\]\]\n/);
+  assert.equal(I.courseData(I.parseExport(I.latestExport(zeros))), now);
+  // Text from before
+  const old = now.replace("[null, [5, 0, 0]]", "[[0, 0, 0], [5, 0, 0]]");
+  assert.notEqual(old, now);
+  assert.deepEqual(I.readCourseData(old), I.readCourseData(now));
+  assert.deepEqual([I.isOldFormat(old), I.numberCps(old), I.isOldFormat(now), I.layoutKey(old)], [true, now, false, I.layoutKey(now)]);
+  assert.equal(I.numberCps(oneLine(old)), now);
+  const noted = now.replace("[null, [5, 0, 0]]", "[[0, 0, 0], /* mine */ [5, 0, 0]]");
+  assert.equal(I.numberCps(noted), noted);
+  // Only that isn't a change to the hint, and a moved anchor is
+  const raw = (text) => text.split("\n").map((l) => l.replace(/^\[[^\]]*\] /, "")).join("\n");
+  assert.deepEqual(textChanges(old, now).hints, textChanges(now, now).hints);
+  assert.deepEqual(layoutChanges(raw(zeros), raw(none)).hints, layoutChanges(raw(none), raw(none)).hints);
+  assert.notDeepEqual(textChanges(old, now.replace("[5, 0, 0]", "[9, 0, 0]")).hints, textChanges(now, now).hints);
+  assert.notDeepEqual(layoutChanges(raw(none), raw(none.replace("(5.00, 0.00, 0.00)", "(9.00, 0.00, 0.00)"))).hints, layoutChanges(raw(none), raw(none)).hints);
 });

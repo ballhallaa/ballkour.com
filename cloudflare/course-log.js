@@ -13,6 +13,8 @@ const rows = (v) => (Array.isArray(v) ? v.filter(isObj) : []);
 const line = (v) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "");
 const round = (n) => Math.round(n * 100) / 100 + 0;
 const vec = (v) => (Array.isArray(v) && v.length === 3 && v.every(isNum) ? v.map(round) : null);
+// A hint's anchors, with null for an action that has none, which could be [0, 0, 0] too (editor/import.js anchorOf)
+const anchorOf = (a) => (Array.isArray(a) && a.every((n) => n === 0) ? null : a);
 const SAME = 0.006; // closer than this is the same, as in editor/import.js
 const s = (n) => (n === 1 ? "" : "s");
 
@@ -108,7 +110,7 @@ function readSave(text) {
     lobby: { spot: vec(l && l.spot), angle: num(l && l.angle), tilt: num(l && l.tilt) },
     sizes: pick(data.sizes, SIZES), colors,
     cps: rows(data.checkpoints).map(readCp),
-    hints: new Map(rows(data.hintEffects || data.hints).filter((h) => Number.isInteger(h.cp)).map((h) => [h.cp, JSON.stringify([h.points, h.times, h.actions, h.anchors], (k, v) => (isNum(v) ? round(v) : v))])),
+    hints: new Map(rows(data.hintEffects || data.hints).filter((h) => Number.isInteger(h.cp)).map((h) => [h.cp, JSON.stringify([h.points, h.times, h.actions, Array.isArray(h.anchors) ? h.anchors.map(anchorOf) : h.anchors], (k, v) => (isNum(v) ? round(v) : v))])),
     hintTexts: inDetails ? rows(d.hintTexts).filter((h) => Number.isInteger(h.cp) && typeof h.text === "string") : [],
     difficulty: inDetails ? line(d.difficulty) : "", description: inDetails ? line(d.description) : "", video: inDetails ? line(d.video) : "",
     notes: notesIn(text),
@@ -138,7 +140,7 @@ function readExport(raw) {
       const [, cp, step] = /^(\d+) (\w+)/.exec(rest) || [], n = Number(cp), had = open.get(n);
       if (step === "start") open.set(n, { count: v[1], points: [], actions: [] });
       else if (had && (step === "point" || step === "points")) had.points.push(...v.slice(1).map(round));
-      else if (had && step === "action") had.actions.push(v.slice(1).map(round));
+      else if (had && step === "action") had.actions.push([...v.slice(1, 4), ...(anchorOf(v.slice(4)) || [])].map(round));
       else if (had && step === "end") {
         if (had.points.length === had.count * 4 && had.count >= 2) hints.set(n, JSON.stringify(had));
         open.delete(n);
