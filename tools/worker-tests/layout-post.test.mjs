@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-import { COURSES, PLAYER, makeSite, quietly } from "./harness.mjs";
+import { PLAYER, cardOf, makeSite, quietly } from "./harness.mjs";
 const I = createRequire(import.meta.url)("../../editor/import.js");
 
 const cps = (n, more = () => ({})) => Array.from({ length: n }, (_, i) => ({ at: [i * 10, 1, 2], ...(i < n - 1 ? { grapples: 1, piledriver: true } : {}), ...more(i) }));
@@ -12,13 +12,9 @@ const edit = async (site, more) => {
   const { status, body } = await site.post("/api/courses/edit", PLAYER, { id: "100", name: "Hundred", author: "Someone", map: "hanamura", difficulty: "", description: "", video: "", reason: "why", ...more });
   assert.equal(status, 200, JSON.stringify(body));
 };
-const post = (site) => site.posts.filter((p) => p.channel === "edits").at(-1).embeds[0];
+const post = (site) => cardOf(site.posts.filter((p) => p.channel === "edits").at(-1));
 const fields = (site) => post(site).fields.map((f) => [f.name, f.value]);
 const diff = (...l) => `\`\`\`diff\n${l.join("\n")}\n\`\`\``;
-const fits = (e) => {
-  assert.ok([e.title, e.description, ...e.fields.flatMap((f) => [f.name, f.value])].join("").length <= 6000);
-  assert.ok(e.fields.length <= 25 && e.fields.every((f) => f.name && f.value && f.value.length <= 1024));
-};
 
 test("a new layout with the same counts says them once, and what's different, and so does its undo", async () => {
   const site = makeSite(), by = ["Changed by", `<@${PLAYER.id}>`];
@@ -41,19 +37,18 @@ test("its lists come after its counts and the lobby, the course's settings first
   assert.equal(fields(site)[2][1], diff("- 2.5 m", "+ 3 m"));
 });
 
-test("a long list goes on in more fields, and one that's too long for a post says how many more there are", async () => {
+test("a long list is said whole, and one that's too long for a post says how many more there are", async () => {
   const moved = (n) => lines(cps(n, (i) => ({ at: [i * 10, 1 + (i + 1) / 10, 2] })));
   const site = makeSite();
   await edit(site, { log: lines(cps(100)) });
   await edit(site, { log: moved(100) });
   const list = () => post(site).fields.filter((f) => f.value.startsWith("```diff"));
-  assert.deepEqual(list().map((f) => f.name), ["Checkpoints", "\u200b"]);
+  assert.deepEqual(list().map((f) => f.name), ["Checkpoints"]);
   assert.equal(list().flatMap((f) => f.value.split("\n").slice(1, -1)).length, 100);
-  fits(post(site));
   // With a reason that takes up most of the post, and one that takes up all of it
-  for (const reason of ["x".repeat(4070), "*".repeat(5000)]) {
+  for (const reason of ["x".repeat(2400), "*".repeat(5000)]) {
     await edit(site, { log: lines(cps(100)), reason });
-    fits(post(site));
+    assert.ok(post(site).size <= 4000);
     assert.match(list().at(-1).value, /\n…and \d+ more\n```$/);
     assert.ok(list().map((f) => f.value).join("").length > 900);
     await edit(site, { log: moved(100) });

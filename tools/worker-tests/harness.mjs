@@ -42,6 +42,31 @@ export const MOD = { id: "100000000000000003", name: "Mod" };
 export const ADMIN = { id: "100000000000000004", name: "Admin" };
 const ROLES = { [MOD.id]: ["1"], [ADMIN.id]: ["2"] };
 
+/* What a post about a course says (courseCard in the Worker), whose text is in Discord's components rather than an embed
+   → { title, url, color, description, fields, makers (the line under the box), under (what's under the box, in order), size } */
+export function cardOf({ components, content, embeds }) {
+  if (content !== undefined || embeds !== undefined) throw new Error("it has content or embeds, which Discord turns down with these components");
+  const [box, ...under] = components, [head, ...parts] = box.components.map((x) => x.content), [, linked, url, plain] = /^### (?:\[(.*)\]\((\S+)\)|(.*))$/.exec(head);
+  const fields = [], said = [];
+  for (const x of parts) {
+    const own = /^\*\*([^*\n]+)\*\*\n([^]*)$/.exec(x);
+    if (own && !/^Why/.test(own[1])) fields.push({ name: own[1], value: own[2] });
+    else if (/^\*\*[^*\n]+:\*\* /.test(x)) fields.push(...x.split("\n").map((l) => { const [, name, value] = /^\*\*([^*]+):\*\* (.*)$/.exec(l); return { name, value }; }));
+    else said.push(x);
+  }
+  return { title: linked || plain, url, color: box.accent_color, description: said.join("\n") || undefined, fields,
+    makers: under[0].content, under: under.map((x) => x.type), size: textsIn(components).join("").length };
+}
+const partsIn = (parts) => (parts || []).flatMap((x) => [x, ...partsIn(x.components)]);
+const textsIn = (parts) => partsIn(parts).filter((x) => x.type === 10).map((x) => x.content);
+// What Discord turns down about a message with those components, or "" (was: the post it's a change to)
+function turnedDown(m, was = {}) {
+  if (!((m.flags || was.flags || 0) & (1 << 15))) return "";
+  if ("content" in m || "embeds" in m || was.content || was.embeds) return "content or embeds";
+  if (!m.components || partsIn(m.components).length > 40) return "components";
+  return textsIn(m.components).some((t) => !t) || textsIn(m.components).join("").length > 4000 ? "text" : "";
+}
+
 /* A site of its own, with these files on the data branch ({ path: an object or text }): two courses unless it says
    otherwise, 1 (Remake) and 100 (Hundred). sent: the ones PLAYER sent. */
 export const course = (n, name, more = {}) => ({
@@ -154,7 +179,8 @@ export function makeSite({ files = {}, env = {}, sent = [1, 100] } = {}) {
     if ((m = /^\/channels\/([^/]+)$/.exec(at)) && init.method === "PATCH") return reply(Object.assign(site.channels.find((c) => c.id === m[1]), JSON.parse(init.body)));
     if (at === "/users/@me/channels") return reply({ id: `dm-${JSON.parse(init.body).recipient_id}` });
     if ((m = /^\/channels\/([^/]+)\/messages$/.exec(at)) && init.method === "POST") {
-      const post = { channel: m[1], id: `m${++message}`, ...JSON.parse(init.body) };
+      const post = { channel: m[1], id: `m${++message}`, ...JSON.parse(init.body) }, no = turnedDown(post);
+      if (no) return reply({ message: `Invalid Form Body: ${no}` }, 400);
       if (m[1].startsWith("dm-")) site.dms.push({ to: m[1].slice(3), ...post }); else site.posts.push(post);
       return reply({ id: post.id });
     }
@@ -168,8 +194,10 @@ export function makeSite({ files = {}, env = {}, sent = [1, 100] } = {}) {
     if ((m = /^\/channels\/([^/]+)\/messages\/([^/]+)$/.exec(at)) && init.method === "PATCH") {
       const form = init.body instanceof FormData ? init.body : null, change = JSON.parse(form ? form.get("payload_json") : init.body);
       if (form) change.attachments = change.attachments.map((a) => ({ ...a, url: `https://cdn.discordapp.com/${a.filename}`, file: form.get(`files[${a.id}]`) }));
+      const post = site.posts.find((p) => p.channel === m[1] && p.id === m[2]) || {}, no = turnedDown(change, post);
+      if (no) return reply({ message: `Invalid Form Body: ${no}` }, 400);
       site.edits.push({ channel: m[1], id: m[2], ...change });
-      Object.assign(site.posts.find((p) => p.channel === m[1] && p.id === m[2]) || {}, change);
+      Object.assign(post, change);
       return reply({ id: m[2] });
     }
     if ((m = new RegExp(`^/guilds/${GUILD}/members/(\\d+)$`).exec(at))) {

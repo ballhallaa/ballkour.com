@@ -2900,7 +2900,7 @@ const newlyTagged = (c, was = null) => (Array.isArray(c.makers) ? c.makers : [])
 // And the ones to ping in its post as it's published or changed (undone and redone too), marked broken or fixed,
 // archived, or deleted: every maker it tags, as it is now, whoever sent it and whoever changed it included
 const toPing = (c) => [...new Set((Array.isArray(c.makers) ? c.makers : []).map((m) => m.id).filter((id) => /^\d{17,20}$/.test(id || "")))];
-// The line over every post about a course: every maker in its Made by, as Made by says them, the ones it tags as their
+// The line under the box of every post about a course (see courseCard): every maker in its Made by, as Made by says them, the ones it tags as their
 // @mention, which pings them ("Course Maker: @A", "Course Makers: Spiz & @B"). Makers who aren't tagged (not on our
 // Discord, say) are named too, so the line has them all, and with nobody entered it's "Course Maker: Anonymous". The DMs
 // to a course's sender (mine) go without it.
@@ -2908,6 +2908,34 @@ const makersLine = (c) => {
   const many = String(c.author || "").split(/\s*(?:,\s*&|,|&)\s*/).filter((s) => s.trim()).length > 1;
   return `Course Maker${many ? "s" : ""}: ${madeBy(c) || "Anonymous"}`;
 };
+/* A post about a course: published, changed, undone, redone, marked broken or fixed, archived, or deleted. It's made of
+   Discord's own components (IS_COMPONENTS_V2) rather than an embed, as only those can have the line with its makers under
+   the box and still ping them (user, 2026-12-30). e is what an embed would have, and the box looks like one, without the
+   time, which Discord shows by Ballkyrie's name. Its short
+   fields (inline) are a line each, as components can't be side by side. With a url, there's a button to it at the bottom.
+   All its text can only be CARD_TEXT letters, addresses included, and a post like this can't have content or embeds, nor
+   go back to having them. DMs have no such line, so they're still embeds. */
+const CARD = 1 << 15, CARD_TEXT = 4000;
+const BOX = 17, TEXT = 10, ROW = 1; // the kinds of components it has, besides the button
+const textPart = (content) => ({ type: TEXT, content });
+function courseCard(c, { title, url, color, description, fields = [] }) {
+  const rows = [];
+  for (const { name, value, inline } of fields) {
+    const text = inline ? `**${name}:** ${value}` : `**${name}**\n${value}`, last = rows.at(-1);
+    if (inline && last && last.inline) last.text += `\n${text}`; else rows.push({ text, inline });
+  }
+  return {
+    flags: CARD,
+    allowed_mentions: { parse: [], users: toPing(c) },
+    components: [
+      { type: BOX, accent_color: color, components: [`### ${url ? `[${title}](${url})` : title}`, ...(description ? [description] : []), ...rows.map((x) => x.text)].map(textPart) },
+      textPart(makersLine(c)),
+      ...(url ? [{ type: ROW, components: [{ type: 2, style: 5, label: "Open course", url }] }] : []),
+    ],
+  };
+}
+const cardText = (parts) => (parts || []).reduce((n, x) => n + (x.content || "").length + cardText(x.components), 0);
+const cardFits = (card) => cardText(card.components) <= CARD_TEXT;
 // Whoever sent it, as its posts name them: their @name if they tagged themselves as a maker, or else Anonymous, so a
 // maker who left themselves out of Made by isn't named on Discord either. The posts get c with its sender as
 // "discord", from the private data (see "Private data"), which the saved line never has.
@@ -4244,33 +4272,27 @@ async function unpurgeRuns(env, c, moved, user) {
   if (saved.error) { console.error(`course ${c.id}: its runs were taken off, but it wasn't deleted, and they couldn't be put back`); return; }
   await showSaved(env, saved.text, null).catch((e) => console.error(`course ${c.id}: couldn't update the cached copy after putting its runs back: ${(e && e.message) || e}`));
 }
-// Its post in COURSE_EDITS_CHANNEL, in red, with the reason quoted at the top (if there is one) and the Course Maker line
-// over it (see makersLine), and the DM to whoever sent it, when it wasn't them and the post doesn't ping them (mine)
+// Its post in COURSE_EDITS_CHANNEL (see courseCard), in red, with the reason quoted at the top (if there is one), and the DM to whoever sent it, when it wasn't them and the post doesn't ping them (mine)
 function deletePost(c, user, admin, archived, removed, site, mine) {
   const board = archived && `${site}/courses/${c.n}/leaderboard/legacy/${archived.i}`;
   const runs = c.purged ? (removed ? `${removed} taken off every board` : "None yet")
     : archived.runs ? `[${archived.runs} on its legacy board](${board}), in the Legacy rating` : "None yet";
   const done = c.purged ? "deleted completely" : "archived";
-  const ping = mine ? [] : toPing(c);
-  return {
-    ...(mine ? {} : { content: makersLine(c) }),
-    allowed_mentions: { parse: [], users: ping },
-    embeds: [{
-      title: mine ? `Your course ${c.n}, ${titleSafe(c.name)}, was ${done}` : `Course ${c.n} ${done}: ${titleSafe(c.name)}`,
-      color: RED,
-      ...(c.reason ? { description: `**Why**\n>>> ${mdSafe(c.reason)}` } : {}),
-      fields: [
-        { name: c.purged ? "Deleted by" : "Archived by", value: byWho(c, user, admin), inline: true },
-        { name: "Map", value: `${MAP_FLAGS[c.map][0]} ${MAP_FLAGS[c.map][1]}`, inline: true },
-        { name: "Its runs", value: runs, inline: false },
-        // What happens now, as the last field rather than the footer: Discord ends a footer with " • " and the time,
-        // which leaves a dot on its own at the end of a note this long
-        { name: "What happens now", value: c.purged ? "It's gone from ballkour.com too, with its boards. Its role and Onboarding answer are gone; its forums stay, marked retired."
-          : "It stays on ballkour.com as retired, with its boards. Its role and Onboarding answer are gone; its forums stay, marked retired.", inline: false },
-      ],
-      timestamp: new Date().toISOString(),
-    }],
+  const e = {
+    title: mine ? `Your course ${c.n}, ${titleSafe(c.name)}, was ${done}` : `Course ${c.n} ${done}: ${titleSafe(c.name)}`,
+    color: RED,
+    ...(c.reason ? { description: `**Why**\n>>> ${mdSafe(c.reason)}` } : {}),
+    fields: [
+      { name: c.purged ? "Deleted by" : "Archived by", value: byWho(c, user, admin), inline: true },
+      { name: "Map", value: `${MAP_FLAGS[c.map][0]} ${MAP_FLAGS[c.map][1]}`, inline: true },
+      { name: "Its runs", value: runs, inline: false },
+      // What happens now, as the last field rather than the footer: Discord ends a footer with " • " and the time,
+      // which leaves a dot on its own at the end of a note this long
+      { name: "What happens now", value: c.purged ? "It's gone from ballkour.com too, with its boards. Its role and Onboarding answer are gone; its forums stay, marked retired."
+        : "It stays on ballkour.com as retired, with its boards. Its role and Onboarding answer are gone; its forums stay, marked retired.", inline: false },
+    ],
   };
+  return mine ? { allowed_mentions: { parse: [] }, embeds: [{ ...e, timestamp: new Date().toISOString() }] } : courseCard(c, e);
 }
 // hid: whether it was hidden, so its name only goes in the log and the DM, not in a channel everyone sees
 async function afterDelete(env, c, user, archived, removed, site, hid = false) {
@@ -4386,15 +4408,34 @@ const plainEmbed = ({ title, url, description, color, fields, footer, timestamp 
   title, url, description, color, timestamp, ...(footer ? { footer: { text: footer.text } } : {}),
   ...(fields ? { fields: fields.map(({ name, value, inline }) => ({ name, value, inline })) } : {}),
 });
-// A post about course c, without its name → what to change on it, or null when it isn't about it, or has it off already
+// A course's post's components (see courseCard), as Discord takes them back
+const plainParts = (parts) => parts.map(({ type, content, accent_color, style, label, url, components }) => ({ type, content, accent_color, style, label, url, ...(components ? { components: plainParts(components) } : {}) }));
+// Whether a post is one of those, by its box
+const boxOf = (post) => (post.components || []).find((x) => x.type === BOX && x.components && x.components[0] && x.components[0].type === TEXT);
+const hasEmbed = (post) => !!(post.embeds && post.embeds[0]);
+// A new course's keeps what's only numbers and picks
+const PLAIN_FIELDS = ["Map", "Difficulty", "Checkpoints", "Hints", "Elements"];
+const aboutCourse = (c, title) => (new RegExp(`^((?:New course|Course|Change to course) ${c.n}(?!\\d)[^:]*):`).exec(title) || [])[1];
+// The same for one of those: only its title and a new course's PLAIN_FIELDS stay
+function cardWithoutName(post, c) {
+  const box = boxOf(post), [, linked, url, plain] = /^### (?:\[(.*)\]\((\S+)\)|(.*))$/.exec(box.components[0].content) || [];
+  const title = linked || plain || "", own = aboutCourse(c, title), to = `${own}: ${NO_NAME}`;
+  if (!own || title === to) return null;
+  const isNew = /^New course/.test(title), keeps = (l) => isNew && PLAIN_FIELDS.some((f) => l.startsWith(`**${f}:** `));
+  const parts = box.components.slice(1).map((x) => (x.content || "").split("\n").filter(keeps).join("\n")).filter(Boolean);
+  return { flags: CARD, components: plainParts(post.components.map((x) => (x === box ? { ...x, components: [`### ${url ? `[${to}](${url})` : to}`, ...parts].map(textPart) }
+    : x.type === TEXT ? textPart(`Course Maker: ${NO_MAKER}`) : x))) };
+}
+// A post about course c, without its name → what to change on it, or null when it isn't about it, or has it off already.
+// A course's own post had an embed until 2026-12-30, and a run's has one.
 function withoutName(post, c) {
+  if (!hasEmbed(post)) return cardWithoutName(post, c);
   const e = plainEmbed(post.embeds[0]), title = String(e.title || ""), text = String(e.description || "");
-  const own = new RegExp(`^((?:New course|Course|Change to course) ${c.n}(?!\\d)[^:]*):`).exec(title);
+  const own = aboutCourse(c, title);
   if (own) {
-    if (title === `${own[1]}: ${NO_NAME}`) return null;
-    // A new course's keeps what's only numbers and picks
-    const fields = /^New course/.test(title) ? (e.fields || []).filter((f) => ["Map", "Difficulty", "Checkpoints", "Hints", "Elements"].includes(f.name)) : [];
-    return { content: `Course Maker: ${NO_MAKER}`, embeds: [{ ...e, title: `${own[1]}: ${NO_NAME}`, description: "", fields }] };
+    if (title === `${own}: ${NO_NAME}`) return null;
+    const fields = /^New course/.test(title) ? (e.fields || []).filter((f) => PLAIN_FIELDS.includes(f.name)) : [];
+    return { content: `Course Maker: ${NO_MAKER}`, embeds: [{ ...e, title: `${own}: ${NO_NAME}`, description: "", fields }] };
   }
   if (!new RegExp(`Course ${c.n}(?!\\d)`).test(`${title}\n${text}`)) return null;
   const said = `Course ${c.n} ${MAP_FLAGS[c.map][0]} ${NO_NAME}`;
@@ -4406,7 +4447,7 @@ function withoutName(post, c) {
 // The picture in a run's post (see "Run pictures"), and keeping it while its course is hidden → { filename, description }
 // Discord may only list a picture that's in an embed there, not with the post's files.
 function pictureOf(post) {
-  const image = (post.embeds[0] || {}).image || {}, file = (post.attachments || [])[0] || {}, url = file.url || image.url || "";
+  const image = ((post.embeds || [])[0] || {}).image || {}, file = (post.attachments || [])[0] || {}, url = file.url || image.url || "";
   if (!/^https:\/\/(?:cdn|media)\.discordapp\.(?:com|net)\//.test(url)) return null;
   return { url, filename: file.filename || new URL(url).pathname.split("/").pop() || "run.png", description: file.description || image.description || "" };
 }
@@ -4419,7 +4460,8 @@ async function keepPicture(env, post) {
   return { filename: p.filename, description: p.description };
 }
 // A post as it was, with its picture in it again if it's kept
-async function asItWas(env, { id, content, embeds, picture }) {
+async function asItWas(env, { id, content, embeds, components, picture }) {
+  if (components) return { flags: CARD, components, allowed_mentions: { parse: [] } };
   const message = { content, embeds, allowed_mentions: { parse: [] } };
   const file = picture && (await env.PROFILES.get(hiddenPicture(id), "arrayBuffer"));
   if (!file) return message;
@@ -4437,7 +4479,7 @@ async function hidePosts(env, c, job, bot, calls) {
   const change = async (channel, posts) => {
     const all = [];
     for (const post of posts) {
-      const to = post.author && post.author.id === bot && post.embeds && post.embeds[0] && withoutName(post, c), cost = to ? (pictureOf(post) ? 3 : 1) : 0;
+      const to = post.author && post.author.id === bot && (hasEmbed(post) || boxOf(post)) && withoutName(post, c), cost = to ? (pictureOf(post) ? 3 : 1) : 0;
       if (cost > calls.left - 1) break; // 1: keeping what they were
       calls.left -= cost;
       all.push({ post, to });
@@ -4448,7 +4490,7 @@ async function hidePosts(env, c, job, bot, calls) {
       // Not for a course that's deleted: it can't be put back
       if (!isPurged(c)) await env.PROFILES.put(hiddenPosts(c.id) + about[0].post.id, JSON.stringify(await Promise.all(about.map(async ({ post }) => {
         const picture = await keepPicture(env, post).catch((e) => { console.error(`course ${c.n}: couldn't keep a post's picture: ${(e && e.message) || e}`); return null; });
-        return { channel, id: post.id, content: post.content || "", embeds: [plainEmbed(post.embeds[0])], ...(picture ? { picture } : {}) };
+        return { channel, id: post.id, ...(hasEmbed(post) ? { content: post.content || "", embeds: [plainEmbed(post.embeds[0])] } : { components: plainParts(post.components) }), ...(picture ? { picture } : {}) };
       }))));
       for (const { post, to } of about) {
         const took = await changeOn(env, "PATCH", `/channels/${channel}/messages/${post.id}`, { ...to, allowed_mentions: { parse: [] } }, `a post about course ${c.n}`);
@@ -4795,31 +4837,25 @@ async function showBroken(env, text) {
   await saveCopy(env, "game", 60, JSON.stringify(withBroken(d)));
 }
 // Its post in COURSE_EDITS_CHANNEL: in red with the reason quoted at the top when it's marked broken (mark), or in green
-// once it's fixed, with who did it, and the Course Maker line over it (see makersLine), like a change's. mine: the DM
+// once it's fixed, with who did it, like a change's (see courseCard). mine: the DM
 // to its sender, when someone else did it and the post doesn't ping them.
 function brokenPost(c, mark, reason, user, admin, site, mine) {
   const link = `${site}/courses/${c.n}`;
   const name = `${c.flag ? `${c.flag} ` : ""}${titleSafe(c.name)}`;
   const who = c.discord ? byWho(c, user, admin) : `<@${user.id}>${admin ? " (admin)" : ""}`;
-  const ping = mine ? [] : toPing(c);
-  return {
-    ...(mine ? {} : { content: makersLine(c) }),
-    allowed_mentions: { parse: [], users: ping },
-    embeds: [{
-      title: mine ? `Your course ${c.n} ${name} was marked ${mark ? "broken" : "fixed"}` : `Course ${c.n} ${mark ? "marked broken" : "fixed"}: ${name}`,
-      url: link,
-      color: mark ? RED : GREEN,
-      ...(mark ? { description: `**Why**\n>>> ${mdSafe(mark.reason)}` } : reason ? { description: `>>> ${mdSafe(reason)}` } : {}),
-      fields: [
-        { name: mark ? "Marked broken by" : "Marked fixed by", value: who, inline: true },
-        // A field rather than the footer, like deletePost's
-        { name: "What happens now", value: mark ? "It doesn't count for the ratings while it's broken. Its runs stay, and runs can still be sent for it."
-          : "It counts for the ratings again.", inline: false },
-      ],
-      timestamp: new Date().toISOString(),
-    }],
-    components: [{ type: 1, components: [{ type: 2, style: 5, label: "Open course", url: link }] }],
+  const e = {
+    title: mine ? `Your course ${c.n} ${name} was marked ${mark ? "broken" : "fixed"}` : `Course ${c.n} ${mark ? "marked broken" : "fixed"}: ${name}`,
+    url: link,
+    color: mark ? RED : GREEN,
+    ...(mark ? { description: `**Why**\n>>> ${mdSafe(mark.reason)}` } : reason ? { description: `>>> ${mdSafe(reason)}` } : {}),
+    fields: [
+      { name: mark ? "Marked broken by" : "Marked fixed by", value: who, inline: true },
+      // A field rather than the footer, like deletePost's
+      { name: "What happens now", value: mark ? "It doesn't count for the ratings while it's broken. Its runs stay, and runs can still be sent for it."
+        : "It counts for the ratings again.", inline: false },
+    ],
   };
+  return mine ? { allowed_mentions: { parse: [] }, embeds: [{ ...e, timestamp: new Date().toISOString() }], components: [{ type: 1, components: [{ type: 2, style: 5, label: "Open course", url: link }] }] } : courseCard(c, e);
 }
 // edited: it came with other changes, whose post says it (see editPost), so only the DM is sent
 async function afterBroken(env, c, mark, reason, user, admin, site, edited = false) {
@@ -5191,37 +5227,29 @@ const difficultyName = (d) => {
   const [from, to] = String(d || "").split("-");
   return !DIFFICULTY_NAMES[from] ? "Not given" : to ? `Progressive, ${DIFFICULTY_NAMES[from]} → ${DIFFICULTY_NAMES[to]}` : DIFFICULTY_NAMES[from];
 };
-// A course sent from the website, for its post: its fields, then who sent it. Its makers are in the line over the post
-// (see makersLine), so they aren't a field too.
+// A course sent from the website, for its post: its fields, then who sent it. Its makers are in the line under the
+// box (see makersLine), so they aren't a field too.
 function courseFields(c) {
   return [
-    { name: "Course name", value: `${mdSafe(c.name)}${GAP}`, inline: true },
-    { name: "Map", value: `${MAP_FLAGS[c.map][0]} ${MAP_FLAGS[c.map][1]}${GAP}`, inline: true },
-    { name: "Difficulty", value: `${difficultyName(c.difficulty)}${GAP}`, inline: true },
-    { name: "Checkpoints", value: `${c.cps}${GAP}`, inline: true },
-    { name: "Hints", value: `${c.hints}${GAP}`, inline: true },
-    { name: "Elements", value: `${c.elements ? c.elements.toLocaleString("en") : "Unknown"}${GAP}`, inline: true },
+    { name: "Course name", value: `${mdSafe(c.name)}`, inline: true },
+    { name: "Map", value: `${MAP_FLAGS[c.map][0]} ${MAP_FLAGS[c.map][1]}`, inline: true },
+    { name: "Difficulty", value: `${difficultyName(c.difficulty)}`, inline: true },
+    { name: "Checkpoints", value: `${c.cps}`, inline: true },
+    { name: "Hints", value: `${c.hints}`, inline: true },
+    { name: "Elements", value: `${c.elements ? c.elements.toLocaleString("en") : "Unknown"}`, inline: true },
     { name: "Sent by", value: senderOf(c), inline: true },
     { name: "Video", value: c.video ? `[Watch](${c.video})` : "None", inline: true },
   ];
 }
 // Its post in COURSES_CHANNEL as it's published: green, with its number and a button to its board
 function coursePost(c, site) {
-  const link = `${site}/courses/${c.n}`;
-  const ping = toPing(c);
-  return {
-    content: makersLine(c),
-    allowed_mentions: { parse: [], users: ping },
-    embeds: [{
-      title: `New course ${c.n}: ${titleSafe(c.name)}`,
-      url: link,
-      color: GREEN,
-      ...(c.description ? { description: mdSafe(c.description) } : {}),
-      fields: courseFields(c),
-      ...(Date.parse(c.sentAt) ? { timestamp: new Date(c.sentAt).toISOString() } : {}),
-    }],
-    components: [{ type: 1, components: [{ type: 2, style: 5, label: "Open course", url: link }] }],
-  };
+  return courseCard(c, {
+    title: `New course ${c.n}: ${titleSafe(c.name)}`,
+    url: `${site}/courses/${c.n}`,
+    color: GREEN,
+    ...(c.description ? { description: mdSafe(c.description) } : {}),
+    fields: courseFields(c),
+  });
 }
 // The DM that it's live, to whoever published it (mine), tagged or not, and to every maker it tags, besides the ping in
 // its post (user, 2026-12-30): publishing a WIP course ends the DMs about it, and someone who isn't tagged gets no ping.
@@ -5300,19 +5328,20 @@ const editShown = (x, k, spawn = false) => (k === "map" ? (MAP_FLAGS[x.map] ? `$
   : k === "lobby" ? lobbyShown(x)
   : k === "author" ? madeBy(x) || "None"
   : mdSafe(String(x[k] || "")) || "None");
-// Its text hints' changes, a checkpoint a line: one taken off (−), one added (+), and one whose text changed (from → to)
+// Its text hints' changes, as lines, one for each checkpoint: one taken off (−), one added (+), and one whose text changed (from → to)
 function hintChanges(was, c) {
   const of = (x) => new Map((Array.isArray(x.hintTexts) ? x.hintTexts : []).map((h) => [h.cp, String(h.text).replace(/\n/g, " ")]));
   const a = of(was), b = of(c);
   return [...new Set([...a.keys(), ...b.keys()])].sort((x, y) => x - y).flatMap((cp) => !b.has(cp) ? [`− CP ${cp}: ${mdSafe(a.get(cp))}`]
-    : !a.has(cp) ? [`+ CP ${cp}: **${mdSafe(b.get(cp))}**`] : a.get(cp) !== b.get(cp) ? [`CP ${cp}: ${mdSafe(a.get(cp))} → **${mdSafe(b.get(cp))}**`] : []).join("\n") || "None";
+    : !a.has(cp) ? [`+ CP ${cp}: **${mdSafe(b.get(cp))}**`] : a.get(cp) !== b.get(cp) ? [`CP ${cp}: ${mdSafe(a.get(cp))} → **${mdSafe(b.get(cp))}**`] : []);
 }
 // What changed, from what to what, a field each. A layout's spawn is on both sides when either is team 2's, and on
 // neither when both are team 1's, as nearly every course's is (and a deathmatch map has no team spawns).
 // The same on both sides (a new layout with as many of everything as the old one) is said once.
 const onceOrBoth = (x, y) => (x === y ? x : `${x} → **${y}**`);
-const editFields = (was, c, changed) => changed.map((k) => ({ name: EDIT_LABELS[k],
-  value: (k === "hintTexts" ? hintChanges(was, c) : onceOrBoth(...[was, c].map((x) => editShown(x, k, was.team === 2 || c.team === 2)))).slice(0, 1024), inline: !["description", "layout", "lobby", "hintTexts"].includes(k) }));
+// most: how many letters the text hints' list can have.
+const editFields = (was, c, changed, most) => changed.map((k) => ({ name: EDIT_LABELS[k],
+  value: k === "hintTexts" ? cutLines(hintChanges(was, c), most) || "None" : onceOrBoth(...[was, c].map((x) => editShown(x, k, was.team === 2 || c.team === 2))), inline: !["description", "layout", "lobby", "hintTexts"].includes(k) }));
 // What a new layout changed, from the exports before and after, as layoutChanges gives it, or null when that can't be told
 // (one of 1–15's first layouts without a base has no export)
 async function layoutLog(env, was, c) {
@@ -5328,27 +5357,16 @@ async function layoutLog(env, was, c) {
 }
 /* That as fields, git-style like the Edit form's last change and the DMs about WIP courses (see wipFields), in the same
    order. room: how many letters all their lists can have. Each gets an equal share of it, and what a short one leaves goes
-   to the longer ones. A list too long for one field goes on in the next, which has no name. */
-const FIELD_LIST = 1000; // letters of a list in one field, which takes 1,024 with the code block around it
+   to the longer ones. */
 function logFields(log, room) {
   const lists = [...log.settings.map(settingInWords).map(([name, x, y]) => [name, [`- ${x}`, `+ ${y}`]]), ["Checkpoints", cpsInWords(log.cps)], ["Hints", hintsInWords(log.hints)]]
-    .filter(([, lines]) => lines.length)
-    // A line that's too long for a field on its own goes on in the next line
-    .map(([name, lines]) => ({ name, lines: lines.flatMap((l) => (l.length <= FIELD_LIST ? [l] : l.match(/.{1,980}(?:,|$)/g) || [])) }));
-  const size = ({ lines }) => lines.join("\n").length;
-  [...lists].sort((a, b) => size(a) - size(b)).forEach((x, i) => {
+    .filter(([, lines]) => lines.length).map(([name, lines]) => ({ name, lines, size: lines.join("\n").length }));
+  [...lists].sort((a, b) => a.size - b.size).forEach((x, i) => {
     const share = Math.floor(room / (lists.length - i));
-    x.text = size(x) <= share ? x.lines.join("\n") : cutLines(x.lines, share);
+    x.text = x.size <= share ? x.lines.join("\n") : cutLines(x.lines, share);
     room -= x.text.length;
   });
-  return lists.flatMap(({ name, text }) => {
-    const parts = [""];
-    for (const l of text.split("\n")) {
-      const last = parts.at(-1);
-      if (last && last.length + 1 + l.length > FIELD_LIST) parts.push(l); else parts[parts.length - 1] = last ? `${last}\n${l}` : l;
-    }
-    return parts.map((part, i) => ({ name: i ? "\u200b" : name, value: `\`\`\`diff\n${part}\n\`\`\``, inline: false }));
-  });
+  return lists.map(({ name, text }) => ({ name, value: `\`\`\`diff\n${text}\n\`\`\``, inline: false }));
 }
 // Why it changed, in a quote of its own at the top: for a new layout or map, and for every undo and redo; and why it's
 // broken, when it's marked broken with the change (broke). With both, each is a quote of its own, a line each.
@@ -5360,56 +5378,49 @@ const editWhy = (changed, reason, step, broke) => {
   ].filter(Boolean);
   return whys.length ? { description: whys.map(([head, why]) => `**${head}**\n${whys.length > 1 ? mdSafe(why).replace(/^/gm, "> ") : `>>> ${mdSafe(why)}`}`).join("\n") } : {};
 };
-// Discord turns down a whole post when an embed's description is over 4,096 letters, or all its text is over 6,000,
-// or it has over 25 fields
+// Discord turns down a whole post when an embed's description is over 4,096 letters, or all its text is over 6,000
 const embedText = (e) => [e.title, e.description, ...(e.fields || []).flatMap((f) => [f.name, f.value])].join("").length;
-const embedFits = (e) => (e.description || "").length <= 4096 && embedText(e) <= 6000 && (e.fields || []).length <= 25;
+const embedFits = (e) => (e.description || "").length <= 4096 && embedText(e) <= 6000;
 // step: { how: "undo" or "redo", swapped } for an undo or redo (see "Undoing a change"); broke: { mark } when it's
 // marked broken (mark: its mark) or fixed (mark: null) with the change, in red or green then, like brokenPost; log: what a
 // new layout changed (see layoutLog), or null
 function editPost(was, c, changed, user, admin, reason, site, archived, step = null, broke = null, log = null) {
   const link = `${site}/courses/${c.n}`;
-  const ping = toPing(c);
-  const fields = editFields(was, c, changed);
-  const embed = {
-    title: step ? `Change to course ${c.n} ${step.how === "redo" ? "redone" : "undone"}: ${titleSafe(c.name)}`
-      : `Course ${c.n} changed${broke ? ` and marked ${broke.mark ? "broken" : "fixed"}` : ""}: ${titleSafe(c.name)}`,
-    url: link,
-    color: !broke ? BLUE : broke.mark ? RED : GREEN,
-    ...editWhy(changed, reason, step, broke),
-    fields: [...fields,
-      ...(broke ? [{ name: broke.mark ? "Marked broken" : "Marked fixed", value: broke.mark ? "It doesn't count for the ratings while it's broken. Its runs stay, and runs can still be sent for it."
-        : "It counts for the ratings again.", inline: false }] : []),
-      ...(archived ? [{ name: "Runs archived", value: `${archived.runs} run${archived.runs === 1 ? "" : "s"} onto [legacy board ${archived.i}](${link}/leaderboard/legacy/${archived.i}), ${archived.from} to ${archived.to}. The board starts empty.`, inline: false }] : []),
-      ...(step && step.swapped ? [swapField(step.swapped, link)] : []),
-      { name: step ? (step.how === "redo" ? "Redone by" : "Undone by") : "Changed by", value: byWho(c, user, admin), inline: true }],
-    timestamp: new Date().toISOString(),
+  // What the new layout changed goes after its counts and the lobby
+  const at = 1 + Math.max(...["layout", "lobby"].map((k) => changed.indexOf(k)));
+  // With the text hints' list up to most letters, and what the layout changed up to room
+  const card = ([most, room], why = reason) => {
+    const fields = editFields(was, c, changed, most);
+    return courseCard(c, {
+      title: step ? `Change to course ${c.n} ${step.how === "redo" ? "redone" : "undone"}: ${titleSafe(c.name)}`
+        : `Course ${c.n} changed${broke ? ` and marked ${broke.mark ? "broken" : "fixed"}` : ""}: ${titleSafe(c.name)}`,
+      url: link,
+      color: !broke ? BLUE : broke.mark ? RED : GREEN,
+      ...editWhy(changed, why, step, broke),
+      fields: [...fields.slice(0, at), ...(log ? logFields(log, room) : []), ...fields.slice(at),
+        ...(broke ? [{ name: broke.mark ? "Marked broken" : "Marked fixed", value: broke.mark ? "It doesn't count for the ratings while it's broken. Its runs stay, and runs can still be sent for it."
+          : "It counts for the ratings again.", inline: false }] : []),
+        ...(archived ? [{ name: "Runs archived", value: `${archived.runs} run${archived.runs === 1 ? "" : "s"} onto [legacy board ${archived.i}](${link}/leaderboard/legacy/${archived.i}), ${archived.from} to ${archived.to}. The board starts empty.`, inline: false }] : []),
+        ...(step && step.swapped ? [swapField(step.swapped, link)] : []),
+        { name: step ? (step.how === "redo" ? "Redone by" : "Undone by") : "Changed by", value: byWho(c, user, admin), inline: true }],
+    });
   };
-  // What the new layout changed goes after its counts and the lobby, as much of it as fits. A long reason leaves it at least
-  // 1,000 letters.
-  if (log) {
-    const at = 1 + Math.max(...["layout", "lobby"].map((k) => changed.indexOf(k))), rest = embed.fields;
-    for (let room = 5500; room >= 1000; room -= 250) {
-      embed.fields = [...rest.slice(0, at), ...logFields(log, room), ...rest.slice(at)];
-      if (embedFits(embed)) break;
-    }
+  // As much of the lists as fits with the whole reason, down to 1,000 letters each
+  for (let room = 3500; room >= 1000; room -= 250) {
+    const all = card([1000, room]);
+    if (cardFits(all)) return all;
   }
-  // A long reason is cut to what fits, with a … (the course keeps all of it)
-  if (reason && !embedFits(embed)) {
-    const said = [...reason], cut = (n) => editWhy(changed, `${said.slice(0, n).join("").trimEnd()}…`, step, broke);
-    let most = 0;
-    for (let over = said.length; over - most > 1;) {
-      const n = (most + over) >> 1;
-      if (embedFits({ ...embed, ...cut(n) })) most = n; else over = n;
-    }
-    Object.assign(embed, cut(most));
+  // Or else the reason is cut to what fits, with a … (the course keeps all of it), and the lists are only shorter when
+  // that would leave less than 600 letters of it
+  const said = [...reason], short = (n) => (n < said.length ? `${said.slice(0, n).join("").trimEnd()}…` : reason);
+  const sizes = [[1000, 1000], [400, 1000], [100, 1000], [100, 400], [60, 60]];
+  const size = sizes.find((x) => cardFits(card(x, short(600)))) || sizes.at(-1);
+  let most = 0;
+  for (let over = said.length + 1; over - most > 1;) {
+    const n = (most + over) >> 1;
+    if (cardFits(card(size, short(n)))) most = n; else over = n;
   }
-  return {
-    content: makersLine(c),
-    allowed_mentions: { parse: [], users: ping },
-    embeds: [embed],
-    components: [{ type: 1, components: [{ type: 2, style: 5, label: "Open course", url: link }] }],
-  };
+  return card(size, short(most));
 }
 async function postEdit(env, was, c, changed, user, admin, reason, site, archived, known, step = null, broke = null) {
   // Map Maker for whoever it tags newly, its sender too

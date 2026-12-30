@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-import { ADMIN, BROKEN, COURSES, MOD, OTHER, PLAYER, REPO, course, makeSite } from "./harness.mjs";
+import { ADMIN, BROKEN, COURSES, MOD, OTHER, PLAYER, REPO, cardOf, course, makeSite } from "./harness.mjs";
 
 const I = createRequire(import.meta.url)("../../editor/import.js");
 // A new course's export, as the page sends it
@@ -116,10 +116,10 @@ test("a tagged maker can go by another name than their Discord one", async () =>
   assert.equal(line(site).edits.at(-1).by, "maker");
 });
 
-test("the line over a post names its course makers", async () => {
+test("the line under a post names its course makers", async () => {
   const said = async (site, more) => {
     assert.equal((await edit(site, PLAYER, { ...more, name: "Renamed" })).status, 200);
-    return site.posts.filter((p) => p.channel === "edits").at(-1).content;
+    return site.posts.filter((p) => p.channel === "edits").map(cardOf).at(-1).makers;
   };
   assert.equal(await said(tagged()), `Course Maker: <@${OTHER.id}>`);
   assert.equal(await said(three(), AS_IS), `Course Makers: <@${OTHER.id}>, Spiz, & <@${MOD.id}>`);
@@ -134,9 +134,11 @@ test("a new course's post has its name beside its map, and its makers once", asy
     const { status, body } = await site.post("/api/courses/submit", PLAYER, { log: LOG, name: "Fresh-one", author, makers, map: "hanamura", difficulty: "", description: "", video: "" });
     assert.equal(status, 200, JSON.stringify(body));
     const [p] = site.posts.filter((x) => x.channel === "courses");
-    assert.deepEqual(p.embeds[0].fields.map((f) => f.name), ["Course name", "Map", "Difficulty", "Checkpoints", "Hints", "Elements", "Sent by", "Video"]);
-    assert.equal(p.embeds[0].fields[0].value, "Fresh\\-one\n\u200b");
-    return [p.content, p.allowed_mentions.users];
+    const card = cardOf(p);
+    assert.deepEqual(card.under, [10, 1]); // the makers, then the button
+    assert.deepEqual(card.fields.map((f) => f.name), ["Course name", "Map", "Difficulty", "Checkpoints", "Hints", "Elements", "Sent by", "Video"]);
+    assert.equal(card.fields[0].value, "Fresh\\-one");
+    return [card.makers, p.allowed_mentions.users];
   };
   assert.deepEqual(await post("@Other", MAKERS), [`Course Maker: <@${OTHER.id}>`, [OTHER.id]]);
   assert.deepEqual(await post("Someone", []), ["Course Maker: Someone", []]);

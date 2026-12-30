@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-import { COURSES, PLAYER, makeSite } from "./harness.mjs";
+import { COURSES, PLAYER, cardOf, makeSite } from "./harness.mjs";
 const I = createRequire(import.meta.url)("../../editor/import.js");
 
 const text = I.courseData(I.readCourseData(JSON.stringify({ ballkourCourse: 1, name: "Hundred", author: "Someone", map: "Hanamura", mode: "Skirmish",
@@ -43,7 +43,7 @@ test("its export, post, and Undo have the team", async () => {
   assert.equal(status, 200, JSON.stringify(body));
   assert.deepEqual([body.changed, line(site).team], [["layout"], 2]);
   assert.match(site.read(`exports/${line(site).export}.txt`), /^editor export team 2$/m);
-  const last = () => site.posts.filter((p) => p.channel === "edits").at(-1).embeds[0].fields.find((f) => f.name === "Layout").value;
+  const last = () => site.posts.filter((p) => p.channel === "edits").map(cardOf).at(-1).fields.find((f) => f.name === "Layout").value;
   assert.equal(last(), "2 checkpoints, 0 hints, team 1's spawn → **2 checkpoints, 0 hints, team 2's spawn**");
   assert.equal((await site.post("/api/courses/undo", PLAYER, { id: "100", reason: "back" })).status, 200);
   assert.equal("team" in line(site), false);
@@ -58,7 +58,7 @@ test("its export, post, and Undo have the team", async () => {
 test("a new layout's elements are compared with the old one's as counted now, in its post and Undo's", async () => {
   const site = makeSite();
   await edit(site, { log: lines(text), elements: 28515 });
-  const last = () => site.posts.filter((p) => p.channel === "edits").at(-1).embeds[0].fields.find((f) => f.name === "Layout").value;
+  const last = () => site.posts.filter((p) => p.channel === "edits").map(cardOf).at(-1).fields.find((f) => f.name === "Layout").value;
   const moved = lines(text.replace("[10, 1, 2]", "[12, 1, 2]"));
   assert.equal((await edit(site, { log: moved, elements: 25533, elementsWas: 24825 })).status, 200);
   assert.equal(last(), "2 checkpoints, 0 hints, 24,825 elements → **2 checkpoints, 0 hints, 25,533 elements**");
