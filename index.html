@@ -13813,7 +13813,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
      as the layout, and the rest of the form stays. Paste reads the clipboard; where the browser won't let the
      page do that, a box opens to paste into. Only what the text has changes, each as its field allows.
      Without a layout in it (text from before 2026-12-27 left out one that hadn't changed), the map, lobby, and text hints are for the layout of the course it was copied from
-     ("course", its number, or null for a new one), so another course's form leaves them out. */
+     ("course", its number, or "Unpublished" for a new one), so another course's form leaves them out. */
   // Until 2026-12-27 Made by was "author", as the course says it, with only the tagged ones in "makers". Still read.
   const scOldMakers = (d) => typeof d.author === "string" && !(Array.isArray(d.makers) && d.makers.some((m) => typeof m === "string"));
   const scMakerOk = (m) => typeof m === "string" || (!!m && typeof m.id === "string" && typeof m.name === "string");
@@ -13834,7 +13834,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const wrong = lib.detailsWrong(d);
     if (wrong) throw new Error(wrong);
     let hints;
-    // As the form has it
+    // As the form has them
+    if (lib.isUnpublished(d.course)) d.course = null;
     if (typeof d.lobby === "string" && lib.isDefault(d.lobby)) d.lobby = { spot: null, angle: 0, tilt: 0 };
     else if (d.lobby && typeof d.lobby === "object" && lib.isDefault(d.lobby.spot)) d.lobby.spot = null;
     try { hints = lib.detailsHints(text); } catch (e) { throw new Error(e.detail || e.message); }
@@ -13886,6 +13887,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   }
   function scDetailsText(now = scDetailsNow()) {
     const { hintTexts, ...rest } = now.d, data = now.data;
+    // In words, as courseWord in editor/import.js has it, which may not be loaded yet
+    if (rest.course === null) rest.course = "Unpublished";
     // Its spot in words, as in the course data (lobbyWords in editor/import.js, which is loaded once there's a lobby)
     if (rest.lobby) rest.lobby = window.BallkourImport.lobbyWords(rest.lobby);
     // Each tagged maker on one line, and a list of only one on its own, as stackedMakers in editor/import.js has them,
