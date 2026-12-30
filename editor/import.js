@@ -347,6 +347,9 @@
     return course;
   }
 
+  // Where a hint's grapple landed, or null for an action with no such place (a jump or a piledrive). A code with a
+  // grapple in the hint gives those vect(0, 0, 0), and so does the log of a course made from one.
+  const anchorOf = (a) => (a && a.some((n) => n) ? a : null);
   // The hint recordings in "hint <cp> start/points/action/end" lines: [cp, points, times, actions, anchors] for each
   // CP's last complete one (tools/hints.py recordings_from_log). A points line has <time> <location> for each of
   // its points; builds before 2026-12-21's log one a line, as point lines
@@ -366,7 +369,7 @@
         }
       } else if (kind === "action") {
         current[cp][3].push(values.slice(0, 3));
-        current[cp][4].push(values.length >= 6 ? values.slice(3, 6) : null);
+        current[cp][4].push(values.length >= 6 ? anchorOf(values.slice(3, 6)) : null);
       } else {
         const [count, points, times, actions, anchors] = current[cp];
         delete current[cp];
@@ -656,7 +659,7 @@
             const times = data.slice(k, (k += Math.ceil(count / 3))).flat().slice(0, count);
             const actions = data.slice(k, (k += actionCount));
             const anchors = data.slice(k, (k += anchorCount));
-            ex.hints.push([cp, points, times, actions, actions.map((_, a) => anchors[a] || null)]);
+            ex.hints.push([cp, points, times, actions, actions.map((_, a) => anchorOf(anchors[a]))]);
           }
           cp++;
         }
@@ -1640,6 +1643,13 @@ rule "Checkpoints":
       return /\S/.test(pad) || withoutNotes(row) !== row ? row : put(JSON.parse(row), pad).replace(/\n/g, end);
     });
   }
+  // A recorded hint's text with null for each action with no anchor (see anchorOf), which could say [0, 0, 0] until
+  // 2026-12-29. A list with a comment in it stays as it's written.
+  function nullAnchors(text) {
+    const at = valueAt(text, "anchors"), list = at && text.slice(...at);
+    if (!at || withoutNotes(list) !== list) return text;
+    return text.slice(0, at[0]) + list.replace(/\[\s*-?0(?:\.0+)?(?:\s*,\s*-?0(?:\.0+)?){2}\s*\]/g, "null") + text.slice(at[1]);
+  }
   // Course data with each checkpoint's "cp" as its place in the list, put in where it's missing (text from before
   // 2026-12-26 has none), its abilities, rules, and colors in words (numbers until 2026-12-29), its objects in
   // a list for each kind (listedObjects), its mark, number, and hints by their names now, and its checkpoints and
@@ -1659,7 +1669,9 @@ rule "Checkpoints":
       const row = wordedCp(was, rows[i]), at = valueAt(row, "cp");
       return at ? row.slice(0, at[0]) + i + row.slice(at[1]) : `{ "cp": ${i},${row.slice(1)}`;
     });
-    return withBlocks(withBlocks(text, "checkpoints", rows, cpBlock), HINTS_KEY, data[HINTS_KEY] || data[OLD_HINTS_KEY], hintBlock);
+    const hints = data[HINTS_KEY] || data[OLD_HINTS_KEY];
+    if (isRows(hints) && valueAt(text, HINTS_KEY)) text = withRows(text, HINTS_KEY, nullAnchors);
+    return withBlocks(withBlocks(text, "checkpoints", rows, cpBlock), HINTS_KEY, hints, hintBlock);
   }
   // What course data's layout is, the same for two with the same one, whatever comments, name, maker, and map they have
   const layoutKey = (text) => JSON.stringify(exportLines(readCourseData(text)).filter(([kind]) => !["course", "author", "map"].includes(kind)));
@@ -1810,7 +1822,7 @@ rule "Checkpoints":
       const times = h.times.map((t, n) => num(t, `${w}'s time ${n}`, 0));
       const actions = (Array.isArray(h.actions) ? h.actions : h.actions === undefined ? [] : wrong(`${w}'s "actions" should be a list [ … ]`)).map((a, n) => vec(a, `${w}'s action ${n}`));
       const anchors = h.anchors === undefined ? actions.map(() => null) : Array.isArray(h.anchors) && h.anchors.length === actions.length
-        ? h.anchors.map((a, n) => (a === null ? null : vec(a, `${w}'s anchor ${n}`))) : wrong(`${w}'s "anchors" should be a list of ${actions.length}, one an action (null for none)`);
+        ? h.anchors.map((a, n) => (a === null ? null : anchorOf(vec(a, `${w}'s anchor ${n}`)))) : wrong(`${w}'s "anchors" should be a list of ${actions.length}, one an action (null for none)`);
       return [cp, points, times, actions, anchors];
     });
     ex.hints.sort((a, b) => a[0] - b[0]);
