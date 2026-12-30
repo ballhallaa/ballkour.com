@@ -130,3 +130,36 @@ test("its files have them, included right after its recorded hints, and only whe
   assert.match(file, /word\\nword|word\\nEnd/);
   for (const more of [{}, { hintTexts: [] }]) assert.deepEqual([files(more)[0].includes("hint-texts"), files(more)[1]], [false, undefined]);
 });
+
+/* A code to play, as OverPy decompiles it, with only what parseCode reads: 4 checkpoints 10 m apart, and these rules with
+   its text hints */
+function codeWith(...hintRules) {
+  const chars = [[0x2190, 0x21ff], [0x2200, 0x22ff], [0x2500, 0x257f]].flatMap(([a, b]) => Array.from({ length: b - a + 1 }, (_, i) => String.fromCharCode(a + i))), base = chars.length;
+  const num = (n) => { const v = Math.round((n + Math.floor((base * base) / 200)) * 100); return chars[v % base] + chars[Math.floor(v / base)]; };
+  const pack = (list) => JSON.stringify(list.map((v) => v.map(num).join("")).join("0"));
+  const cps = [0, 1, 2, 3].flatMap((i) => (i < 3 ? [[i * 10, 1, 2], [1, 0, 1], [0, 0, 0]] : [[30, 1, 2]]));
+  const settings = { main: { description: "Course [WIP] ● Fresh \nBy Someone \n\nv2026.12.29" }, lobby: { team1Slots: 1 }, gamemodes: { skirmish: { enabledMaps: ["hanamura"] } } };
+  return `settings ${JSON.stringify(settings, null, 4)}\n
+rule "Course: Checkpoints":
+    D = []
+    D[0] = 2.5
+    F = ${pack(cps)}
+${hintRules.map((lines, i) => `\nrule "Course: Hint Texts (CPs ${i})":\n${lines.map((l) => `    ${l}\n`).join("")}`).join("")}
+rule "Checkpoint: Expand Data":
+${["A", "B", "C", "F"].map((x) => `    S = ${x}\n    unpack()\n`).join("")}`;
+}
+
+test("a code to play gives its text hints back, with only the lines that were typed", () => {
+  const long = `${"word ".repeat(30).trim()}\nEnd, "quoted", [1]`, broken = I.hintLines(long).join("\n");
+  assert.equal(broken.split("\n").length, 4);
+  // One over 128 characters is split, as the Workshop's strings are
+  const split = `${JSON.stringify(broken.slice(0, 100)).slice(0, -1)}{0}".format(${JSON.stringify(broken.slice(100))})`;
+  const first = ["BZ[false] = [null, 1]", `BZ[true] = ["Swing", ${split}]`];
+  const ex = I.parseCode(codeWith(first, ["BZ[false].append([2])", 'BZ[true].append(["A\\nB"])']));
+  assert.deepEqual([ex.cps.length, ex.name, ex.hintTexts], [4, "Fresh", [{ cp: 0, text: "Swing" }, { cp: 1, text: long }, { cp: 2, text: "A\nB" }]]);
+  // Without any, or with ones that were changed by hand, the course is still read
+  for (const code of [codeWith(), codeWith(["BZ[false] = [0, 1]", 'BZ[true] = ["Swing"]']), codeWith(["BZ[false] = x"])]) {
+    const none = I.parseCode(code);
+    assert.deepEqual([none.cps.length, "hintTexts" in none], [4, false]);
+  }
+});

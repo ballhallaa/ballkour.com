@@ -466,7 +466,7 @@
      by where it is: the course's Checkpoints rule sets cpDefaults first (X = [] then X[i] = …), then cps and the
      other blocks as hintPack strings; Checkpoint: Expand Data unpacks cpExtraOrbs, cpSizes, cpLandings, cps, then
      cpRules and cpObjects (when the course has them), each with "<scratch> = <block>" then a subroutine call;
-     cpObjects is the one it reads in pairs. */
+     cpObjects is the one it reads in pairs. A code to play has the course's text hints too, as hintTexts (textHintsOf). */
 
   // hintPack's alphabet (the game's src/hint-pack.js): 2 symbols a number, 6 a vector, a "0" between vectors
   const PACK_ALPHABET = [[0x2190, 0x21ff], [0x2200, 0x22ff], [0x2500, 0x257f]]
@@ -530,6 +530,17 @@
     return value;
   }
 
+  // What's in a list as OverPy decompiles it, each as its text
+  function listOf(text) {
+    if (!/^\[.*\]$/.test(text)) throw new Error("code");
+    const out = [""];
+    let depth = 0;
+    for (const [part] of text.slice(1, -1).matchAll(/"(?:[^"\\]|\\.)*"|[^"]/g)) {
+      if (/^[[(]$/.test(part)) depth++; else if (/^[\])]$/.test(part)) depth--;
+      if (part === "," && !depth) out.push(""); else out[out.length - 1] += part;
+    }
+    return out.map((x) => x.trim()).filter(Boolean);
+  }
   // Which variable is which block (above): { cps: "F", cpExtraOrbs: "HB", … }
   function blockNames(expand, cps) {
     const reads = [];
@@ -666,7 +677,24 @@
       }
     }
     ex.hints.sort((a, b) => a[0] - b[0]);
+    const texts = textHintsOf(rules).filter((h) => h.cp < lastCp);
+    if (texts.length) ex.hintTexts = texts;
     return ex;
+  }
+  // Its text hints, [{ cp, text }], which only a code to play has (withHintTexts): each rule has the checkpoints' numbers, then
+  // their texts. Rules that aren't like that were changed by hand, and the course is read without them.
+  function textHintsOf(rules) {
+    const out = [];
+    try {
+      for (const [name, body] of Object.entries(rules)) {
+        if (!/^(?:\w+: )?Hint Texts\b/.test(name)) continue;
+        const lists = body.map((line) => /^\s+\w+\[(\w+)\](?: = |\.(?:append|concat)\()(\[.*\])\)?$/.exec(line)).filter(Boolean);
+        const [cps, texts] = [0, 1].map((k) => listOf(lists.find((m) => valueOf(m[1]) === k)[2]));
+        if (cps.length !== texts.length) throw new Error("code");
+        cps.forEach((cp, i) => out.push({ cp: valueOf(cp), text: unbroken(stringOf(texts[i])) }));
+      }
+    } catch (e) { return []; }
+    return out;
   }
 
   /* ---------- Hints (tools/hints.py simplify) ---------- */
@@ -1133,6 +1161,8 @@ rule "Checkpoints":
     }
     return lines;
   }
+  // And back, from the lines in a code: one ends where it was typed to, unless the next line's first word wouldn't have fit on it
+  const unbroken = (text) => text.split("\n").reduce((out, line, i, lines) => out + (lines[i - 1].length + 1 + line.split(" ")[0].length > HINT_LINE ? " " : "\n") + line);
   // The course's main file (its text) and its hint-texts.opy (or null for none), with these hints ([{ cp, text }]):
   // the main file includes it after hints.opy, or not at all without any
   function withHintTexts(mainText, mainName, hints) {
@@ -1469,7 +1499,7 @@ rule "Checkpoints":
      along when the checkpoint's moved, copied, or taken out. One with no checkpoint to be in (none yet, one the course
      hasn't got, its finish, or one that already has a hint) is in "hintTexts", a list between the course data's checkpoints and hintEffects.
      Until then all of them were in a list like that in the form's details, which is still read, and still where they are
-     when there's no course data to put them in. The game's log and the course readCourseData gives have none of them:
+     when there's no course data to put them in. The game's log and the course readCourseData gives have none of them (a code to play does: textHintsOf):
      the page keeps them apart (detailsHints), takes them out of the text to read or compare the layout (takeHints), and
      puts them back in (putHints). */
   const HINTS_MOST = 100, HINT_MOST = 200; // as in cloudflare/worker.js
