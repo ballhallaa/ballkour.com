@@ -329,8 +329,12 @@ test("the format's version is courseDataVersion, and older copies that call it b
   const details = `{\n  "ballkourDetails": 1,\n  "courseData": ${old(text).trim()}\n}\n`;
   assert.ok(I.isCourseData(details));
   assert.deepEqual(I.readCourseData(details), I.readCourseData(text));
-  for (const wrong of [text.replace('"courseDataVersion": 1', '"courseDataVersion": 2'), old(text).replace('"ballkourCourse": 1', '"ballkourCourse": 2'), text.replace('"courseDataVersion": 1,', "")])
+  for (const wrong of [text.replace('"courseDataVersion": 1', '"courseDataVersion": 2'), old(text).replace('"ballkourCourse": 1', '"ballkourCourse": 2')])
     assert.throws(() => I.readCourseData(wrong), (e) => e.detail === '"courseDataVersion" should be 1');
+  for (const gone of [text.replace('"courseDataVersion": 1,', ""), text.replace('"courseDataVersion"', '""')]) {
+    assert.ok(I.isCourseData(gone));
+    assert.throws(() => I.latestExport(gone), (e) => e.detail === 'The course data needs "courseDataVersion": 1');
+  }
 });
 
 test("the recorded hints are hintEffects, and older copies that call them hints still work", () => {

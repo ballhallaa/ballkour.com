@@ -48,6 +48,50 @@ test("another maker goes in the list of makers, where the tagged ones stay tagge
   assert.deepEqual(JSON.parse(I.withoutNotes(I.textWith(details, "lobby", null))).makers, [TAGGED, "C", "D"]);
 });
 
+test("details whose own mark is missing or wrong say so, not that their course data's is", () => {
+  const says = (text) => { try { I.readCourseData(text); } catch (e) { return e.detail; } return "reads"; };
+  const need = 'The details need "detailsVersion": 1', should = '"detailsVersion" should be 1';
+  for (const now of [details, I.tidyText(details)]) {
+    assert.equal(says(now), "reads");
+    assert.equal(says(now.replace('"detailsVersion"', '"ballkourDetails"')), "reads");
+    for (const [was, to, said] of [['"detailsVersion"', '""', need], ['"detailsVersion"', '"detailVersion"', need], ['"detailsVersion": 1,', "", need], ['"detailsVersion": 1', '"detailsVersion": 2', should],
+      ['"courseDataVersion"', '""', 'The course data needs "courseDataVersion": 1'], ['"courseDataVersion": 1', '"courseDataVersion": 2', '"courseDataVersion" should be 1']])
+      assert.equal(says(now.replace(was, to)), said);
+  }
+  assert.equal(I.detailsWrong(JSON.parse(I.withoutNotes(data))), "");
+});
+
+test("a key that's blank or misspelled is never left out without a word, and it's the one that gets the blame", () => {
+  const course = I.courseData(I.readCourseData(JSON.stringify({ courseDataVersion: 1, name: "R", map: "Rialto", mode: "Skirmish", team: 2, lobby: { spot: [1, 2, 3], angle: 9, tilt: 1 },
+    checkpoints: [{ at: [0, 1, 2], grapples: 1, cooldown: 5, piledriver: true, ring: 2, endRing: 3, landing: [1, 2, 3], freewalk: "On", bhops: 2, colors: { ring: "Red" }, goalOrbs: [{ at: [1, 2, 3], size: 4 }], antiOrbs: [{ at: [1, 2, 3], size: 4 }] }, { at: [20, 1, 2] }],
+    hintEffects: [{ cp: 0, points: [[0, 1, 2], [3, 1, 2]], times: [0, 1], actions: [], anchors: [] }] })));
+  const whole = I.withoutNotes(I.textWithSet(I.textWithMakers(course, [TAGGED, "C"]), { difficulty: "easy-hard", description: "Hey", video: "https://youtu.be/x", hintTexts: [{ cp: 0, text: "Jump" }, { cp: 1, text: "Last" }] }, []));
+  // As Make a course reads it, and as the Submit form reads its Export
+  const ways = [(text) => I.latestExport(I.plainData(text, () => "")), (text) => I.latestExport(text)];
+  const said = (text, way) => { try { I.detailsHints(text); way(text); } catch (e) { return e.detail; } return ""; };
+  let keys = 0;
+  for (const way of ways) {
+    assert.equal(said(whole, way), "");
+    for (const m of whole.matchAll(/"([A-Za-z]+)"(?=\s*:)/g)) for (const to of ["", `${m[1]}x`]) {
+      const why = said(whole.slice(0, m.index) + JSON.stringify(to) + whole.slice(m.index + m[0].length), way), where = `${m[1]} → "${to}": ${why}`;
+      // It names the key as it's typed, or what it should be, or what it's in
+      assert.ok(why && [`"${to}"`, `"${m[1]}"`, ...(m[1] === "id" || m[1] === "name" ? ['"makers"'] : []), ...(m[1] === "cp" || m[1] === "text" ? ['"hintTexts"'] : [])].some((k) => why.includes(k)), where);
+      if (!m[1].endsWith("Version")) assert.doesNotMatch(why, /needs? "\w+Version"|Version" should/, where);
+      keys++;
+    }
+  }
+  assert.ok(keys > 150, String(keys));
+});
+
+test("a wrong value in the details themselves is said too, and older ones' keys still work", () => {
+  const says = (more) => I.detailsWrong({ detailsVersion: 1, ...more });
+  for (const [more, said] of [[{ name: 5 }, /"name" should be text/], [{ makers: "A" }, /"makers" should be a list/], [{ makers: [{ id: "#K" }] }, /"makers" should be a list/], [{ difficulty: "Eazy" }, /"difficulty" should be "easy"/],
+    [{ difficulty: "hard-easy" }, /"difficulty" should be/], [{ courseData: { courseDataVersion: 1, "": 2, checkpoints: [] } }, /The course has ""/]]) assert.match(says(more), said);
+  for (const more of [{}, { name: null, difficulty: "", makers: ["A", TAGGED] }, { difficulty: "medium-expert", author: "A", hintTexts: [], course: null, lobby: { spot: null, angle: 0, tilt: 0 } },
+    { courseData: { ballkourCourse: 1, course: 3, hints: [], checkpoints: [] } }, { courseData: "editor export start" }]) assert.equal(says(more), "");
+  assert.throws(() => I.readCourseData('{ "detailsVersion": 1, "name": "A" }'), (e) => e.detail === 'The details need "courseData"');
+});
+
 test("the checkpoints are numbered inside the details too", () => {
   const out = I.withData(details, I.numberCps);
   assert.deepEqual(JSON.parse(I.withoutNotes(out)).courseData.checkpoints.map((c) => c.cp), [0, 1]);
