@@ -7,8 +7,9 @@
 
 The course importer (/make-course) and the courses' Get code compile with the game's engine, /data/engine.json, and a
 course's files, /data/course/<n>.json, which this builds from your copy of the game (BALLKOUR_GAME, or a ballkour folder
-next to this one), so you can try them with changes not released to main yet. Without one, they come from ballkour.com
-(main's, with the live data).
+next to this one), so you can try them with changes not released to main yet. Its courses are as they were when you last
+ran its tools/pull_courses.py. Without a copy, or for a course it doesn't have, they come from ballkour.com (main's, with
+the live data).
 
 It serves your copy of the site at the same addresses as ballkour.com (/courses/9/leaderboard, /faq/pausing, /runs/<id>,
 /stats/2026-11-05, /my-stats, /players/<number or name>, …) and gets /data/*.json (the boards, Discord names, member
@@ -86,13 +87,10 @@ def engine_files(game, start=ENGINE_START, keep=lambda path: True):
 
 def course_files(game, n):
     """One of Ballkour's courses, as /data/course/<n>.json has it (buildCourse in cloudflare/worker.js: keep the two
-    in step): its own files, from the file its OverPy leaderboard names (the .opy beside a .json one), or None."""
-    listed = next((c for c in json.loads((game / "tools/leaderboard-bot/courses.json").read_text(encoding="utf-8"))["courses"]
-                   if c["n"] == n), None)
-    if not listed or not re.search(r"\.(opy|json)$", listed.get("file", "")):
-        return None
-    file = re.sub(r"\.json$", ".opy", listed["file"])
-    if not (game / file).exists():
+    in step), or None when your copy of the game doesn't have it. Its own files, from its in-game top 10
+    (leaderboards/<n>-<name>.opy), as the list of courses is only on the game repo's live-data branch."""
+    file = next((f"leaderboards/{f.name}" for f in sorted((game / "leaderboards").glob(f"{n}-*.opy"))), None)
+    if not file:
         return None
     board = (game / file).read_text(encoding="utf-8")
     main_file = re.search(r'^#!mainFile "([^"]+)"', board, re.M)
@@ -112,16 +110,15 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         course = re.match(r"^/data/course/(\d{1,3})\.json$", path)
         if course and GAME:
             found = course_files(pathlib.Path(GAME), int(course[1]))
-            if not found:
-                self.send_error(404)
+            # One your copy doesn't have comes from ballkour.com, below
+            if found:
+                body = json.dumps(found).encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
                 return
-            body = json.dumps(found).encode()
-            self.send_response(200)
-            self.send_header("Content-Type", "application/json; charset=utf-8")
-            self.send_header("Content-Length", str(len(body)))
-            self.end_headers()
-            self.wfile.write(body)
-            return
         # ballkour.com's premade codes aren't your copy of the game's, so Get code compiles here
         if path.startswith("/data/code/") and GAME:
             self.send_error(404)
