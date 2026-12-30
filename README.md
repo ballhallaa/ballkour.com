@@ -284,7 +284,7 @@ A player can have at most 5 claims waiting at once. A name with no unlinked lega
 
 Every player's panel has a short link, `ballkour.com/profile/<number>` (`/players/<number>` until November 2026, which still works). Numbers start at 1, in the order players first ran a course: runs with no date (the legacy ones, from before May 2026) count first, then by date, and players who started on the same day go by how old their Discord account is. New players get the next number. **Picture**, by Copy link in every player's panel, draws their stats as a picture to save, copy, or share, the way a board's Picture does: their rating, place, Top %, Top 10s, Podiums, and Records, every course with their best run there, and their link. Like a board's, its words are in the site's language, or in another one picked with the language button by Save, which changes just the picture.
 
-In their own panel (My profile), **Your link** shows theirs, and **Pick a name** lets them choose one instead: `ballkour.com/profile/<name>`. **Change** picks another, and **Use my number ID** goes back to the number, which it shows in parentheses (**Use my number ID (8)**). A name is up to 32 letters or numbers in any language, plus `-` and `_`, with at least one letter, so a name can never be confused with a number. Nobody else can have the same name (capitals and wide letters like `ｂａｌｌ` count as the same), or pick another player's in-game name or Discord name, or a name that looks official (`NOT_LINKS` in `worker.js`). Each Discord account can change it 5 times a minute (`SUBMIT_LIMIT`). Moderators see **Remove the name** in anyone else's panel whose link has one, which puts that player back on their number, and admins can give it another one (see [What admins can change about a player](#what-admins-can-change-about-a-player)).
+In their own panel (My profile), **Your link** shows theirs, and **Pick a name** lets them choose one instead: `ballkour.com/profile/<name>`. **Change** picks another, and **Use my number ID** goes back to the number, which it shows in parentheses (**Use my number ID (8)**). A name is up to 32 letters or numbers in any language, plus `-` and `_`, with at least one letter, so a name can never be confused with a number. Nobody else can have the same name (capitals and wide letters like `ｂａｌｌ` count as the same), or pick another player's in-game name or Discord name, or a name that looks official (`NOT_LINKS` in `worker.js`). Each Discord account can change it 5 times a minute (`SUBMIT_LIMIT`). Moderators and admins can change anyone's (see [What moderators and admins can change about a player](#what-moderators-and-admins-can-change-about-a-player)).
 
 Both are kept in `links.json` on the game repo's `live-data` branch, one player per line:
 
@@ -308,20 +308,22 @@ Once a player has a run, their own panel (My profile) has **Your name on the boa
 
 It also has **Tell me**, off to start with: Ballkyrie then pings them in the beaten times channel (`BEATEN_CHANNEL` in `cloudflare/wrangler.toml`) when someone's run passes theirs on a course (once it's on the board, so a top-10 run after its check), with their new place. A run that passes several of them makes one post that pings them all. It only turns on for someone who's on our Discord (`setBeaten` and `tellBeaten` in `cloudflare/worker.js`).
 
-### What admins can change about a player
+### What moderators and admins can change about a player
 
-For bad names and the like, admins (`ADMIN_ROLES` in `cloudflare/wrangler.toml`) get **Change this player** in anyone else's panel. It changes, in one save:
+For bad names and the like, moderators (`REVIEWER_ROLES` in `cloudflare/wrangler.toml`) and admins (`ADMIN_ROLES`) get **Change this player** in anyone else's panel. It changes, in one save:
 
-- **Name on the boards**, on every run of theirs and in the in-game top 10s, the same way as when they change it themselves.
-- **Link**: another name for it, or their number when it's left empty.
-- **They can't change their name or link themselves**: both stay as they are until an admin unticks it, and any run they send goes on the boards under that name, whatever they type.
-- **Hide their Discord name and picture on the site**: they show nowhere on the boards, runs, panels, or courses, just the name they play as. It's gone from the page right away in the admin's browser, and for everyone within a few minutes. Someone searching our Discord's members with **@** in Made by can still find them there.
+- **Name on the boards**, on every run of theirs and in the in-game top 10s, the same way as when they change it themselves. Admins type the new one. Moderators get a box to tick instead, which changes it to **BALLKOURER**, or BALLKOURER2, BALLKOURER3, and so on when someone else has that.
+- **Link**: another name for it, or their number when it's left empty. Moderators only get a box that takes the name off.
+- **Prevent them from changing their name or link**: both stay as they are until a moderator or admin unticks it, and any run they send goes on the boards under that name, whatever they type.
+- **Hide their Discord name and picture on the site**: they show nowhere on the boards, runs, panels, or courses, just the name they play as. It's gone from the page right away in the browser it's saved from, and for everyone within a few minutes. Someone searching our Discord's members with **@** in Made by can still find them there.
 
-Ballkyrie sends the player a DM with what changed, the admin's reason if there is one, and where to open a ticket. The box shows who changed them last, when, and why, only to admins. Neither the old name nor the reason goes in the public repo's commit messages, though its history still has the old name on their runs.
+So moderators never type a name for anyone. They also can't change another moderator, an admin, or the owner, or undo what an admin set: a name or link an admin gave (for as long as the player still has it), or the last two boxes once an admin has ticked them or saved with them ticked. While an admin has a player locked, their name and link are the admin's to change too. Admins can change anyone.
 
-A name on the legacy boards that isn't linked to a Discord account has **Change** too, for just the name. It can't be one another unlinked legacy player has, as the two would become one player, and a claim waiting for the old name moves to the new one.
+Every change needs a reason. Ballkyrie sends the player a DM with what changed, the reason, and where to open a ticket. The box shows who changed them last, when, and why, only to moderators and admins. Neither the old name nor the reason goes in the public repo's commit messages, though its history still has the old name on their runs.
 
-What's locked and hidden, and the last 20 changes, are in the `PROFILES` storage under `player:<Discord ID>`, not in the public data. Without it (the test copy), only the name and link can change. Runs already posted on Discord keep the old name, and so do pictures of boards there: delete those posts by hand. `POST /api/player` in `cloudflare/worker.js` does it all.
+A name on the legacy boards that isn't linked to a Discord account has **Change** too, for just the name, with a reason that goes in the log on Discord. It can't be one another unlinked legacy player has, as the two would become one player, and a claim waiting for the old name moves to the new one.
+
+What's locked and hidden, what an admin set, and the last 20 changes, are in the `PROFILES` storage under `player:<Discord ID>`, not in the public data. Without it (the test copy), only the name and link can change. Runs already posted on Discord keep the old name, and so do pictures of boards there: delete those posts by hand. `POST /api/player` in `cloudflare/worker.js` does it all.
 
 ### Stats on Discord profiles
 
