@@ -1129,6 +1129,8 @@
   "dr.hint": "These weren’t saved or published, so this browser keeps them for 30 days. They’re only on this device.",
   "dr.deleteAsk": "Delete {name} from this browser for good?",
   "dr.back": "Your course is back, the way you left it.",
+  "dr.edit": "This browser kept changes to this course from {date} that you didn’t save.",
+  "dr.putBack": "Put them back",
   "wip.title": "WIP courses",
   "wip.save": "Save to WIP courses",
   "wip.saveOver": "Save changes to {name}",

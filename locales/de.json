@@ -1069,6 +1069,8 @@
   "dr.hint": "Diese wurden weder gespeichert noch veröffentlicht, deshalb behält dieser Browser sie 30 Tage lang. Sie sind nur auf diesem Gerät.",
   "dr.deleteAsk": "{name} endgültig aus diesem Browser löschen?",
   "dr.back": "Deine Strecke ist wieder da, so wie du sie verlassen hast.",
+  "dr.edit": "Dieser Browser hat Änderungen an dieser Strecke vom {date} behalten, die du nicht gespeichert hast.",
+  "dr.putBack": "Wieder einsetzen",
   "wip.title": "WIP-Strecken",
   "wip.save": "Unter WIP-Strecken speichern",
   "wip.saveOver": "Änderungen an {name} speichern",

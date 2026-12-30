@@ -1069,6 +1069,8 @@
   "dr.hint": "Tych tras nie zapisano ani nie opublikowano, więc ta przeglądarka przechowuje je przez 30 dni. Są tylko na tym urządzeniu.",
   "dr.deleteAsk": "Usunąć {name} z tej przeglądarki na dobre?",
   "dr.back": "Twoja trasa wróciła w takim stanie, w jakim ją zostawiono.",
+  "dr.edit": "Ta przeglądarka zachowała niezapisane zmiany tej trasy z {date}.",
+  "dr.putBack": "Przywróć je",
   "wip.title": "Trasy WIP",
   "wip.save": "Zapisz w Trasach WIP",
   "wip.saveOver": "Zapisz zmiany w {name}",

@@ -1069,6 +1069,8 @@
   "dr.hint": "Questi non sono stati né salvati né pubblicati, quindi questo browser li conserva per 30 giorni. Sono solo su questo dispositivo.",
   "dr.deleteAsk": "Eliminare {name} da questo browser per sempre?",
   "dr.back": "Il tuo percorso è tornato, come lo avevi lasciato.",
+  "dr.edit": "Questo browser ha conservato modifiche a questo percorso del {date} che non hai salvato.",
+  "dr.putBack": "Ripristinale",
   "wip.title": "Percorsi WIP",
   "wip.save": "Salva in Percorsi WIP",
   "wip.saveOver": "Salva modifiche a {name}",
