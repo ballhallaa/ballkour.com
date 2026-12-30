@@ -62,7 +62,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { loadCourses, rate, combine, standings, playerKey, score, sameRun } from "./ratings.js";
 import { COMPILER, PREMADE } from "./compiler.js";
-import { cpsInWords, hintsInWords, layoutChanges, settingInWords, textChanges } from "./course-log.js";
+import { cpsInWords, hintsInWords, layoutChanges, savedLobby, settingInWords, textChanges } from "./course-log.js";
 
 const GUILD_ID = "1212553452283101245";
 // Where players open a ticket on our Discord, linked in the bot's messages about runs and claims turned down
@@ -3083,7 +3083,8 @@ async function courseDataOf(request, env) {
      wip-courses.json   { "courses": [{ id, v (its version, one more each save), owner and ownerName, name, map, author,
                         makers: [{ id, name }], cps (0 for one that's only been started: what's picked of its map, team,
                         and makers, with nothing built yet), hints, and objects (how many: a number, and [[what the
-                        page calls it ("ed.objGoalOrb"), how many]], left out before 2026-12-29), at, by and byName (who
+                        page calls it ("ed.objGoalOrb"), how many]], left out before 2026-12-29), lobby (where its text
+                        has its lobby, null for the usual one, left out before 2026-12-29, see wipLobbies), at, by and byName (who
                         saved it last), file, told: [the Discord IDs of
                         who got the DM, so a tag taken off and put back doesn't send another], links: how many new links
                         it was given (left out for none), undo and redo: [wipStep] (the versions Undo and Redo go to, the
@@ -3171,7 +3172,7 @@ async function openWipText(env, find, lost = false) {
 const wipTextOf = async (env, headers, owner, file) => (await readData(env, headers, wipPath(owner, file), { ...privateWhere(env), asIs: true })).raw;
 /* Its version as it is on its line c, for Undo or Redo to go back to: the line's own fields and its text's file, with at,
    by, and byName: when it was saved and by whom. One that was undone also has undone: when that was. */
-const WIP_KEEPS = ["name", "map", "author", "makers", "cps", "hints", "objects", "file"];
+const WIP_KEEPS = ["name", "map", "author", "makers", "cps", "hints", "objects", "lobby", "file"];
 const wipStep = (c) => ({ ...Object.fromEntries(WIP_KEEPS.filter((k) => c[k] !== undefined).map((k) => [k, c[k]])), ...wipSavedBy(c) });
 const wipSavedBy = (c) => { const { at, by, byName } = c.did || c; return { at, by, byName }; };
 const wipSteps = (c, how) => (Array.isArray(c && c[how]) ? c[how] : []);
@@ -3216,6 +3217,7 @@ const wipLine = (c, user, pics = new Map()) => {
     with: (Array.isArray(c.makers) ? c.makers : []).filter((m) => m.id !== c.owner && m.id !== user.id).map((m) => who(m.id, m.name)),
     author: c.author, makers: (Array.isArray(c.makers) ? c.makers : []).map((m) => who(m.id, m.name)),
     ...(Number.isInteger(c.hints) && Array.isArray(c.objects) ? { hints: c.hints, objects: c.objects } : {}),
+    ...(c.lobby ? { lobby: c.lobby } : {}),
     // Whether there's anything to undo or redo
     ...Object.fromEntries(["undo", "redo"].filter((how) => wipSteps(c, how).length).map((how) => [how, true])),
   };
@@ -3244,10 +3246,34 @@ async function wipPics(env, courses, user) {
   }));
   return pics;
 }
+// Where a text has its lobby, or null for the usual one, and for a text that can't be read
+function lobbyInText(text) {
+  try { return savedLobby(text); } catch (e) { console.error(`WIP courses: couldn't read a lobby: ${(e && e.message) || e}`); return null; }
+}
+/* The lobbies of the ones saved before their line had it, a few at a time, from their texts → a Map by course ID. A
+   text's file never changes, so each is only read once, and the answer is kept for a month. */
+const WIP_LOBBIES = 5;
+async function wipLobbies(env, courses) {
+  const old = courses.filter((c) => c.lobby === undefined && c.cps), found = new Map();
+  let left = WIP_LOBBIES;
+  await Promise.all(old.map(async (c) => {
+    try {
+      const key = cacheKey(`wip-lobby/${c.file}`), hit = await caches.default.match(key).catch(() => null);
+      if (hit) return found.set(c.id, await hit.json());
+      if (left-- <= 0) return;
+      const text = await wipTextOf(env, await runsApi(env), c.owner, c.file);
+      if (text === null) return;
+      const lobby = lobbyInText(text);
+      found.set(c.id, lobby);
+      await caches.default.put(key, new Response(JSON.stringify(lobby), { headers: { "Cache-Control": "public, max-age=2592000" } }));
+    } catch (e) { console.error(`WIP course ${c.id}: couldn't get its lobby: ${(e && e.message) || e}`); }
+  }));
+  return found;
+}
 async function wipList(env, data, user) {
   const theirs = data.courses.filter((c) => maySeeWip(c, user)).sort((a, b) => String(b.at).localeCompare(String(a.at)));
-  const pics = await wipPics(env, theirs, user);
-  return Promise.all(theirs.map(async (c) => ({ ...wipLine(c, user, pics), key: await wipKey(env, c) })));
+  const [pics, lobbies] = await Promise.all([wipPics(env, theirs, user), wipLobbies(env, theirs)]);
+  return Promise.all(theirs.map(async (c) => ({ ...wipLine(lobbies.has(c.id) ? { ...c, lobby: lobbies.get(c.id) } : c, user, pics), key: await wipKey(env, c) })));
 }
 /* What a private link shows of one: its name, map, and makers as its Made by has them, so someone who left themselves out
    of it isn't named here either. id is only there for its owner and makers, to open it for changes. Its details go out
@@ -3539,7 +3565,7 @@ async function wipCourses(request, env, ctx) {
     line = {
       id: c ? c.id : random(), v: c ? c.v + 1 : 1, owner, ownerName: owner === user.id ? user.name : c.ownerName, name,
       map: Object.hasOwn(MAP_FLAGS, String(body.map)) ? String(body.map) : "", author, makers,
-      cps: Number.isInteger(body.cps) && body.cps >= 0 && body.cps < 10000 ? body.cps : 0, ...wipCounts(body), at: stamp(), by: user.id, byName: user.name, file,
+      cps: Number.isInteger(body.cps) && body.cps >= 0 && body.cps < 10000 ? body.cps : 0, ...wipCounts(body), lobby: lobbyInText(text), at: stamp(), by: user.id, byName: user.name, file,
       ...(told.length || tagged.length ? { told: [...told, ...tagged] } : {}),
       ...(c && c.links ? { links: c.links } : {}),
     };

@@ -105,6 +105,28 @@ test("the list says who made each one, and how many hints and objects it has whe
   }
 });
 
+test("the list says where a moved lobby is, for one saved before its line had it too", async () => {
+  const site = makeSite(), lobby = { spot: [-15.03, 38.71, 1.87], angle: -65.51, tilt: 12.5 };
+  const text = (l) => JSON.stringify({ detailsVersion: 1, lobby: l, courseData: { courseDataVersion: 1, checkpoints: [] } });
+  const c = await save(site, PLAYER, { ...tagged, text: text(lobby) });
+  assert.deepEqual(c.lobby, lobby);
+  for (const who of [PLAYER, OTHER]) assert.deepEqual((await list(site, who))[0].lobby, lobby);
+  // The usual one isn't said, and Undo brings the moved one back
+  for (const [v, l] of [[1, "Default"], [2, { spot: "Default", angle: 0, tilt: 0 }]]) assert.equal((await save(site, PLAYER, { ...tagged, id: c.id, v, text: text(l) })).lobby, undefined);
+  await step(site, PLAYER, c.id, 3);
+  const { body } = await step(site, PLAYER, c.id, 4);
+  assert.deepEqual([body.course.lobby, body.courses[0].lobby], [lobby, lobby]);
+  // Without it on its line: read from its text, once
+  const data = site.read("wip-courses.json", PRIVATE_REPO);
+  for (const x of data.courses) delete x.lobby;
+  site.write("wip-courses.json", data, PRIVATE_REPO);
+  site.remember(KEPT, JSON.stringify(data));
+  let reads = 0;
+  site.intercept = (url) => { if (url.pathname.endsWith(".txt")) reads++; return null; };
+  for (let i = 0; i < 2; i++) assert.deepEqual((await list(site, PLAYER))[0].lobby, lobby);
+  assert.equal(reads, 1);
+});
+
 test("a published one only leaves the list when nobody saved it since", async () => {
   const site = makeSite(), c = await save(site, PLAYER, tagged);
   await save(site, OTHER, { ...tagged, id: c.id, v: 1 });

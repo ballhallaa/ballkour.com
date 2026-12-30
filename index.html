@@ -12578,7 +12578,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     // A lobby the layout has itself, from the editor's log, pasted details, or a WIP course, is said too (user, 2026-12-29:
     // only one from the lobby finder's log was). A course being changed says it only when it isn't where it was.
     if (scLog && !scLobby && !scEx.newLobby) {
-      const key = (l) => (l && (l.spot || l.angle || l.tilt) ? JSON.stringify([l.spot, l.angle, l.tilt]) : "");
+      const key = (l) => (lobbyMoved(l) ? JSON.stringify([l.spot, l.angle, l.tilt]) : "");
       if (key(read.lobby) !== key(scEdit && scOwn && lib.readCourseData(scOwn.text).lobby)) scEx.newLobby = read.lobby || { spot: null, angle: 0, tilt: 0 };
     }
     const written = fromData ? "" : scWritten(text, lib);
@@ -12611,6 +12611,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     left.forEach((i) => { const s = spans[spans.length - 1]; if (s && s[1] === i - 1) s[1] = i; else spans.push([i, i]); });
     return t("sc.notCleared", { cps: spans.slice(0, 12).map(([a, b]) => (a === b ? `${a}` : `${a}–${b}`)).join(", ") + (spans.length > 12 ? ", …" : "") });
   }
+  // A lobby ({ spot, angle, tilt }) in words, under what a log or course has in it, and whether it isn't just the usual one
+  const lobbyMoved = (l) => !!l && !!(l.spot || l.angle || l.tilt);
+  const lobbySaid = (l) => t(l.spot ? "ed.lobbyFound" : "ed.lobbyUsual", { spot: l.spot && `(${l.spot.join(", ")})`, angle: l.angle, tilt: l.tilt });
   function renderScFound() {
     renderScReason();
     scMoveHints();
@@ -12628,7 +12631,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         // Each kind of object it has, as the course maker shows them: 45 × Goal Orb · 3 × Anti-Orb
         kinds.map(([key, k]) => esc(t("ed.objCount", { count: count(k), name: t(key) }))).join(" · "),
         !scEdit && esc(scClearsText(scEx.clears)), // a change's log has the rest of the course too, cleared long ago
-        scEx.newLobby && esc(t(scEx.newLobby.spot ? "ed.lobbyFound" : "ed.lobbyUsual", { spot: scEx.newLobby.spot && `(${scEx.newLobby.spot.join(", ")})`, angle: scEx.newLobby.angle, tilt: scEx.newLobby.tilt })),
+        scEx.newLobby && esc(lobbySaid(scEx.newLobby)),
         scEx.lobby && esc(scEx.lobby.spot ? t("sc.foundLobby", { ...scEx.lobby, spot: scEx.lobby.spot.join(", ") }) : t("sc.foundLobbyUsual")),
       ].filter(Boolean).join("<br>")}</span>`;
   }
@@ -15427,7 +15430,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         const sameMap = [map, c.map].some((name) => c.name.toLowerCase() === name.toLowerCase());
         found = t(sameMap ? "ed.foundSameMap" : "ed.found", { ...c, map, objects: kinds.reduce((n, [, count]) => n + count, 0) }) +
           // Then each kind it has, on its own line: 45 × Goal Orb · 3 × Anti-Orb
-          (kinds.length ? "\n" + kinds.map(([key, count]) => t("ed.objCount", { count, name: t(key) })).join(" · ") : "");
+          (kinds.length ? "\n" + kinds.map(([key, count]) => t("ed.objCount", { count, name: t(key) })).join(" · ") : "") +
+          // And its lobby, once it's been moved (user, 2026-12-29)
+          (state.ex && lobbyMoved(state.ex.lobby) ? `\n${lobbySaid(state.ex.lobby)}` : "");
       }
       showFound(mc("found"), found);
       showStatus(mc("status"), state.reading ? { step: "course" } : state.run === "import" && !state.typed ? state : {});
@@ -15439,7 +15444,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       showStatus(mc("lang-status"), ofRun("finder"));
       showPicked(mc("lobby-picked"), lobbyState.file);
       const l = lobbyState.lobby;
-      showFound(mc("lobby-found"), l ? (l.spot ? t("ed.lobbyFound", { spot: `(${l.spot.join(", ")})`, angle: l.angle, tilt: l.tilt }) : t("ed.lobbyUsual", { angle: l.angle, tilt: l.tilt })) : "");
+      showFound(mc("lobby-found"), l ? lobbySaid(l) : "");
       mc("lobby-details").hidden = !l;
       renderWipSave();
       showParts();
@@ -16051,8 +16056,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const wipDay = (c) => { const at = new Date(c.at); return isNaN(at) ? "" : formatDate(new Date(at - at.getTimezoneOffset() * 60000).toISOString().slice(0, 10)); }; // where they are
     // Its makers, each a button to their profile when they're tagged, after "Made by"
     const wipBy = (c) => `<p class="wip-view-by">${esc(t("wip.viewBy", { names: "\u0000" })).replace("\u0000", () => makersIn(c.author, c.makers).map((m) => (typeof m === "string" ? esc(m) : wipWho(m))).join(", ") || esc(NOBODY))}</p>`;
-    /* One on a list: its map, name, makers, when it was saved, and how many checkpoints, hints, and objects it has, to see
-       at a glance (user, 2026-12-29). One saved before then only has its checkpoints' number, until it's saved again.
+    /* One on a list: its map, name, makers, when it was saved, how many checkpoints, hints, and objects it has, and its lobby
+       once that's been moved, to see at a glance (user, 2026-12-29). One saved before then only has its checkpoints' number, until it's saved again.
        top goes under its name, and more over when it was saved. */
     function wipCard(c, top, more = "") {
       const [flag, map] = MAP_FLAGS[c.map] || ["", ""], day = wipDay(c), counted = Array.isArray(c.objects), n = (x) => x.toLocaleString(htmlLang());
@@ -16062,7 +16067,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       const about = [c.by ? put("wip.atBy", { date: day }, wipWho(c.by)) : esc(t("wip.at", { date: day })), c.with.length ? put("wip.with", {}, c.with.map(wipWho).join(", ")) : ""].filter(Boolean).join(" · ");
       return `<li><div class="rev-run">${what ? `<span class="rev-course">${esc(what)}</span>` : ""}<b class="rev-name" dir="auto">${esc(c.name)}</b>` + wipBy(c) +
         (isBlank(c) ? `<p class="mc-text">${esc(t("wip.blank"))}</p>` : counted ? `<p class="sc-found ok">${icon("check")}<span>${esc(t("ed.foundSameMap", { name: c.name, cps: n(c.cps), hints: n(c.hints), objects: n(kinds.reduce((sum, [, count]) => sum + count, 0)) }))}` +
-          (kinds.length ? `<br>${kinds.map(([key, count]) => esc(t("ed.objCount", { count: n(count), name: t(key) }))).join(" · ")}` : "") + `</span></p>` : "") +
+          (kinds.length ? `<br>${kinds.map(([key, count]) => esc(t("ed.objCount", { count: n(count), name: t(key) }))).join(" · ")}` : "") + (lobbyMoved(c.lobby) ? `<br>${esc(lobbySaid(c.lobby))}` : "") + `</span></p>` : "") +
         (c.mine ? "" : `<span class="rev-line"><span class="tag tag-run">${put("wip.from", {}, wipWho(c.from))}</span></span>`) + top + more + `<span class="rev-meta">${about}</span></div></li>`;
     }
     const wipTitle = (key, count) => `<p class="rev-title">${icon("notes")}<span>${esc(t(key))}</span><span class="rev-count">${count}</span></p>`;
