@@ -55,12 +55,79 @@
 
   /* ---------- Reading the log ---------- */
 
+  /* The game's builds from 2026-12-31 on log a letter in place of each line's first words, numbers without what they can
+     be read without (14,4.88,-107.30 for (14.00, 4.88, -107.30)), and a hint on fewer lines (user: a smaller log; the
+     game's src/engine/editor/export.opy lists them). oldLines writes those as older builds logged them, to the letter,
+     before anything else here reads them: older logs and the courses' saved exports have them that way, and the
+     Worker tells whether a course has changed by its lines (cleanExport). The other lines are left as they are. The
+     game's tools/course_import.py does the same (old_lines). */
+  const SHORT_RE = /^(\s*(?:\[[^\]]*\]\s*)*)([a-z@+-])(?: (.*?))?\s*$/;
+  const N = "-?\\d+(?:\\.\\d+)?", V = `${N},${N},${N}`;
+  // An older line written shorter: its first words, and what's after them
+  const SHORT_LINES = {
+    s: ["export start", `\\d+ ${V} ${V} \\d+`],
+    d: ["export defaults", `\\d+ ${V} ${V} \\d+`],
+    c: ["export cp", `\\d+ ${V} ${V} ${N} ${N} ${V} ${V}`],
+    f: ["export last", `${V} ${N} ${N} ${V}`],
+    o: ["export object", `\\d+ \\d+ ${N} ${V}`],
+    l: ["export lobby", `(?:0|${V}) ${N} ${N}`],
+    t: ["export team", N],
+    p: ["export point", N],
+    e: ["export end", N],
+  };
+  for (const kind of Object.values(SHORT_LINES)) kind[1] = new RegExp(`^${kind[1]}$`);
+  // The ones with a name, which are the same but for their first word. The lobby finder's l has the course's number and
+  // name too, so it never looks like the course's own above.
+  const NAMED_LINES = { n: "export course", b: "export author", "@": "export map", g: "export mode", m: "maker", l: "lobby" };
+  const VECTORS_RE = new RegExp(V, "g");
+  // A hint's first line has its CP and how many points and actions it has. A point is its time and location, and an
+  // action its start, end, and kind, then where a grapple landed, or 0.
+  const HINT_START_RE = /^(\d+) (\d+) (\d+) /;
+  const HINT_ITEM = `(?:${N} ${V}|${V} (?:${V}|0))`;
+  const HINT_ITEMS_RE = new RegExp(`^${HINT_ITEM}(?: ${HINT_ITEM})*$`), HINT_ITEM_RE = new RegExp(`(${V}|${N}) (${V}|0)`, "g");
+  // How many points a hint's line had
+  const OLD_LINE_POINTS = 5;
+  const widen = (text) => text.replace(VECTORS_RE, (v) => `(${v.split(",").map((n) => (n.includes(".") ? n : `${n}.00`)).join(", ")})`);
+  function oldLines(lines) {
+    const out = [];
+    let hint = null; // the one being logged: its CP, how many points and actions it has, and those so far
+    for (const line of lines) {
+      const m = SHORT_RE.exec(line);
+      if (!m) { out.push(line); continue; }
+      const [, time, kind, rest = ""] = m, add = (text) => out.push(`${time}editor ${text}`);
+      if (Object.hasOwn(SHORT_LINES, kind) && SHORT_LINES[kind][1].test(rest)) add(`${SHORT_LINES[kind][0]} ${widen(rest)}`);
+      else if (Object.hasOwn(NAMED_LINES, kind) && rest) add(`${NAMED_LINES[kind]} ${rest}`);
+      else if (kind === "x" && /^\d+$/.test(rest)) add(`cleared ${rest} False`);
+      else if (kind === "x" && !rest) add("cleared none");
+      else if ((kind === "+" || kind === "-") && /^\d+$/.test(rest)) add(`export shift ${rest} ${kind === "-" ? "-1" : "1"}`);
+      else if (kind === "h" && /^\d+ 0$/.test(rest)) {
+        hint = null;
+        add(`export hint ${rest.slice(0, -2)} none`);
+      } else if (kind === "h" && (hint || HINT_START_RE.test(rest))) {
+        const start = HINT_START_RE.exec(rest), items = start ? rest.slice(start[0].length) : rest;
+        if (start) {
+          hint = { cp: start[1], points: Number(start[2]), actions: Number(start[3]), h: [], a: [] };
+          add(`export hint ${hint.cp} start ${hint.points}`);
+        }
+        if (!HINT_ITEMS_RE.test(items)) { hint = null; continue; }
+        for (const [, first, second] of items.matchAll(HINT_ITEM_RE)) hint[first.includes(",") ? "a" : "h"].push(`${widen(first)} ${widen(second)}`);
+        const { cp, h, a } = hint;
+        if (h.length !== hint.points || a.length !== hint.actions) continue;
+        for (let i = 0; i < h.length; i += OLD_LINE_POINTS) add(`export hint ${cp} points ${h.slice(i, i + OLD_LINE_POINTS).join(" ")}`);
+        for (const action of a) add(`export hint ${cp} action ${action}`);
+        add(`export hint ${cp} end`);
+        hint = null;
+      } else out.push(line);
+    }
+    return out;
+  }
+
   // The lobby finder's newest Set or Reset in the log's text (tools/course_import.py set_lobby): { courseId, spot
   // ([x, y, z], or null for the usual one), angle, tilt, name }, or null. The newest by its time in the match, as a log
   // copied from the Workshop Inspector may list its newest lines first, else the last.
   function latestLobby(text) {
     let found = null, foundTime = -1;
-    for (const line of String(text).split(/\r?\n/)) {
+    for (const line of oldLines(String(text).split(/\r?\n/))) {
       const m = LOBBY_RE.exec(line);
       if (!m) continue;
       const t = TIME_RE.exec(line);
@@ -80,7 +147,8 @@
      one (December 2026). Codes from before that log the ref itself, and only the tagged makers, ahead of the export.
      The tags aren't saved with a course: its export has the names, as its author line (withAuthorLine). */
   const MAKER_RE = /\beditor maker (#[A-Za-z0-9_-]{27}|\d{54}|-) ([\p{L}\p{M}\p{N} .'’&()+-]{1,32})/u;
-  const MAKERS_RE = new RegExp(MAKER_RE.source, "gu");
+  // In a whole log, or a code, where the lines are strings: an m line's m is right after its time or its quote (oldLines)
+  const MAKERS_RE = new RegExp(MAKER_RE.source.replace("\\beditor maker", () => '(?:\\beditor maker|(?:^\\s*(?:\\[[^\\]]*\\]\\s*)*|")m)'), "gmu");
   const REF_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
   const REF_RE = /^#[A-Za-z0-9_-]{27}$/;
   const refDigits = (ref) => ref.slice(1).replace(/./g, (c) => String(REF_CHARS.indexOf(c)).padStart(2, "0"));
@@ -173,7 +241,7 @@
   }
   function replayExport(lines) {
     const logged = [];
-    for (const line of lines) {
+    for (const line of oldLines(lines)) {
       const found = exportLine(line), maker = !found && MAKER_RE.exec(line);
       if (found) logged.push(found);
       else if (maker) logged.push(["maker", maker[2].trim()]);
@@ -214,14 +282,15 @@
      Log Course's) still count for the CPs that are the same. */
   const CLEAR_RE = /\beditor cleared (\w+)\b ?(\w*)/;
   function clearedCps(text) {
-    if (isCourseData(text) || !CLEAR_RE.test(text)) return null;
+    if (isCourseData(text)) return null;
     const lines = String(text).split(/\r?\n/);
+    if (!oldLines(lines).some((line) => CLEAR_RE.test(line))) return null;
     return replayCleared(lines) || replayCleared(lines.slice().reverse());
   }
   function replayCleared(lines) {
     let course = null, next = null, early = []; // the course so far, a whole one being logged, and clears before there's one
     try {
-      for (const line of lines) {
+      for (const line of oldLines(lines)) {
         const c = CLEAR_RE.exec(line);
         if (c) {
           if (!/^\d+$/.test(c[1])) continue;
@@ -2220,7 +2289,7 @@ rule "Checkpoints":
     return out;
   }
 
-  const api = { isOldFormat, textWithFields, textWithSet, detailsFields, detailsHints, takeHints, putHints, latestExport, clearedCps, latestLobby, loggedMakers, parseExport, parseCode, courseFiles, codeFiles, newCourseFiles, simplify, slug, gamemodeSetting, defaultMode, opyString, hintLines, withHintTexts, cpLocs, objectCounts, isCourseData, withoutNotes, courseData, readCourseData, exportLines, valueAt, dataWithLobby, dataWithTeam, withTeam, numberCps, layoutKey, isDetails, detailsWrong, withData, dataWithAuthor, withoutAuthor, bareData, wholeData, dataWithMap, withoutMap, tidyText, textWith, detailsMakers, textWithMakers, plainData, inDetails, blankDetails, blankCourse, lobbyWords, readLobby, isDefault, courseWord, isUnpublished };
+  const api = { oldLines, isOldFormat, textWithFields, textWithSet, detailsFields, detailsHints, takeHints, putHints, latestExport, clearedCps, latestLobby, loggedMakers, parseExport, parseCode, courseFiles, codeFiles, newCourseFiles, simplify, slug, gamemodeSetting, defaultMode, opyString, hintLines, withHintTexts, cpLocs, objectCounts, isCourseData, withoutNotes, courseData, readCourseData, exportLines, valueAt, dataWithLobby, dataWithTeam, withTeam, numberCps, layoutKey, isDetails, detailsWrong, withData, dataWithAuthor, withoutAuthor, bareData, wholeData, dataWithMap, withoutMap, tidyText, textWith, detailsMakers, textWithMakers, plainData, inDetails, blankDetails, blankCourse, lobbyWords, readLobby, isDefault, courseWord, isUnpublished };
   // Node (the tests) by its own process object, as the worker has a module stand-in of its own for OverPy
   if (typeof process === "object" && process.versions && process.versions.node) module.exports = api;
   else root.BallkourImport = api;
