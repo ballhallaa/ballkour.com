@@ -1241,6 +1241,8 @@
   "wip.viewOthers": "只有作者可以修改这个关卡，但你可以修改自己的副本。",
   "wip.viewCopy": "打开副本进行修改",
   "wip.viewCopied": "这是你自己的 {name} 副本。修改它不会影响你收到链接的那个关卡。",
+  "wip.linkShow": "显示 {name} 的私密链接",
+  "wip.linkHide": "隐藏 {name} 的私密链接",
   "wip.linkNew": "新链接",
   "wip.linkNewLabel": "为 {name} 生成新的私密链接",
   "wip.linkAsk": "要为 {name} 生成新的私密链接吗？现有链接将对所有人失效，包括 Ballkyrie 私信中的链接。",

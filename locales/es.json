@@ -1241,6 +1241,8 @@
   "wip.viewOthers": "Solo quienes lo hacen pueden cambiar este recorrido, pero puedes cambiar una copia tuya.",
   "wip.viewCopy": "Abrir una copia para cambiarla",
   "wip.viewCopied": "Esta es tu propia copia de {name}. Cambiarla no cambia el recorrido del enlace que recibiste.",
+  "wip.linkShow": "Mostrar el enlace privado de {name}",
+  "wip.linkHide": "Ocultar el enlace privado de {name}",
   "wip.linkNew": "Enlace nuevo",
   "wip.linkNewLabel": "Crear un enlace privado nuevo para {name}",
   "wip.linkAsk": "¿Crear un enlace privado nuevo para {name}? El que tiene ahora dejará de funcionar para todos los que lo tengan, también en los MD de Ballkyrie.",

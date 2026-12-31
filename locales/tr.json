@@ -1241,6 +1241,8 @@
   "wip.viewOthers": "Bu parkuru yalnızca yapanlar değiştirebilir, ama kendi kopyanı değiştirebilirsin.",
   "wip.viewCopy": "Değiştirmek için bir kopya aç",
   "wip.viewCopied": "Bu, {name} parkurunun sana ait kopyası. Onu değiştirmek, bağlantısını aldığın parkuru değiştirmez.",
+  "wip.linkShow": "{name} için özel bağlantıyı göster",
+  "wip.linkHide": "{name} için özel bağlantıyı gizle",
   "wip.linkNew": "Yeni bağlantı",
   "wip.linkNewLabel": "{name} için yeni bir özel bağlantı oluştur",
   "wip.linkAsk": "{name} için yeni bir özel bağlantı oluşturulsun mu? Şimdiki bağlantı, Ballkyrie’nin DM’lerindekiler dahil, artık kimsede çalışmaz.",

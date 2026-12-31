@@ -1241,6 +1241,8 @@
   "wip.viewOthers": "Só quem faz este percurso pode mudar ele, mas você pode mudar uma cópia só sua.",
   "wip.viewCopy": "Abrir uma cópia para mudar",
   "wip.viewCopied": "Esta é a sua própria cópia de {name}. Mudar esta cópia não muda o percurso do link que você recebeu.",
+  "wip.linkShow": "Mostrar o link privado de {name}",
+  "wip.linkHide": "Ocultar o link privado de {name}",
   "wip.linkNew": "Novo link",
   "wip.linkNewLabel": "Criar um novo link privado para {name}",
   "wip.linkAsk": "Criar um novo link privado para {name}? O atual vai parar de funcionar para todo mundo que tem ele, também nas DMs da Ballkyrie.",
