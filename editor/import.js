@@ -140,7 +140,7 @@
   }
 
   /* Who made a course from Make a course, as the game logs it: the editor's code has a line for each maker
-     (makerLines), "editor maker <who> <name>", which the game logs in place of its author line, so the tags come back
+     (makerLines), "m <who> <name>" ("editor maker" until 2026-12-31), which the game logs in place of its author line, so the tags come back
      with the log, in another browser too. Who is "-" for a name without a tag, or the site's own token for someone
      tagged (a ref, "#" and 27 characters), never their Discord ID, as anyone can read a Workshop code. It's logged as
      digits, two for each of the 27: Overwatch's word filter puts **** in the log for a swear word, and a ref can spell
@@ -174,9 +174,10 @@
     const lines = all.map((m) => `editor maker ${REF_RE.test(m.id) ? refDigits(m.id) : "-"} ${makerName(m)}`);
     const reads = (line) => { const m = MAKER_RE.exec(line); return !!m && m[0] === line; };
     const whole = lines.every(reads);
-    const kept = whole ? lines.map(opyString) : lines.filter((line) => reads(line) && !line.startsWith("editor maker - ")).map(opyString);
+    const short = (line) => opyString(line.replace(/^editor maker/, "m")); // as the game logs them now (oldLines)
+    const kept = whole ? lines.map(short) : lines.filter((line) => reads(line) && !line.startsWith("editor maker - ")).map(short);
     if (!kept.length) return "";
-    if (!whole) kept.unshift('"editor export author {}".format(COURSE_AUTHOR)');
+    if (!whole) kept.unshift('"b {}".format(COURSE_AUTHOR)');
     return `# Who made it, for the editor's log (ballkour.com)
 #!allowMacroRedeclaration
 #!define MAKER_LINES [${kept.join(", ")}]

@@ -280,10 +280,10 @@ test("the editor's code logs its makers, and they're read back from its log", ()
   const main = (options) => { const { slug, files } = I.newCourseFiles({ author: "A & B", ...options }); return files[`${slug}.opy`]; };
   const file = main({ makers: [A, B] });
   assert.ok(file.indexOf("game-settings.opy") < file.indexOf("#!define MAKER_LINES [") && file.indexOf("#!define MAKER_LINES [") < file.indexOf("ballkour.opy"));
-  assert.ok(!file.includes("editor export author"));
+  assert.ok(!file.includes("COURSE_AUTHOR)"));
   assert.deepEqual(I.loggedMakers(file), [A, B]);
   // As digits, so Overwatch's word filter has no word to put **** in
-  assert.ok(!file.includes(A.id) && /editor maker \d{54} Jakob/.test(file));
+  assert.ok(!file.includes(A.id) && /"m \d{54} Jakob/.test(file));
   assert.deepEqual(I.loggedMakers(`editor maker ${"99".repeat(27)} C`), []);
   // As the log had them before that, logged twice (Log Course), with Windows' line ends
   const log = [A, B, A].map((m) => `[00:00:02] editor maker ${m.id} ${m.name}`).join("\r\n");
@@ -294,9 +294,9 @@ test("the editor's code logs its makers, and they're read back from its log", ()
   for (const makers of [undefined, [], [{ ...A, name: 'x") \n' }], ["{0}"], [null]]) assert.equal(main({ makers }), main({}));
   // A name without a tag has a line too, and a real Discord ID stays out
   const lined = (makers) => /^#!define MAKER_LINES (.*)$/m.exec(main({ makers }))[1];
-  assert.equal(lined(["C", TAGGED]), '["editor maker - C", "editor maker - B"]');
+  assert.equal(lined(["C", TAGGED]), '["m - C", "m - B"]');
   // With a name the log can't be read back with, the author line stays, with the tagged ones' lines
-  assert.match(lined(["{0}", "C", A]), /^\["editor export author \{\}"\.format\(COURSE_AUTHOR\), "editor maker \d{54} Jakob \(On\) Edge"\]$/);
+  assert.match(lined(["{0}", "C", A]), /^\["b \{\}"\.format\(COURSE_AUTHOR\), "m \d{54} Jakob \(On\) Edge"\]$/);
   const course = I.courseFiles(data, { makers: [A] });
   assert.deepEqual(I.loggedMakers(course.files[`${course.slug}.opy`]), [A]);
 });
