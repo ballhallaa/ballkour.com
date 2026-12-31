@@ -7208,7 +7208,7 @@ const SUBMIT_RUN_OLD = /^\/submit\/?$/i;
 // search engines are told to leave it out.
 const WIP_LINK = /^\/courses\/wip\/[\w-]+\/?$/i;
 const WIP_PREVIEW = { title: "WIP course", description: "A Ballkour course that's still being made. Open it to see it and try it out." };
-const MAKE_COURSE_PREVIEW = { title: "Make a course", description: "Turn a course made with Ballkour's editor into Workshop code." };
+const MAKE_COURSE_PREVIEW = { title: "Make a course", description: "Turn a course made with Ballkour's course maker into Workshop code." };
 
 /* ---------- The visitor's language ----------
    Every page gets the visitor's translation baked in too (<script type="application/json" id="i18n-lang">), so it draws
