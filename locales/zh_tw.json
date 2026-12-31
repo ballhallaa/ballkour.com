@@ -1241,6 +1241,8 @@
   "wip.viewOthers": "只有作者可以修改這個關卡，但你可以修改自己的副本。",
   "wip.viewCopy": "開啟副本進行修改",
   "wip.viewCopied": "這是你自己的 {name} 副本。修改它不會影響你收到連結的那個關卡。",
+  "wip.linkShow": "顯示 {name} 的私人連結",
+  "wip.linkHide": "隱藏 {name} 的私人連結",
   "wip.linkNew": "新連結",
   "wip.linkNewLabel": "為 {name} 產生新的私人連結",
   "wip.linkAsk": "要為 {name} 產生新的私人連結嗎？現有連結將對所有人失效，包括 Ballkyrie 私訊中的連結。",

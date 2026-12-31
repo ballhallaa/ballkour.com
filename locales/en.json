@@ -1179,6 +1179,8 @@
   "wip.with": "Shared with {names}",
   "wip.link": "Private link",
   "wip.linkHint": "Anyone with a course’s private link can see it and play it without signing in, but not change it.",
+  "wip.linkShow": "Show the private link for {name}",
+  "wip.linkHide": "Hide the private link for {name}",
   "wip.linkNew": "New link",
   "wip.linkNewLabel": "Make a new private link for {name}",
   "wip.linkAsk": "Make a new private link for {name}? The one it has now stops working for everyone who has it, also in Ballkyrie’s DMs.",

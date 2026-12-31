@@ -1241,6 +1241,8 @@
   "wip.viewOthers": "Nur wer sie baut, kann diese Strecke ändern, aber du kannst eine eigene Kopie ändern.",
   "wip.viewCopy": "Kopie zum Ändern öffnen",
   "wip.viewCopied": "Das ist deine eigene Kopie von {name}. Änderungen daran ändern nicht die Strecke, deren Link du bekommen hast.",
+  "wip.linkShow": "Privaten Link für {name} anzeigen",
+  "wip.linkHide": "Privaten Link für {name} verstecken",
   "wip.linkNew": "Neuer Link",
   "wip.linkNewLabel": "Neuen privaten Link für {name} erstellen",
   "wip.linkAsk": "Neuen privaten Link für {name} erstellen? Der bisherige funktioniert dann für niemanden mehr, auch nicht in Ballkyries DMs.",

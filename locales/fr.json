@@ -1241,6 +1241,8 @@
   "wip.viewOthers": "Seules les personnes qui le créent peuvent modifier ce parcours, mais tu peux modifier une copie à toi.",
   "wip.viewCopy": "Ouvrir une copie à modifier",
   "wip.viewCopied": "Voici ta propre copie de {name}. La modifier ne change pas le parcours dont tu as reçu le lien.",
+  "wip.linkShow": "Afficher le lien privé de {name}",
+  "wip.linkHide": "Masquer le lien privé de {name}",
   "wip.linkNew": "Nouveau lien",
   "wip.linkNewLabel": "Créer un nouveau lien privé pour {name}",
   "wip.linkAsk": "Créer un nouveau lien privé pour {name} ? Le lien actuel ne marchera plus pour personne, même dans les MP de Ballkyrie.",

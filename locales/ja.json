@@ -1241,6 +1241,8 @@
   "wip.viewOthers": "このコースを変更できるのは作成者だけですが、自分用のコピーなら変更できます。",
   "wip.viewCopy": "コピーを開いて変更",
   "wip.viewCopied": "これは {name} のあなた専用のコピーです。変更しても、リンク先の元のコースは変わりません。",
+  "wip.linkShow": "{name} の非公開リンクを表示",
+  "wip.linkHide": "{name} の非公開リンクを非表示にする",
   "wip.linkNew": "新しいリンク",
   "wip.linkNewLabel": "{name} の新しい非公開リンクを作成",
   "wip.linkAsk": "{name} の新しい非公開リンクを作成しますか？今のリンクは、BallkyrieのDMにあるものも含めて、誰も使えなくなります。",

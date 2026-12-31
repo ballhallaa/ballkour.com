@@ -1241,6 +1241,8 @@
   "wip.viewOthers": "Solo chi lo crea può modificare questo percorso, ma puoi modificare una copia tutta tua.",
   "wip.viewCopy": "Apri una copia da modificare",
   "wip.viewCopied": "Questa è la tua copia di {name}. Modificarla non cambia il percorso di cui hai ricevuto il link.",
+  "wip.linkShow": "Mostra il link privato di {name}",
+  "wip.linkHide": "Nascondi il link privato di {name}",
   "wip.linkNew": "Nuovo link",
   "wip.linkNewLabel": "Crea un nuovo link privato per {name}",
   "wip.linkAsk": "Creare un nuovo link privato per {name}? Quello attuale smetterà di funzionare per chiunque lo abbia, anche nei DM di Ballkyrie.",

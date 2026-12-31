@@ -1241,6 +1241,8 @@
   "wip.viewOthers": "Tę trasę mogą zmieniać tylko jej autorzy, ale możesz zmieniać własną kopię.",
   "wip.viewCopy": "Otwórz kopię do zmiany",
   "wip.viewCopied": "To twoja własna kopia trasy {name}. Zmiany w niej nie zmieniają trasy, do której masz link.",
+  "wip.linkShow": "Pokaż prywatny link do {name}",
+  "wip.linkHide": "Ukryj prywatny link do {name}",
   "wip.linkNew": "Nowy link",
   "wip.linkNewLabel": "Utwórz nowy prywatny link do {name}",
   "wip.linkAsk": "Utworzyć nowy prywatny link do {name}? Obecny przestanie działać u wszystkich, którzy go mają, także w wiadomościach od Ballkyrie.",

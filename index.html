@@ -1027,9 +1027,10 @@ main:focus { outline: none; }
 #wip-others { padding-top: 16px; border-top: 1px solid var(--line); }
 #wip-others[hidden] { display: none; }
 #wip-view:focus { outline: none; }
-/* Its private link, to copy, in place of its line's own padding */
+/* Its private link, to copy, in place of its line's own padding, with the eye that shows it */
 .wip-link { min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font: 500 13px/1.3 var(--body); color: var(--ink-2); }
 .wip-link .own-link { min-width: 0; padding: 0; }
+.wip-link [data-wip-show] { flex: none; }
 .wip-why { margin-bottom: 4px; }
 .wip-hint { margin: 6px 0 0; font: 400 13px/1.45 var(--body); color: var(--ink-3); }
 /* Make a course while a WIP course's private link is open: only the course, its details to read, and its code to play */
@@ -2448,7 +2449,7 @@ a.res-row:hover .res-label, a.res-row:focus-visible .res-label { color: var(--in
 .contact-q { flex-basis: 100%; margin-bottom: 2px; font: 500 14.5px/1.3 var(--body); color: var(--ink-2); }
 a.link-copy { text-decoration: none; }
 .link-copy .ext { transition: color .15s, transform .15s; }
-/* The Discord name and the email: a copy button, joined to a link that opens it */
+/* The Discord name and the email: a copy button, joined to a link that opens it. A WIP course's private link: joined to the eye that shows it */
 .split { display: inline-flex; }
 .split > .link-copy { position: relative; }
 .split > .link-copy.copied { z-index: 1; }
@@ -2491,6 +2492,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     <symbol id="i-bulb" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></g></symbol>
     <symbol id="i-timer" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2h4"/><path d="m12 14 3-3"/><circle cx="12" cy="14" r="8"/></g></symbol>
     <symbol id="i-eye" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/></g></symbol>
+    <symbol id="i-eye-off" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.73 5.08a10.74 10.74 0 0 1 11.21 6.57 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-1.45 2.49"/><path d="M14.08 14.16a3 3 0 0 1-4.24-4.24"/><path d="M17.48 17.5a10.75 10.75 0 0 1-15.42-5.15 1 1 0 0 1 0-.7 10.75 10.75 0 0 1 4.45-5.14"/><path d="m2 2 20 20"/></g></symbol>
     <symbol id="i-langs" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></g></symbol>
     <symbol id="i-clipboard" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 14h10"/><path d="M16 4h2a2 2 0 0 1 2 2v1.344"/><path d="m17 18 4-4-4-4"/><path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 1.793-1.113"/><rect x="8" y="2" width="8" height="4" rx="1"/></g></symbol>
     <symbol id="i-copy" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></g></symbol>
@@ -4534,6 +4536,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "wip.with": "Shared with {names}",
   "wip.link": "Private link",
   "wip.linkHint": "Anyone with a course’s private link can see it and play it without signing in, but not change it.",
+  "wip.linkShow": "Show the private link for {name}",
+  "wip.linkHide": "Hide the private link for {name}",
   "wip.linkNew": "New link",
   "wip.linkNewLabel": "Make a new private link for {name}",
   "wip.linkAsk": "Make a new private link for {name}? The one it has now stops working for everyone who has it, also in Ballkyrie’s DMs.",
@@ -16890,6 +16894,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     let wipFields = ""; // the id of the open one whose difficulty, description, and video are in the boxes
     let wipBusy = false;
     let wipAsk = { id: "", act: "", err: "" }; // the one being asked about on the list: "open", "delete", or "link" (a new private link, done: it has it). ready: when Delete for good can be pressed (see tickWipDel)
+    // The keys of the private links that are shown. They're dots until the eye beside them is pressed, so one isn't given away
+    // on a stream or in a screenshot (user, 2026-12-31). A new link has a new key, so it starts hidden too.
+    const wipShown = new Set();
     let wipPicks = null; // the ids ticked while selecting several to delete, or null
     let wipPickAsk = null; // Delete selected's box, while it's open: { ready (as wipAsk's), err }
     let wipOver = ""; // the one someone else saved meanwhile, which the next press goes over
@@ -17103,7 +17110,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         if (wipPicks) return wipCard(c, "", "", c.mine ? `<input type="checkbox" data-wip-tick="${esc(c.id)}"${wipPicks.has(c.id) ? " checked" : ""}${wipBusy ? " disabled" : ""}>` : "");
         const asked = wipAsk.id === c.id, name = c.name;
         const btn = (act, ic, key, label) => `<button class="btn btn-sm" type="button" data-wip-${act}="${esc(c.id)}"${label ? ` aria-label="${esc(t(label, { name }))}"` : ""}${wipBusy ? " disabled" : ""}>${icon(ic)}<span>${esc(t(key))}</span></button>`;
-        const left = delLeft(wipAsk.ready);
+        const left = delLeft(wipAsk.ready), shown = wipShown.has(c.key), eye = esc(t(shown ? "wip.linkHide" : "wip.linkShow", { name }));
         return wipCard(c,
           (asked && wipAsk.act === "delete" ? `<div class="sc-del" role="group" aria-label="${esc(t("wip.deleteLabel", { name }))}"><p class="sc-del-q">${esc(t("wip.deleteAsk", { name }))}</p>` +
               `<div class="sc-del-act"><button class="btn btn-sm sc-del-yes" type="button" data-wip-yes="${esc(c.id)}"${wipBusy || left ? " disabled" : ""}>${icon("x")}<span>${esc(wipDelWords(left))}</span></button>` +
@@ -17114,9 +17121,12 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
             : `<span class="rev-line">` +
               btn("open", "pencil", "wip.open", "wip.openLabel") + (c.mine ? btn("delete", "x", "wip.delete", "wip.deleteLabel") : "") + `</span>`) +
           (asked && wipAsk.err ? `<p class="sc-found err" role="alert">${icon("help")}<span>${esc(t(wipAsk.err))}</span></p>` : "") +
-          (c.key ? `<div class="wip-link"><span>${esc(t("wip.link"))}</span><div class="own-link"><button class="link-copy" type="button" data-copy="${esc(location.origin + wipUrl(c.key))}">` +
-            `<span class="sr-only">${esc(t("dc.copyLink"))}</span><span class="copy-val">${esc(location.host + wipUrl(c.key))}</span>` +
-            `<svg class="icon i-copy" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon i-check" aria-hidden="true"><use href="#i-check"/></svg></button></div>` +
+          (c.key ? `<div class="wip-link"><span>${esc(t("wip.link"))}</span><div class="own-link split"><button class="link-copy" type="button" data-copy="${esc(location.origin + wipUrl(c.key))}">` +
+            `<span class="sr-only">${esc(t("dc.copyLink"))}</span>` +
+            // Hidden, the link is still there out of sight, for the copy button to select when the browser won't copy it
+            (shown ? "" : `<span aria-hidden="true">${"•".repeat(12)}</span>`) + `<span class="copy-val${shown ? `"` : ` sr-only" aria-hidden="true"`}>${esc(location.host + wipUrl(c.key))}</span>` +
+            `<svg class="icon i-copy" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon i-check" aria-hidden="true"><use href="#i-check"/></svg></button>` +
+            `<button class="link-copy" type="button" data-wip-show="${esc(c.key)}" aria-label="${eye}" title="${eye}">${icon(shown ? "eye-off" : "eye")}</button></div>` +
             (c.mine ? btn("link", "link", "wip.linkNew", "wip.linkNewLabel") : "") + `</div>` : "") +
           (asked && wipAsk.done ? `<p class="sc-found ok" role="status">${icon("check")}<span>${esc(t("wip.linkMade"))}</span></p>` : ""));
       };
@@ -17605,6 +17615,12 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       const b = e.target.closest("button");
       if (!b || wipBusy) return;
       const has = (act) => b.hasAttribute(`data-wip-${act}`), to = (sel) => { const x = $(sel, wipBox); if (x) x.focus({ preventScroll: true }); };
+      if (has("show")) {
+        const key = b.dataset.wipShow;
+        if (!wipShown.delete(key)) wipShown.add(key);
+        renderWips();
+        return to(`[data-wip-show="${key}"]`);
+      }
       if (has("pick") || has("pick-no")) {
         wipPicks = has("pick") ? new Set() : null;
         wipPickAsk = null;
@@ -17664,7 +17680,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       if (x && typeof x.text === "string" && Date.now() - x.at < 60 * 60 * 1000) wipKept = x.text;
     } catch (e) { /* none */ }
     async function wipSignedIn() {
-      if (!me) { wips = []; wip = wipPicks = wipPickAsk = null; wipOver = ""; wipSure = wipStepAsk = null; wipLogs.clear(); wipAsk = { id: "", act: "", err: "" }; }
+      if (!me) { wips = []; wip = wipPicks = wipPickAsk = null; wipOver = ""; wipSure = wipStepAsk = null; wipLogs.clear(); wipShown.clear(); wipAsk = { id: "", act: "", err: "" }; }
       drawWips();
       renderView();
       const text = wipKept;
