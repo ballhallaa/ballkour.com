@@ -2637,7 +2637,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
             </div>
           </div>
         </figure>
-        <p class="steps-why" data-i18n-html="steps.why"><b>Why no share code?</b> Overwatch only lets us update one every few minutes, and we have over a dozen courses. With <b>Get code</b>, you can also pick your own colors, HUD, and more before you start.</p>
+        <p class="steps-why" data-i18n-html="steps.why"><b>Why no share code?</b> Overwatch only lets us update one every few minutes, and we have over a dozen courses, plus a course maker for each one. With <b>Get code</b>, you can also pick your own colors, HUD, and more before you start.</p>
       </div>
       <!-- Make your own: one row for Make a course (ballkour.com/make-course) and Submit a course (/submit-course), each a
            button that opens its part under the row, one at a time (see openSubmitCourse). They were a section each until
@@ -2846,7 +2846,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
               <!-- What its last change did, with Undo, and what a redo would do (see renderWipLast) -->
               <div class="sc-last" id="mc-wip-last" hidden></div>
             </div>
-            <div class="mc-go field-wide" data-mc-only="new"><button class="btn btn-sm btn-primary" id="mc-make-new" type="button" disabled data-i18n="ed.makeNew">Make editor code</button></div>
+            <div class="mc-go field-wide" data-mc-only="new"><button class="btn btn-sm btn-primary" id="mc-make-new" type="button" disabled data-i18n="ed.makeNew">Make course maker code</button></div>
             <p class="sub-status field-wide" id="mc-new-status" role="status"></p>
             <div class="mc-build field-wide" id="mc-new-build" data-mc-build="editor" hidden>
               <p class="cc-paste" data-path-icon="paste-settings" data-i18n-html="ed.paste">Paste it in-game with <b>Settings → Paste settings</b>.</p>
@@ -2882,11 +2882,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
             </div>
             <div class="mc-build field-wide" data-mc-build="editor">
               <h5 class="mc-sub" data-i18n="ed.editor">To keep editing</h5>
-              <p class="mc-text" data-i18n="ed.editorSub">The same course with the editor in it, to change it and import it again.</p>
+              <p class="mc-text" data-i18n="ed.editorSub">The same course with the course maker in it, to change it and import it again.</p>
               <p class="sub-status" id="mc-editor-status" role="status"></p>
               <span class="cc-meta"></span>
               <div class="sc-file-row">
-                <button class="btn btn-sm" type="button" data-mc-make="editor" data-i18n="ed.makeNew">Make editor code</button>
+                <button class="btn btn-sm" type="button" data-mc-make="editor" data-i18n="ed.makeNew">Make course maker code</button>
                 <!-- Left of Copy with its icon, as under a preview's To edit (see ccResultHtml) -->
                 <button class="btn btn-sm" type="button" id="mc-reimport" data-mc-reimport><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg><span data-i18n="ed.reimport">Reimport</span></button>
                 <button class="btn btn-sm" type="button" data-mc-copy><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span data-i18n="ed.copy">Copy</span></button>
@@ -2949,7 +2949,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         <!-- About a new course, so it goes while a course is being changed -->
         <div class="sc-top">
           <div class="own-link"><button class="link-copy" type="button" data-copy="https://ballkour.com/submit-course"><span class="sr-only" data-i18n="dc.copyLink">Copy link</span><span class="copy-val">ballkour.com/submit-course</span><svg class="icon i-copy" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon i-check" aria-hidden="true"><use href="#i-check"/></svg></button></div>
-          <p class="sc-how" data-i18n="sc.intro">Made a course with the editor? Publish it here, and it becomes one of Ballkour’s courses with its own leaderboard.</p>
+          <p class="sc-how" data-i18n="sc.intro">Made a course with the course maker? Publish it here, and it becomes one of Ballkour’s courses with its own leaderboard.</p>
         </div>
         <!-- A link to a course's Edit form (ballkour.com/courses/9/edit), until the form opens: signed out, or for
              someone who can't change that course, it says who can (see renderScWant) -->
@@ -2976,19 +2976,19 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
             <img class="run-pfp" id="sc-pfp" src="data:," alt="" width="22" height="22">
             <span id="sc-me-name"></span>
           </div>
-          <!-- Changing a course: Get editor code opens its Get code on To edit (see ccFor), over the export its log goes in -->
+          <!-- Changing a course: Get course maker code opens its Get code on To edit (see ccFor), over the export its log goes in -->
           <div class="field field-wide" id="sc-layout-field" hidden>
             <span class="field-label" data-i18n="sc.layout">Layout</span>
             <div class="sc-file-row">
-              <button class="btn btn-sm" type="button" id="sc-layout" aria-describedby="sc-layout-hint"><svg class="icon" aria-hidden="true"><use href="#i-sliders"/></svg><span data-i18n="sc.layoutGet">Get editor code</span></button>
+              <button class="btn btn-sm" type="button" id="sc-layout" aria-describedby="sc-layout-hint"><svg class="icon" aria-hidden="true"><use href="#i-sliders"/></svg><span data-i18n="sc.layoutGet">Get course maker code</span></button>
             </div>
-            <span class="field-hint" id="sc-layout-hint" data-i18n="sc.layoutHint">The course with the editor in it, to change it in a custom game. When you’re done, put that game’s log in Export below.</span>
+            <span class="field-hint" id="sc-layout-hint" data-i18n="sc.layoutHint">The course with the course maker in it, to change it in a custom game. When you’re done, put that game’s log in Export below.</span>
           </div>
           <div class="field field-wide" id="sc-log-field">
             <label class="field-label" for="sc-log" data-i18n="sc.export">Export</label>
             <textarea id="sc-log" rows="3" spellcheck="false" autocomplete="off" aria-describedby="sc-log-hint sc-log-linux" placeholder="[00:00:00] Welcome to …&#10;[00:00:02] editor cleared …&#10;[00:00:02] editor export start …"></textarea>
             <span class="field-hint" id="sc-log-keep" hidden data-i18n="sc.exportKeep">Leave it empty to keep the course’s layout as it is.</span>
-            <span class="field-hint" id="sc-log-hint" data-i18n-html="sc.exportHint">The editor saves the course to the game’s log as you edit, so a game crash or a closed server won’t lose it. Pick or drop the log file from the game you edited in (Log-….txt in Documents/Overwatch/Workshop), or paste the log here.</span>
+            <span class="field-hint" id="sc-log-hint" data-i18n-html="sc.exportHint">The course maker saves the course to the game’s log as you edit, so a game crash or a closed server won’t lose it. Pick or drop the log file from the game you edited in (Log-….txt in Documents/Overwatch/Workshop), or paste the log here.</span>
             <span class="field-hint path-hint" id="sc-log-linux" data-i18n="ed.dropLinux">On Linux (Steam): ~/.local/share/Steam/steamapps/compatdata/2357570/pfx/drive_c/users/steamuser/Documents/Overwatch/Workshop</span>
             <div class="sc-file-row" id="sc-log-row">
               <label class="btn btn-sm sc-file"><input type="file" id="sc-file" accept=".txt,.json,text/plain,application/json"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg><span data-i18n="sc.file">Pick the log file</span></label>
@@ -3482,8 +3482,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
 <div id="cc-warn-home" hidden>
   <div class="sc-warn cc-warn" role="note" aria-labelledby="cc-warn-title">
     <p class="sc-warn-title" id="cc-warn-title"><svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg><span data-i18n="sc.logWarn">Turn these on before you start editing</span></p>
-    <p class="sc-warn-text cc-warn-beta" data-i18n="cc.logBeta">The editor is in beta.</p>
-    <p class="sc-warn-text" data-i18n-html="sc.logSetting">The editor saves your changes to the game’s log only while <b>Enable Workshop Inspector</b> and <b>Enable Workshop Inspector Log File</b> are on, in <b>Options → Gameplay → General</b>. Changes made while they’re off are lost: turn them on, restart the match, and make those changes again.</p>
+    <p class="sc-warn-text cc-warn-beta" data-i18n="cc.logBeta">The course maker is in beta.</p>
+    <p class="sc-warn-text" data-i18n-html="sc.logSetting">The course maker saves your changes to the game’s log only while <b>Enable Workshop Inspector</b> and <b>Enable Workshop Inspector Log File</b> are on, in <b>Options → Gameplay → General</b>. Changes made while they’re off are lost: turn them on, restart the match, and make those changes again.</p>
     <p class="sc-warn-text" data-i18n-html="sc.logLag">If players start lagging because the Workshop Inspector has recorded a lot of course data, export your course data into ballkour.com/make-course and restart the match with the new code.</p>
     <p class="sc-warn-text" data-i18n="sc.matchClosed">If the match closes because of Workshop script load, just start it again with the same code.</p>
     <figure class="sc-howto">
@@ -3510,8 +3510,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
      goes, as the editor only logs edits while these settings are on (see "The beta warning") -->
 <dialog class="mc-beta" id="mc-beta" aria-labelledby="mc-beta-title" aria-describedby="mc-beta-text mc-beta-log mc-beta-lag mc-beta-closed">
   <p class="sc-warn-title" id="mc-beta-title"><svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg><span data-i18n="sc.logWarn">Turn these on before you start editing</span></p>
-  <p class="sc-warn-text" id="mc-beta-text" data-i18n="cc.logBeta">The editor is in beta.</p>
-  <p class="sc-warn-text" id="mc-beta-log" data-i18n-html="sc.logSetting">The editor saves your changes to the game’s log only while <b>Enable Workshop Inspector</b> and <b>Enable Workshop Inspector Log File</b> are on, in <b>Options → Gameplay → General</b>. Changes made while they’re off are lost: turn them on, restart the match, and make those changes again.</p>
+  <p class="sc-warn-text" id="mc-beta-text" data-i18n="cc.logBeta">The course maker is in beta.</p>
+  <p class="sc-warn-text" id="mc-beta-log" data-i18n-html="sc.logSetting">The course maker saves your changes to the game’s log only while <b>Enable Workshop Inspector</b> and <b>Enable Workshop Inspector Log File</b> are on, in <b>Options → Gameplay → General</b>. Changes made while they’re off are lost: turn them on, restart the match, and make those changes again.</p>
   <p class="sc-warn-text" id="mc-beta-lag" data-i18n="ed.logLag">If players start lagging because the Workshop Inspector has recorded a lot of course data, export your course data here and restart the match with the new code.</p>
   <p class="sc-warn-text" id="mc-beta-closed" data-i18n="sc.matchClosed">If the match closes because of Workshop script load, just start it again with the same code.</p>
   <div data-mc-clip="/assets/inspector-settings-zoom.mp4?v=3"></div>
@@ -3546,13 +3546,13 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "cc.for": "Code",
   "cc.for.play": "To play",
   "cc.for.edit": "To edit",
-  "cc.editIntro": "The course with the editor in it, to change it in a custom game. It saves your changes to the game’s log as you go: when you’re done, import that log at ballkour.com/make-course to get a code for playing your version of the course.",
-  "cc.editMine": "The course with the editor in it, to change it in a custom game. It saves your changes to the game’s log as you go: when you’re done, press <b>Edit course</b> below and pick the log file, or paste the log from <b>COPY TO CLIPBOARD ALL LOG</b> in the Workshop Inspector.",
+  "cc.editIntro": "The course with the course maker in it, to change it in a custom game. It saves your changes to the game’s log as you go: when you’re done, import that log at ballkour.com/make-course to get a code for playing your version of the course.",
+  "cc.editMine": "The course with the course maker in it, to change it in a custom game. It saves your changes to the game’s log as you go: when you’re done, press <b>Edit course</b> below and pick the log file, or paste the log from <b>COPY TO CLIPBOARD ALL LOG</b> in the Workshop Inspector.",
   "cc.editCourse": "Edit course",
   "cc.for.lobby": "To move the lobby",
   "cc.lobbyMine": "The lobby finder: host it, fly to where the lobby should go, and follow the controls at the top left. When it’s there, press <b>Edit course</b> below and paste the log from <b>COPY TO CLIPBOARD ALL LOG</b> in the Workshop Inspector.",
   "cc.previewIntro": "The course as it plays once you save your changes, so you can try it first. Nothing’s saved yet, and only you have this code.",
-  "cc.previewEdit": "The course with your changes and the editor in it, to keep changing it in a custom game. Nothing’s saved yet, and only you have this code. It saves your changes to the game’s log as you go: when you’re done, pick the log file, or paste the log from <b>COPY TO CLIPBOARD ALL LOG</b> in the Workshop Inspector, in <b>Export</b> in the Edit form.",
+  "cc.previewEdit": "The course with your changes and the course maker in it, to keep changing it in a custom game. Nothing’s saved yet, and only you have this code. It saves your changes to the game’s log as you go: when you’re done, pick the log file, or paste the log from <b>COPY TO CLIPBOARD ALL LOG</b> in the Workshop Inspector, in <b>Export</b> in the Edit form.",
   "cc.presets": "Presets",
   "cc.preset.none": "No preset",
   "cc.preset.new": "New preset…",
@@ -3643,7 +3643,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "cc.step.overpy": "Starting OverPy…",
   "cc.step.course": "Reading the course…",
   "cc.step.play": "Compiling the course…",
-  "cc.step.editor": "Compiling it with the editor…",
+  "cc.step.editor": "Compiling it with the course maker…",
   "cc.step.lobby": "Compiling it with the lobby finder…",
   "cc.ready": "Done! Copy it below.",
   "cc.paste": "Paste it in-game with <b>Settings → Paste settings</b>.",
@@ -4132,9 +4132,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "sc.hints.one": "{count} hint",
   "sc.hints.other": "{count} hints",
   "sc.elements": "{count} elements",
-  "sc.err.log": "There’s no course in that log. Pick the log from a game where you hosted the editor, with its log file on (Options → Gameplay → General: Enable Workshop Inspector and Enable Workshop Inspector Log File).",
-  "sc.err.incomplete": "Couldn’t read the course in that log. Host the editor again and pick that game’s log.",
-  "sc.err.blank": "That course has no start and finish yet. Place them in the editor first (Checkpoints → Place Start, then Place End).",
+  "sc.err.log": "There’s no course in that log. Pick the log from a game where you hosted the course maker, with its log file on (Options → Gameplay → General: Enable Workshop Inspector and Enable Workshop Inspector Log File).",
+  "sc.err.incomplete": "Couldn’t read the course in that log. Host the course maker again and pick that game’s log.",
+  "sc.err.blank": "That course has no start and finish yet. Place them in the course maker first (Checkpoints → Place Start, then Place End).",
   "sc.err.data": "That course data has a mistake in it: {detail}",
   "ed.lobbyFound": "Lobby set at {spot}, facing {angle}°, tilted down {tilt}°",
   "ed.lobbyUsual": "Lobby back above the first checkpoint, facing {angle}°, tilted down {tilt}°",
@@ -4159,7 +4159,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "sc.err.video": "That video link doesn’t look right. Paste the full link, like https://youtu.be/….",
   "sc.err.ok": "Tick the box to say it’s yours to send.",
   "sc.err.done": "Someone has to finish your course first, from start to finish, so you know it can be done. Then tick the box.",
-  "sc.err.big": "It’s {count} elements, over the Workshop’s {max}, so it wouldn’t paste. Cut it down in the editor and pick that game’s log.",
+  "sc.err.big": "It’s {count} elements, over the Workshop’s {max}, so it wouldn’t paste. Cut it down in the course maker and pick that game’s log.",
   "sc.err.overpy": "It doesn’t compile, so it can’t be sent:",
   "sc.err.engine": "Couldn’t check it just now. Try again in a minute.",
   "sc.err.wait": "You can send one course every 5 minutes. Try again in {minutes} min.",
@@ -4513,9 +4513,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "wip.redoAsk": "Redo the change to {name}?",
   "wip.stepLose": "What you’ve changed here since the last save will be gone.",
   "wip.saved": "{name} is saved. It’s under WIP courses, right under Make a course.",
-  "wip.opened": "{name} is open. Press Make editor code to keep building it in-game. Or change it here, then save it again.",
+  "wip.opened": "{name} is open. Press Make course maker code to keep building it in-game. Or change it here, then save it again.",
   "ed.dataSub": "Your course as text: its checkpoints, objects, and hints. Copy it to keep or share it, or change it here, then make its Workshop code. Pasted in the box above, or in a course’s Edit form on ballkour.com, it works like a log.",
-  "wip.openedNew": "{name} is open. Make its editor code to build it in-game, then put that game’s log in the box at the top of Make a course and save it again.",
+  "wip.openedNew": "{name} is open. Make its course maker code to build it in-game, then put that game’s log in the box at the top of Make a course and save it again.",
   "wip.blank": "Nothing built yet",
   "wip.viewBlank": "This course was only just started, so there’s nothing to play yet.",
   "wip.back": "Your course is back. You can save it now.",
@@ -4581,7 +4581,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "ed.step.overpy": "Starting OverPy…",
   "ed.step.course": "Reading your course…",
   "ed.step.play": "Compiling the course…",
-  "ed.step.editor": "Compiling it with the editor…",
+  "ed.step.editor": "Compiling it with the course maker…",
   "ed.step.lobby": "Compiling it with the lobby finder…",
   "ed.ready": "Done! Copy it below.",
   "ed.readyLobby": "Done! The codes above have the new lobby.",
@@ -4590,9 +4590,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "ed.copied": "Copied",
   "ed.pasted": "Pasted",
   "ed.err.read": "Couldn’t read that file.",
-  "ed.err.no-export": "That log has no course in it. Host the editor with the game’s log file on (Options → Gameplay → General: Enable Workshop Inspector and Enable Workshop Inspector Log File), then pick that match’s log.",
-  "ed.err.export-incomplete": "Couldn’t read the course in that log. Host the editor again and pick that match’s log.",
-  "ed.err.export-blank": "That course has no start and finish yet. Place them in the editor first (Checkpoints → Place Start, then Place End).",
+  "ed.err.no-export": "That log has no course in it. Host the course maker with the game’s log file on (Options → Gameplay → General: Enable Workshop Inspector and Enable Workshop Inspector Log File), then pick that match’s log.",
+  "ed.err.export-incomplete": "Couldn’t read the course in that log. Host the course maker again and pick that match’s log.",
+  "ed.err.export-blank": "That course has no start and finish yet. Place them in the course maker first (Checkpoints → Place Start, then Place End).",
   "ed.err.code": "Couldn’t find a Ballkour course in that code. Copy the whole Workshop code again.",
   "ed.err.data": "That course data has a mistake in it:",
   "ed.err.noData": "Those details have no course data in them, so there’s no course to make.",
@@ -4674,7 +4674,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const name = map.length > 25 ? map.replace(/ (Halloween|Winter|Lunar New Year)$/, "") : map;
     return COURSE_NAME_OK.test(name) ? name : "";
   };
-  const UNNAMED = "New Course"; // and with no map either, or in an editor code from before that
+  const UNNAMED = "New Course"; // and with no map either, or in a course maker code from before that
   // Each map a course can be on (OverPy's settings keys), with its flag and English name: the same list as the Worker's
   // MAP_FLAGS and the game repo's tools/course.py
   const MAP_FLAGS = {
@@ -10492,7 +10492,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     } catch (e) { ccPresetNote = "cc.preset.error"; }
     return null;
   }
-  // codeFor: the code it opens on ("edit" from the Edit form's Get editor code, "lobby" from its Move the lobby), or else the one picked last
+  // codeFor: the code it opens on ("edit" from the Edit form's Get course maker code, "lobby" from its Move the lobby), or else the one picked last
   function openCc(n, codeFor = "") {
     const c = course(n);
     if (!c || !compilable(c)) return;
@@ -10502,7 +10502,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     ccPreview = null;
     ccPresetNote = "";
     if (!cc.open && !ccDetails.busy) ccDetails = {};
-    // Opening it, its warning asks again, but only once from the same Edit form (its Get editor code and Move the lobby)
+    // Opening it, its warning asks again, but only once from the same Edit form (its Get course maker code and Move the lobby)
     if (!cc.open) {
       if (!codeFor) ccOkId = "";
       ccAsk(ccOkId === c.id);
@@ -10738,7 +10738,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (e.target.closest("[data-cc-download]") && ccJob.build) {
       const a = document.createElement("a");
       a.href = URL.createObjectURL(new Blob([offEdges(ccJob.build.text)], { type: "text/plain" }));
-      a.download = `${ccCourse.n}-${String(ccPreview ? ccPreview.name : ccCourse.name).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}${ccPreview ? (ccCodeFor() === "edit" ? " (preview, editor)" : " (preview)") : { edit: " (editor)", lobby: " (lobby finder)" }[ccCodeFor()] || ""}.txt`;
+      a.download = `${ccCourse.n}-${String(ccPreview ? ccPreview.name : ccCourse.name).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}${ccPreview ? (ccCodeFor() === "edit" ? " (preview, course maker)" : " (preview)") : { edit: " (course maker)", lobby: " (lobby finder)" }[ccCodeFor()] || ""}.txt`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 10000);
       return;
@@ -14298,7 +14298,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-sc-edit]");
     if (!b) return;
-    ccOkId = ""; // its Get editor code and Move the lobby ask again
+    ccOkId = ""; // its Get course maker code and Move the lobby ask again
     scOpenEdit(b.dataset.scEdit);
   });
   scf("edit-cancel").addEventListener("click", () => {
@@ -16060,7 +16060,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     /* ---------- One form ----------
        Starting a course and bringing one in ask for the same things, so they're one form, with each box once (user,
        2026-12-29: it was two tabs, and before that, two forms). A log, a code, or details go in the box at its top. Without
-       one, it's a course to start: its map, spawn, and control point are picked, and it makes its editor code. With one,
+       one, it's a course to start: its map, spawn, and control point are picked, and it makes its course maker code. With one,
        those are the course's own, so they go, and its codes are under it (built). What's in the other boxes stays when
        it's for the same course (see fillName and fillFields). */
     const PICKS = { name: "", map: "", team: 1, point: 1, makers: [], hintTexts: [] }; // nothing picked yet
@@ -16097,7 +16097,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     // own maps aren't in MAP_FLAGS.
     const nameFor = (map) => (MAP_FLAGS[map] ? courseNameFor(map) : courseNameFor("", mapNamed(map))) || UNNAMED;
     const isUnnamed = (name, map) => !name || fold(name) === fold(UNNAMED) || name === nameFor(map);
-    // The course the boxes are for: its map, "" before there's one, and the names it's had, ones its editor code was made
+    // The course the boxes are for: its map, "" before there's one, and the names it's had, ones its course maker code was made
     // with included, as a game that's still open logs the name its code had. picked: it's one to start, not one that was
     // read. They stay for its next log.
     let boxesFor = { map: "", names: [], picked: true };
@@ -16509,7 +16509,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       if (lost && !pressed.hidden) pressed.focus({ preventScroll: true });
     });
 
-    /* ---------- Starting a course: its editor code ---------- */
+    /* ---------- Starting a course: its course maker code ---------- */
     mc("make-new").addEventListener("click", () => {
       if (stopName()) return;
       // It's made on a map, so that's what's left to do
@@ -17766,7 +17766,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       const builds = isNew ? fresh.builds : state.builds;
       if (!builds || !builds[kind]) return;
       if (btn.hasAttribute("data-mc-copy")) copyCode(btn, builds[kind].text, "ed.copy");
-      else downloadText(offEdges(builds[kind].text), `${isNew ? fresh.slug || "new-course" : slugOf()}${{ editor: " (editor)", lobby: " (lobby finder)" }[kind] || ""}.txt`, "text/plain");
+      else downloadText(offEdges(builds[kind].text), `${isNew ? fresh.slug || "new-course" : slugOf()}${{ editor: " (course maker)", lobby: " (lobby finder)" }[kind] || ""}.txt`, "text/plain");
     });
 
     // As one that isn't finished (see drafts), with the WIP course it's from
