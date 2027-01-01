@@ -166,6 +166,7 @@
   "sc.logWarn": "开始编辑前请先开启这些",
   "cc.logBeta": "关卡制作器仍处于测试阶段。",
   "sc.matchClosed": "如果比赛因地图工坊脚本负载过高而关闭，用同一个代码重新开始即可。",
+  "sc.codeRefused": "如果地图工坊不接受代码（例如守望先锋更新后），请在我们的 Discord 创建工单，并附上显示的错误。",
   "sc.logSetting": "只有在 <b>Options → Gameplay → General</b> 中的 <b>Enable Workshop Inspector</b> 和 <b>Enable Workshop Inspector Log File</b> 开启时，关卡制作器才会把你的修改保存到游戏日志中。关闭时做的修改会丢失：请开启它们，重新开始比赛，再把这些修改做一遍。",
   "sc.logLag": "如果 Workshop Inspector 记录了大量关卡数据，导致玩家开始卡顿，请把你的关卡数据导出到 ballkour.com/make-course，然后用新代码重新开始比赛。",
   "faq.intro": "与游戏内常见问题相同的解答，比赛中按 <b><kbd>终极技能</kbd> + <kbd>快速近战</kbd></b> 打开。",

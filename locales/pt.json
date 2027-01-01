@@ -166,6 +166,7 @@
   "sc.logWarn": "Ligue-as antes de começar a editar",
   "cc.logBeta": "O criador de percursos está em beta.",
   "sc.matchClosed": "Se a partida fechar por causa da carga do script do Workshop, é só iniciá-la de novo com o mesmo código.",
+  "sc.codeRefused": "Se o Workshop não aceitar o código, por exemplo após uma atualização do Overwatch, abra um ticket no nosso Discord com o erro que aparece.",
   "sc.logSetting": "O criador de percursos só salva suas alterações no log do jogo enquanto <b>Enable Workshop Inspector</b> e <b>Enable Workshop Inspector Log File</b> estão ligadas, em <b>Options → Gameplay → General</b>. Alterações feitas com elas desligadas se perdem: ligue-as, reinicie a partida e faça essas alterações de novo.",
   "sc.logLag": "Se os jogadores começarem a ter lag porque o Workshop Inspector gravou muitos dados do percurso, exporte os dados do seu percurso para ballkour.com/make-course e reinicie a partida com o novo código.",
   "faq.intro": "As mesmas respostas do FAQ do jogo, que abre na partida com <b><kbd>Suprema</kbd> + <kbd>Corpo a corpo</kbd></b>.",

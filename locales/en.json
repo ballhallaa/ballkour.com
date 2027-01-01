@@ -68,6 +68,7 @@
   "ed.done": "Workshop code",
   "ed.play": "To play",
   "ed.playSub": "The finished course, for anyone to play once you’ve uploaded it.",
+  "sc.codeRefused": "If the Workshop doesn’t accept the code like after an Overwatch update, open a ticket on our Discord with the error it shows.",
   "ed.make": "Make Workshop code",
   "ed.editor": "To keep editing",
   "ed.editorSub": "The same course with the course maker in it, to change it and import it again.",
