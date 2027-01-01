@@ -4082,8 +4082,10 @@ async function editCourse(request, env, ctx) {
   }
 
   // Its runs onto a legacy board first, when that's asked for with a new layout or map (see "Archiving a course's runs")
+  // (with none to move, its post says so)
+  const toArchive = archive && (changed.includes("layout") || changed.includes("map"));
   let archived = null;
-  if (archive && (changed.includes("layout") || changed.includes("map"))) {
+  if (toArchive) {
     try { archived = await archiveRuns(env, headers, before, reason, who); } catch (e) { console.error(`course ${id}: couldn't archive its runs: ${(e && e.message) || e}`); return answer(502, { error: "off" }); }
   }
   // Only marked broken or fixed: courses.json stays as it is, and the answer has its line as it is (without a sender
@@ -4154,7 +4156,7 @@ async function editCourse(request, env, ctx) {
   // Posted only when this did it (not when it was that way already)
   const marked = broke && !broke.same ? { mark: broke.mark } : null;
   const c = { ...course, discord: sender };
-  if (edited) ctx.waitUntil(postEdit(env, { ...before, discord: sender }, c, done, user, admin, reason, url.origin, archived, known, null, marked).catch((e) => console.error(`course ${id}: couldn't post its change: ${(e && e.message) || e}`)));
+  if (edited) ctx.waitUntil(postEdit(env, { ...before, discord: sender }, c, done, user, admin, reason, url.origin, archived || (toArchive ? { runs: 0 } : null), known, null, marked).catch((e) => console.error(`course ${id}: couldn't post its change: ${(e && e.message) || e}`)));
   if (marked) ctx.waitUntil(afterBroken(env, c, marked.mark, brokenReason, user, admin, url.origin, edited).catch((e) => console.error(`course ${id}: couldn't post that it's ${broken ? "broken" : "fixed"}: ${(e && e.message) || e}`)));
   return answer(200, { ok: true, course, changed: done, ...(archived ? { archived } : {}),
     ...(broke ? { broken: !!broke.mark, mark: broke.mark && { reason: broke.mark.reason, at: String(broke.mark.at || "") } } : {}), ...(brokenError ? { brokenError } : {}) });
@@ -5404,7 +5406,7 @@ function editPost(was, c, changed, user, admin, reason, site, archived, step = n
       fields: [...fields.slice(0, at), ...(log ? logFields(log, room) : []), ...fields.slice(at),
         ...(broke ? [{ name: broke.mark ? "Marked broken" : "Marked fixed", value: broke.mark ? "It doesn't count for the ratings while it's broken. Its runs stay, and runs can still be sent for it."
           : "It counts for the ratings again.", inline: false }] : []),
-        ...(archived && archived.runs ? [{ name: "Runs archived", value: `${archived.runs} run${archived.runs === 1 ? "" : "s"} onto [legacy board ${archived.i}](${link}/leaderboard/legacy/${archived.i}), ${archived.from} to ${archived.to}. The board starts empty.`, inline: false }] : []),
+        ...(archived ? [{ name: "Runs archived", value: !archived.runs ? "No runs to move." : `${archived.runs} run${archived.runs === 1 ? "" : "s"} onto [legacy board ${archived.i}](${link}/leaderboard/legacy/${archived.i}), ${archived.from} to ${archived.to}. The board starts empty.`, inline: false }] : []),
         ...(step && step.swapped ? [swapField(step.swapped, link)] : []),
         { name: step ? (step.how === "redo" ? "Redone by" : "Undone by") : "Changed by", value: byWho(c, user, admin), inline: true }],
     });
