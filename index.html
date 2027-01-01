@@ -1848,8 +1848,9 @@ a.tag-tier:focus-visible { outline-offset: 2px; }
 .log-how p b { font-weight: 600; color: var(--ink-2); }
 .log-key dl { display: grid; gap: 6px; margin: 8px 0 4px; }
 .log-key dl > div { display: grid; grid-template-columns: 1.5ch minmax(0, 1fr); gap: 10px; font: 400 13px/1.45 var(--body); }
-.log-key dt { font: 600 13px/1.45 var(--mono); color: var(--volt); }
+.log-key :is(dt, p b) { font: 600 13px/1.45 var(--mono); color: var(--volt); }
 .log-key dd { margin: 0; color: var(--ink-2); }
+.log-key > p { margin: 8px 0 4px; font: 400 13px/1.45 var(--body); color: var(--ink-2); }
 /* The ? after a word, and what it opens under its line (see "What the log's numbers can be") */
 .log-help { position: relative; width: 16px; height: 16px; margin: 0 1px 0 4px; padding: 0; border: 1px solid var(--line-hi); border-radius: 50%; background: none; color: var(--volt); font: 600 10.5px/1 var(--mono); vertical-align: 1px; cursor: pointer; }
 .log-word { white-space: nowrap; }
@@ -3000,6 +3001,15 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
                   <p class="field-hint path-hint" data-i18n="ed.dropLinux">On Linux (Steam): ~/.local/share/Steam/steamapps/compatdata/2357570/pfx/drive_c/users/steamuser/Documents/Overwatch/Workshop</p>
                   <p class="field-hint" data-i18n-html="log.howPaste">Or copy the log with <b>COPY TO CLIPBOARD ALL LOG</b> in the Workshop Inspector, and paste it in the box above.</p>
                   <img class="cc-shot" src="/assets/copy-all-log.webp" width="225" height="59" alt="" loading="lazy">
+                </details>
+                <!-- The lobby finder's log has only two of the lines in Make a course's list (#mc-log-key), in the same words -->
+                <details class="log-key" id="mc-lobby-key">
+                  <summary><span data-i18n="lk.title">What the letters in the log mean</span><svg class="icon chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+                  <dl>
+                    <div><dt>n</dt><dd data-i18n="lk.n">The course’s number (-1 if it isn’t published yet) and name</dd></div>
+                    <div><dt>l</dt><dd data-i18n="lk.l">The lobby: its location (0 for the usual spot), which way players face, and how far down they look</dd></div>
+                  </dl>
+                  <p data-i18n-html="lk.newest">With more than one <b>l</b>, the newest counts.</p>
                 </details>
                 <div class="sc-file-row">
                   <label class="btn btn-sm sc-file"><input type="file" id="mc-lobby-file" accept=".txt,text/plain"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg><span data-i18n="sc.file">Pick the log file</span></label>

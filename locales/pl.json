@@ -1248,6 +1248,7 @@
   "lk.helpGrapple": "Hak",
   "lk.helpJump": "Skok",
   "lk.helpShield": "Odbicie tarczy (tylko w starszych podpowiedziach)",
+  "lk.newest": "Jeśli jest kilka <b>l</b>, liczy się najnowsze.",
   "ed.err.read": "Nie udało się odczytać tego pliku.",
   "ed.err.no-export": "W tym logu nie ma trasy. Hostuj kreator tras z włączonym plikiem logu gry (Options → Gameplay → General: Enable Workshop Inspector i Enable Workshop Inspector Log File), potem wybierz log z tego meczu.",
   "ed.err.export-incomplete": "Nie udało się odczytać trasy z tego logu. Hostuj kreator tras jeszcze raz i wybierz log z tego meczu.",

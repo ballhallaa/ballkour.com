@@ -1248,6 +1248,7 @@
   "lk.helpGrapple": "갈고리",
   "lk.helpJump": "점프",
   "lk.helpShield": "방패 튕기기(예전 힌트에만 있음)",
+  "lk.newest": "<b>l</b>이 여러 개면 가장 최근 것이 쓰입니다.",
   "ed.err.read": "그 파일을 읽을 수 없습니다.",
   "ed.err.no-export": "그 로그에는 코스가 없습니다. 게임의 로그 파일을 켜고(Options → Gameplay → General: Enable Workshop Inspector와 Enable Workshop Inspector Log File) 코스 메이커를 호스트한 뒤 그 매치의 로그를 고르세요.",
   "ed.err.export-incomplete": "그 로그의 코스를 읽지 못했습니다. 코스 메이커를 다시 호스트하고 그 매치의 로그를 고르세요.",

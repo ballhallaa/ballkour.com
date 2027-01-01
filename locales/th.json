@@ -1248,6 +1248,7 @@
   "lk.helpGrapple": "ตะขอเกี่ยว",
   "lk.helpJump": "กระโดด",
   "lk.helpShield": "โล่เด้ง (มีเฉพาะในคำใบ้เก่า)",
+  "lk.newest": "ถ้ามี <b>l</b> มากกว่าหนึ่งบรรทัด จะใช้บรรทัดล่าสุด",
   "ed.err.read": "อ่านไฟล์นั้นไม่ได้",
   "ed.err.no-export": "ล็อกนั้นไม่มีด่าน ให้โฮสต์เครื่องมือสร้างคอร์สโดยเปิดไฟล์ล็อกของเกมไว้ (Options → Gameplay → General: Enable Workshop Inspector และ Enable Workshop Inspector Log File) แล้วเลือกล็อกของแมตช์นั้น",
   "ed.err.export-incomplete": "อ่านด่านในล็อกนั้นไม่ได้ ให้โฮสต์เครื่องมือสร้างคอร์สอีกครั้งแล้วเลือกล็อกของแมตช์นั้น",

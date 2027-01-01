@@ -1248,6 +1248,7 @@
   "lk.helpGrapple": "グラップル",
   "lk.helpJump": "ジャンプ",
   "lk.helpShield": "シールドバウンス（古いヒントのみ）",
+  "lk.newest": "<b>l</b>が複数ある場合は、いちばん新しいものが使われます。",
   "ed.err.read": "そのファイルを読み込めませんでした。",
   "ed.err.no-export": "そのログにはコースがありません。ゲームのログファイルをオンにして（Options → Gameplay → General：Enable Workshop Inspector と Enable Workshop Inspector Log File）コースメーカーをホストし、そのマッチのログを選んでください。",
   "ed.err.export-incomplete": "そのログのコースを読み取れませんでした。もう一度コースメーカーをホストして、そのマッチのログを選んでください。",

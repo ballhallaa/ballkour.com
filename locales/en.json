@@ -209,6 +209,7 @@
   "lk.f": "The finish, which is the last checkpoint: its location, ring size, ring color{helpRingColor}, and abilities{helpAbilities}",
   "ed.paste": "Paste it in-game with <b>Settings → Paste settings</b>.",
   "ed.lobbyLog": "Then pick or drop that game’s <b>log file</b>, or paste the log here",
+  "lk.newest": "With more than one <b>l</b>, the newest counts.",
   "sc.layoutHowFile": "The course maker saves the course to the game’s log as you edit, so a game crash or a closed server won’t lose it. When you’re done, pick or drop that game’s log file in <b>Export</b> below (Log-….txt in Documents/Overwatch/Workshop).",
   "sc.layoutHowPaste": "Or copy the log with <b>COPY TO CLIPBOARD ALL LOG</b> in the Workshop Inspector, and paste it there.",
   "sc.lobbyHowPaste": "Or copy the log with <b>COPY TO CLIPBOARD ALL LOG</b> in the Workshop Inspector, and paste it in <b>Export</b> above.",

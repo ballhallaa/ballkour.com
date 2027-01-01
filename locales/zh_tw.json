@@ -1248,6 +1248,7 @@
   "lk.helpGrapple": "抓鉤",
   "lk.helpJump": "跳躍",
   "lk.helpShield": "護盾反彈（僅限舊提示）",
+  "lk.newest": "如果有多個 <b>l</b>，以最新的為準。",
   "ed.err.read": "無法讀取該檔案。",
   "ed.err.no-export": "那份日誌裡沒有關卡。請開啟遊戲的記錄檔（Options → Gameplay → General：Enable Workshop Inspector 和 Enable Workshop Inspector Log File）後主持關卡製作器，然後選擇那場比賽的日誌。",
   "ed.err.export-incomplete": "無法讀取那份日誌中的關卡。請重新主持關卡製作器，並選擇那場比賽的日誌。",

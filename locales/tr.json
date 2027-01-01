@@ -1248,6 +1248,7 @@
   "lk.helpGrapple": "Kanca",
   "lk.helpJump": "Zıplama",
   "lk.helpShield": "Kalkan sekmesi (yalnızca eski ipuçlarında)",
+  "lk.newest": "Birden fazla <b>l</b> varsa en yenisi geçerlidir.",
   "ed.err.read": "O dosya okunamadı.",
   "ed.err.no-export": "O günlükte parkur yok. Parkur oluşturucuyu oyunun log dosyası açıkken host et (Options → Gameplay → General: Enable Workshop Inspector ve Enable Workshop Inspector Log File), sonra o maçın günlüğünü seç.",
   "ed.err.export-incomplete": "O günlükteki parkur okunamadı. Parkur oluşturucuyu yeniden host et ve o maçın günlüğünü seç.",
