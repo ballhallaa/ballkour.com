@@ -76,9 +76,13 @@
     e: ["export end", N],
   };
   for (const kind of Object.values(SHORT_LINES)) kind[1] = new RegExp(`^${kind[1]}$`);
-  // The ones with a name, which are the same but for their first word. The lobby finder's l has the course's number and
-  // name too, so it never looks like the course's own above.
+  // The ones with a name, which are the same but for their first word. The lobby finder's l had the course's number and
+  // name too until January 2027 (user: a lot for one line). Now it logs the same n as the course maker, once, then an l
+  // like the course's own above for each lobby. Its n doesn't come after an s, which tells the two apart (finder in
+  // oldLines), and its l is put back together with it.
   const NAMED_LINES = { n: "export course", b: "export author", "@": "export map", g: "export mode", m: "maker", l: "lobby" };
+  // A log's first line (the game's src/engine/match.opy)
+  const WELCOME_RE = /^\s*(?:\[[^\]]*\]\s*)*Welcome to /;
   const VECTORS_RE = new RegExp(V, "g");
   // A hint's first line has its CP and how many points and actions it has. A point is its time and location, and an
   // action its start, end, and kind, then where a grapple landed, or 0.
@@ -91,11 +95,22 @@
   function oldLines(lines) {
     const out = [];
     let hint = null; // the one being logged: its CP, how many points and actions it has, and those so far
+    let last = "", finder = null; // the letter before, and the lobby finder's course, [its number, its name], in its log
     for (const line of lines) {
       const m = SHORT_RE.exec(line);
-      if (!m) { out.push(line); continue; }
+      if (!m) {
+        // Another game's log starts
+        if (WELCOME_RE.test(line)) { last = ""; finder = null; }
+        out.push(line);
+        continue;
+      }
       const [, time, kind, rest = ""] = m, add = (text) => out.push(`${time}editor ${text}`);
-      if (Object.hasOwn(SHORT_LINES, kind) && SHORT_LINES[kind][1].test(rest)) add(`${SHORT_LINES[kind][0]} ${widen(rest)}`);
+      const course = kind === "n" && last !== "s" && /^(-?\d+) (.+)$/.exec(rest);
+      last = kind;
+      if (course) { finder = [course[1], course[2]]; continue; }
+      if (kind !== "l") finder = null;
+      if (finder && SHORT_LINES.l[1].test(rest)) add(`lobby ${finder[0]} ${widen(rest)} ${finder[1]}`);
+      else if (Object.hasOwn(SHORT_LINES, kind) && SHORT_LINES[kind][1].test(rest)) add(`${SHORT_LINES[kind][0]} ${widen(rest)}`);
       else if (Object.hasOwn(NAMED_LINES, kind) && rest) add(`${NAMED_LINES[kind]} ${rest}`);
       else if (kind === "x" && /^\d+$/.test(rest)) add(`cleared ${rest} False`);
       else if (kind === "x" && !rest) add("cleared none");
@@ -124,10 +139,15 @@
 
   // The lobby finder's newest Set or Reset in the log's text (tools/course_import.py set_lobby): { courseId, spot
   // ([x, y, z], or null for the usual one), angle, tilt, name }, or null. The newest by its time in the match, as a log
-  // copied from the Workshop Inspector may list its newest lines first, else the last.
+  // copied from the Workshop Inspector may list its newest lines first, else the last. In one of those, the course's
+  // line comes after its lobbies', so it's read backwards too.
   function latestLobby(text) {
+    const lines = String(text).split(/\r?\n/);
+    return newestLobby(oldLines(lines)) || newestLobby(oldLines(lines.reverse()));
+  }
+  function newestLobby(lines) {
     let found = null, foundTime = -1;
-    for (const line of oldLines(String(text).split(/\r?\n/))) {
+    for (const line of lines) {
       const m = LOBBY_RE.exec(line);
       if (!m) continue;
       const t = TIME_RE.exec(line);
