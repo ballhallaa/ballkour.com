@@ -1269,6 +1269,7 @@
   "ed.err.no-export": "In quel log non c’è nessun percorso. Ospita il creatore di percorsi con il file di log del gioco attivo (Options → Gameplay → General: Enable Workshop Inspector e Enable Workshop Inspector Log File), poi scegli il log di quella partita.",
   "ed.err.export-incomplete": "Non è stato possibile leggere il percorso in quel log. Ospita di nuovo il creatore di percorsi e scegli il log di quella partita.",
   "ed.err.export-blank": "Quel percorso non ha ancora partenza e arrivo. Mettili prima nel creatore di percorsi (Checkpoint → Posiziona partenza, poi Posiziona arrivo).",
+  "ed.err.export-broken": "La riga {line} di quel log è tagliata o modificata: «{text}». Copia di nuovo tutto il log, oppure scegli il suo file. Se anche lì è così, apri un ticket sul nostro Discord con il file di log e togli quella riga per continuare senza.",
   "ed.err.code": "Nessun percorso di Ballkour trovato in quel codice. Copia di nuovo l’intero codice del Workshop.",
   "ed.err.data": "Questi dati del percorso contengono un errore:",
   "ed.err.noData": "Questi dettagli non contengono i dati del percorso, quindi non c’è nessun percorso da creare.",

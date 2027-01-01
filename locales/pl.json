@@ -1269,6 +1269,7 @@
   "ed.err.no-export": "W tym logu nie ma trasy. Hostuj kreator tras z włączonym plikiem logu gry (Options → Gameplay → General: Enable Workshop Inspector i Enable Workshop Inspector Log File), potem wybierz log z tego meczu.",
   "ed.err.export-incomplete": "Nie udało się odczytać trasy z tego logu. Hostuj kreator tras jeszcze raz i wybierz log z tego meczu.",
   "ed.err.export-blank": "Ta trasa nie ma jeszcze startu ani mety. Najpierw umieść je w kreatorze tras (Punkty kontrolne → Umieść start, potem Umieść lądowanie).",
+  "ed.err.export-broken": "Linia {line} tego logu jest ucięta lub zmieniona: „{text}”. Skopiuj cały log jeszcze raz albo wybierz jego plik. Jeśli tam jest tak samo, otwórz zgłoszenie na naszym Discordzie i dołącz plik logu, a tę linię usuń, żeby kontynuować bez niej.",
   "ed.err.code": "Nie znaleziono trasy Ballkour w tym kodzie. Skopiuj ponownie cały kod Warsztatu.",
   "ed.err.data": "W tych danych toru jest błąd:",
   "ed.err.noData": "Te szczegóły nie zawierają danych toru, więc nie ma z czego zrobić trasy.",

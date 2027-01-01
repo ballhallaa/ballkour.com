@@ -1269,6 +1269,7 @@
   "ed.err.no-export": "In diesem Log ist keine Strecke. Hoste den Streckenbauer mit eingeschalteter Log-Datei des Spiels (Options → Gameplay → General: Enable Workshop Inspector und Enable Workshop Inspector Log File) und wähle dann das Log dieses Matches.",
   "ed.err.export-incomplete": "Die Strecke in diesem Log ließ sich nicht lesen. Hoste den Streckenbauer noch einmal und wähle das Log dieses Matches.",
   "ed.err.export-blank": "Diese Strecke hat noch keinen Start und kein Ziel. Setz sie zuerst im Streckenbauer (Checkpoints → Start platzieren, dann Ende platzieren).",
+  "ed.err.export-broken": "Zeile {line} dieses Logs ist abgeschnitten oder verändert: „{text}“. Kopiere das ganze Log noch einmal oder wähle stattdessen seine Datei. Ist es dort genauso, eröffne ein Ticket auf unserem Discord mit der Log-Datei und nimm diese Zeile heraus, um ohne sie weiterzumachen.",
   "ed.err.code": "In diesem Code wurde kein Ballkour-Kurs gefunden. Kopiere den ganzen Workshop-Code noch einmal.",
   "ed.err.data": "In diesen Streckendaten steckt ein Fehler:",
   "ed.err.noData": "Diese Details enthalten keine Streckendaten, also lässt sich daraus keine Strecke machen.",

@@ -1269,6 +1269,7 @@
   "ed.err.no-export": "Ce journal ne contient aucun parcours. Héberge le créateur de parcours avec le fichier journal du jeu activé (Options → Gameplay → General : Enable Workshop Inspector et Enable Workshop Inspector Log File), puis choisis le journal de cette partie.",
   "ed.err.export-incomplete": "Impossible de lire le parcours dans ce journal. Héberge à nouveau le créateur de parcours et choisis le journal de cette partie.",
   "ed.err.export-blank": "Ce parcours n’a pas encore de départ ni d’arrivée. Place-les d’abord dans le créateur de parcours (Points de passage → Placer le départ, puis Placer l'arrivée).",
+  "ed.err.export-broken": "La ligne {line} de ce journal est coupée ou modifiée : « {text} ». Copiez à nouveau tout le journal, ou choisissez plutôt son fichier. Si c’est pareil dans le fichier, ouvrez un ticket sur notre Discord avec ce fichier, et enlevez cette ligne pour continuer sans elle.",
   "ed.err.code": "Aucun parcours Ballkour trouvé dans ce code. Copie à nouveau le code Workshop en entier.",
   "ed.err.data": "Ces données de parcours contiennent une erreur :",
   "ed.err.noData": "Ces détails ne contiennent pas de données du parcours : il n’y a donc aucun parcours à créer.",

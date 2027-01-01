@@ -1269,6 +1269,7 @@
   "ed.err.no-export": "O günlükte parkur yok. Parkur oluşturucuyu oyunun log dosyası açıkken host et (Options → Gameplay → General: Enable Workshop Inspector ve Enable Workshop Inspector Log File), sonra o maçın günlüğünü seç.",
   "ed.err.export-incomplete": "O günlükteki parkur okunamadı. Parkur oluşturucuyu yeniden host et ve o maçın günlüğünü seç.",
   "ed.err.export-blank": "O parkurun henüz başlangıcı ve bitişi yok. Önce onları parkur oluşturucuda yerleştir (Kontrol noktaları → Başlangıcı yerleştir, sonra İnişi yerleştir).",
+  "ed.err.export-broken": "O günlüğün {line}. satırı kesilmiş ya da değişmiş: “{text}”. Günlüğün tamamını yeniden kopyala ya da onun yerine dosyasını seç. Orada da aynıysa, Discord sunucumuzda log dosyasıyla birlikte bir ticket aç ve o satır olmadan devam etmek için satırı çıkar.",
   "ed.err.code": "O kodda bir Ballkour parkuru bulunamadı. Workshop kodunun tamamını yeniden kopyala.",
   "ed.err.data": "Bu parkur verisinde bir hata var:",
   "ed.err.noData": "Bu ayrıntılarda parkur verisi yok, bu yüzden oluşturulacak bir parkur da yok.",
