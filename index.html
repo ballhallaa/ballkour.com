@@ -13202,9 +13202,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       return lib.isCourseData(data) ? lib.numberCps(lib.takeHints(data)).trim() : "";
     } catch (e) { return ""; }
   }
-  /* A new course's lobby finder's log, in Export: the course in the form stays, with that lobby in its course data, as
-     sent. It's the course from under the log (scUnder), its course data as it was, which another lobby finder's log goes
-     over in turn, and which comes back once Export is emptied. */
+  /* A lobby finder's log in Export leaves the layout in the form as it is, with that lobby in its course data, as sent:
+     a new course's, and one that's changed in an Edit form, which was lost until 2027 (user). It's the course from under
+     the log (scUnder), its course data as it was, which another lobby finder's log goes over in turn, and which comes
+     back once Export is emptied. In an Edit form that's only one from the details: with one from Export, emptying Export
+     goes back to the course's own. */
   let scUnder = "";
   // Whether the lobby finder's log (found) is for the new course in the course data (data): one of Ballkour's by its
   // number, else by its name, there or in the form, as the course maker does (useLobbyLog in Make a course)
@@ -13215,9 +13217,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // fromData: the text is the details' course data, which then stays as it's written there
   async function scUseLog(text, fromData = false) {
     const mine = ++scReading;
-    // The new course a lobby finder's log would go over, and whether it stays under a log with something wrong in it
-    // (one only Export had is replaced by what's typed there)
-    const under = scEdit || fromData ? "" : scWithAuthor(scUnder || (scEx && !scEx.error ? scData : "")), stays = under && (scUnder || scFromData) ? under : "";
+    // The layout a lobby finder's log would go over (not a published course's own, unless its comments were changed), and
+    // whether it stays under a log with something wrong in it (one only Export had is replaced by what's typed there)
+    const has = scEx && !scEx.error && !(scEx.same && !scNoted);
+    const under = fromData ? "" : scWithAuthor(scUnder || (has ? scData : "")), stays = under && (scUnder || scFromData) ? under : "";
     scUnder = stays;
     scLog = null;
     scEx = null;
@@ -13245,13 +13248,29 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       return;
     }
     // No export, but the lobby finder's log for the course being changed: its lobby moves (only its own course's, by
-    // its number, as the finder logs it)
+    // its number, as the finder logs it), and a layout changed in the form stays, with its lobby there
     const found = !lines && scEdit ? lib.latestLobby(text) : null;
     if (found) {
       if (found.courseId !== scEdit.n) scEx = { error: "sc.err.lobbyOther" };
       else {
-        scLobby = { spot: found.spot, angle: found.angle, tilt: found.tilt };
-        scEx = { lobby: scLobby };
+        const lobby = { spot: found.spot, angle: found.angle, tilt: found.tilt };
+        if (under) {
+          await scOwnRead;
+          if (mine !== scReading) return;
+          // With only its comments changed, it's still the course's own layout, and the lobby is apart (see scPutDetails)
+          const own = !!scOwn && lib.layoutKey(under) === scOwn.key;
+          await scUseLog(scData = own ? under : lib.dataWithLobby(under, lobby), true);
+          if (scReading !== mine + 1) return;
+          scUnder = stays;
+          if (own) { scPutLobby = lobby; scKeepLobby(); }
+          else {
+            scFromData = !!stays;
+            if (scEx && !scEx.error) scEx.newLobby = lobby;
+          }
+        } else {
+          scLobby = lobby;
+          scEx = { lobby: scLobby };
+        }
       }
       renderScFound();
       return;
@@ -14591,8 +14610,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // With the form's own put back where it has none, to be read on its own
   const scWhole = (data) => (scIsData(data) ? window.BallkourImport.wholeData(data, { name: scName(), author: scMakers.author(false), map: mapName(scMap) }) : data);
   // The layout in the form. With only its lobby moved, it's still the course's own, and the lobby is apart, so it's
-  // pasted as that.
-  const scLayout = () => (scLobby && !scLog && !scFromData ? (scOwn ? scOwn.text : "") : scData).trim();
+  // pasted as that. Under a log with something wrong in it, it's the one that comes back (scUnder).
+  const scLayout = () => (scUnder && scEx && scEx.error ? scUnder : scLobby && !scLog && !scFromData ? (scOwn ? scOwn.text : "") : scData).trim();
   // The number a text hint has in the text, and the rows in the order they're read from it (detailsHints)
   const scHintCp = (h) => (Number.isInteger(h.cp) && h.note !== "gone" ? h.cp : null);
   const scHintsInText = () => { const at = (h) => scHintCp(h) ?? Infinity; return [...scHints].sort((a, b) => (at(a) === at(b) ? 0 : at(a) - at(b))); };
@@ -14714,8 +14733,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         scKeepLobby();
       }
     } else if (lobby && editing) {
-      // As if its lobby finder's log was pasted
-      scByExport = false;
+      // As if its lobby finder's log was pasted, with the course's own layout
+      scUnder = "";
+      scByExport = scFromData = false;
       scf("log").value = "";
       scf("file").value = "";
       scLogRead = scUseLog("");
@@ -14821,7 +14841,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const now = scDetailsNow(), text = scDetailsText(now), top = scDetailsArea.scrollTop;
     scDetailsSeen = { ...now.d, courseData: now.data };
     if (scDetailsArea.value !== text) { scDetailsArea.value = text; scDetailsArea.scrollTop = top; }
-    scDetailsWrong(now.data && scLogBad() ? scLogBadText() : "", false);
+    scDetailsWrong(now.data && scLogBad() && !scUnder ? scLogBadText() : "", false); // with scUnder, it's Export's mistake
   }
   const scSameJson = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   // What can't be used in the text's details, of what changed, or ""
@@ -16874,8 +16894,23 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       try { text = scDecode(await file.arrayBuffer()); } catch (e) { /* says so */ }
       if (text === null) useLog(null, file.name, "read"); else bringIn(text, file.name);
     }
+    // Whether it's only a lobby finder's log, with no course in it
+    function isLobbyLog(text) {
+      if (isCode(text) || BallkourImport.isCourseData(text) || BallkourImport.isDetails(text)) return false;
+      try { return !BallkourImport.latestExport(text) && !!BallkourImport.latestLobby(text); } catch (e) { return false; }
+    }
     // What's put in the box at the top: a log, a code, or details, which can be of a course that's only started
     const bringIn = (text, fileName) => withLib(() => {
+      // A lobby finder's log, with a course in here: that course's lobby, as under To move the lobby, where it goes. It
+      // isn't another course to have in place of this one, which was lost.
+      if (state.course && isLobbyLog(text)) {
+        fileInput.value = pasted.value = lobbyInput.value = "";
+        lobbyPasted.value = fileName ? "" : text;
+        useLobbyLog(text, fileName);
+        mc("lobby-drop").scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "center" });
+        lobbyPasted.focus({ preventScroll: true });
+        return;
+      }
       const picks = goodPicks(text);
       readLog(picks ? null : text, fileName);
       if (picks) putBlank(picks);
