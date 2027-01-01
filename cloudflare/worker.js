@@ -4892,8 +4892,6 @@ function archiveOf(history, n, sentAt) {
   const a = list.find((x) => x && typeof x.at === "string" && String(sentAt || "") < x.at);
   return a && Number.isInteger(a.i) ? a.i : 0;
 }
-// Archives course c's runs (its line in the course list, as it is before the change) → { i, from, to }, or throws.
-// retired: for a deletion (see "Deleting a course"), marked retired.
 // A course's runs that are only in its in-game top 10 (file: its text), from before runs were sent from the website
 // (1–15's; every run on a course published since was sent), for its archive: its regular top 10's rows that aren't
 // among its runs in runs.json (sent, or taken off), with their dates and videos. A remake's file is
@@ -4921,6 +4919,9 @@ function boardOnlyRuns(path, file, runs, n) {
     .map((r) => ({ name: r.name, ...(r.discord ? { discord: r.discord } : {}), time: r.time, ...(Number.isInteger(r.ground) ? { ground: r.ground } : { mistakes: Number(r.mistakes ?? r.miss) || 0 }),
       date: String(r.date || ""), video: String(r.video || ""), board: true }));
 }
+// Archives course c's runs (its line in the course list, as it is before the change) → { i, from, to, runs (how many) },
+// null when there's nothing to archive, or throws. retired: for a deletion (see "Deleting a course"), marked retired,
+// and made even with nothing on it, as the course's line names it.
 async function archiveRuns(env, headers, c, reason, user, retired = false) {
   const [owner, repo] = REPO.split("/");
   // Its in-game top 10
@@ -4933,9 +4934,12 @@ async function archiveRuns(env, headers, c, reason, user, retired = false) {
     const i = archives.length + 1, at = stamp(), to = at.slice(0, 10);
     // Its runs that are only in its in-game top 10 go on the archive too
     const fromBoard = boardOnlyRuns(board, files[board], runs, c.n);
+    // No runs, none waiting for a check (they'd go there once approved), and no boards posted: no empty legacy board
+    const waiting = listIn(runs.pending, c.n);
+    if (!retired && ![listIn(runs.runs, c.n), fromBoard, waiting, e.boards, e[ASSISTED]].some((x) => Array.isArray(x) && x.length)) return null;
     // Its days start where its last archive's ended, or when it was published, or for one of 1–15, which weren't,
     // its oldest run's day
-    const oldest = [...listIn(runs.runs, c.n), ...fromBoard].map((r) => String(r.date || r.sentAt || "").slice(0, 10)).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort()[0];
+    const oldest = [...listIn(runs.runs, c.n), ...fromBoard, ...waiting].map((r) => String(r.date || r.sentAt || "").slice(0, 10)).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort()[0];
     const from = archives.length ? archives[archives.length - 1].to : String(c.sentAt || oldest || at).slice(0, 10);
     archives.push({ i, from, to, at, name: c.name, ...(reason ? { reason } : {}), ...(retired ? { retired: true } : {}),
       boards: Array.isArray(e.boards) ? e.boards : [], [ASSISTED]: Array.isArray(e[ASSISTED]) ? e[ASSISTED] : [] });
@@ -5400,7 +5404,7 @@ function editPost(was, c, changed, user, admin, reason, site, archived, step = n
       fields: [...fields.slice(0, at), ...(log ? logFields(log, room) : []), ...fields.slice(at),
         ...(broke ? [{ name: broke.mark ? "Marked broken" : "Marked fixed", value: broke.mark ? "It doesn't count for the ratings while it's broken. Its runs stay, and runs can still be sent for it."
           : "It counts for the ratings again.", inline: false }] : []),
-        ...(archived ? [{ name: "Runs archived", value: `${archived.runs} run${archived.runs === 1 ? "" : "s"} onto [legacy board ${archived.i}](${link}/leaderboard/legacy/${archived.i}), ${archived.from} to ${archived.to}. The board starts empty.`, inline: false }] : []),
+        ...(archived && archived.runs ? [{ name: "Runs archived", value: `${archived.runs} run${archived.runs === 1 ? "" : "s"} onto [legacy board ${archived.i}](${link}/leaderboard/legacy/${archived.i}), ${archived.from} to ${archived.to}. The board starts empty.`, inline: false }] : []),
         ...(step && step.swapped ? [swapField(step.swapped, link)] : []),
         { name: step ? (step.how === "redo" ? "Redone by" : "Undone by") : "Changed by", value: byWho(c, user, admin), inline: true }],
     });

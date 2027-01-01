@@ -15648,7 +15648,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       // The rest saved, but not broken or fixed
       if (out.brokenError) return scShow("err", esc(t("sc.err.brokenAfter")));
       const only = !(out.changed || []).length && typeof out.broken === "boolean";
-      return scShow("ok", esc(t(only ? (out.broken ? "sc.savedBroken" : "sc.savedFixed") : out.archived ? "sc.savedArchived" : files ? "sc.savedFiles" : "sc.saved", { name: c.name })));
+      return scShow("ok", esc(t(only ? (out.broken ? "sc.savedBroken" : "sc.savedFixed") : out.archived && out.archived.runs ? "sc.savedArchived" : files ? "sc.savedFiles" : "sc.saved", { name: c.name })));
     }
     if (res && res.ok && out.ok && out.course) {
       scSent = scSent.filter((c) => c.id !== out.course.id).concat(out.course);

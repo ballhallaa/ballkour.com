@@ -1,7 +1,7 @@
 // What the Worker saves when players send runs and claims, moderators check them, and makers change their courses.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ADMIN, COURSES, HISTORY, MOD, OTHER, PLAYER, REPO, RUNS, course, makeSite, quietly, run } from "./harness.mjs";
+import { ADMIN, COURSES, HISTORY, MOD, OTHER, PLAYER, REPO, RUNS, cardOf, course, makeSite, quietly, run } from "./harness.mjs";
 
 const sent = { course: 1, name: "Player", time: "3:00.00", mistakes: 2, video: "https://youtu.be/bbbbbbbbbbb" };
 
@@ -122,6 +122,26 @@ test("a new map can move the course's runs onto a legacy board, and undoing it b
   assert.equal(site.read(COURSES).courses[0].map, "hanamura");
   assert.deepEqual(site.read(RUNS).runs[1].map((r) => r.id), ["5"]);
   assert.equal(site.read(HISTORY)[1].archives?.length ?? 0, 0);
+});
+
+test("a course with no runs gets no empty legacy board, and its post doesn't mention one", async () => {
+  const site = makeSite();
+  const { status, body } = await site.post("/api/courses/edit", PLAYER, { ...details(course(1, "Remake")), map: "havana", reason: "Moved", archive: true });
+  assert.equal(status, 200);
+  assert.equal(body.archived, undefined);
+  assert.equal(site.read(COURSES).courses[0].map, "havana");
+  assert.equal(site.read(HISTORY)?.[1]?.archives?.length ?? 0, 0);
+  const fields = cardOf(site.posts.filter((p) => p.channel === "edits").at(-1)).fields;
+  assert.ok(!fields.some((f) => f.name === "Runs archived"));
+  assert.equal((await site.post("/api/courses/undo", PLAYER, { id: "1", reason: "Back" })).status, 200);
+  assert.equal(site.read(COURSES).courses[0].map, "hanamura");
+});
+
+test("with only a run waiting for a check, the legacy board starts on that run's day", async () => {
+  const site = makeSite({ files: { [RUNS]: { pending: { 1: [{ ...run(PLAYER, "3:00.00", 5), date: "2026-06-01" }] }, lastId: 5 } } });
+  const { body } = await site.post("/api/courses/edit", PLAYER, { ...details(course(1, "Remake")), map: "havana", reason: "Moved", archive: true });
+  assert.equal(body.archived.from, "2026-06-01");
+  assert.equal(body.archived.runs, 0);
 });
 
 test("a deleted course keeps its runs on a legacy board", async () => {
