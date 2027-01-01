@@ -1,5 +1,5 @@
 // Get code's codes made ahead: found by a fingerprint of what the site has now, made when they aren't there, and filled
-// in with the host's settings (see "Codes made ahead" in cloudflare/worker.js, and editor/premade.js).
+// in with the host's settings (see "Codes made ahead" in cloudflare/worker.js, and course-maker/premade.js).
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -7,7 +7,7 @@ import os from "node:os";
 import path from "node:path";
 import { SITE, makeSite, quietly } from "./harness.mjs";
 import { added, check, codeName, collect, compilerOf, courseOf, learn, learnEditor, plan, premadeOf, renamed, tidy } from "../course-codes.mjs";
-await import("../../editor/premade.js");
+await import("../../course-maker/premade.js");
 const { fillCode, hostPicks } = globalThis.BallkourPremade;
 
 const ENGINE = JSON.stringify({ files: { "src/ballkour.opy": "the engine" } });
@@ -42,7 +42,8 @@ test("the newest code is served, to play and to edit", async () => {
   assert.equal(got.status, 200);
   assert.deepEqual(got.body, JSON.parse(long));
   assert.deepEqual((await site.ask("GET", "/data/code/1.json")).body, got.body, "from the cache");
-  assert.deepEqual((await site.ask("GET", "/data/code/1-editor.json")).body, { text: "to edit" });
+  // And its older address
+  for (const name of ["1-course-maker", "1-editor"]) assert.deepEqual((await site.ask("GET", `/data/code/${name}.json`)).body, { text: "to edit" });
   assert.deepEqual(site.workflows, []);
 });
 

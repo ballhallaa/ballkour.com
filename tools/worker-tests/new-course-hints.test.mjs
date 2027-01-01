@@ -1,10 +1,10 @@
-// A new course's text hints: in its details from the start (editor/import.js), in its code, and saved as it's submitted
+// A new course's text hints: in its details from the start (course-maker/import.js), in its code, and saved as it's submitted
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { COURSES, OTHER, makeSite } from "./harness.mjs";
-import { textChanges } from "../../editor/course-log.js";
-const I = createRequire(import.meta.url)("../../editor/import.js");
+import { textChanges } from "../../course-maker/course-log.js";
+const I = createRequire(import.meta.url)("../../course-maker/import.js");
 
 const text = I.courseData(I.readCourseData(JSON.stringify({ courseDataVersion: 2, name: "Fresh", author: "Someone", map: "Hanamura", mode: "Skirmish",
   checkpoints: [{ at: [0, 1, 2], grapples: 1, piledriver: true }, { at: [10, 1, 2], grapples: 0, piledriver: true }, { at: [20, 1, 2] }] })));

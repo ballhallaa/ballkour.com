@@ -7,7 +7,7 @@ import { createRequire } from "node:module";
 import test from "node:test";
 import { ADMIN, MOD, OTHER, PLAYER, PRIVATE_REPO, REPO, makeSite, quietly } from "./harness.mjs";
 
-const I = createRequire(import.meta.url)("../../editor/import.js");
+const I = createRequire(import.meta.url)("../../course-maker/import.js");
 const API = "/api/wip-courses";
 // Where the Worker keeps its copy of the list
 const KEPT = `https://ballkour.com/__cache/v${/const CACHE_VERSION = (\d+)/.exec(readFileSync(new URL("../../cloudflare/worker.js", import.meta.url), "utf8"))[1]}/wip-courses`;

@@ -1,11 +1,11 @@
-// The editor's log since 2026-12-29 has no numbers nothing uses: a CP's line has (grapples, piledriver, rules) together, the
-// last one's ring color is on its own, and an object has its size once. editor/import.js reads both, and gives the lines
+// The course maker's log since 2026-12-29 has no numbers nothing uses: a CP's line has (grapples, piledriver, rules) together, the
+// last one's ring color is on its own, and an object has its size once. course-maker/import.js reads both, and gives the lines
 // of the older one for either, as the Worker tells whether a course has changed by its lines.
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import test from "node:test";
 
-const I = createRequire(import.meta.url)("../../editor/import.js");
+const I = createRequire(import.meta.url)("../../course-maker/import.js");
 const log = (lines) => lines.map((l, i) => `[00:00:${String(i).padStart(2, "0")}] editor ${l}`).join("\n");
 const course = (cp0, orbs, cp1, last) => ["cleared none", "export start 2 (2.50, 1.00, 2.50) (0.00, 16.00, 13.00) 0", "export course -1 A", "export author A", "export map Rialto", "export mode Skirmish", "export team 1", "export point 0", "export lobby 0 0 0",
   cp0, ...orbs, "export hint 0 none", cp1, "export hint 1 none", last, "export end 0"];

@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { COURSES, PLAYER, cardOf, course, makeSite, quietly } from "./harness.mjs";
-const I = createRequire(import.meta.url)("../../editor/import.js");
+const I = createRequire(import.meta.url)("../../course-maker/import.js");
 
 const diff = (x, y) => `\`\`\`diff\n- ${x}\n+ ${y}\n\`\`\``;
 const HAD = { spot: [70.44, 4.35, -132.56], angle: 95.88, tilt: 36.39 };
@@ -26,7 +26,7 @@ test("a lobby that's only turned says which way it looked and looks", async () =
 
 test("a lobby moved for the first time says where its layout had it", async () => {
   assert.equal(await change(site2({}), HAD), diff(`${USUAL} 0°, tilted down 0°`, `${HAD_TEXT}`));
-  // One turned at the usual spot, one with a spot of its own, and an export from before the editor logged the lobby
+  // One turned at the usual spot, one with a spot of its own, and an export from before the course maker logged the lobby
   assert.equal(await change(site2({}, "0 180 0"), HAD), diff(`${USUAL} 180°, tilted down 0°`, `${HAD_TEXT}`));
   assert.equal(await change(site2({}, "(1.5, -2, 3.25) -71.4 43.5"), HAD), diff(`At (1.5, -2, 3.25), facing -71.4°, tilted down 43.5°`, `${HAD_TEXT}`));
   assert.equal(await change(site2({}, null), HAD), diff(`${USUAL} 0°, tilted down 0°`, `${HAD_TEXT}`));

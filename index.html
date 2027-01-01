@@ -1642,7 +1642,7 @@ button.dc-open { padding: 0; border: 0; background: none; text-align: left; curs
 .cc-intro a { color: var(--volt-hi); text-underline-offset: 3px; }
 /* The Workshop Inspector's Copy to clipboard all log button, as the game shows it (a 2x picture) */
 .cc-shot { display: block; width: 225px; max-width: 100%; height: auto; margin-top: 10px; border-radius: 8px; border: 1px solid var(--line); }
-/* To edit's and To move the lobby's warning: the editor's beta note and the log settings in one box,
+/* To edit's and To move the lobby's warning: the course maker's beta note and the log settings in one box,
    with its Understood until it's pressed (Make Workshop code only shows after) */
 .cc-warn .sc-warn-text.cc-warn-beta { margin-bottom: 4px; }
 .cc-warn.ok .sc-warn-ok { display: none; }
@@ -2717,7 +2717,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
               <span class="field-hint" id="mc-drop-hint" data-i18n="ed.dropCode">Log-….txt in Documents/Overwatch/Workshop, from the game you edited in (or a code file)</span>
               <span class="field-hint path-hint" id="mc-drop-linux" data-i18n="ed.dropLinux">On Linux (Steam): ~/.local/share/Steam/steamapps/compatdata/2357570/pfx/drive_c/users/steamuser/Documents/Overwatch/Workshop</span>
               <!-- What each of the log's lines is, by its first letter, in about the order a log has them (the game's
-                   src/engine/editor/export.opy lists them, and oldLines in editor/import.js reads them: a change to a line there
+                   src/engine/course-maker/export.opy lists them, and oldLines in course-maker/import.js reads them: a change to a line there
                    goes here too). The Submit form's Export has a copy (#sc-log-key), made by the script. Each {help…} is
                    a ? that opens what its numbers can be (see "What the log's numbers can be"). -->
               <details class="log-key" id="mc-log-key">
@@ -2795,7 +2795,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
                 <button class="btn btn-sm" type="button" id="mc-restart-no"><span data-i18n="rev.cancel">Cancel</span></button>
               </div>
             </div>
-            <!-- A blank course on a map, to make it in the game's editor (tools/editor.py new) -->
+            <!-- A blank course on a map, to make it in the game's course maker (tools/course_maker.py new) -->
             <h4 class="mc-title mc-or field-wide" data-mc-only="empty" data-i18n="ed.orNew">Or start a new one</h4>
             <!-- Left empty, it's the map's name, in English, or "New Course" with no map picked yet (see courseNameFor) -->
             <div class="field">
@@ -2961,7 +2961,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
               </div>
             </div>
             <!-- The lobby finder (the game's src/engine/lobby-finder.opy), then its log back for codes with the lobby where
-                 it set it (tools/editor.py lobby) -->
+                 it set it (tools/course_maker.py lobby) -->
             <div class="mc-build field-wide" data-mc-build="lobby">
               <h5 class="mc-sub" data-i18n="ed.lobby">To move the lobby</h5>
               <p class="mc-text" data-i18n="ed.lobbySub">Players start in the lobby, in the sky above the first checkpoint. If you’d like it somewhere else, host this code: fly to where it should go and follow the controls at the top left.</p>
@@ -3010,7 +3010,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
           <div class="sc-mine wip-list" id="wip-others" hidden></div>
           <p class="cc-credit mc-credit" id="mc-credit"></p>
         </div>
-        <!-- Submit a course: one made with the editor, published as one of Ballkour's courses as it's sent (see "Submit
+        <!-- Submit a course: one made with the course maker, published as one of Ballkour's courses as it's sent (see "Submit
              your course" below, and "Courses" in cloudflare/worker.js) -->
         <div class="sc-body" id="sc-body" hidden>
         <!-- About a new course, so it goes while a course is being changed -->
@@ -3545,7 +3545,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     </div>
   </figure>
 </dialog>
-<!-- Get code's warning (the editor's beta note, and turn the game's log on), kept here while it's not in the dialog:
+<!-- Get code's warning (the course maker's beta note, and turn the game's log on), kept here while it's not in the dialog:
      renderCc moves this one box into To edit and To move the lobby, so its clip keeps playing while the dialog is drawn
      again (see ccWarn). Their codes wait for its Understood. -->
 <div id="cc-warn-home" hidden>
@@ -3576,8 +3576,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   </div>
 </div>
 
-<!-- Make a course's warning, before the first code with the editor or the lobby finder in it: Get code's, but "here" for where the course data
-     goes, as the editor only logs edits while these settings are on (see "The beta warning") -->
+<!-- Make a course's warning, before the first code with the course maker or the lobby finder in it: Get code's, but "here" for where the course data
+     goes, as the course maker only logs edits while these settings are on (see "The beta warning") -->
 <dialog class="mc-beta" id="mc-beta" aria-labelledby="mc-beta-title" aria-describedby="mc-beta-text mc-beta-log mc-beta-lag mc-beta-closed mc-beta-refused">
   <p class="sc-warn-title" id="mc-beta-title"><svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg><span data-i18n="sc.logWarn">Turn these on before you start editing</span></p>
   <p class="sc-warn-text" id="mc-beta-text" data-i18n="cc.logBeta">The course maker is in beta.</p>
@@ -10022,7 +10022,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   }
   /* ---------- Get code: a course's Workshop code with the host's settings ----------
      A course on Ballkour's engine (its files are on the game repo's data branch) is compiled right here in the browser, the
-     way Make a course does it (editor/compile-worker.js, with the engine from the game repo), with the settings the host
+     way Make a course does it (course-maker/compile-worker.js, with the engine from the game repo), with the settings the host
      picks: the rings' colors, how Reset CP and Reset Run go, the HUD's lines, where they start, Assist Mode, hints, and their language. They're only
      the host's, as the match starts: the game sets them for hostPlayer as they join (the game's src/host-settings.opy),
      and everyone else starts as usual. The settings last picked stay in this browser. Signed in, they can be saved as
@@ -10070,7 +10070,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   let ccPresetNote = ""; // a key: what saving said
   let ccCourse = null;
   let ccBack = null; // the address from before it opened, while it's open (see openCc)
-  // Which code the dialog makes: "play" (with the host's settings), "edit" (the editor's build, user, 2026-11-29, with
+  // Which code the dialog makes: "play" (with the host's settings), "edit" (the course maker's build, user, 2026-11-29, with
   // just the host's language, as it has no lobby to pick one in, user, 2026-12-24), or "lobby" (the lobby finder, whose
   // log moves the course's lobby in its Edit form, so only for who can change it)
   let ccFor = "play";
@@ -10082,7 +10082,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   let ccWorker = null;
   const ccJob = { step: "", error: null, build: null };
   /* A course's code to play, or to edit it, made ahead of time (see "Codes made ahead" in cloudflare/worker.js), so only the host's
-     settings are left to put in (/editor/premade.js). Read as the dialog opens, and again after a minute, as the course
+     settings are left to put in (/course-maker/premade.js). Read as the dialog opens, and again after a minute, as the course
      can change. → what puts the settings in, or null when there's none for the course as it is now, which is compiled
      here instead (startCompile) */
   let ccMade = null;
@@ -10090,7 +10090,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   let ccPremade = null;
   const loadPremade = () => ccPremade || (ccPremade = new Promise((ok, no) => {
     const s = document.createElement("script");
-    s.src = "/editor/premade.js";
+    s.src = "/course-maker/premade.js";
     s.onload = () => (window.BallkourPremade ? ok(window.BallkourPremade) : no(new Error("premade")));
     s.onerror = () => { ccPremade = null; no(new Error("premade")); };
     document.head.append(s);
@@ -10098,7 +10098,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   function ccReadMade(n) {
     const codeFor = ccCodeFor();
     if (codeFor === "lobby") return Promise.resolve(null);
-    const file = `/data/code/${n}${codeFor === "edit" ? "-editor" : ""}.json`;
+    const file = `/data/code/${n}${codeFor === "edit" ? "-course-maker" : ""}.json`;
     if (ccMade && ccMade.file === file && Date.now() - ccMade.at < 60000) return ccMade.read;
     const read = Promise.all([fetch(file).then((r) => (r.ok ? r.json() : null)), loadPremade()])
       .then(([code, lib]) => (code ? (h) => lib.fillCode(code, h) : null)).catch(() => null);
@@ -10116,7 +10116,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
      so they can stay open beside the log. The course's colors count from 0, and a checkpoint's own from 1, as 0 is the
      course's there (CP_COLOR_SLOT in the game's src/declarations.opy), so each ? has the numbers as its line does. The
      abilities are tables to look a number up in, as two things are in one number (see abilityWords in
-     editor/import.js). */
+     course-maker/import.js). */
   const logList = (rows) => `<ul>${rows.map(([n, text, swatch = ""]) => `<li><b>${n}</b>${swatch}<span>${esc(text)}</span></li>`).join("")}</ul>`;
   const logTable = (across, down, number) => `<table><tr><td></td>${across.map(([, text]) => `<th scope="col">${esc(text).replace(/[/／]/, "$&<wbr>")}</th>`).join("")}</tr>` +
     `${down.map(([y, text]) => `<tr><th scope="row">${esc(text)}</th>${across.map(([x]) => `<td>${number(x, y)}</td>`).join("")}</tr>`).join("")}</table>`;
@@ -10587,7 +10587,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       (ccJob.build ? `<div data-cc-paste-clip></div>` : "") +
       // Make a course's credit (the same words), with OverPy's name and licence as links
       `<p class="cc-credit">${esc(t("ed.credit")).replace("{overpy}", () => outLink("https://github.com/Zezombye/overpy", "OverPy"))
-        .replace("{license}", () => outLink("/editor/OVERPY-LICENSE.txt", "GPL-3.0"))}</p></div>`;
+        .replace("{license}", () => outLink("/course-maker/OVERPY-LICENSE.txt", "GPL-3.0"))}</p></div>`;
     renderPaths(cc);
     placeCcWarn();
     placeCcPaste();
@@ -10642,7 +10642,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (me && !ccPresets) loadPresets();
   }
   /* Preview, under the Edit form: the same dialog, To play or To edit, for the course with the form's changes in it (a
-     new export, name, Made by, and map), before they're saved (see previewFiles in editor/compile-worker.js). The address stays the
+     new export, name, Made by, and map), before they're saved (see previewFiles in course-maker/compile-worker.js). The address stays the
      form's, as there's no link to a change that isn't saved. */
   function openCcPreview(c, preview) {
     if (!c || !compilable(c) || (ccJob.step && ccJob.step !== "done")) return;
@@ -10708,7 +10708,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       }
     }
     if (!ccWorker) {
-      ccWorker = new Worker("/editor/compile-worker.js");
+      ccWorker = new Worker("/course-maker/compile-worker.js");
       ccWorker.onmessage = (e) => {
         const m = e.data || {};
         if (m.type === "step") ccJob.step = m.step;
@@ -12934,13 +12934,13 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (next) next.querySelector("[data-run-open]").focus();
   });
   /* ---------- Submit your course (ballkour.com/submit-course) ----------
-     A course made with the game's editor, published as one of Ballkour's courses as it's sent, under Make your own (see
+     A course made with the game's course maker, published as one of Ballkour's courses as it's sent, under Make your own (see
      "Courses" in cloudflare/worker.js): its Export Course from a Workshop Inspector log (pasted, or its file picked or
      dropped on the box), the map it's on (the export's, when the site knows the name it has there, or else picked), its
      name (the export's to start with), who made it (Anonymous when that's blank), how hard it is, a short description,
-     a video of a run, and that it's theirs to send. Only the export's own lines are sent, read here with the editor's
-     editor/import.js (loaded the first time it's needed). Before it goes, it's compiled here with the editor's
-     compiler (editor/compile-worker.js), so a course that doesn't compile or is too big to paste is caught right away.
+     a video of a run, and that it's theirs to send. Only the export's own lines are sent, read here with the course maker's
+     course-maker/import.js (loaded the first time it's needed). Before it goes, it's compiled here with the course maker's
+     compiler (course-maker/compile-worker.js), so a course that doesn't compile or is too big to paste is caught right away.
      Under the form, the sender's own courses link to their boards (and the ones sent before December 2026, when a
      moderator checked each one, say if they're still waiting or were turned down, with why). */
   const scForm = $("#sc-form");
@@ -12966,7 +12966,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   let scImport = null;
   const loadImport = () => scImport || (scImport = new Promise((ok, no) => {
     const s = document.createElement("script");
-    s.src = "/editor/import.js";
+    s.src = "/course-maker/import.js";
     s.onload = () => (window.BallkourImport ? ok(window.BallkourImport) : no(new Error("import")));
     s.onerror = () => { scImport = null; no(new Error("import")); };
     document.head.append(s);
@@ -12979,7 +12979,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   const scMapNames = new Promise((done) => { scMapsDone = done; });
   function scWorkerOn() {
     if (scWorker) return scWorker;
-    scWorker = new Worker("/editor/compile-worker.js");
+    scWorker = new Worker("/course-maker/compile-worker.js");
     scWorker.onmessage = (e) => {
       const m = e.data || {};
       if (m.type === "maps") {
@@ -13154,11 +13154,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     try { lib = await loadImport(); } catch (e) { lib = null; }
     if (mine !== scReading) return;
     if (!lib) { scEx = { error: "sc.err.engine" }; renderScFound(); return; }
-    // The course as the log leaves it (the editor logs it as it's edited): one with no start or finish yet, or whose
+    // The course as the log leaves it (the course maker logs it as it's edited): one with no start or finish yet, or whose
     // edits don't add up, says so
     let lines;
     try { lines = lib.latestExport(text); } catch (e) {
-      // Course data from ballkour.com/make-course says what's wrong with it (see "Course data" in editor/import.js)
+      // Course data from ballkour.com/make-course says what's wrong with it (see "Course data" in course-maker/import.js)
       scEx = e.message === "data" ? { error: "sc.err.data", detail: e.detail || "" } : { error: e.message === "export-blank" ? "sc.err.blank" : "sc.err.incomplete" };
       renderScFound();
       return;
@@ -13220,7 +13220,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       read = ex;
     } catch (e) { scEx = { error: "sc.err.incomplete" }; renderScFound(); return; }
     // The lobby finder's log for this course pasted with it (one after the other): its lobby moves too. Another
-    // course's is left out, as the editor's own lobby finder logs its lines in the same log as its export.
+    // course's is left out, as the course maker's own lobby finder logs its lines in the same log as its export.
     const also = scEdit ? lib.latestLobby(text) : null;
     if (also && also.courseId === scEdit.n) {
       scLobby = { spot: also.spot, angle: also.angle, tilt: also.tilt };
@@ -13233,7 +13233,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       delete scEx.locs;
       scOtherOut();
     } else if (scEdit && scOwn) scEx.onlyTeam = lib.layoutKey(lib.courseData({ ...read, team: scOwn.team })) === scOwn.key;
-    // A lobby the layout has itself, from the editor's log, pasted details, or a WIP course, is said too (user, 2026-12-29:
+    // A lobby the layout has itself, from the course maker's log, pasted details, or a WIP course, is said too (user, 2026-12-29:
     // only one from the lobby finder's log was). A course being changed says it only when it isn't where it was.
     if (scLog && !scLobby && !scEx.newLobby) {
       const key = (l) => (lobbyMoved(l) ? JSON.stringify([l.spot, l.angle, l.tilt]) : "");
@@ -13243,7 +13243,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     // With the lobby finder's lobby, as typed in, the text is all there is
     if (written) { scData = written; scNoted = true; }
     else if (!fromData) scData = !scEx.same ? lib.courseData(scLobby ? { ...read, lobby: scLobby } : read) : scLobby ? lib.dataWithLobby(scOwn.text, scLobby) : scOwn.text;
-    // What the export says, where nothing's typed yet ("New Course" and "Unknown" are the editor's own blanks, and its
+    // What the export says, where nothing's typed yet ("New Course" and "Unknown" are the course maker's own blanks, and its
     // map's name is what it's called anyway). Not in an Edit form, where an empty box is a course named after its map.
     const named = !scEdit && !scf("name").value.trim() && !!scEx.name && scEx.name !== UNNAMED && scEx.name !== courseNameFor(scMap);
     if (named) scf("name").value = scEx.name.slice(0, 25);
@@ -13294,7 +13294,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       ].filter(Boolean).join("<br>")}</span>`;
   }
   /* ---------- The layout as course data ----------
-     The form's layout as text, as the course maker's Course data has it (see "Course data" in editor/import.js). It's in
+     The form's layout as text, as the course maker's Course data has it (see "Course data" in course-maker/import.js). It's in
      the form's details (see "Copy and paste the details"), to read and change by hand there. Changed there, it's what's
      checked, previewed, and sent, until something's pasted or picked in Export again. It had a box of its own until
      2026-12-26 (user: the details have all of it, so one box is enough). */
@@ -13418,7 +13418,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
      Which team players start on, while a course is changed: 1, or 2 for the map's other spawn. It's the "team" in its
      course data, so picking one is the same as changing it there: a new layout, with a reason, that Undo puts back. It
      shows once there's a layout to read, and is grayed out while that has a mistake in it, and on a deathmatch map,
-     whose players spawn all over it, not in a team's spawn room (isDeathmatch in editor/compile-worker.js). */
+     whose players spawn all over it, not in a team's spawn room (isDeathmatch in course-maker/compile-worker.js). */
   const SC_DEATHMATCH = new Set(("blackForest blackForestWinter castillo chateauGuillard chateauGuillardHalloween ecopointAntarctica ecopointAntarcticaWinter " +
     "iliosLighthouse iliosRuins iliosWell kanezaka lijiangControlCenter lijiangControlCenterLny lijiangGarden lijiangGardenLny lijiangNightMarket " +
     "lijiangNightMarketLny malevento necropolis nepalSanctum nepalShrine nepalVillage oasisCityCenter oasisGardens oasisUniversity petra").split(" "));
@@ -14446,7 +14446,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
      but not what's already said above it: the name and who made it), with the map in it (its English name; user,
      2026-12-30). Without a layout yet, the map is with the rest, where it always was until then (as its settings key until
      2026-12-29), which is still read;
-     and the text hints, each in its checkpoint there (see "Text hints in the text" in editor/import.js). The course's own layout pasted back into its form isn't a new one
+     and the text hints, each in its checkpoint there (see "Text hints in the text" in course-maker/import.js). The course's own layout pasted back into its form isn't a new one
      (see scOwn), and another course's says it's come along. Only course data, as the course maker copies it, is pasted
      as the layout, and the rest of the form stays. Paste reads the clipboard; where the browser won't let the
      page do that, a box opens to paste into. Only what the text has changes, each as its field allows.
@@ -14529,11 +14529,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   }
   function scDetailsText(now = scDetailsNow()) {
     const { hintTexts, ...rest } = now.d, data = now.data;
-    // In words, as courseWord in editor/import.js has it, which may not be loaded yet
+    // In words, as courseWord in course-maker/import.js has it, which may not be loaded yet
     if (rest.course === null) rest.course = "Unpublished";
-    // By its name in the text, "at", and in words, as in the course data (lobbyWords in editor/import.js, which is loaded once there's a lobby)
+    // By its name in the text, "at", and in words, as in the course data (lobbyWords in course-maker/import.js, which is loaded once there's a lobby)
     if (rest.lobby) rest.lobby = window.BallkourImport.lobbyWords(rest.lobby);
-    // Each tagged maker on one line, and a list of only one on its own, as stackedMakers in editor/import.js has them,
+    // Each tagged maker on one line, and a list of only one on its own, as stackedMakers in course-maker/import.js has them,
     // which may not be loaded yet
     const lines = (o) => JSON.stringify(o, null, 2).replace(/\{\n {6}("id": .*)\n {6}("name": .*)\n {4}\}/g, "{ $1 $2 }").replace(/("makers": \[)\n {4}(.*)\n {2}\]/, "$1$2]");
     if (!data) return lines(hintTexts ? { ...rest, hintTexts } : rest) + "\n";
@@ -14874,10 +14874,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
      (user, 2026-12-30). It shows with the text closed too after Paste details, and with an export in the form, where View
      changes by Export leads down to it (user: a second log up there was confusing). A published course is compared with how it is now. A new one has nothing to compare with
      until it has a layout, so that's with how it was when its first came in, or when it was last saved to the WIP courses.
-     The page compares them itself, with what the Worker does it with (editor/course-log.js).
+     The page compares them itself, with what the Worker does it with (course-maker/course-log.js).
      With a mistake in the details' text, none of it is in the form, so the log stays as it was. */
   let scLiveRead = null;
-  const loadCourseLog = () => scLiveRead || (scLiveRead = import("/editor/course-log.js").catch((e) => { scLiveRead = null; throw e; }));
+  const loadCourseLog = () => scLiveRead || (scLiveRead = import("/course-maker/course-log.js").catch((e) => { scLiveRead = null; throw e; }));
   // Details (as scDetailsNow gives them) to compare: { facts (as scWipLog takes them), text }. or: the facts to go by when there's no layout to count.
   function scLiveSide({ d, data }, facts, or = {}) {
     let count = { cps: or.cps, hints: or.hints };
@@ -15285,7 +15285,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     return [...new Set([...a.keys(), ...b.keys()])].sort((x, y) => x - y).filter((cp) => a.get(cp) !== b.get(cp))
       .map((cp) => (!b.has(cp) ? ["del", a.get(cp)] : !a.has(cp) ? ["add", b.get(cp)] : ["both", a.get(cp), b.get(cp)]));
   }
-  /* What a change did to a layout, as the two were compared (log, from layoutChanges in editor/course-log.js,
+  /* What a change did to a layout, as the two were compared (log, from layoutChanges in course-maker/course-log.js,
      which says what each part is, and says the same in English for Ballkyrie's DMs: keep the two in step), or null when
      it couldn't: how many checkpoints it has (from and to: the course's fields) with what changed at each under them, then
      the same for its recorded hints, and its spawn, control point, and own sizes and colors, a diff each. Counts are left
@@ -15936,9 +15936,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
 
   /* ---------- Make a course (ballkour.com/make-course) ----------
      Under Make your own: start a course on any map, or import or update one, and turn it into Workshop code, compiled in
-     this browser with OverPy and the game's newest engine (editor/compile-worker.js), the same as the game's
-     tools/editor.py. It was a page of its own (editor/index.html) until 2026-12-27 (user: a dropdown on the home page, like
-     Submit a course). Nothing of it but its words is there until it's opened (start): then editor/import.js and OverPy
+     this browser with OverPy and the game's newest engine (course-maker/compile-worker.js), the same as the game's
+     tools/course_maker.py. It was a page of its own (editor/index.html) until 2026-12-27 (user: a dropdown on the home page, like
+     Submit a course). Nothing of it but its words is there until it's opened (start): then course-maker/import.js and OverPy
      (~3 MB) load, as the map list comes from OverPy. In a function of its own, as its parts have short names.
      → { open(on), view(key), and viewing() (a WIP course's private link, see "A private link"), draw() (all of it again, in
      the page's language), and what signing in and publishing need } */
@@ -16035,7 +16035,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     function start() {
       if (worker) return;
       loadImport().then(() => showPicks()).catch(() => {}); // asked for again when it's needed (withLib)
-      worker = new Worker("/editor/compile-worker.js");
+      worker = new Worker("/course-maker/compile-worker.js");
       worker.onmessage = (e) => {
         const m = e.data || {};
         if (m.type === "maps") {
@@ -16053,7 +16053,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       worker.onerror = () => { const st = forPart(); keepLang(st); st.step = ""; st.error = { key: "engine", detail: "" }; busy = null; unwanted = false; refresh(); };
       worker.postMessage({ type: "maps" });
     }
-    // go() with editor/import.js in, right away when it is
+    // go() with course-maker/import.js in, right away when it is
     function withLib(go) {
       if (window.BallkourImport) return go();
       return loadImport().then(go, () => { Object.assign(state, { run: "import", error: { key: "engine", detail: "" } }); refresh(); });
@@ -16160,7 +16160,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
 
     /* ---------- Made by ----------
        The Submit form's box (makerBox), to tag people and change the names they're shown by. A course's details carry the
-       tags to that form (putAuthor). The editor's code logs them, so they come back with the game's log
+       tags to that form (putAuthor). The course maker's code logs them, so they come back with the game's log
        (BallkourImport.loggedMakers). For a log or code without any, as one from before 2026-12-28, the ones tagged here are
        kept on this device too ("ballkour-tags" in localStorage: { id, name } each, the newest 50), and tagged again
        by their name. Taken out, or put in without a tag, they're forgotten there. One of Ballkour's courses has its own
@@ -16214,7 +16214,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     }
 
     /* ---------- Course name, difficulty, description, and video ----------
-       Here already (user, 2026-12-29), so they needn't wait for the Submit form. The name goes in the editor's code, which
+       Here already (user, 2026-12-29), so they needn't wait for the Submit form. The name goes in the course maker's code, which
        logs it, so it comes back with the game's log. The log has no room for the other three, so they're the ones that are
        in the boxes for that course, or the WIP course's that's open (see fillFields). For a course that's been read, all
        four go in its details, which Save to WIP courses and Review and publish course take along, and its name in its codes. */
@@ -16594,7 +16594,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     }
 
     /* ---------- The beta warning ----------
-       Before the first code with the editor or the lobby finder in it on each visit, as both are only any use with the
+       Before the first code with the course maker or the lobby finder in it on each visit, as both are only any use with the
        game's log. The one to play has neither, so it's made without it. The code's made behind it, so the wait isn't lost (user, 2026-12-28), but only shown with Understood
        (user, 2026-11-29). Escape can't close it; a browser that closes it anyway shows nothing. It says which settings
        to turn on first, as Get code's does, and its Understood waits 3 seconds the same way. */
@@ -16725,10 +16725,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       lobbyPasted.value = "";
       lobbyInput.value = "";
       if (state.log) {
-        // A course's Workshop code, which the compiler reads, as only it has OverPy (codeRead). First, as an editor
+        // A course's Workshop code, which the compiler reads, as only it has OverPy (codeRead). First, as a course maker
         // code has the export's lines in it, as text.
         const code = isCode(state.log);
-        // The course as the log leaves it (the editor logs it as it's edited): export-blank for one with no start or
+        // The course as the log leaves it (the course maker logs it as it's edited): export-blank for one with no start or
         // finish yet, export-incomplete for edits that don't add up
         let lines = null, unread = "", detail = "";
         // Course data, which says what's wrong with it (detail)
@@ -17969,7 +17969,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         courseHints.draw();
         // The credit, with OverPy's name and license as links
         mc("credit").innerHTML = esc(t("ed.credit")).replace("{overpy}", () => outLink("https://github.com/Zezombye/overpy", "OverPy"))
-          .replace("{license}", () => outLink("/editor/OVERPY-LICENSE.txt", "GPL-3.0"));
+          .replace("{license}", () => outLink("/course-maker/OVERPY-LICENSE.txt", "GPL-3.0"));
         refresh();
       },
     };
