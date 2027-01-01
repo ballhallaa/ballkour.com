@@ -2875,6 +2875,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
               <h5 class="mc-sub" data-i18n="ed.play">To play</h5>
               <p class="mc-text" data-i18n="ed.playSub">The finished course, for anyone to play once you’ve uploaded it.</p>
               <p class="sub-status" id="mc-play-status" role="status"></p>
+              <!-- Once it's made. The others' beta warning says this already. -->
+              <p class="cc-paste" data-mc-refused data-i18n="sc.codeRefused" hidden>If the Workshop doesn’t accept the code like after an Overwatch update, open a ticket on our Discord with the error it shows.</p>
               <span class="cc-meta"></span>
               <div class="sc-file-row">
                 <button class="btn btn-sm btn-primary" type="button" data-mc-make="play" data-i18n="ed.make">Make Workshop code</button>
@@ -3488,6 +3490,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     <p class="sc-warn-text" data-i18n-html="sc.logSetting">The course maker saves your changes to the game’s log only while <b>Enable Workshop Inspector</b> and <b>Enable Workshop Inspector Log File</b> are on, in <b>Options → Gameplay → General</b>. Changes made while they’re off are lost: turn them on, restart the match, and make those changes again.</p>
     <p class="sc-warn-text" data-i18n-html="sc.logLag">If players start lagging because the Workshop Inspector has recorded a lot of course data, export your course data into ballkour.com/make-course and restart the match with the new code.</p>
     <p class="sc-warn-text" data-i18n="sc.matchClosed">If the match closes because of Workshop script load, just start it again with the same code.</p>
+    <p class="sc-warn-text" data-i18n="sc.codeRefused">If the Workshop doesn’t accept the code like after an Overwatch update, open a ticket on our Discord with the error it shows.</p>
     <figure class="sc-howto">
       <div class="sc-howto-clip">
         <video data-src="/assets/inspector-settings-zoom.mp4?v=3" width="1440" height="810" muted loop playsinline disablepictureinpicture aria-hidden="true"></video>
@@ -3510,12 +3513,13 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
 
 <!-- Make a course's warning, before the first code with the editor or the lobby finder in it: Get code's, but "here" for where the course data
      goes, as the editor only logs edits while these settings are on (see "The beta warning") -->
-<dialog class="mc-beta" id="mc-beta" aria-labelledby="mc-beta-title" aria-describedby="mc-beta-text mc-beta-log mc-beta-lag mc-beta-closed">
+<dialog class="mc-beta" id="mc-beta" aria-labelledby="mc-beta-title" aria-describedby="mc-beta-text mc-beta-log mc-beta-lag mc-beta-closed mc-beta-refused">
   <p class="sc-warn-title" id="mc-beta-title"><svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg><span data-i18n="sc.logWarn">Turn these on before you start editing</span></p>
   <p class="sc-warn-text" id="mc-beta-text" data-i18n="cc.logBeta">The course maker is in beta.</p>
   <p class="sc-warn-text" id="mc-beta-log" data-i18n-html="sc.logSetting">The course maker saves your changes to the game’s log only while <b>Enable Workshop Inspector</b> and <b>Enable Workshop Inspector Log File</b> are on, in <b>Options → Gameplay → General</b>. Changes made while they’re off are lost: turn them on, restart the match, and make those changes again.</p>
   <p class="sc-warn-text" id="mc-beta-lag" data-i18n="ed.logLag">If players start lagging because the Workshop Inspector has recorded a lot of course data, export your course data here and restart the match with the new code.</p>
   <p class="sc-warn-text" id="mc-beta-closed" data-i18n="sc.matchClosed">If the match closes because of Workshop script load, just start it again with the same code.</p>
+  <p class="sc-warn-text" id="mc-beta-refused" data-i18n="sc.codeRefused">If the Workshop doesn’t accept the code like after an Overwatch update, open a ticket on our Discord with the error it shows.</p>
   <div data-mc-clip="/assets/inspector-settings-zoom.mp4?v=3"></div>
   <div class="sc-warn-ok"><button class="btn btn-sm btn-primary" type="button" id="mc-beta-ok" autofocus><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="beta.ok">Understood</span></button></div>
 </dialog>
@@ -10067,6 +10071,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (!j.build) return status;
     const tooBig = j.build.elements > 32768;
     return status + `<p class="cc-paste" data-path-icon="paste-settings">${safeHtml(t("cc.paste"))}</p>` +
+      // To play has no warning to say this, as To edit and To move the lobby do (user, 2026-12-31)
+      (ccCodeFor() === "play" ? `<p class="cc-paste">${esc(t("sc.codeRefused"))}</p>` : "") +
       `<div class="cc-build"><span class="cc-meta${tooBig ? " too-big" : ""}">${esc(t("cc.elements", { count: j.build.elements.toLocaleString(htmlLang()) }))}</span>` +
       // Under Preview's To edit, Make a course's Reimport: back to the form's Export, for the log of the game it's for.
       // Without a preview, Edit course does that.
@@ -16424,6 +16430,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         made[kind] = isMade(kind, msg);
         const shown = made[kind] || (making && !!build);
         $$("[data-mc-copy], [data-mc-download]", el).forEach((b) => { b.hidden = !shown; b.disabled = making; });
+        $$("[data-mc-refused]", el).forEach((p) => { p.hidden = !shown; });
         $$("[data-mc-make]", el).forEach((b) => { b.hidden = shown; b.disabled = !!busy || !msg || !!state.reading; });
         if (shown) showBuild(el, build); else $(".cc-meta", el).textContent = "";
       });
