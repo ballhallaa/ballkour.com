@@ -23,11 +23,16 @@ test("a cut or changed line is said, by its place in the log", () => {
   const cut = (n, text) => assert.deepEqual(read(withLine(n, text)), ["export-broken", n, false], text);
   cut(21, "[00:09:12,9.05,12.84 1.23 19.90,8.82,13.47 0.42,0.67,4 0"); // the one from the report (2027-01-01)
   cut(21, "9.05,12.84 1.23 19.90,8.82,13.47 0.42,0.67,4 0");
+  for (const time of ["[", "[0", "[00:09:1", "[00:09:13", "[00:09:13]", "[00:09:13] "]) cut(21, time);
   cut(20, "[00:09:13] c 1 5,1,3 7,1,0 2 1 9,1");
   cut(21, "[00:09:13] h 1 3 1 0 5,1,3 0.5");
   cut(12, "[00:09:13] o 0 12 1.05");
   cut(19, "[00:09:13] d 2 2.50");
   cut(11, "[00:09:13] c 0 1,1,2 7,1,0 2.50 1 2,1,2");
+});
+
+test("a log cut in its last line's time is too, with everything before it whole", () => {
+  for (const time of ["[", "[00:09:1", "[00:09:13]", "[00:09:13] "]) assert.deepEqual(read([...LOG.slice(0, 19), time]), ["export-broken", 20, false], time);
 });
 
 test("so is a hint that ends too soon, at its last line", () => {

@@ -92,8 +92,8 @@
   // How many points a hint's line had
   const OLD_LINE_POINTS = 5;
   const widen = (text) => text.replace(VECTORS_RE, (v) => `(${v.split(",").map((n) => (n.includes(".") ? n : `${n}.00`)).join(", ")})`);
-  // A line that's only part of one: cut in its time, or the rest of a cut one, all numbers
-  const CUT_RE = /^\s*(?:\[\d(?!\d*(?::\d+)+\])|-?[\d.]+(?:,-?[\d.]+){1,2}(?: [-\d., ]*)?$)/;
+  // A line that's only part of one: cut in its time or right after it, or the rest of a cut one, all numbers
+  const CUT_RE = /^\s*(?:\[\s*$|\[\d+(?::\d+)+\]\s*$|\[\d(?!\d*(?::\d+)+\])|-?[\d.]+(?:,-?[\d.]+){1,2}(?: [-\d., ]*)?$)/;
   // seen, when it's given: { broken: the lines that are cut off or changed, by their place in lines, as the game writes
   // each one whole; from: the place in lines each line that comes out is from; known: whether any is the game's }
   function oldLines(lines, seen = { broken: [], from: [], known: false }) {
