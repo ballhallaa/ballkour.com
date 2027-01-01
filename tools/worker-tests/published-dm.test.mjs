@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { MOD, OTHER, PLAYER, SITE, makeSite, quietly } from "./harness.mjs";
-const I = createRequire(import.meta.url)("../../editor/import.js");
+const I = createRequire(import.meta.url)("../../course-maker/import.js");
 
 const text = I.courseData(I.readCourseData(JSON.stringify({ ballkourCourse: 1, name: "Fresh", author: "Someone", map: "Hanamura", mode: "Skirmish",
   checkpoints: [{ at: [0, 1, 2], abilities: [7, 1] }, { at: [10, 1, 2], abilities: [0, 1] }, { at: [20, 1, 2] }], hints: [] })));

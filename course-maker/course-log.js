@@ -14,20 +14,20 @@ const rows = (v) => (Array.isArray(v) ? v.filter(isObj) : []);
 const line = (v) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "");
 const round = (n) => Math.round(n * 100) / 100 + 0;
 const vec = (v) => (Array.isArray(v) && v.length === 3 && v.every(isNum) ? v.map(round) : null);
-// A hint's anchors, with null for an action that has none, which could be [0, 0, 0] too (editor/import.js anchorOf)
+// A hint's anchors, with null for an action that has none, which could be [0, 0, 0] too (course-maker/import.js anchorOf)
 const anchorOf = (a) => (Array.isArray(a) && a.every((n) => n === 0) ? null : a);
-const SAME = 0.006; // closer than this is the same, as in editor/import.js
+const SAME = 0.006; // closer than this is the same, as in course-maker/import.js
 const s = (n) => (n === 1 ? "" : "s");
 
-// The course's own sizes and colors when its text doesn't say (editor/import.js TEMPLATE_DEFAULTS)
+// The course's own sizes and colors when its text doesn't say (course-maker/import.js TEMPLATE_DEFAULTS)
 const SIZES = { ring: 2.5, goalOrb: 1, endRing: 2.5 }, COLORS = { ring: 0, endRing: 16, lightShaft: 13 };
 const ORB = 12; // a goal orb, among the kinds of objects
 const KINDS = [0, 10, 11, 13]; // the others there still are
 
-// Comments in the text, and the text without them (editor/import.js withoutNotes)
+// Comments in the text, and the text without them (course-maker/import.js withoutNotes)
 const NOTES = /"(?:\\.|[^"\\\n])*"|\/\/[^\n]*|\/\*[\s\S]*?\*\//g;
 const withoutNotes = (text) => text.replace(NOTES, (m) => (m[0] === '"' ? m : " "));
-// The ones the site writes itself (COLOR_NOTES, CP_NOTES, and OLD_NOTES in editor/import.js), which nobody typed
+// The ones the site writes itself (COLOR_NOTES, CP_NOTES, and OLD_NOTES in course-maker/import.js), which nobody typed
 const SITE_NOTES = new Set([
   "Colors: White, Yellow, Lime Green, Green, Turquoise, Aqua, Sky Blue, Blue,", "Violet, Purple, Rose, Red, Orange, Gray, Black, Rainbow, or Color Cycle,",
   "and None in place of Rainbow for lightShaft",
@@ -57,7 +57,7 @@ const notesIn = (text) => [...text.matchAll(NOTES)].map(([m]) => m).filter((m) =
 const parse = (text) => { try { const d = JSON.parse(withoutNotes(text)); return isObj(d) ? d : null; } catch (e) { return null; } };
 
 /* A checkpoint's abilities, freewalk, bhops, and colors, and its objects' kinds, in words or as the numbers they were until 2026-12-29 → the
-   game's numbers (see "Course data" in editor/import.js, which reads them the same way) */
+   game's numbers (see "Course data" in course-maker/import.js, which reads them the same way) */
 const FREEWALK = { 0: "Off", 2: "Grapple/Fireball", 4: "On", 6: "Fireball" };
 const COLOR = ["White", "Yellow", "Lime Green", "Green", "Turquoise", "Aqua", "Sky Blue", "Blue", "Violet", "Purple", "Rose", "Red", "Orange", "Gray", "Black", "Rainbow", "Color Cycle"];
 const OBJECTS = { [ORB]: "Goal Orb", 0: "Anti-Orb", 10: "Grapple Orb", 11: "Anti-Grapple Orb", 13: "Freewalk Cloud" };
@@ -70,7 +70,7 @@ const colorOf = (v, k, or) => {
   const n = COLOR.findIndex((c, i) => wordIs(v, k === "lightShaft" && i === NO_SHAFT ? "None" : c));
   return n < 0 ? or : n;
 };
-// isFirst: whether it's from the format's version 1, where a cooldown left out was none (editor/import.js DATA_VERSION)
+// isFirst: whether it's from the format's version 1, where a cooldown left out was none (course-maker/import.js DATA_VERSION)
 const USUAL_COOLDOWN = 5;
 function abilitiesOf(row, isFirst) {
   const a = Array.isArray(row.abilities) && row.abilities.length >= 2 && row.abilities.every(isNum) ? row.abilities : null;
@@ -92,7 +92,7 @@ const ownColors = (v) => Object.keys(COLORS).map((k, i) => {
 const keyed = (row) => { const cp = { ...row, objects: [...row.objects].sort((a, b) => a.kind - b.kind) }; return { ...cp, key: JSON.stringify(cp) }; };
 function readCp(row, isFirst) {
   return keyed({
-    // Some had other names until 2026-12-30, here, in readSave, and in lobbyFrom (DATA_RENAMES and CP_RENAMES in editor/import.js)
+    // Some had other names until 2026-12-30, here, in readSave, and in lobbyFrom (DATA_RENAMES and CP_RENAMES in course-maker/import.js)
     at: vec(row.at), ...abilitiesOf(row, isFirst), ring: num(row.ringSize ?? row.ring, null), endRing: num(row.endRingSize ?? row.endRing, null), landing: vec(row.endRingAt ?? row.landing),
     rules: rulesOf(row), colors: ownColors(row.colors),
     // Each { kind, at, size: its own, or null for a goal orb at the course's }
@@ -102,7 +102,7 @@ function readCp(row, isFirst) {
   });
 }
 // Its text hints, [{ cp, text }] by checkpoint: each in its checkpoint, or in a list for one that isn't in any, which all of them
-// were in until 2026-12-29, in the details themselves (editor/import.js hintsIn)
+// were in until 2026-12-29, in the details themselves (course-maker/import.js hintsIn)
 const textHints = (data, list) => [...rows(data.checkpoints).map((row, cp) => ({ cp, text: row.hintText })), ...rows(data.hintTexts), ...rows(list)]
   .filter((h) => Number.isInteger(h.cp) && typeof h.text === "string").map(({ cp, text }) => ({ cp, text })).sort((a, b) => a.cp - b.cp);
 // A save's text → { d: all of it, inDetails: whether that's a form's details, data: the course data in it }, or null when it can't be read
@@ -149,7 +149,7 @@ function readSave(text) {
 }
 
 // An export's lines, as cleanExport in worker.js keeps them → the same (only its layout), or null when it isn't whole
-// (editor/import.js parseExport)
+// (course-maker/import.js parseExport)
 function readExport(raw) {
   const cps = [], objects = new Map(), hints = new Map(), open = new Map(), nums = (t) => (t.match(/-?\d+(?:\.\d+)?(?:e[-+]?\d+)?/gi) || []).map(Number);
   let d = null, last = null, point = 0, team = 1;
@@ -190,7 +190,7 @@ function readExport(raw) {
     return keyed({ at: v.slice(0, 3).map(round), grapples: Math.round(v[3]), piledriver: Math.round(v[5]) ? 1 : 0, ring: own(v[6], "ring"), endRing: own(v[7], "endRing"),
       landing: near(landing, next) ? null : landing.map(round), rules: Math.round(num(v[11])), colors: [12, 13, 14].map((k) => Math.round(num(v[k]))), objects: objectsOf(i) });
   });
-  // The finish has only its spot and its ring, as what's after those is for a checkpoint after it, in the editor
+  // The finish has only its spot and its ring, as what's after those is for a checkpoint after it, in the course maker
   all.push(keyed({ at: last.slice(0, 3).map(round), grapples: null, piledriver: null, ring: own(last[3], "ring"), endRing: null, landing: null, rules: 0, colors: [Math.round(num(last[4])), 0, 0], objects: objectsOf(cps.length) }));
   return { team, point, sizes, colors, cps: all, hints };
 }

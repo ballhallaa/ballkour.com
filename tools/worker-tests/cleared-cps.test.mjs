@@ -1,9 +1,9 @@
-// Which checkpoints a maker has cleared since they last changed them, read from the editor's log (editor/import.js).
+// Which checkpoints a maker has cleared since they last changed them, read from the course maker's log (course-maker/import.js).
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 
-const I = createRequire(import.meta.url)("../../editor/import.js");
+const I = createRequire(import.meta.url)("../../course-maker/import.js");
 const T = (i) => `[00:00:${String(i).padStart(2, "0")}] `; let k = 0;
 const L = (...x) => x.map((l) => T(k++ % 60) + l);
 const cp = (i, x, o = "(0, 0, 0)") => `editor export cp ${i} (${x}.00, 1.00, 2.00) (7.00, 1.00, 1.00) 2.00 1.00 (${x + 1}.00, 1.00, 2.00) 0 ${o}`;

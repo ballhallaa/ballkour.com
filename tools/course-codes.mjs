@@ -12,10 +12,10 @@
        node tools/course-codes.mjs --make <plan> <n> <made>           (makes course n's, in <made>)
        node tools/course-codes.mjs --collect <plan> <made> <folder>   (puts them all in <folder>)
 
-   Each code is compiled by the site's own compiler (editor/compile-worker.js), run here in Node, from the same engine
+   Each code is compiled by the site's own compiler (course-maker/compile-worker.js), run here in Node, from the same engine
    and course files a visitor's browser would get (/data/engine.json and /data/course/<n>.json, with ?new for the newest). It's compiled a few
    times with different host settings, to find the lines each setting changes (learn), then a few more times to check
-   that putting the settings in (fillCode in editor/premade.js) gives what compiling them does (check). One that doesn't
+   that putting the settings in (fillCode in course-maker/premade.js) gives what compiling them does (check). One that doesn't
    match isn't kept, and Get code compiles that course in the browser. Each course has two: its code to play, and its code
    to edit it (To edit), which only takes the host's language.
 
@@ -34,15 +34,15 @@ import vm from "node:vm";
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const EDITOR = path.join(ROOT, "editor");
+const SCRIPTS = path.join(ROOT, "course-maker");
 const SITE = "https://ballkour.com";
 
 /* ---------- Fingerprints ---------- */
 const sha256 = (s) => createHash("sha256").update(s).digest("hex");
 // The compiler's scripts, as they are in the repo (the deploy takes their comments out after --stamp)
-export const compilerOf = (dir = EDITOR) => sha256(["overpy.js", "import.js", "premade.js", "compile-worker.js"].map((f) => sha256(fs.readFileSync(path.join(dir, f)))).join("\n")).slice(0, 32);
-// editor/premade.js's alone (PREMADE in cloudflare/compiler.js)
-export const premadeOf = (dir = EDITOR) => sha256(fs.readFileSync(path.join(dir, "premade.js"))).slice(0, 32);
+export const compilerOf = (dir = SCRIPTS) => sha256(["overpy.js", "import.js", "premade.js", "compile-worker.js"].map((f) => sha256(fs.readFileSync(path.join(dir, f)))).join("\n")).slice(0, 32);
+// course-maker/premade.js's alone (PREMADE in cloudflare/compiler.js)
+export const premadeOf = (dir = SCRIPTS) => sha256(fs.readFileSync(path.join(dir, "premade.js"))).slice(0, 32);
 // The same as sha32 in cloudflare/worker.js
 export const courseOf = (course) => sha256(course).slice(0, 32);
 export const codeName = (compiler, engine, course, build = "play") => sha256(`${compiler}\n${engine}\n${course}${build === "play" ? "" : `\n${build}`}`).slice(0, 32);
@@ -55,7 +55,7 @@ export function siteCompiler(n, engine, course, build = "play") {
   let waiting = null;
   Object.assign(globalThis, {
     self: globalThis,
-    importScripts: (f) => vm.runInThisContext(fs.readFileSync(path.join(EDITOR, f), "utf8"), { filename: f }),
+    importScripts: (f) => vm.runInThisContext(fs.readFileSync(path.join(SCRIPTS, f), "utf8"), { filename: f }),
     fetch: async (url) => (files[url] === undefined ? { ok: false, status: 404 } : { ok: true, status: 200, json: async () => JSON.parse(files[url]) }),
     postMessage: (m) => {
       if (!waiting || (m.type !== "done" && m.type !== "error")) return;
@@ -125,7 +125,7 @@ function slots(line, values) {
   return line;
 }
 
-// Every setting's lines, from compiling the course with them (what comes back is in editor/premade.js)
+// Every setting's lines, from compiling the course with them (what comes back is in course-maker/premade.js)
 const REF = { colors: [11, 12, 13], hud: [21, 22], hints: true, assist: true, resetPress: [true, true] };
 export async function learn(compile) {
   const base = await compile(null);

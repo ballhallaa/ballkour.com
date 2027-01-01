@@ -1,7 +1,7 @@
-/* The course importer (ballkour.com/editor): turns the course the game's editor logs, read from a Workshop Inspector
-   log, into a course's OverPy files, the same ones the game's tools/editor.py import writes into my-courses/<name>/
-   (tools/course_import.py, the cps blocks from tools/editor.py's write_cps, and the hints from tools/hints.py's
-   write_hints). It also writes a blank course for a map, like tools/editor.py new. compile-worker.js then compiles
+/* The course importer (ballkour.com/make-course): turns the course the game's course maker logs, read from a Workshop Inspector
+   log, into a course's OverPy files, the same ones the game's tools/course_maker.py import writes into my-courses/<name>/
+   (tools/course_import.py, the cps blocks from tools/course_maker.py's write_cps, and the hints from tools/hints.py's
+   write_hints). It also writes a blank course for a map, like tools/course_maker.py new. compile-worker.js then compiles
    them with the game's engine. A port of that Python, kept in step with it: a change to the export or to a course's
    files goes in both.
    Loaded by the worker (importScripts) and by Node (require) for tests, so it only defines BallkourImport. */
@@ -19,7 +19,7 @@
   const SAME = 0.006;
   // How often the game's Hint Recorder takes a point, in seconds (Hint Recorder: Record Route)
   const RECORD_STEP = 0.1;
-  // How a hint is simplified (tools/editor.py import's --tolerance and --max-gap defaults)
+  // How a hint is simplified (tools/course_maker.py import's --tolerance and --max-gap defaults)
   const TOLERANCE = 0.5;
   const MAX_GAP = 1;
   // A goal orb's kind in the export, which keeps them with the objects (OBJECT_ORB)
@@ -57,7 +57,7 @@
 
   /* The game's builds from 2026-12-31 on log a letter in place of each line's first words, numbers without what they can
      be read without (14,4.88,-107.30 for (14.00, 4.88, -107.30)), and a hint on fewer lines (user: a smaller log; the
-     game's src/engine/editor/export.opy lists them). oldLines writes those as older builds logged them, to the letter,
+     game's src/engine/course-maker/export.opy lists them). oldLines writes those as older builds logged them, to the letter,
      before anything else here reads them: older logs and the courses' saved exports have them that way, and the
      Worker tells whether a course has changed by its lines (cleanExport). The other lines are left as they are. The
      game's tools/course_import.py does the same (old_lines). */
@@ -139,7 +139,7 @@
     return found;
   }
 
-  /* Who made a course from Make a course, as the game logs it: the editor's code has a line for each maker
+  /* Who made a course from Make a course, as the game logs it: the course maker's code has a line for each maker
      (makerLines), "m <who> <name>" ("editor maker" until 2026-12-31), in place of the game's own line, so the tags come
      back with the log, in another browser too. The game's own is one of these too, "m - " and the course's whole Made by
      (MAKER_LINE_RE), where it was a line of another kind, "b <names>", until January 2027 (user: why two?). Who is "-"
@@ -160,7 +160,7 @@
     const ref = who[0] === "#" ? who : `#${who.replace(/../g, (n) => REF_CHARS[Number(n)] || "?")}`;
     return REF_RE.test(ref) ? ref : "";
   }
-  // The tagged ones in a log, or an editor code, which has the lines itself: [{ id, name }], or [] for none
+  // The tagged ones in a log, or a course maker code, which has the lines itself: [{ id, name }], or [] for none
   function loggedMakers(text) {
     const found = new Map();
     for (const [, who, name] of String(text).matchAll(MAKERS_RE)) {
@@ -181,7 +181,7 @@
       return reads(`editor maker ${line}`) ? opyString(`m ${line}`) : plain && opyString(`m - ${plain}`);
     }).filter(Boolean);
     if (!lines.length) return "";
-    return `# Who made it, for the editor's log (ballkour.com)
+    return `# Who made it, for the course maker's log (ballkour.com)
 #!allowMacroRedeclaration
 #!define MAKER_LINES [${lines.join(", ")}]
 `;
@@ -231,8 +231,8 @@
   }
 
   // The course as the log's text leaves it, as one export's lines' [kind, rest] from start to end, or null (the game's
-  // tools/course_import.py latest_export). The editor logs the whole course as the match starts, then each edit (the
-  // game's src/engine/editor/export.opy): each edit's defaults line, the CPs it changed, and a shift line for a CP that
+  // tools/course_import.py latest_export). The course maker logs the whole course as the match starts, then each edit (the
+  // game's src/engine/course-maker/export.opy): each edit's defaults line, the CPs it changed, and a shift line for a CP that
   // came in or went out, which are played onto the newest complete export. Builds from before 2026-12-19 logged the
   // whole course at each Export Course. A log copied from the Workshop Inspector instead of read from its file may
   // list its newest lines first, so that's tried too. Throws "export-blank" for a course with no start or finish placed
@@ -276,11 +276,11 @@
     return edits.length ? course.lines() : all.slice(found[0], found[1] + 1);
   }
 
-  /* Which checkpoints the maker has cleared in the editor since each was last changed, from a log's text: { of (how many
+  /* Which checkpoints the maker has cleared in the course maker since each was last changed, from a log's text: { of (how many
      there are to clear), cleared: [CP numbers] }, or null when it can't tell (course data, a log from before the game
      logged clears, December 2026, or edits that don't add up). The game logs "editor cleared <cp> <whether goal orbs
      were being recorded>" for each one, and "editor cleared none" before each whole course (its
-     src/engine/editor/export.opy). A CP counts while its spot, jump, rings, abilities, rules, and objects are what
+     src/engine/course-maker/export.opy). A CP counts while its spot, jump, rings, abilities, rules, and objects are what
      they were when it was cleared, so a new color or hint doesn't take it away. Goal orbs recorded on the clear are put on
      the CP just after it, so they don't either. The clears before a new whole course in the same log (a new host's, or
      Log Course's) still count for the CPs that are the same. */
@@ -452,7 +452,7 @@
     return Object.keys(done).map(Number).sort((a, b) => a - b).map((cp) => [cp, ...done[cp]]);
   }
 
-  // The export as a course (tools/course_import.py parse_export): cps as tools/editor.py's read_cps gives them, the
+  // The export as a course (tools/course_import.py parse_export): cps as tools/course_maker.py's read_cps gives them, the
   // defaults, hint recordings, and what it says about itself
   function parseExport(lines) {
     const ex = { defaults: {}, courseId: -1, name: "", author: "", map: "", mode: "", team: 0, point: 0, lobby: null };
@@ -482,7 +482,7 @@
       else if (kind === "orb") push(orbs, Math.trunc(v[0]), [roundVect(v.slice(1, 4)), round2(v[4])]);
       // One without a location, which no object is (an old undo step's CP number): left out
       else if (kind === "object" && v.length < 7) continue;
-      // A goal orb, which the editor keeps with the objects: kind, size, strength, location
+      // A goal orb, which the course maker keeps with the objects: kind, size, strength, location
       else if (kind === "object" && Math.trunc(v[1]) === OBJECT_ORB) push(orbs, Math.trunc(v[0]), [roundVect(v.slice(4, 7)), round2(v[2])]);
       else if (kind === "object" && Math.trunc(v[1]) === OBJECT_BOUNCE_PAD) continue;
       // kind, size, strength (its size again, once a bounce pad's), location
@@ -520,10 +520,10 @@
       endSize: null,
       // Its own ring color; it has no end
       colors: last.length > 4 ? [roundHalfEven(last[4]), 0] : [0, 0],
-      // Orbs and objects placed for its next CP's jump before that CP exists, which only editor builds load
+      // Orbs and objects placed for its next CP's jump before that CP exists, which only course maker builds load
       orbs: orbsOf(order.length),
       objects: objects[order.length] || [],
-      // Its abilities and rules, for its next CP's jump, which only editor builds load
+      // Its abilities and rules, for its next CP's jump, which only course maker builds load
       abilities: last.length > 9 ? abilitiesOf(last.slice(7, 10)) : null,
       rules: last.length > 10 ? roundHalfEven(last[10]) : 0,
     });
@@ -855,17 +855,17 @@
   // A folder name for a course name: lowercase words joined by dashes
   const slug = (name) => String(name).toLowerCase().replace(/[^\p{L}\p{N}_]+/gu, "-").replace(/^-+|-+$/g, "") || "new-course";
 
-  // A course made with the editor: the files tools/course_import.py's templates start it with
+  // A course made with the course maker: the files tools/course_import.py's templates start it with
   const MAIN_TEMPLATE = `#!include "../../src/VERSION"
 #!include "../../src/game-settings.opy"
 # Shrinks the compiled script, so it pastes faster (see minify.js)
 #!postCompileHook "../../src/minify.js"
 
-# Made with Ballkour's editor (tools/editor.py import). The import rewrites the name, author,
-# and settings below each time, from the export and what it's given.
+# Made with Ballkour's course maker (tools/course_maker.py import). The import rewrites the name,
+# author, and settings below each time, from the export and what it's given.
 # The grapple's cooldown, in %: none, as Movement: Grapple Use also clears what's left of it
 #!define GRAPPLE_COOLDOWN 0
-# Courses made with the editor have no number of their own (-1, as 0 is a course)
+# Courses made with the course maker have no number of their own (-1, as 0 is a course)
 #!define COURSE_ID -1
 #!define COURSE_NAME "New Course"
 # Who made the course, credited under BALLKOUR.COM and in the description
@@ -888,7 +888,7 @@ settings editorCourseSettings("skirmish": {"enablePerks": false})
   const leaderboardOpy = (main) => `#!mainFile "${main}"
 
 rule "Leaderboard":
-    # Not in editor builds, which have no lobby or run end to show it
+    # Not in course maker builds, which have no lobby or run end to show it
     @Condition isEditorOn == false
 
     # lb[i]: [0]name [1]time [2]mistakes
@@ -897,7 +897,7 @@ rule "Leaderboard":
     assistedLb = []
 `;
   const checkpointsTemplate = (main) => `#!mainFile "${main}"
-# Written by tools/editor.py import from the course the editor logged.
+# Written by tools/course_maker.py import from the course the course maker logged.
 # 1 once a checkpoint has other objects (cpObjects) or rules (cpRules:
 # freewalk, bhops), which Expand Data then reads (HAS_OBJECTS, HAS_FREEWALK)
 #!define CP_OBJECTS 0
@@ -917,7 +917,7 @@ rule "Checkpoints":
     # cps is one compressed vector array, which Expand Data unpacks. Each line is a checkpoint:
     # its location, vect(grapples, 0, isPiledriverAllowed), and its
     # orb location, or vect(0, 0, 0) without an orb. The final checkpoint only has its location,
-    # then its abilities for editor builds unless they're vect(7, 0, 1).
+    # then its abilities for course maker builds unless they're vect(7, 0, 1).
     # Grapples: how many each attempt gets (0 to 5, 7 for any number), + 8 times the seconds
     # between them (0 to 5). The 0 was the shield bounces', gone.
     # Sizes come from cpDefaults. hintPack() keeps 2 decimals.
@@ -930,7 +930,7 @@ rule "Checkpoints":
 `;
   const HINTS_TEMPLATE = 'rule "Hint Routes":\n    hintData = []\n';
 
-  // The blocks Expand Data unpacks, in the order checkpoints.opy has them, with the comment each gets (tools/editor.py
+  // The blocks Expand Data unpacks, in the order checkpoints.opy has them, with the comment each gets (tools/course_maker.py
   // BLOCKS)
   const BLOCKS = [
     ["cps", null],
@@ -962,7 +962,7 @@ rule "Checkpoints":
   // The lobby's lines in checkpoints.opy, right after cpDefaults[5] (tools/course_import.py write_lobby): the comment,
   // then cpDefaults[9] (its spot), [6] (its angle), and [8] (its tilt), each only when set
   const LOBBY_COMMENT =
-    "    # The lobby (tools/editor.py lobby): [9] where it holds players' eyes, 0 for\n" +
+    "    # The lobby (tools/course_maker.py lobby): [9] where it holds players' eyes, 0 for\n" +
     "    # 500 m above CP 0, [6] the horizontal angle they face, and [8] how many degrees\n" +
     "    # lower than usual they look\n";
   function withLobby(text, lobby) {
@@ -971,7 +971,7 @@ rule "Checkpoints":
     return lines ? text.replace(/^\s*cpDefaults\[5\] = .*\n/m, (m) => m + LOBBY_COMMENT + lines) : text;
   }
 
-  // checkpoints.opy for the export (tools/course_import.py write_defaults and write_lobby, then tools/editor.py
+  // checkpoints.opy for the export (tools/course_import.py write_defaults and write_lobby, then tools/course_maker.py
   // write_cps), into the template's file
   function checkpointsOpy(main, cps, defaults, lobby) {
     let text = checkpointsTemplate(main);
@@ -991,7 +991,7 @@ rule "Checkpoints":
       if (!last) rows.cps.push([cp.loc, cp.abilities, inLine ? orbs[0][0] : NO_ORB]);
       for (const [orb, size] of orbs.slice(inLine ? 1 : 0)) rows.cpExtraOrbs.push([[i, size, 0], orb]);
       if (last) {
-        // Then its abilities, which only editor builds load, unless they're the ones Expand Data gives it without them
+        // Then its abilities, which only course maker builds load, unless they're the ones Expand Data gives it without them
         const a = cp.abilities;
         rows.cps.push(a && !sameVect(a, LAST_ABILITIES) ? [cp.loc, a] : [cp.loc]);
       } else if (cp.landing) rows.cpLandings.push([[i + 1, 0, 0], cp.landing]);
@@ -1045,7 +1045,7 @@ rule "Checkpoints":
   function hintsOpy(hints) {
     const name = "Hint Routes";
     const comments = [
-      "    # Written by tools/editor.py import: record routes with the course editor instead of editing by hand.",
+      "    # Written by tools/course_maker.py import: record routes with the course maker instead of editing by hand.",
       "    # hintData[b]: the routes from cps[10b] to cps[10b + 10] as one vector array, which",
       "    # hintPack (src/hint-pack.js) packs into one string, 2 symbols a number, and Hints:",
       "    # Decompress Routes unpacks. One line per CP, its number in a /* */ comment, as",
@@ -1118,7 +1118,7 @@ rule "Checkpoints":
   }
 
   // A course on team 2: PLAYER_TEAM, TEAM_NUMBER, and the slots defined again, right after game-settings.opy's team 1
-  const TEAM_2 = `# Players start on team 2, the map's other spawn (tools/editor.py --team)
+  const TEAM_2 = `# Players start on team 2, the map's other spawn (tools/course_maker.py --team)
 #!allowMacroRedeclaration
 #!define PLAYER_TEAM Team.2
 #!define TEAM_NUMBER 2
@@ -1127,7 +1127,7 @@ rule "Checkpoints":
   const GAME_SETTINGS_INCLUDE = '#!include "../../src/game-settings.opy"\n';
   // A course on a Control map's point: CONTROL_POINT defined again, right after game-settings.opy's 0, which Export
   // Course logs (tools/course_import.py POINT_LINES)
-  const pointLines = (point) => `# On the map's control point ${point} (tools/editor.py --point)
+  const pointLines = (point) => `# On the map's control point ${point} (tools/course_maker.py --point)
 #!allowMacroRedeclaration
 #!define CONTROL_POINT ${point}
 `;
@@ -1160,10 +1160,10 @@ rule "Checkpoints":
     "hints.opy": hints,
   });
 
-  // The course's files from a log's text (tools/editor.py import): { slug, name, author, map, cps, hints, files }, the
+  // The course's files from a log's text (tools/course_maker.py import): { slug, name, author, map, cps, hints, files }, the
   // files being a course folder's, my-courses/<slug>/ in the game's repo. options: name and author (else the export's),
-  // makers (a name each, or { id, name } for one tagged, for the editor's log: makerLines), lobby
-  // (else the export's, from the lobby finder: latestLobby, as tools/editor.py lobby), hintTexts (its text hints, see
+  // makers (a name each, or { id, name } for one tagged, for the course maker's log: makerLines), lobby
+  // (else the export's, from the lobby finder: latestLobby, as tools/course_maker.py lobby), hintTexts (its text hints, see
   // withHintTexts), mapKw, and gamemodes (OverPy's
   // tables, to find the map's and mode's settings keys from their names).
   function courseFiles(logText, options = {}) {
@@ -1197,7 +1197,7 @@ rule "Checkpoints":
     };
   }
 
-  // A blank course to start one with (tools/editor.py new): its folder's files, for the editor build only. options:
+  // A blank course to start one with (tools/course_maker.py new): its folder's files, for the course maker build only. options:
   // mapKey (a settings key from OverPy's mapKw), mapKw (OverPy's, for the map's mode: defaultMode), team (1 or 2),
   // point (a Control map's control point, 1 to 3), author, makers (as courseFiles'), name.
   function newCourseFiles(options = {}) {
@@ -1271,7 +1271,7 @@ rule "Checkpoints":
     const lastCp = Math.floor((vects.length - 1) / 3);
     return lastCp < 1 ? null : Array.from({ length: lastCp + 1 }, (_, i) => vects[i * 3]);
   }
-  // How many of each kind of object a course has, goal orbs included, as [ed.obj… key, count] in the editor's Objects
+  // How many of each kind of object a course has, goal orbs included, as [ed.obj… key, count] in the course maker's Objects
   // page order (OBJECT_* in the game's src/declarations.opy; kinds 1–9 are gone), for the course maker and Submit your
   // course
   const OBJECT_KINDS = { 0: "ed.objAntiOrb", 10: "ed.objGrapple", 11: "ed.objAntiGrapple", 13: "ed.objFreewalkCloud" };
@@ -1325,9 +1325,9 @@ rule "Checkpoints":
      can't say, which then stays a number. */
   const UNLIMITED = "Unlimited";
   const MOST_COUNT = 5, MOST_COOLDOWN = 5;
-  // The cooldown a checkpoint has when its text doesn't say (user, 2026-12-30), the same as a new one's in the editor
-  // (NEW_CP_COOLDOWN in the game's src/engine/editor/editor.opy). With 0 grapples too, so it's
-  // there once the editor gives the checkpoint one (it said 0 s; user, 2026-12-30). 0 is always none, and always said.
+  // The cooldown a checkpoint has when its text doesn't say (user, 2026-12-30), the same as a new one's in the course maker
+  // (NEW_CP_COOLDOWN in the game's src/engine/course-maker/course-maker.opy). With 0 grapples too, so it's
+  // there once the course maker gives the checkpoint one (it said 0 s; user, 2026-12-30). 0 is always none, and always said.
   const USUAL_COOLDOWN = 5;
   const FREEWALKS = { Off: 0, "Grapple/Fireball": 2, On: 4, Fireball: 6 };
   const countWord = (n) => (n === 7 ? UNLIMITED : n <= MOST_COUNT ? n : null);
@@ -1364,7 +1364,7 @@ rule "Checkpoints":
     const n = typeof v === "string" && Object.keys(KIND_WORDS).find((k) => KIND_WORDS[k].toLowerCase() === v.trim().toLowerCase());
     return n ? Number(n) : null;
   };
-  // What the words can't say on their own. Short lines, as the box doesn't wrap. SITE_NOTES in editor/course-log.js
+  // What the words can't say on their own. Short lines, as the box doesn't wrap. SITE_NOTES in course-maker/course-log.js
   // has all of these too.
   const COLOR_NOTES = [
     "Colors: White, Yellow, Lime Green, Green, Turquoise, Aqua, Sky Blue, Blue,",

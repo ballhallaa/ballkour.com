@@ -1,10 +1,10 @@
 // Bounce pads, boop-practice bots, and shield bounces are gone from the game (2026-12-20), so the course importer
-// (editor/import.js) leaves an older log's, or older course data's, out, as the game's tools/course_import.py does
+// (course-maker/import.js) leaves an older log's, or older course data's, out, as the game's tools/course_import.py does
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import test from "node:test";
 
-const I = createRequire(import.meta.url)("../../editor/import.js");
+const I = createRequire(import.meta.url)("../../course-maker/import.js");
 const log = [
   "start 1 (2.50, 1.00, 2.50) (0.00, 16.00, 13.00) 0", "course -1 Old", "author A", "map Rialto", "team 1", "point 0",
   "cp 0 (0.00, 1.00, 2.00) (7.00, 1.00, 1.00) 2.50 2.50 (10.00, 1.00, 2.00) 0 (0.00, 0.00, 0.00)",

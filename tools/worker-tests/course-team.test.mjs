@@ -4,7 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { COURSES, PLAYER, cardOf, makeSite } from "./harness.mjs";
-const I = createRequire(import.meta.url)("../../editor/import.js");
+const I = createRequire(import.meta.url)("../../course-maker/import.js");
 
 const text = I.courseData(I.readCourseData(JSON.stringify({ ballkourCourse: 1, name: "Hundred", author: "Someone", map: "Hanamura", mode: "Skirmish",
   checkpoints: [{ at: [0, 1, 2], abilities: [7, 1] }, { at: [10, 1, 2], abilities: [0, 1] }, { at: [20, 1, 2] }], hints: [] })));
@@ -31,7 +31,7 @@ test("a course file goes to team 2 and back, however far away game-settings.opy 
     assert.equal(I.withTeam(two, 2), two);
     assert.equal(I.withTeam(two, 1), file);
     // As the game repo's tools/course.py writes it
-    assert.equal(I.withTeam(two.replace(" (tools/editor.py --team)", ""), 1), file);
+    assert.equal(I.withTeam(two.replace(" (tools/course_maker.py --team)", ""), 1), file);
   }
 });
 

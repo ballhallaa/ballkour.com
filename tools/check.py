@@ -4,8 +4,8 @@
     python3 tools/check.py
 
 - The scripts in index.html and 404.html, and cloudflare/*.js and Make a
-  course's own (editor/import.js, premade.js, compile-worker.js, course-log.js), parse (with Node: node --check). OverPy's file there
-  (editor/overpy.js) is left out: it's OverPy's own build, as it is.
+  course's own (course-maker/import.js, premade.js, compile-worker.js, course-log.js), parse (with Node: node --check). OverPy's file there
+  (course-maker/overpy.js) is left out: it's OverPy's own build, as it is.
 - The JSON in the pages (the English text, the link-preview data) parses
 - cloudflare/wrangler.toml parses
 - Every translation in locales/ is a string, keeps English's {placeholders}, and only uses the tags the site allows
@@ -26,9 +26,9 @@ import tomllib
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PAGES = ["index.html", "404.html"]
 # Make a course's scripts (OverPy's is left out: it's its own build, as it is)
-EDITOR_SCRIPTS = ["editor/import.js", "editor/premade.js", "editor/compile-worker.js"]
+COURSE_MAKER_SCRIPTS = ["course-maker/import.js", "course-maker/premade.js", "course-maker/compile-worker.js"]
 # And the one that's a module, which cloudflare/worker.js and the page share
-EDITOR_MODULES = ["editor/course-log.js"]
+COURSE_MAKER_MODULES = ["course-maker/course-log.js"]
 problems = []
 
 
@@ -89,12 +89,12 @@ def check_scripts(tmp):
 
 def check_worker(tmp):
     # As .mjs, so any Node version reads them as modules
-    for f in [*sorted((ROOT / "cloudflare").glob("*.js")), *(ROOT / name for name in EDITOR_MODULES)]:
+    for f in [*sorted((ROOT / "cloudflare").glob("*.js")), *(ROOT / name for name in COURSE_MAKER_MODULES)]:
         copy = tmp / (f.stem + ".mjs")
         shutil.copyfile(f, copy)
         node_check(copy, f"{f.parent.name}/{f.name}")
     # Plain scripts (a Web Worker's, and one it and the page share), as .cjs
-    for name in EDITOR_SCRIPTS:
+    for name in COURSE_MAKER_SCRIPTS:
         copy = tmp / (pathlib.Path(name).stem + ".cjs")
         shutil.copyfile(ROOT / name, copy)
         node_check(copy, name)

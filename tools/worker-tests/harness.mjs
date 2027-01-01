@@ -21,8 +21,8 @@ export const SITE = "https://ballkour.com";
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "ballkour-worker-"));
 process.on("exit", () => fs.rmSync(tmp, { recursive: true, force: true }));
 fs.writeFileSync(path.join(tmp, "package.json"), '{"type":"module"}');
-for (const dir of ["cloudflare", "editor"]) fs.mkdirSync(path.join(tmp, dir));
-fs.copyFileSync(path.join(ROOT, "editor/course-log.js"), path.join(tmp, "editor/course-log.js")); // which the page has too
+for (const dir of ["cloudflare", "course-maker"]) fs.mkdirSync(path.join(tmp, dir));
+fs.copyFileSync(path.join(ROOT, "course-maker/course-log.js"), path.join(tmp, "course-maker/course-log.js")); // which the page has too
 for (const f of fs.readdirSync(path.join(ROOT, "cloudflare")).filter((x) => x.endsWith(".js"))) {
   fs.writeFileSync(path.join(tmp, "cloudflare", f), fs.readFileSync(path.join(ROOT, "cloudflare", f), "utf8")
     .replace('import { DurableObject } from "cloudflare:workers";', "class DurableObject { constructor(ctx, env) { this.ctx = ctx; this.env = env; } }")

@@ -3,9 +3,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { makeSite } from "./harness.mjs";
 
-test("its older addresses go to /make-course, with the language", async () => {
+test("its older addresses go to /make-course, with the language, and its scripts' to where they are now", async () => {
   const site = makeSite();
-  for (const [from, to] of [["/editor", "/make-course"], ["/editor/?lang=de", "/make-course?lang=de"], ["/course-maker", "/make-course"]]) {
+  for (const [from, to] of [["/editor", "/make-course"], ["/editor/?lang=de", "/make-course?lang=de"], ["/course-maker", "/make-course"],
+    ["/editor/compile-worker.js", "/course-maker/compile-worker.js"]]) {
     const { status, headers } = await site.ask("GET", from);
     assert.deepEqual([status, new URL(headers.get("Location")).href], [301, `https://ballkour.com${to}`], from);
   }

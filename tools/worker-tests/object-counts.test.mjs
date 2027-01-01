@@ -1,10 +1,10 @@
-// How many of each kind of object a course has (editor/import.js objectCounts), as the course maker and Submit your
-// course show it: goal orbs first, then the editor's order, without kinds that are gone from the game
+// How many of each kind of object a course has (course-maker/import.js objectCounts), as the course maker and Submit your
+// course show it: goal orbs first, then the course maker's order, without kinds that are gone from the game
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import test from "node:test";
 
-const I = createRequire(import.meta.url)("../../editor/import.js");
+const I = createRequire(import.meta.url)("../../course-maker/import.js");
 
 test("objects are counted by kind, goal orbs included", () => {
   const cps = [

@@ -4,7 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { ADMIN, COURSES, OTHER, PLAYER, PRIVATE_REPO, REPO, makeSite, quietly } from "./harness.mjs";
-const I = createRequire(import.meta.url)("../../editor/import.js");
+const I = createRequire(import.meta.url)("../../course-maker/import.js");
 
 const layout = (x) => I.courseData(I.readCourseData(JSON.stringify({ courseDataVersion: 1, name: "Hundred", author: "Someone", map: "Hanamura", mode: "Skirmish",
   lobby: { spot: [1, 2, 3], angle: 4, tilt: 5 },

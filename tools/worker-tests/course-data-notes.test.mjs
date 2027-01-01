@@ -1,13 +1,13 @@
-// The comments in a course's Course data (editor/import.js courseData): they're skipped when it's read back. And what a
+// The comments in a course's Course data (course-maker/import.js courseData): they're skipped when it's read back. And what a
 // course's Edit form gets with its data.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import test from "node:test";
-import { cpsInWords, layoutChanges, textChanges } from "../../editor/course-log.js";
+import { cpsInWords, layoutChanges, textChanges } from "../../course-maker/course-log.js";
 import { PLAYER, course, makeSite } from "./harness.mjs";
 
-const I = createRequire(import.meta.url)("../../editor/import.js");
+const I = createRequire(import.meta.url)("../../course-maker/import.js");
 const log = [
   "start 1 (2.50, 1.00, 2.50) (0.00, 16.00, 13.00) 0", "course 3 A // B /* C */", "author A", "map Rialto", "team 1", "point 0",
   "cp 0 (0.00, 1.00, 2.00) (7.00, 0.00, 1.00) 2.50 2.50 (10.00, 1.00, 2.00) 0 (0.00, 0.00, 0.00)",

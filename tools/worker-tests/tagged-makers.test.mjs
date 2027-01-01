@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { ADMIN, BROKEN, COURSES, MOD, OTHER, PLAYER, REPO, cardOf, course, makeSite } from "./harness.mjs";
 
-const I = createRequire(import.meta.url)("../../editor/import.js");
+const I = createRequire(import.meta.url)("../../course-maker/import.js");
 // A new course's export, as the page sends it
 const LOG = I.latestExport(I.courseData(I.readCourseData(JSON.stringify({ courseDataVersion: 1, name: "Fresh", author: "Someone", map: "Hanamura", mode: "Skirmish",
   checkpoints: [{ at: [0, 1, 2], grapples: 1, piledriver: true }, { at: [10, 1, 2], grapples: 0, piledriver: true }, { at: [20, 1, 2] }] }))))

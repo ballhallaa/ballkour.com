@@ -13,7 +13,7 @@
    /data/players.json  Players' Discord names and pictures for the leaderboards (also at /players.json):
                          { "<discord id>": { "name": "server nickname, display name, or username", "avatar": "https://cdn.discordapp.com/…" } }
                        Looked up with Ballkyrie's token, only for players on a board, each about once an hour.
-   /data/code/<n>.json A course's Workshop code, made ahead of time, for Get code, and /data/code/<n>-editor.json its code
+   /data/code/<n>.json A course's Workshop code, made ahead of time, for Get code, and /data/code/<n>-course-maker.json its code
                        to edit it. See "Codes made ahead".
    /data/details/<n>.json
                        What Get code's Copy details puts together as text: a course's line and its layout. See "A
@@ -65,7 +65,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { loadCourses, rate, combine, standings, playerKey, score, sameRun } from "./ratings.js";
 import { COMPILER, PREMADE } from "./compiler.js";
-import { cpsInWords, hintsInWords, layoutChanges, savedLobby, settingInWords, textChanges, usualLobby } from "../editor/course-log.js";
+import { cpsInWords, hintsInWords, layoutChanges, savedLobby, settingInWords, textChanges, usualLobby } from "../course-maker/course-log.js";
 
 const GUILD_ID = "1212553452283101245";
 // Where players open a ticket on our Discord, linked in the bot's messages about runs and claims turned down
@@ -2677,7 +2677,7 @@ async function reviewClaim(request, env, ctx) {
    made by hand in the game repo (moved here in December 2026, with their folders, Discord channels, and codes, see the
    game repo's tools/one_course_list.py), and every one published from the website since. They're all read, changed,
    undone, archived, and deleted the same way.
-   Anyone signed in with Discord can publish a course they made with the game's editor from the courses list (Submit
+   Anyone signed in with Discord can publish a course they made with the game's course maker from the courses list (Submit
    your course, under Make your own, at ballkour.com/submit-course): its Export Course, from a Workshop Inspector log,
    with the map it's on, its name, who made it ("Anonymous" when that's left blank), and optionally how hard it is, a
    short description, and a video of a run. There's no check first (until December 2026, a moderator approved each one):
@@ -2694,7 +2694,7 @@ async function reviewClaim(request, env, ctx) {
    leaderboards/<n>-<name>.opy): they're live data (isLive), so the course is playable without a release. Then it sets
    the course up on our Discord: its role, its two forums, and its Onboarding answer. Until its files are there, the
    course is on the list from courses.json alone: its board and its runs work, and Get code says it's still
-   being added (a 409 from /data/course/<n>.json). The page compiles the export with the editor's compiler before it's
+   being added (a 409 from /data/course/<n>.json). The page compiles the export with the course maker's compiler before it's
    sent, so one that doesn't compile or is too big to paste never gets this far. Both take "notes" too, the course
    data with its maker's comments, which GET /api/courses/data gives back (see "Comments in the course data").
      POST /api/courses/submit   { log, name, author, makers, map, difficulty, description, video, elements, hintTexts } → { ok, course }
@@ -3005,7 +3005,7 @@ const MAP_FLAGS = {
   workshopIsland: ["🛠️", "Workshop Island"], workshopIslandNight: ["🛠️", "Workshop Island Night"],
 };
 const SLUG_OK = /^\d{1,3}-[\p{L}\p{N}_][\p{L}\p{N}_-]{0,60}$/u;
-// A folder name for a course's name, like the game's importer (editor/import.js slug)
+// A folder name for a course's name, like the game's importer (course-maker/import.js slug)
 const courseSlug = (n, name) => `${n}-${String(name).toLowerCase().replace(/[^\p{L}\p{N}_]+/gu, "-").replace(/^-+|-+$/g, "").slice(0, 40).replace(/-+$/, "") || "course"}`;
 // The in-game top 10 of a course whose files aren't added yet: an empty one, as tools/course.py writes it
 const boardStub = (slug) => `#!mainFile "../src/courses/${slug}/${slug}.opy"\n\nrule "Leaderboard":\n    @Condition isEditorOn == false\n    lb = []\n    assistedLb = []\n`;
@@ -3059,7 +3059,7 @@ function withList(d) {
 
 /* The newest complete export in a log, cut down to its own lines, each with nothing but numbers past its kind, and the
    name, author, and map lines written from the form's fields → { text, cps, hints, shape } or null. The form sends the
-   one editor/import.js latestExport made, the editor's edits already played onto the course, so it's one export. */
+   one course-maker/import.js latestExport made, the course maker's edits already played onto the course, so it's one export. */
 const EXPORT_LINE = /\beditor export (\w+)\b ?(.*?)\s*$/;
 const NUMBERS_ONLY = /^[-\d.eE ,()]*$/;
 const HINT_LINE = /^\d{1,4} (?:start|points?|action|end)(?: [-\d.eE ,()]*)?$/;
@@ -3083,7 +3083,7 @@ async function cleanExport(log, { name, author, map }) {
   if (!block) return null;
   const out = [], numbers = [];
   let cps = 0, hints = 0, last = false, team = 1;
-  // The checkpoints with a whole hint recording (hinted), as the importers keep them (editor/import.js recordings):
+  // The checkpoints with a whole hint recording (hinted), as the importers keep them (course-maker/import.js recordings):
   // a start with its number of points, that many points of 4 numbers each, then its end
   const recording = {}, hinted = new Set();
   for (const [kind, rest] of block) {
@@ -3130,7 +3130,7 @@ const oneLine = (v, max) => String(v ?? "").replace(/[\u0000-\u001f\u007f\u2028\
 const whyLines = (v, max) => String(v ?? "").replace(/\r\n?|[\u2028\u2029]/g, "\n").split("\n").map((l) => oneLine(l)).join("\n").replace(/\n{3,}/g, "\n\n").trim().slice(0, max);
 
 /* ---------- Comments in the course data ----------
-   A layout's course data (editor/import.js courseData) can have comments its maker typed in. Its export has only
+   A layout's course data (course-maker/import.js courseData) can have comments its maker typed in. Its export has only
    numbers, so the text with the comments is kept in the private repo (see "Private data"), just as it's
    written, in course-data/<its course's sender>-<its export's hash>.txt: a layout that's undone or redone has its own
    again, and the same layout sent by someone else doesn't get them. An empty one means its comments were taken out.
@@ -3838,7 +3838,7 @@ async function submitCourse(request, env, ctx) {
   if (!difficultyOk(difficulty)) return answer(400, { error: "difficulty" });
   if (description.length > 200) return answer(400, { error: "description" });
   if (rawVideo && !video) return answer(400, { error: "video" });
-  // The page compiles it before it's sent (with the editor's compiler), so a course too big to paste never waits
+  // The page compiles it before it's sent (with the course maker's compiler), so a course too big to paste never waits
   if (Number.isInteger(elements) && elements > ELEMENT_LIMIT) return answer(400, { error: "big" });
   const ex = await cleanExport(body.log, { name, author, map });
   if (!ex) return answer(400, { error: "log" });
@@ -3926,7 +3926,7 @@ const EDIT_FIELDS = ["name", "author", "map", "layout", "lobby", "hintTexts", "d
 // The ones in the course's files, which course.yml writes again
 const FILE_FIELDS = ["name", "author", "map", "layout", "lobby", "hintTexts"];
 // Where the lobby finder (the game's src/engine/lobby-finder.opy) set a course's lobby, as the page reads it from the
-// finder's log (editor/import.js latestLobby): { spot: [x, y, z], or null for the usual one above CP 0, angle (where
+// finder's log (course-maker/import.js latestLobby): { spot: [x, y, z], or null for the usual one above CP 0, angle (where
 // it faces), tilt (how far down it looks) } → the same, to 2 decimals, or null when it isn't one. course.yml writes it
 // into the course's checkpoints.opy (tools/course.py update, with tools/course_import.py write_lobby).
 function cleanLobby(x) {
@@ -5302,7 +5302,7 @@ function lobbyShown(x) {
   return `${l.spot ? `${l.moved ? "Moved to" : "At"} ` : `The usual spot, above CP 0${at ? " " : ""}`}${at ? `(${at.join(", ")})` : ""}, facing ${l.angle}°, tilted down ${l.tilt}°`;
 }
 // The lobby in a layout's export → { spot: [x, y, z], or null for the usual one, angle, tilt, usual: where the usual one
-// is }, or null without a CP 0. An export from before the editor logged the lobby has the usual one.
+// is }, or null without a CP 0. An export from before the course maker logged the lobby has the usual one.
 function lobbyIn(raw) {
   const nums = (kind) => {
     const m = new RegExp(`^editor export ${kind} (.*)$`, "m").exec(raw || "");
@@ -6798,7 +6798,7 @@ async function pageViews(env, ctx) {
 }
 
 /* ---------- Presets ----------
-   The settings a host starts a course with (the home page's code compiler, see editor/compile-worker.js's
+   The settings a host starts a course with (the home page's code compiler, see course-maker/compile-worker.js's
    hostSettings), saved by name to their Discord account: up to PRESET_MAX each, any of them renamed or deleted. Each
    player's are in a small SQLite database of their own (Presets below, PRESETS in wrangler.toml), which allows far
    more writes a day on the free plan than PROFILES (Workers KV) does. The test copy has its own.
@@ -6916,7 +6916,7 @@ const SECURITY_HEADERS = {
    on the boards, which only load once someone presses Play or clicks the time (embedOf() in index.html). media-src's
    blob: is for the game's clips (see wireClip in index.html): they play from a copy of the site's own file, so they
    can be scrubbed. If you add an outside service to the page, add its address here. */
-// evalOn: the code compiler's Web Worker (editor/compile-worker.js), which runs the game's JavaScript macros and its
+// evalOn: the code compiler's Web Worker (course-maker/compile-worker.js), which runs the game's JavaScript macros and its
 // src/minify.js with eval(), as OverPy does in Node. A worker gets the policy its own file comes with, so the pages
 // themselves still can't eval.
 const csp = (nonce, evalOn = false) => [
@@ -6943,7 +6943,7 @@ function withNonce(res) {
   } }).transform(new Response(res.body, res));
   return { res: out, nonce };
 }
-const EVAL_SCRIPTS = ["/editor/compile-worker.js"];
+const EVAL_SCRIPTS = ["/course-maker/compile-worker.js"];
 function secure(page, request) {
   const { res, nonce } = withNonce(page);
   const out = new Response(res.body, res);
@@ -6963,8 +6963,8 @@ async function file(request, env) {
 }
 
 /* ---------- The course importer (/make-course) ----------
-   ballkour.com/make-course turns a course made with the game's editor into Workshop code, compiling it in the visitor's
-   browser (editor/compile-worker.js) with the game's engine: every file a course of the editor's pulls in, from the game
+   ballkour.com/make-course turns a course made with the game's course maker into Workshop code, compiling it in the visitor's
+   browser (course-maker/compile-worker.js) with the game's engine: every file a course of the course maker's pulls in, from the game
    repo's main branch (codeBranch), as { files: { "src/…": text } }. They're found by following each #!include, __script__, and
    #!translations from the files such a course includes itself, so a new engine file needs nothing here (but
    src/minify.js, which a course names in its #!postCompileHook and the importer runs itself). About 37
@@ -7055,7 +7055,7 @@ async function followIncludes(env, start, keep = () => true) {
 async function buildEngine(env) {
   return JSON.stringify({ files: await followIncludes(env, ENGINE_START) });
 }
-/* One of Ballkour's courses, for the home page's compiler (the host's settings, see editor/compile-worker.js): its own
+/* One of Ballkour's courses, for the home page's compiler (the host's settings, see course-maker/compile-worker.js): its own
    files, { main, files: { "src/courses/…" or "leaderboards/…": text } }, live (isLive: from the data branch first, so
    its in-game top 10 has every run, and a course is there as soon as it's added). Its in-game top 10 (boardOf, from
    its line in the course list), or for a course whose runs are in a .json file (Paraíso, 8), the .opy beside it,
@@ -7087,7 +7087,7 @@ const courseJson = (env, ctx, n, fresh = false) => cached(`course-${n}-${fresh ?
 
 /* ---------- Codes made ahead ----------
    Get code compiled a course each time, though only the host's settings differ from one time to the next. So its code
-   is made ahead, with what each setting adds to it (editor/premade.js), and the page only puts the settings in. Its code
+   is made ahead, with what each setting adds to it (course-maker/premade.js), and the page only puts the settings in. Its code
    to edit it (To edit) is made ahead too, and only takes the host's language.
 
    course-codes.yml in the game repo makes them (tools/course-codes.mjs here), on the game repo's course-codes branch,
@@ -7196,10 +7196,12 @@ async function checkCodes(env) {
 }
 // Make a course is a section of the home page since 2026-12-27 (user: a dropdown, like Submit a course), which a link to
 // /make-course opens (DEEP_LINK), with a link preview of its own as when it was a page. /editor (its address until
-// December 2026, on Discord and in the game repo's tools) and /course-maker go there. Its scripts are in editor/.
+// December 2026, on Discord and in the game repo's tools) and /course-maker go there. Its scripts are in course-maker/.
 // tools/serve.py does the same: keep the two in step.
 const MAKE_COURSE = /^\/make-course\/?$/i;
 const MAKE_COURSE_OLD = /^\/(?:editor|course-maker)\/?$/i;
+// Its scripts were in editor/ until 2026-12-31, where a page that was open already still looks for them
+const SCRIPTS_OLD = /^\/editor\/([\w-]+\.(?:js|txt))$/;
 // Submit a run's address until 2026-12-29 (user: like /submit-course), on Discord and in the game's README, with an old
 // run's ?check= too. On ballkour.com a Cloudflare rule makes it the home page before it gets here, so the script at the
 // top of index.html does the same: keep the two in step, and tools/serve.py.
@@ -7877,7 +7879,8 @@ async function handle(request, env, ctx) {
     if (path === "/data/game.json") return json(await game(env, ctx), 60);
     const fresh = new URL(request.url).searchParams.has("new");
     if (path === "/data/engine.json") return json(await engineJson(env, ctx, fresh), fresh ? 0 : ENGINE_TTL);
-    const premade = /^\/data\/code\/(\d{1,3})(-editor)?\.json$/.exec(path);
+    // -editor was the course maker's until 2026-12-31, which a page that was open already still asks for
+    const premade = /^\/data\/code\/(\d{1,3})(-course-maker|-editor)?\.json$/.exec(path);
     if (premade) return await premadeCode(env, ctx, Number(premade[1]), premade[2] ? "editor" : "play");
     const courseFile = /^\/data\/course\/(\d{1,3})\.json$/.exec(path);
     if (courseFile) {
@@ -7895,6 +7898,7 @@ async function handle(request, env, ctx) {
     }
     if (SUBMIT_RUN_OLD.test(path)) return Response.redirect(new URL("/submit-run" + new URL(request.url).search, request.url).href, 301);
     if (MAKE_COURSE_OLD.test(path)) return Response.redirect(new URL("/make-course" + new URL(request.url).search, request.url).href, 301);
+    if (SCRIPTS_OLD.test(path)) return Response.redirect(new URL(path.replace(SCRIPTS_OLD, "/course-maker/$1"), request.url).href, 301);
     if (path === "/data/widget.json") return json(await cached("widget", 60, ctx, widgetSource(env)), 60);
     if (path === "/data/players.json" || path === "/players.json") {
       if (!env.DISCORD_BOT_TOKEN) return unavailable("The DISCORD_BOT_TOKEN secret isn't set");

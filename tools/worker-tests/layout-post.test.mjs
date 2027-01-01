@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { COURSES, OTHER, PLAYER, cardOf, course, makeSite, quietly } from "./harness.mjs";
-const I = createRequire(import.meta.url)("../../editor/import.js");
+const I = createRequire(import.meta.url)("../../course-maker/import.js");
 
 const cps = (n, more = () => ({})) => Array.from({ length: n }, (_, i) => ({ at: [i * 10, 1, 2], ...(i < n - 1 ? { grapples: 1, piledriver: true } : {}), ...more(i) }));
 const lines = (checkpoints, more = {}) => I.latestExport(I.courseData(I.readCourseData(JSON.stringify({ courseDataVersion: 2, name: "Hundred", author: "Someone", map: "Hanamura", mode: "Skirmish", checkpoints, hintEffects: [], ...more }))))

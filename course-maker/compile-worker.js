@@ -2,13 +2,13 @@
    seconds) and OverPy's many globals stay out of the page. OverPy (overpy.js, its own build as it is, GPL-3.0: see
    OVERPY-LICENSE.txt) reads included files and translations with Node's fs, so it gets a small stand-in here: a disk in
    memory holding the game's engine, from /data/engine.json (the game repo's main branch, see cloudflare/worker.js),
-   and the course's files: from import.js for the editor's courses, or from /data/course/<n>.json for one of Ballkour's.
+   and the course's files: from import.js for the course maker's courses, or from /data/course/<n>.json for one of Ballkour's.
 
    Messages in: { type: "maps" }, answered with { type: "maps", maps: [{ key, names: { "en-US": …, … }, deathmatch, points }] },
    { type: "read", code, id }: a course's Workshop code, read (readCode), answered with { type: "read", id, course } (the
    course, as BallkourImport.parseCode gives it, with its map's and game mode's English names in map and mode) or { type: "read", id, error },
    and { type: "compile", kind, ... }:
-     kind "import": { log or code, name? (else the course's own), author, makers? (who that is, a name each, or { id, name } for one tagged, for the editor's log), lobby?, language?, only? }: an Export Course from a Workshop Inspector log (or
+     kind "import": { log or code, name? (else the course's own), author, makers? (who that is, a name each, or { id, name } for one tagged, for the course maker's log), lobby?, language?, only? }: an Export Course from a Workshop Inspector log (or
        course data, see "Course data" in import.js), or a course's Workshop code to compile again with the newest engine, to play, to keep editing,
        and to find where its lobby goes (the lobby finder, +lobby-finder), with the lobby the finder set (lobby, from
        BallkourImport.latestLobby) or else the export's, the finder in the host's language (language, see
@@ -16,7 +16,7 @@
      kind "new": { name? (else New Course), map, team, point, author, makers? }: a blank course on a map (a settings key from OverPy's mapKw), on a Control
        map's point (1 to 3), to edit
      kind "course": { course, host, build?, preview? }: one of Ballkour's courses (its number), to play with the host's settings
-       (see hostSettings), or with build "editor" to edit it (the editor's own build, as tools/course_import.py
+       (see hostSettings), or with build "editor" to edit it (the course maker's own build, as tools/course_import.py
        compile_builds makes it, with only their language, as the lobby and runs use the rest), or with build "lobby"
        to find where its lobby goes (the lobby finder, in the host's language), whose log moves it in its Edit form; with preview
        ({ log?, lobby?, name, author, map, hintTexts? }), to play it (or with build "editor", to edit it) as its Edit form would save it (see previewFiles)
@@ -209,7 +209,9 @@ function hostSettings(host) {
 // each with its tag on the end of VERSION (BUILD_TAGS) and its own host's settings, if it has some (settings[kind],
 // see hostSettings). OverPy only runs the course's #!postCompileHook (src/minify.js) in Node, so the line
 // is blanked (kept, for OverPy's line numbers) and the hook run here instead, on each build.
-const BUILD_TAGS = { play: "", editor: "+editor", lobby: "+lobby-finder" };
+// The course maker's tag was +editor until 2026-12-31: the game's engine says which one it knows.
+const BUILD_TAGS = { play: "", editor: "+course-maker", lobby: "+lobby-finder" };
+const OLD_EDITOR_TAG = "+editor";
 async function compileBuilds(engineFiles, main, kinds, settings = {}, extraTag = "") {
   const folder = path.dirname(main) + "/", name = path.basename(main);
   // OverPy reads a course's translations beside it, as <course>.<language>.po
@@ -220,10 +222,11 @@ async function compileBuilds(engineFiles, main, kinds, settings = {}, extraTag =
   expandScriptMacros();
   const version = disk.get("/src/VERSION"), noSettings = disk.get("/src/host-settings.opy");
   const source = disk.get(main).replace(/^#!postCompileHook .*$/m, "");
+  const isNewTag = disk.get("/src/declarations.opy").includes(`"${BUILD_TAGS.editor}"`);
   const builds = {};
   for (const kind of kinds) {
     post({ type: "step", step: kind });
-    const tags = BUILD_TAGS[kind] + extraTag;
+    const tags = (kind === "editor" && !isNewTag ? OLD_EDITOR_TAG : BUILD_TAGS[kind]) + extraTag;
     disk.set("/src/VERSION", version.replace(/"([^"+]*)[^"]*"/, `"$1${tags}"`));
     if (settings[kind] || noSettings !== undefined) disk.set("/src/host-settings.opy", settings[kind] || noSettings);
     const result = await overpy.compile(source, "en-US", folder, name);
@@ -250,7 +253,7 @@ async function compileRequest(msg) {
     return { course: { n: msg.course }, builds };
   }
   const gamemodes = overpy.customGameSettingsSchema.gamemodes.values;
-  // Text hints only show in the code to play, and their checkpoints' numbers change in the editor's
+  // Text hints only show in the code to play, and their checkpoints' numbers change in the course maker's
   const hintTexts = msg.only === "play" && Array.isArray(msg.hintTexts) ? msg.hintTexts : [];
   const course = msg.kind === "new"
     ? BallkourImport.newCourseFiles({ name: msg.name, mapKey: overpy.mapKw[msg.map] ? msg.map : null, mapKw: overpy.mapKw, team: msg.team === 2 ? 2 : 1, point: hasPoints(msg.map) ? msg.point : 0, author: msg.author, makers: msg.makers })

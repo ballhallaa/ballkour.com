@@ -1,9 +1,9 @@
-// The game's one-letter log lines (game builds from 2026-12-31 on), read as the lines older builds logged (editor/import.js
+// The game's one-letter log lines (game builds from 2026-12-31 on), read as the lines older builds logged (course-maker/import.js
 // oldLines)
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-const I = createRequire(import.meta.url)("../../editor/import.js");
+const I = createRequire(import.meta.url)("../../course-maker/import.js");
 
 const REF = `#${"B".repeat(27)}`, DIGITS = "01".repeat(27);
 const at = (n) => `${n}.25 (${n}.00, 1.05, -2.00)`, tight = (n) => `${n}.25 ${n},1.05,-2`;

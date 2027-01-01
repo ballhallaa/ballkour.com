@@ -17,8 +17,8 @@ import { transform } from "esbuild";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const OUT = process.argv[2] ? path.resolve(process.argv[2]) : ROOT;
 const PAGES = ["index.html", "404.html"];
-// The page's own scripts. editor/overpy.js is OverPy's, and stays as it comes.
-const SCRIPTS = ["editor/import.js", "editor/premade.js", "editor/compile-worker.js", "editor/course-log.js"];
+// The page's own scripts. course-maker/overpy.js is OverPy's, and stays as it comes.
+const SCRIPTS = ["course-maker/import.js", "course-maker/premade.js", "course-maker/compile-worker.js", "course-maker/course-log.js"];
 
 const strip = async (code, loader, where) => {
   const { code: out, warnings } = await transform(code, { loader, minifyWhitespace: true, legalComments: "none", charset: "utf8", target: "esnext", sourcefile: where });

@@ -1,10 +1,10 @@
-// A course form's whole details as Make a course reads and changes them (editor/import.js isDetails, withData,
+// A course form's whole details as Make a course reads and changes them (course-maker/import.js isDetails, withData,
 // textWith, plainData)
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import test from "node:test";
 
-const I = createRequire(import.meta.url)("../../editor/import.js");
+const I = createRequire(import.meta.url)("../../course-maker/import.js");
 const data = `{
     "courseDataVersion": 1,
     "name": "Old", // its name in the game
@@ -275,7 +275,7 @@ test("the makers in a form's details are replaced, and the rest stays", () => {
   assert.equal(I.detailsMakers("not details"), null);
 });
 
-test("the editor's code logs its makers, and they're read back from its log", () => {
+test("the course maker's code logs its makers, and they're read back from its log", () => {
   const A = { id: `#${"a-_".repeat(9)}`, name: "Jakob (On) Edge" }, B = { id: `#${"B".repeat(27)}`, name: "봄.b" };
   const main = (options) => { const { slug, files } = I.newCourseFiles({ author: "A & B", ...options }); return files[`${slug}.opy`]; };
   const file = main({ makers: [A, B] });
