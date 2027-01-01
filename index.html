@@ -871,7 +871,7 @@ main:focus { outline: none; }
 .course-meta > .cm:has(+ .cm)::after { content: "·"; margin-left: 8px; color: var(--ink-3); }
 /* The difficulty and video, on their own line under them */
 .course-meta.course-tags { margin-top: 5px; }
-/* Save changes' and Publish course's box, which asks first (see scSureNow and scPublishNow), in green */
+/* Publish changes' and Publish course's box, which asks first (see scSureNow and scPublishNow), in green */
 .sc-del.sc-sure-box { border-color: rgba(0, 223, 176, .45); }
 .sc-sure-box .field-label { color: var(--ink-2); }
 .sc-sure-box:focus { outline: none; }
@@ -3304,7 +3304,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
           </div>
           <div class="sub-foot field-wide">
             <button class="btn btn-sm sc-preview" type="button" id="sc-preview" hidden><svg class="icon" aria-hidden="true"><use href="#i-eye"/></svg><span data-i18n="sc.previewChanges">Preview changes</span></button>
-            <button class="btn btn-sm btn-primary sub-send" type="submit" id="sc-send"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg><span id="sc-send-new" data-i18n="sc.send">Publish course</span><span id="sc-send-edit" hidden data-i18n="sc.save">Save changes</span></button>
+            <button class="btn btn-sm btn-primary sub-send" type="submit" id="sc-send"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg><span id="sc-send-new" data-i18n="sc.send">Publish course</span><span id="sc-send-edit" hidden data-i18n="sc.publish">Publish changes</span></button>
           </div>
           <div class="field field-wide" id="sc-sure" hidden></div>
           <p class="sub-status field-wide" id="sc-status" role="status"></p>
@@ -4165,12 +4165,13 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "sc.hintMoved": "Moved from CP {from}, to the checkpoint in the same spot",
   "sc.hintGone": "No checkpoint in this layout is where CP {from} was. Give it one, or remove it.",
   "sc.hintUnknown": "Couldn’t read where the course’s checkpoints are, so it’s still on CP {from}. Check that’s the right one.",
-  "sc.foundLobby": "New lobby found: Save changes moves the course’s lobby where you set it ({spot}), facing {angle}°, tilted down {tilt}°",
-  "sc.foundLobbyUsual": "Lobby reset found: Save changes puts the course’s lobby back in the usual spot, in the sky above the first checkpoint",
+  "sc.foundLobby": "New lobby found: Publish changes moves the course’s lobby where you set it ({spot}), facing {angle}°, tilted down {tilt}°",
+  "sc.foundLobbyUsual": "Lobby reset found: Publish changes puts the course’s lobby back in the usual spot, in the sky above the first checkpoint",
   "sc.reason": "Why it changed",
   "sc.reasonHint": "Needed for a new layout or map. It’s posted on our Discord with the change.",
   "sc.archive": "Move its runs to a legacy board",
   "sc.archiveHint": "Its boards start over, empty. All its runs so far move to their own legacy board, labeled with the dates it covers, and still count for the Legacy rating. Best when the new layout plays differently.",
+  "sc.publish": "Publish changes",
   "sc.save": "Save changes",
   "sc.preview": "Preview",
   "sc.previewChanges": "Preview changes",
@@ -4178,7 +4179,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "sc.pubHint": "Once it’s published, it’s on the courses list for everyone, with its own leaderboard, and gets posted on our Discord. You can still change it later with Edit.",
   "sc.pubObjects": "Objects",
   "sc.pubBlank": "Left blank",
-  "sc.sureAsk": "Save changes to course {n} {flag} {name}?",
+  "sc.sureAsk": "Publish changes to course {n} {flag} {name}?",
   "sc.sureWhat": "Changing: {fields}",
   "sc.sureLayout": "Layout",
   "sc.sureLobby": "Lobby",
@@ -14954,7 +14955,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       });
       scMoveHints();
     }
-    // Course data that can't be used is in the form too, and Save changes comes back here for it
+    // Course data that can't be used is in the form too, and Publish changes comes back here for it
     scDetailsWrong(layout && scLogBad() ? scLogBadText() : "", false);
     if (!scLogBad()) scUpdate.check(text);
   }
@@ -15073,7 +15074,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // Whether there's an export (pasted, from a file, or typed in as course data) that can't be used, and what's wrong
   const scLogBad = () => !scLog && !scLobby && !(scEx && scEx.same) && (!!(scEx && scEx.error) || !!scf("log").value.trim());
   const scLogBadText = () => esc(t((scEx && scEx.error) || "sc.err.log", { detail: (scEx && scEx.detail) || "", name: (scEx && scEx.name) || "" }));
-  // Preview: the form's changes checked as Save changes checks them, then the course with them in the Get code dialog
+  // Preview: the form's changes checked as Publish changes checks them, then the course with them in the Get code dialog
   scf("preview").addEventListener("click", async () => {
     const editing = scEdit;
     if (!editing || !me || scBusy) return;
@@ -15116,11 +15117,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // Who a tagged maker's change would take out, which it can't (takenOut in cloudflare/worker.js)
   const namesOut = (out) => ({ names: joinMakers(Array.isArray(out.names) ? out.names.map(String) : []) });
   const SC_FIELDS = { log: "log", name: "name", author: "author", makers: "author", map: "map", description: "desc", video: "video", reason: "reason", brokenReason: "broken-reason" };
-  /* Save changes asks first: a box in place of the button says which fields change (and that the runs move to a
-     legacy board, when they do), with Save changes and Cancel. Its Save changes sends the form again, which goes on
+  /* Publish changes asks first: a box in place of the button says which fields change (and that the runs move to a
+     legacy board, when they do), with Publish changes and Cancel. Its Publish changes sends the form again, which goes on
      past here only if what changes is still what the box said. Nothing changed: "Nothing's changed yet" straight
      away. */
-  let scSure = ""; // what the box said changes, once its Save changes is pressed
+  let scSure = ""; // what the box said changes, once its Publish changes is pressed
   const scLabel = (k) => ($(`[data-i18n="${k}"]`) || {}).textContent || k;
   const makerIds = (list) => (Array.isArray(list) ? list : []).map((m) => m.id).sort().join(" ");
   function scChanged(editing, now) {
@@ -15173,7 +15174,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scf("sure").innerHTML = "";
     scShowFoot(true);
   }
-  // Whether to send it now: yes once the box's Save changes is pressed for these same changes, or else the box
+  // Whether to send it now: yes once the box's Publish changes is pressed for these same changes, or else the box
   function scSureNow(editing, now) {
     const changed = scChanged(editing, now), archive = !!now.log && scf("archive").checked, broken = now.broken;
     const key = JSON.stringify([changed, archive, broken]);
@@ -15192,7 +15193,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       (changed.length ? `<span class="field-hint">${esc(t("sc.sureWhat", { fields: list }))}</span>` : "") +
       (archive ? `<span class="field-hint">${esc(t("sc.sureArchive"))}</span>` : "") +
       (broken !== null ? `<span class="field-hint">${esc(t(broken ? "sc.sureBroken" : "sc.sureFixed"))}</span>` : "") +
-      `<div class="sc-del-act"><button class="btn btn-sm btn-primary" type="button" data-sc-sure-yes>${icon("upload")}<span>${esc(t("sc.save"))}</span></button>` +
+      `<div class="sc-del-act"><button class="btn btn-sm btn-primary" type="button" data-sc-sure-yes>${icon("upload")}<span>${esc(t("sc.publish"))}</span></button>` +
       `<button class="btn btn-sm" type="button" data-sc-sure-no>${esc(t("rev.cancel"))}</button></div></div>`;
     box.hidden = false;
     scShowFoot(false);
@@ -15266,8 +15267,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       scf("send").focus();
     }
   });
-  /* Undo and Redo, beside Save changes while a course is changed (see "Undoing a change" in cloudflare/worker.js): a
-     step at a time back through its saved changes, and forward again. Each asks first, in a box in Save changes' place
+  /* Undo and Redo, beside Publish changes while a course is changed (see "Undoing a change" in cloudflare/worker.js): a
+     step at a time back through its saved changes, and forward again. Each asks first, in a box in Publish changes' place
      like its own (scSureNow), which says what changes back (or again) and, when its runs were archived with the
      change, that they swap with that legacy board, with a reason (needed, and posted with it), and Undo (or Redo) and
      Cancel. Once it's done, the form fills in
@@ -17188,7 +17189,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
        if anything, with 0 checkpoints, which no built course has. Open puts it back up, and the first log of a course on its map (any, with none picked) goes over it with Save changes.
        The Submit form saves its course here as well, with all its details (user, 2026-12-29): with no layout in it yet,
        as one that's only been started. Open puts either in here, and Review and publish course back in that form.
-       Save changes asks first, like the Edit form's (user, 2026-12-29): the Worker compares what's here with what's saved, and
+       Save changes asks first, like the Edit form's Publish changes (user, 2026-12-29): the Worker compares what's here with what's saved, and
        a box in the buttons' place says what's different, git-style (see scWipLog), with Save changes and Cancel (see sureWip).
        Under them is what its last change did, with Undo, and Redo once something's undone (see renderWipLast).
        Each place has a box for why it changed, optional, by its Save changes (user, 2026-12-29): only Ballkyrie's DM says
@@ -17313,7 +17314,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       renderWipButtons("sc-wip", me && formTarget(layout), false);
       if (scEdit && !layout) $("#sc-wip").hidden = true;
     };
-    // Which one it goes over, by name. In an Edit form, whose own Save changes is for the published course, it says so (WIP).
+    // Which one it goes over, by name. In an Edit form, whose own Publish changes is for the published course, it says so (WIP).
     const wipCalled = (part, to) => to.x.name + (part === "sc-wip" && scEdit ? " (WIP)" : "");
     const wipRow = (part) => $(".sc-file-row", wipEl(part));
     function renderWipButtons(part, to, none) {
