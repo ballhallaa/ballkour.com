@@ -34,7 +34,7 @@ PAGES = re.compile(r"^/(?:(courses|submit-run|submit-course|make-course|features
                    r"|courses/wip/[\w-]+"
                    r"|courses/\d+(?:-[\w-]*)?(/get-code|/edit|/leaderboard(/legacy(/\d+(/assisted)?)?|/assisted|/views|/\d+)?)?"
                    r"|ratings(/unassisted|/assisted|/global|/legacy|/legacy-assisted)?"
-                   r"|stats(/\d{4}-\d{2}-\d{2})?(/day|/week|/3-months|/6-months|/12-months)?)/?$", re.I)
+                   r"|stats/\d{4}-(0[1-9]|1[0-2])|stats(/\d{4}-\d{2}-\d{2})?(/day|/week|/3-months|/6-months|/12-months)?)/?$", re.I)
 
 
 # Only the courses on Ballkour's engine (the game data's remake) have Assist Mode, so another course's /assisted link is a

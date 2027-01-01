@@ -11890,7 +11890,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
      number in Stats is made of"). While Stats is on screen, the
      address says what's picked, so the link shows the same: /stats (today, and the 30 days up to it), /stats/2026-11-05
      (that day), and /day, /week, /3-months, /6-months, or /12-months after either for just that day or the days up to
-     it. Days are UTC days, except for Last 24 hours: the day with today picked is the 24 hours up to now (see RECENT).
+     it, or /stats/2026-11 (that month, from the month menu). Days are UTC days, except for Last 24 hours: the day with today picked is the 24 hours up to now (see RECENT).
      Page views come from the Worker, which counts them (see "Page views" in cloudflare/worker.js), as the page opens,
      so they're in before anyone scrolls down to them:
        GET /api/visits → { since: "YYYY-MM-DD", days: [{ day, views, people, sections: { home: views, … } }, …],
@@ -11900,7 +11900,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
      hours has today's page views instead, and says so.
      Each person counts once a day, so over a week someone who came on three days counts three times.
      The runs' numbers are worked out here, from the same files as the boards (see runStatsNow). */
-  const STATS_LINK = /^\/stats(?:\/(\d{4}-\d{2}-\d{2}))?(?:\/(day|week|3-months|6-months|12-months))?\/?$/i;
+  const STATS_LINK = /^\/stats(?:\/(\d{4}-(?:0[1-9]|1[0-2]))|(?:\/(\d{4}-\d{2}-\d{2}))?(?:\/(day|week|3-months|6-months|12-months))?)\/?$/i;
   // Each button's days: that many up to the day picked, or months (from the day after the same date that many months
   // before: 2026-08-11 to 2026-11-10, or all of March to May for 2026-05-31), and what it says when that's today, and
   // when it's another day
@@ -11910,22 +11910,29 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   const statNum = (v) => Math.round(Number(v) || 0).toLocaleString(htmlLang());
   // "+12" or "−3", rounded first so a tiny drop shows as +0, not −0
   const statChange = (v) => { const r = Math.round(Number(v) || 0); return `${r < 0 ? "−" : "+"}${statNum(Math.abs(r))}`; };
-  const statsAt = STATS_LINK.exec(location.pathname);
-  let statDay = (statsAt && statsAt[1]) || ""; // the day picked, or "" for today (which moves on at midnight)
-  let statRange = ((statsAt && statsAt[2]) || "month").toLowerCase();
-  let statEnd = ""; // the last of the 30 days on show, or "" to end them at the day picked
-  // The address's part for what's picked (see addressOf): "", "2026-11-05", "2026-11-05/week", "week", …
-  const statsPath = () => [statDay, statRange !== "month" ? statRange : ""].filter(Boolean).join("/");
   const DAY = /^\d{4}-\d{2}-\d{2}$/;
   const utcDay = (ms) => new Date(ms).toISOString().slice(0, 10);
+  // The range a pick in the month menu turns on: that whole month, or what there is of it so far for this one. It isn't
+  // in STAT_RANGES, as it's not an option of the days menu, and the day picked with it is the month's last. Until
+  // January 2027 a month only moved the end of the days on, so January 1 had December's numbers in it (user).
+  const ONE_MONTH = "one-month";
+  // A month's last day ("2026-12" → "2026-12-31"), or "" for this month, or one that's still to come: today
+  const monthEnd = (m) => { const d = utcDay(Date.UTC(Number(m.slice(0, 4)), Number(m.slice(5)), 0)); return d < utcDay(Date.now()) ? d : ""; };
+  const statsAt = STATS_LINK.exec(location.pathname) || [];
+  let statDay = statsAt[1] ? monthEnd(statsAt[1]) : statsAt[2] || ""; // the day picked, or "" for today (which moves on at midnight)
+  let statRange = statsAt[1] ? ONE_MONTH : (statsAt[3] || "month").toLowerCase();
+  let statEnd = ""; // the last of the 30 days on show, or "" to end them at the day picked
+  // The address's part for what's picked (see addressOf): "", "2026-11-05", "2026-11-05/week", "week", "2026-11", …
+  const statsPath = () => statRange === ONE_MONTH ? (statDay || utcDay(Date.now())).slice(0, 7) : [statDay, statRange !== "month" ? statRange : ""].filter(Boolean).join("/");
   const dayAfter = (d, by = 1) => utcDay(Date.parse(`${d}T00:00:00Z`) + by * 864e5);
   // The same date k months before d, or that month's last day when it's shorter (2026-05-31 → 2026-02-28 for 3)
   const monthsBefore = (d, k) => {
     const [y, m, day] = d.split("-").map(Number);
     return utcDay(Date.UTC(y, m - 1 - k, Math.min(day, new Date(Date.UTC(y, m - k, 0)).getUTCDate())));
   };
-  // The first day of a range (a key of STAT_RANGES) that ends on day d
+  // The first day of a range (a key of STAT_RANGES, or ONE_MONTH) that ends on day d
   const rangeStart = (range, d) => {
+    if (range === ONE_MONTH) return `${d.slice(0, 7)}-01`;
     const r = STAT_RANGES[range];
     return r.months ? dayAfter(monthsBefore(d, r.months)) : dayAfter(d, 1 - r.days);
   };
@@ -11948,14 +11955,13 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   const statTime = (ms) => new Date(ms).toISOString().slice(0, 16).replace("T", " ");
   // The days a range covers, up to the day picked (fewer at the very start of the history)
   function statSpan(range, days, pick) {
-    const r = STAT_RANGES[range];
-    const from = r.months ? Math.max(0, days.indexOf(rangeStart(range, days[pick]))) : Math.max(0, pick - r.days + 1);
-    return days.slice(from, pick + 1);
+    return days.slice(Math.max(0, days.indexOf(rangeStart(range, days[pick]))), pick + 1);
   }
   /* The month menu, beside Runs' and Page views' headings (one each, both the same): every month in the history,
      newest first, named in the site's language with the years the rest of the site uses ("October 2026", "ตุลาคม 2026"
      rather than Thai's 2569), and a capital first letter like the other menus' options ("Octubre de 2026"). Picking one
-     picks its last day (today for this month) and puts the 30 days up to it on show. */
+     shows that month's numbers alone (see ONE_MONTH), and its days in the charts. The button says the month then, and
+     Month while the numbers are for anything else. */
   const monthName = (m) => {
     try {
       const s = new Intl.DateTimeFormat(htmlLang(), { month: "long", year: "numeric", calendar: "gregory", timeZone: "UTC" }).format(Date.parse(`${m}-01T00:00:00Z`));
@@ -11969,6 +11975,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (!d) return;
     statDay = d === days[last] ? "" : d;
     statEnd = d;
+    statRange = ONE_MONTH;
     statsPickedInPlace(() => wrap);
   };
   // Each is made once, so its listeners stay, and put back beside its heading each time Stats is drawn (see renderStats)
@@ -12206,7 +12213,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (end < 0) end = Math.min(last, Math.max(pick, 29));
     if (pick > end) end = pick;
     if (pick < end - 29) end = pick + 29;
-    return { days, last, pick, end, from: Math.max(0, end - 29) };
+    // All of a month that's picked, with 31 days too
+    const from = statRange === ONE_MONTH ? Math.min(end - 29, days.indexOf(rangeStart(ONE_MONTH, days[pick]))) : end - 29;
+    return { days, last, pick, end, from: Math.max(0, from) };
   }
   // Each section in Most viewed is a row that goes to it, like the list under Runs: the top of the page, a section
   // (scrolling there like the section bar), My profile, or Find a player for players (a player's panel, which has no
@@ -12236,24 +12245,26 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   }
   // Which days a button covers, in words: "Last 24 hours", "Last 7 days", … for today, and the dates before
   function statLabel(range, days, pick, today) {
+    if (range === ONE_MONTH) return monthName(days[pick].slice(0, 7));
     return today ? t(STAT_RANGES[range].today) : statDates(range, days, pick);
   }
   // A range's words in the days menu: Last 24 hours, Last 7 days, … for today, and Day, 7 days, … for another day
   const statRangeName = (range, today) => t(STAT_RANGES[range][today ? "today" : "past"]);
   // The days menu's options, and its button's words (sized to the longest of both sets, so nothing moves when a pick
-  // goes from today to another day or back)
-  function statRangeShow(today) {
-    if (statRangeFilled !== lang + today) {
-      statRangeFilled = lang + today;
+  // goes from today to another day or back). month: the month picked in the month menu, which the button says then, with
+  // none of the options on, or "".
+  function statRangeShow(today, month) {
+    if (statRangeFilled !== lang + today + month) {
+      statRangeFilled = lang + today + month;
       $("#stats-range-label", statRangeWrap).textContent = t("stats.title");
       const name = $(".stats-range-name", statRangeWrap);
       name.innerHTML = `<span id="stats-range-current"></span>` + Object.keys(STAT_RANGES)
-        .flatMap((k) => [statRangeName(k, true), statRangeName(k, false)]).map((w) => `<span aria-hidden="true">${esc(w)}</span>`).join("");
+        .flatMap((k) => [statRangeName(k, true), statRangeName(k, false)]).concat(month || []).map((w) => `<span aria-hidden="true">${esc(w)}</span>`).join("");
       statRangePicker.fill(Object.keys(STAT_RANGES).map((k) => `<li class="opt" role="option" id="stats-range-opt-${k}" data-value="${k}" aria-selected="false">` +
         `<span class="opt-label">${esc(statRangeName(k, today))}</span>${CHECK}</li>`).join(""));
     }
     statRangePicker.select(statRange);
-    $("#stats-range-current", statRangeWrap).textContent = statRangeName(statRange, today);
+    $("#stats-range-current", statRangeWrap).textContent = month || statRangeName(statRange, today);
   }
   function renderStats() {
     const box = $("#stats-body");
@@ -12271,15 +12282,16 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       return `<${tag} class="pl-stat${list ? ` pl-stat-go" type="button" data-stat-list="${list}` : ""}"><span class="pl-stat-label">${esc(t(key))}` +
         `${list ? icon("chev", "icon pl-stat-arrow") : ""}</span><span class="pl-stat-value">${icon(ico)}<span>${esc(value)}</span></span></${tag}>`;
     };
+    const month = statRange === ONE_MONTH ? day.slice(0, 7) : ""; // the one picked in the month menu
     const months = [...new Set(days.map((d) => d.slice(0, 7)))].reverse();
     const fill = statMonths !== lang + months.join();
     statMonths = lang + months.join();
     statMonthPickers.forEach((p) => {
       if (fill) p.menu.fill(months.map((m) => `<li class="opt" role="option" id="stats-month-${p.part}-${m}" data-value="${m}" aria-selected="false">` +
         `<span class="opt-label">${esc(monthName(m))}</span>${CHECK}</li>`).join(""));
-      p.menu.select(day.slice(0, 7));
+      p.menu.select(month);
       $(".sr-only", p.wrap).textContent = t("stats.month");
-      $(".stats-month-current", p.wrap).textContent = monthName(day.slice(0, 7));
+      $(".stats-month-current", p.wrap).textContent = month ? monthName(month) : t("stats.month");
     });
     // A part's heading, with the month menu's place at its end
     const head = (key, part) => `<div class="stats-head"><h3 class="by src-group">${esc(t(key))}</h3><span data-stat-month="${part}"></span></div>`;
@@ -12295,7 +12307,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         `<div class="stats-bars" role="group" aria-label="${esc(t(key))}">${bars}</div>${step("next", days[pick + 1], "stats.nextDay")}</div>` +
         `<div class="stats-axis"><span>${esc(days[from])}</span><span>${esc(end === last ? t("visits.today") : days[end])}</span></div>`;
     };
-    statRangeShow(today);
+    statRangeShow(today, month && monthName(month));
     let html = `<div class="stats-range"><span data-stat-range-menu></span>` +
       `<p class="stats-range-dates">${esc(statDates(statRange, days, pick))}` +
       // Under the dates, when they reach back to the first day with runs: the day runs started getting recorded
@@ -12373,6 +12385,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   }
   // Picking a day (d) from a chart ("views" or "runs"): keyboard focus goes back to the same chart's bar, or arrow
   // (what: "bar", "prev", or "next"). The 30 days on show stay put unless the day is past either end.
+  // With a month picked, it's that day alone from then on, as the numbers can't be for the month and the day both.
   function pickStat(d, chart, what) {
     const { days, last, end } = statPick();
     const i = days.indexOf(d);
@@ -12382,6 +12395,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (i < e - 29) e = i + 29;
     statDay = i === last ? "" : d;
     statEnd = days[Math.min(e, last)];
+    if (statRange === ONE_MONTH) statRange = "day";
     const at = () => $(`#stats-body [data-stat-chart="${chart}"]`);
     statsPickedInPlace(at);
     const wrap = at();

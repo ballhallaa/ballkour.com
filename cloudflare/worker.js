@@ -29,7 +29,7 @@
    /my-stats           The home page, which opens My profile: the visitor's own player panel (signing them in first).
    /stats/<…>          The home page, at Stats: page views and runs for a day picked in the history (/stats/2026-11-05,
                        and /day, /week, /3-months, /6-months, or /12-months for that day alone or the days up to
-                       it). See "Page views".
+                       it), or a month (/stats/2026-11). See "Page views".
    /players/<…>        The home page, which opens a player's panel: by their number, or the name they picked for their
                        link. See "Players' own links".
    /profile, /profile/<…>
@@ -7869,10 +7869,10 @@ function previewOf(pathname, data, players) {
 // runs"), /courses/3/leaderboard/12 for one of its older boards, /courses/wip/<key> for a WIP course's private link,
 // /ratings and /ratings/unassisted, /faq/pausing), and every run sent from the website (/runs, the list under the form)
 // and each one's page (/runs/<id>), /my-stats (My profile), Stats for a day picked in its history (/stats/2026-11-05,
-// /stats/2026-11-05/week, /stats/day, /stats/3-months), and each player's panel (/players/<number or name>, see "Players' own links",
+// /stats/2026-11-05/week, /stats/day, /stats/3-months) or a month (/stats/2026-11), and each player's panel (/players/<number or name>, see "Players' own links",
 // and /players/<…>/runs for their Runs), are the home page. On ballkour.com a Cloudflare rule already serves the
 // sections that way, but the test copy on workers.dev has no such rule, so the Worker does it too.
-const DEEP_LINK = /^\/(?:(?:courses|submit-run|submit-course|make-course|features|faq|source-code|translations|runs|stats|my-stats)\/?|courses\/\d+(?:-[\w-]*)?(?:\/get-code|\/edit|\/leaderboard(?:\/legacy(?:\/\d+(?:\/assisted)?)?|\/assisted|\/views|\/\d+)?)?\/?|ratings(?:\/unassisted|\/assisted|\/global|\/legacy-assisted|\/legacy)?\/?|faq\/[\w-]+\/?|courses\/wip\/[\w-]+\/?|runs\/[\w-]+\/?|stats(?:\/\d{4}-\d{2}-\d{2})?(?:\/(?:day|week|3-months|6-months|12-months))?\/?|players\/[^/]{1,300}(?:\/runs)?\/?)$/i;
+const DEEP_LINK = /^\/(?:(?:courses|submit-run|submit-course|make-course|features|faq|source-code|translations|runs|stats|my-stats)\/?|courses\/\d+(?:-[\w-]*)?(?:\/get-code|\/edit|\/leaderboard(?:\/legacy(?:\/\d+(?:\/assisted)?)?|\/assisted|\/views|\/\d+)?)?\/?|ratings(?:\/unassisted|\/assisted|\/global|\/legacy-assisted|\/legacy)?\/?|faq\/[\w-]+\/?|courses\/wip\/[\w-]+\/?|runs\/[\w-]+\/?|stats\/\d{4}-(?:0[1-9]|1[0-2])\/?|stats(?:\/\d{4}-\d{2}-\d{2})?(?:\/(?:day|week|3-months|6-months|12-months))?\/?|players\/[^/]{1,300}(?:\/runs)?\/?)$/i;
 async function page(request, env, ctx) {
   // Ask for the full page every time (no 304 Not Modified), so a browser never reuses old data from its cache
   const headers = new Headers(request.headers);
