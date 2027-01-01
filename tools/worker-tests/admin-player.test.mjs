@@ -227,3 +227,88 @@ test("a change needs a reason, a legacy name's too", async () => {
   await change(site, MOD, { legacy: "BADOLD", plain: true, reason: "Rude" });
   assert.equal(site.posts.at(-1).embeds[0].fields[0].value, "Rude");
 });
+
+test("a name they change themselves goes on their previous names, newest first, and one a moderator or admin changes doesn't", async () => {
+  const site = makeSite({ files: files(), ...on });
+  const was = () => site.read(LINKS).players[PLAYER.id].was;
+  const rename = async (name) => (await site.post("/api/name", PLAYER, { name })).body.was;
+  assert.deepEqual(await rename("First"), ["BADNAME"]);
+  assert.deepEqual(site.commits.at(-1).files.includes(LINKS), true); // the same commit as their runs
+  await rename("Second");
+  assert.deepEqual(was(), ["FIRST", "BADNAME"]);
+  // Back to one from before: it's their name now, not a previous one
+  assert.deepEqual(await rename("First"), ["SECOND", "BADNAME"]);
+  assert.deepEqual(await rename("First"), ["SECOND", "BADNAME"]);
+  assert.deepEqual(site.read(LINKS).players[PLAYER.id], { n: 1, link: "badlink", was: ["SECOND", "BADNAME"] });
+  // A new link leaves them be, and the page gets them under a ref
+  await site.post("/api/link", PLAYER, { link: "other" });
+  assert.deepEqual(was(), ["SECOND", "BADNAME"]);
+  const shown = JSON.parse((await site.ask("GET", "/data/game.json")).body.files[LINKS]).players;
+  assert.deepEqual(shown[await refIn(site, "FIRST")].was, ["SECOND", "BADNAME"]);
+  assert.equal(shown[PLAYER.id], undefined);
+  await site.post("/api/player", ADMIN, { reason: WHY, discord: PLAYER.id, name: "Better" });
+  assert.deepEqual(was(), ["SECOND", "BADNAME"]);
+  // Nor does the one a moderator gives
+  await site.post("/api/player", MOD, { reason: WHY, discord: OTHER.id, plain: true });
+  await site.post("/api/name", OTHER, { name: "Mine" });
+  assert.deepEqual(site.read(LINKS).players[OTHER.id], { n: 2, link: "theirs" });
+});
+
+test("a name only on a turned-down run isn't a previous name", async () => {
+  const site = makeSite({ files: { ...files(), [RUNS]: { runs: { 1: [run(PLAYER, "3:00.00", 5, { name: "FIRST" })] }, declined: { 1: [run(PLAYER, "2:00.00", 7, { name: "TYPO" })] }, lastId: 7 }, [BOARD]: "", [LINKS]: { last: 0, players: {} } }, ...on });
+  assert.deepEqual((await site.post("/api/name", PLAYER, { name: "Second" })).body.was, ["FIRST"]);
+  assert.equal(site.read(RUNS).declined[1][0].name, "SECOND");
+  assert.deepEqual(site.read(LINKS), { last: 1, players: { [PLAYER.id]: { n: 1, was: ["FIRST"] } } }); // a number too, without one yet
+});
+
+const withOld = () => {
+  const f = { ...files(), [LINKS]: { last: 2, players: { [PLAYER.id]: { n: 1, was: ["WORSE", "GOOD"] }, [OTHER.id]: { n: 2, was: ["KEPT"] } } } };
+  f[HISTORY][1].legacy[0].discord = PLAYER.id; // a claimed run, still under its old name
+  return f;
+};
+
+test("moderators and admins can take any of someone's previous names off their profile", async () => {
+  for (const [who, plus] of [[MOD, {}], [ADMIN, { name: "Better" }]]) {
+    const site = makeSite({ files: withOld(), ...on });
+    assert.deepEqual(await change(site, PLAYER, { discord: OTHER.id, forget: ["KEPT"] }), [403, "bad"]);
+    assert.equal((await site.post("/api/player", who, { discord: PLAYER.id, forget: ["WORSE"] })).body.error, "reason");
+    for (const forget of [true, "WORSE", [1], [""]]) assert.deepEqual(await change(site, who, { discord: PLAYER.id, forget }), [400, "bad"]);
+    const { body } = await site.post("/api/player", who, { reason: WHY, discord: PLAYER.id, forget: ["WORSE"], now: "BADNAME", ...plus });
+    assert.deepEqual(body.was, ["GOOD"]);
+    assert.deepEqual(site.read(LINKS).players, { [PLAYER.id]: { n: 1, was: ["GOOD"] }, [OTHER.id]: { n: 2, was: ["KEPT"] } });
+    // A run under a name that stays keeps it, unless they all get a new one
+    assert.deepEqual([site.read(HISTORY)[1].legacy[0].name, names(site)[0]], plus.name ? ["BETTER", "BETTER"] : ["BADOLD", "BADNAME"]);
+    assert.match(site.dms[0].embeds[0].description, /This previous name doesn’t show.*\*\*WORSE\*\*/);
+    assert.ok(!/WORSE|GOOD/.test(JSON.stringify(site.commits)));
+  }
+});
+
+test("players can take any of their own previous names off, also one that's still on a run", async () => {
+  const site = makeSite({ files: withOld(), ...on });
+  const forget = async (...list) => (await site.post("/api/name", PLAYER, { forget: list, now: "BADNAME" })).body;
+  assert.equal((await site.post("/api/name", null, { forget: ["WORSE"] })).status, 401);
+  assert.equal((await site.post("/api/name", PLAYER, { forget: "WORSE" })).status, 400);
+  assert.deepEqual(await forget("badold"), { ok: true, name: "BADNAME", was: ["WORSE", "GOOD"] });
+  assert.deepEqual([site.read(HISTORY)[1].legacy[0].name, names(site)[0]], ["BADNAME", "BADNAME"]);
+  assert.deepEqual((await forget("GOOD")).was, ["WORSE"]);
+  const commits = site.commits.length;
+  assert.deepEqual((await forget("KEPT")).was, ["WORSE"]); // somebody else's: nothing to take off
+  assert.equal(site.commits.length, commits);
+  assert.deepEqual((await forget("WORSE")).was, []);
+  assert.deepEqual(site.read(LINKS).players, { [PLAYER.id]: { n: 1 }, [OTHER.id]: { n: 2, was: ["KEPT"] } });
+  assert.deepEqual(names(site), ["BADNAME", "OTHER"]);
+  assert.ok(!/GOOD|WORSE|BADOLD/.test(JSON.stringify(site.commits)));
+  assert.equal(site.dms.length, 0);
+});
+
+test("taking a name off is no way around the name someone's kept on, or one an admin gave", async () => {
+  const site = makeSite({ files: withOld(), ...on });
+  await site.post("/api/player", ADMIN, { reason: WHY, discord: PLAYER.id, locked: true });
+  assert.equal((await site.post("/api/name", PLAYER, { forget: ["BADNAME"], now: "BADOLD" })).body.error, "locked");
+  assert.deepEqual(await change(site, MOD, { discord: PLAYER.id, forget: ["BADNAME"], now: "BADOLD" }), [403, "admin"]);
+  assert.equal((await site.post("/api/name", PLAYER, { forget: ["GOOD"], now: "BADNAME" })).status, 200);
+  // And now can't be a name they've never had
+  const { body } = await site.post("/api/name", PLAYER, { forget: ["BADOLD"], now: "MADEUP" });
+  assert.equal(body.name, "BADNAME");
+  assert.ok(!site.read(HISTORY)[1].legacy.some((r) => r.name === "MADEUP"));
+});
