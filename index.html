@@ -1848,6 +1848,32 @@ a.tag-tier:focus-visible { outline-offset: 2px; }
 .log-key dl > div { display: grid; grid-template-columns: 1.5ch minmax(0, 1fr); gap: 10px; font: 400 13px/1.45 var(--body); }
 .log-key dt { font: 600 13px/1.45 var(--mono); color: var(--volt); }
 .log-key dd { margin: 0; color: var(--ink-2); }
+/* The ? after a word, and what it opens under its line (see "What the log's numbers can be") */
+.log-help { position: relative; width: 16px; height: 16px; margin: 0 1px 0 4px; padding: 0; border: 1px solid var(--line-hi); border-radius: 50%; background: none; color: var(--volt); font: 600 10.5px/1 var(--mono); vertical-align: 1px; cursor: pointer; }
+.log-word { white-space: nowrap; }
+/* Room to press it with a finger */
+.log-help::after { content: ""; position: absolute; inset: -6px; }
+.log-help[aria-expanded="true"] { border-color: var(--volt); background: var(--volt); color: var(--on-volt); }
+@media (hover: hover) { .log-help:hover { border-color: var(--volt); } }
+.log-help:focus-visible { outline: 2px solid var(--volt); outline-offset: 2px; }
+.log-key .log-help-box { grid-column: 2; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-width: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: rgba(0, 0, 0, .25); color: var(--ink-2); overflow-x: auto; }
+.log-help-box p { margin: 0; color: var(--ink); }
+.log-help-box p:not(:first-child) { margin-top: 6px; }
+.log-help-box ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(128px, 46%), 1fr)); gap: 4px 12px; margin: 0; padding: 0; list-style: none; }
+.log-help-box li { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.log-help-box :is(b, td) { font: 600 12.5px/1.4 var(--mono); color: var(--volt); }
+.log-help-box li b { min-width: 2ch; text-align: right; }
+.log-help-box .cc-swatch { width: 13px; height: 13px; }
+.log-help-box :is(li span, th)::first-letter { text-transform: uppercase; }
+.log-help-box table { width: fit-content; border-collapse: collapse; }
+.log-help-box :is(th, td) { padding: 2px 9px; text-align: center; }
+.log-help-box th { font: 500 12px/1.3 var(--body); color: var(--ink-2); }
+.log-help-box tr > :first-child { padding-left: 0; text-align: left; }
+@media (max-width: 600px) {
+  .log-key .log-help-box { padding: 10px; }
+  .log-help-box :is(th, td) { padding: 2px 3px; }
+  .log-help-box th { font-size: 11px; }
+}
 /* Whether the run needs a video (see renderVideoNeed): gold when it does, like a top-10 run waiting for a check */
 .sub-need.needed { color: var(--gold); }
 .sub-need + .field-hint { margin-top: -3px; }
@@ -2692,12 +2718,13 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
               <span class="field-hint path-hint" id="mc-drop-linux" data-i18n="ed.dropLinux">On Linux (Steam): ~/.local/share/Steam/steamapps/compatdata/2357570/pfx/drive_c/users/steamuser/Documents/Overwatch/Workshop</span>
               <!-- What each of the log's lines is, by its first letter, in about the order a log has them (the game's
                    src/engine/editor/export.opy lists them, and oldLines in editor/import.js reads them: a change to a line there
-                   goes here too). The Submit form's Export has a copy (#sc-log-key), made by the script. -->
+                   goes here too). The Submit form's Export has a copy (#sc-log-key), made by the script. Each {help…} is
+                   a ? that opens what its numbers can be (see "What the log's numbers can be"). -->
               <details class="log-key" id="mc-log-key">
                 <summary><span data-i18n="lk.title">What the letters in the log mean</span><svg class="icon chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
                 <dl>
                   <div><dt>x</dt><dd data-i18n="lk.x">A checkpoint that’s been cleared: its number. On its own, the whole course comes next.</dd></div>
-                  <div><dt>s</dt><dd data-i18n="lk.s">The whole course starts: its last checkpoint’s number, default sizes (start ring, goal orb, and end ring), default colors (start ring, end ring, and light shaft), and what’s left to place (2 for the start and finish, 1 for only the finish, 0 for nothing)</dd></div>
+                  <div><dt>s</dt><dd data-i18n-html="lk.s">The whole course starts: its last checkpoint’s number, default sizes (start ring, goal orb, and end ring), default colors{helpColors} (start ring, end ring, and light shaft), and what’s left to place (2 for the start and finish, 1 for only the finish, 0 for nothing)</dd></div>
                   <div><dt>n</dt><dd data-i18n="lk.n">The course’s number (-1 if it isn’t published yet) and name</dd></div>
                   <div><dt>m</dt><dd data-i18n="lk.m">Who made it: their tag as a number (- for no tag) and name</dd></div>
                   <div><dt>@</dt><dd data-i18n="lk.map">The map</dd></div>
@@ -2705,10 +2732,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
                   <div><dt>t</dt><dd data-i18n="lk.t">The team players start on</dd></div>
                   <div><dt>p</dt><dd data-i18n="lk.p">The map’s control point it’s on (0 for non-control point maps)</dd></div>
                   <div><dt>l</dt><dd data-i18n="lk.l">The lobby: its location (0 for the usual spot), which way players face, and how far down they look</dd></div>
-                  <div><dt>c</dt><dd data-i18n="lk.c">A checkpoint: its number, location, abilities (grapples, Piledriver, and rules like freewalk), start ring size, end ring size, end ring location, and own colors (0 for the default)</dd></div>
-                  <div><dt>o</dt><dd data-i18n="lk.o">An object: its checkpoint’s number, its kind, size, and location</dd></div>
-                  <div><dt>h</dt><dd data-i18n="lk.h">A checkpoint’s hint: the checkpoint’s number, how many points and actions it has (only 0 for no hint), each point’s time and location, then each action’s start, end, kind, and where the grapple landed (0 for none). A long hint goes on in more h lines.</dd></div>
-                  <div><dt>f</dt><dd data-i18n="lk.f">The finish, which is the last checkpoint: its location, ring size, ring color, and abilities</dd></div>
+                  <div><dt>c</dt><dd data-i18n-html="lk.c">A checkpoint: its number, location, abilities{helpAbilities} (grapples, Piledriver, and rules like freewalk), start ring size, end ring size, end ring location, and own colors{helpOwnColors} (start ring, end ring, and light shaft)</dd></div>
+                  <div><dt>o</dt><dd data-i18n-html="lk.o">An object: its checkpoint’s number, its kind{helpObjectKind}, size, and location</dd></div>
+                  <div><dt>h</dt><dd data-i18n-html="lk.h">A checkpoint’s hint: the checkpoint’s number, how many points and actions it has (only 0 for no hint), each point’s time and location, then each action’s start, end, kind{helpActionKind}, and where the grapple landed (0 for none). A long hint goes on in more h lines.</dd></div>
+                  <div><dt>f</dt><dd data-i18n-html="lk.f">The finish, which is the last checkpoint: its location, ring size, ring color{helpRingColor}, and abilities{helpAbilities}</dd></div>
                   <div><dt>e</dt><dd data-i18n="lk.e">The whole course ends: what’s left to place (2 for the start and finish, 1 for only the finish, 0 for nothing)</dd></div>
                   <div><dt>d</dt><dd data-i18n="lk.d">An edit: the same numbers as s, then the checkpoints it changed</dd></div>
                   <div><dt>+</dt><dd data-i18n="lk.added">A checkpoint was added: its number</dd></div>
@@ -4635,6 +4662,15 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "ed.tooBig": "{count} elements: over Workshop’s 32,768, so it won’t paste. Take out some checkpoints or hints.",
   "ed.copied": "Copied",
   "ed.pasted": "Pasted",
+  "lk.help": "What the numbers can be",
+  "lk.helpRings": "Start ring and end ring",
+  "lk.helpShaft": "Light shaft",
+  "lk.helpGrapples": "First number: grapples (down) and the seconds between them (across)",
+  "lk.helpPiledriver": "Second number: Piledriver",
+  "lk.helpRules": "Third number: bhops (down) and freewalk (across)",
+  "lk.helpGrapple": "Grapple",
+  "lk.helpJump": "Jump",
+  "lk.helpShield": "Shield bounce (only in older hints)",
   "ed.err.read": "Couldn’t read that file.",
   "ed.err.no-export": "That log has no course in it. Host the course maker with the game’s log file on (Options → Gameplay → General: Enable Workshop Inspector and Enable Workshop Inspector Log File), then pick that match’s log.",
   "ed.err.export-incomplete": "Couldn’t read the course in that log. Host the course maker again and pick that match’s log.",
@@ -5038,16 +5074,21 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // Its address, in the language of this one if it has one (?lang=)
   const makeCourseUrl = () => { const l = langParam(); return l ? `/make-course?lang=${l}` : "/make-course"; };
   const outLink = (href, text) => `<a href="${href}" target="_blank" rel="noopener">${esc(text)}</a>`;
+  // The log's letters have a {help…} after some words, which becomes a ? (see "What the log's numbers can be"),
+  // kept on its word's line with the word's last letter
   const safeHtml = (s) => esc(s).replace(/&lt;(\/?)(b|code|kbd)&gt;/g, "<$1$2>")
+    .replace(/(\P{M}\p{M}*)\{help(\w+)\}/gu, (m, last, what) => `<span class="log-word">${last}<button class="log-help" type="button" data-log-help="${what}" aria-expanded="false" aria-label="${esc(t("lk.help"))}">?</button></span>`)
     .replace("{overwatch}", () => outLink("https://overwatch.blizzard.com/", t("foot.overwatch")))
     .replace("{blizzard}", () => outLink("https://www.blizzard.com/", "Blizzard Entertainment"))
     .replace("ballkour.com/make-course", (m) => outLink(makeCourseUrl(), m));
-  // The English is already on the page, but its {overwatch}, {blizzard}, and ballkour.com/make-course still need their links
-  $$("[data-i18n-html]").forEach((el) => { if (/\{(overwatch|blizzard)\}|ballkour\.com\/make-course/.test(el.innerHTML)) el.innerHTML = safeHtml(EN[el.dataset.i18nHtml]); });
+  // The English is already on the page, but its {overwatch}, {blizzard}, and ballkour.com/make-course still need their
+  // links, and its {help…} their ?
+  $$("[data-i18n-html]").forEach((el) => { if (/\{(overwatch|blizzard|help\w+)\}|ballkour\.com\/make-course/.test(el.innerHTML)) el.innerHTML = safeHtml(EN[el.dataset.i18nHtml]); });
 
   function applyStatic() {
     $$("[data-i18n]").forEach((el) => { el.textContent = t(el.dataset.i18n); });
     $$("[data-i18n-html]").forEach((el) => { el.innerHTML = safeHtml(t(el.dataset.i18nHtml)); });
+    $$(".log-help-box").forEach((el) => el.remove()); // in the language before, and its ? is a new one now
     $$("[data-i18n-aria]").forEach((el) => { el.setAttribute("aria-label", t(el.dataset.i18nAria)); });
     $$("[data-i18n-alt]").forEach((el) => { el.setAttribute("alt", t(el.dataset.i18nAlt)); });
     $$("[data-i18n-placeholder]").forEach((el) => { el.setAttribute("placeholder", t(el.dataset.i18nPlaceholder)); });
@@ -10070,6 +10111,41 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const hex = color === COURSE_COLOR ? (shaft ? RING_HEX[13] : null) : color === 15 && shaft ? "transparent" : RING_HEX[color];
     return `<span class="cc-swatch${cls}${color === COURSE_COLOR && !shaft ? " by-course" : ""}"${hex ? ` style="background:${hex}"` : ""} aria-hidden="true"></span>`;
   };
+
+  /* What the log's numbers can be: the ? after a word in the list of its letters (.log-key) opens them under that line,
+     so they can stay open beside the log. The course's colors count from 0, and a checkpoint's own from 1, as 0 is the
+     course's there (CP_COLOR_SLOT in the game's src/declarations.opy), so each ? has the numbers as its line does. The
+     abilities are tables to look a number up in, as two things are in one number (see abilityWords in
+     editor/import.js). */
+  const logList = (rows) => `<ul>${rows.map(([n, text, swatch = ""]) => `<li><b>${n}</b>${swatch}<span>${esc(text)}</span></li>`).join("")}</ul>`;
+  const logTable = (across, down, number) => `<table><tr><td></td>${across.map(([, text]) => `<th scope="col">${esc(text).replace(/[/／]/, "$&<wbr>")}</th>`).join("")}</tr>` +
+    `${down.map(([y, text]) => `<tr><th scope="row">${esc(text)}</th>${across.map(([x]) => `<td>${number(x, y)}</td>`).join("")}</tr>`).join("")}</table>`;
+  const logColors = (from, shaft) => logList([...(from ? [[0, t("cc.color.course"), swatchHtml(COURSE_COLOR)]] : []),
+    ...RING_HEX.map((_, i) => [i + from, t(shaft && i === 15 ? "cc.color.none" : `cc.color.${i}`), swatchHtml(i, shaft)])]);
+  // The rings' and the light shaft's each have a list, as 15 is Rainbow for one and None for the other (user: clearer)
+  const logBothColors = (from) => `<p>${esc(t("lk.helpRings"))}</p>${logColors(from, false)}<p>${esc(t("lk.helpShaft"))}</p>${logColors(from, true)}`;
+  // 7 is any number of them, in the game's own count
+  const logCounts = () => [0, 1, 2, 3, 4, 5, 7].map((n) => [n, n === 7 ? t("sc.step.unlimited") : String(n)]);
+  const LOG_HELP = {
+    Colors: () => logBothColors(0),
+    OwnColors: () => logBothColors(1),
+    RingColor: () => logColors(1, false),
+    ObjectKind: () => logList([[0, t("ed.objAntiOrb")], [10, t("ed.objGrapple")], [11, t("ed.objAntiGrapple")], [12, t("ed.objGoalOrb")], [13, t("ed.objFreewalkCloud")]]),
+    ActionKind: () => logList([[1, t("lk.helpGrapple")], [2, t("sc.step.piledriver")], [3, t("lk.helpShield")], [4, t("lk.helpJump")]]),
+    Abilities: () => `<p>${esc(t("lk.helpGrapples"))}</p>` +
+      logTable([5, 4, 3, 2, 1, 0].map((n) => [n, t("sc.step.seconds", { count: n })]), logCounts(), (seconds, n) => n + 8 * seconds) +
+      `<p>${esc(t("lk.helpPiledriver"))}</p>` + logList([[0, t("sc.step.off")], [1, t("sc.step.on")]]) +
+      `<p>${esc(t("lk.helpRules"))}</p>` +
+      logTable([[0, t("sc.step.off")], [2, t("sc.step.grappleFireball")], [6, t("sc.step.fireball")], [4, t("sc.step.on")]], logCounts(), (walk, n) => walk + 8 * ((n + 7) % 8)),
+  };
+  $$(".log-key").forEach((key) => key.addEventListener("click", (e) => {
+    const btn = e.target.closest(".log-help");
+    if (!btn) return;
+    const row = btn.closest("dl > div"), open = btn.getAttribute("aria-expanded") === "true";
+    $$(".log-help", row).forEach((b) => b.setAttribute("aria-expanded", String(b === btn && !open)));
+    $$(".log-help-box", row).forEach((el) => el.remove());
+    if (!open) row.insertAdjacentHTML("beforeend", `<dd class="log-help-box">${LOG_HELP[btn.dataset.logHelp]()}</dd>`);
+  }));
   const optLabel = (text) => `<span class="opt-label">${esc(text)}</span>`;
   const colorOptions = (shaft) => [COURSE_COLOR, ...Array.from({ length: 17 }, (_, i) => i)]
     .map((c) => ({ value: c, html: swatchHtml(c, shaft) + optLabel(c === COURSE_COLOR ? t("cc.color.course") : c === 15 && shaft ? t("cc.color.none") : t(`cc.color.${c}`)) }));
