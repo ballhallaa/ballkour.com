@@ -343,11 +343,23 @@ test("a course's own posts keep only its numbers and picks while it's hidden, th
 test("a course deleted while it's hidden stays without its name on Discord", async () => {
   const site = make();
   onDiscord(site);
+  const open = [{ id: GUILD, type: 0, allow: "0", deny: "2048" }];
+  site.channels = [{ id: "9001", type: 4, name: "🏁 Courses" }, { id: "9002", type: 15, name: "1│🇯🇵-badname", parent_id: "9001", permission_overwrites: open }];
   await site.post("/api/submit", PLAYER, { ...RUN, course: 1, time: "2:50.00" });
   await hide(site);
+  assert.notDeepEqual(site.channels[1].permission_overwrites, open);
   await send(site, ADMIN, { id: "1", reason: "Rude", purge: true }, "delete");
   assert.doesNotMatch(JSON.stringify([site.roles, site.onboarding.prompts[0], site.posts.filter((p) => p.channel !== "log")]), /Badname/);
-  assert.deepEqual([...site.kept.keys()].filter((k) => k.startsWith("hidden-")), []);
+  // What its forums were and its posts said is kept while it can be restored, but not its role, which goes
+  assert.deepEqual(Object.keys(kept(site).discord), ["forums"]);
+  assert.ok([...site.kept.keys()].some((k) => k.startsWith("hidden-posts:1:")));
+  // Restored, it's still hidden there, until an admin puts it back
+  site.write(`exports/${"a".repeat(32)}.txt`, "a layout");
+  assert.deepEqual(await send(site, ADMIN, { id: "1" }, "restore"), OK);
+  assert.notDeepEqual(site.channels[1].permission_overwrites, open);
+  await send(site, ADMIN, { id: "1", show: true });
+  assert.deepEqual(site.channels[1].permission_overwrites, open);
+  assert.match(JSON.stringify(site.posts.filter((p) => p.channel === "runs")), /Badname/);
   assert.equal(kept(site).discord, undefined);
 });
 
@@ -366,12 +378,18 @@ test("the picture in a run's post comes off with the name, and goes back with it
   assert.equal(post().embeds[0].image.url, "attachment://run.png");
   assert.match(post().embeds[0].description, /Badname/);
   assert.deepEqual([...site.kept.keys()].filter((k) => k.startsWith("hidden-")), []);
-  // Deleted instead, nothing's kept of it. This time the picture's only in the embed, with the rest of Discord's address.
+  // Deleted instead, it's kept until it can't be restored. This time the picture's only in the embed, with the rest of Discord's address.
   post().attachments = [];
   post().embeds[0].image = { url: "https://cdn.discordapp.com/attachments/1/2/run.png?ex=1&hm=2" };
   await hide(site, ADMIN);
   assert.ok(site.kept.has(`hidden-picture:${post().id}`));
   assert.equal(JSON.parse(site.kept.get(`hidden-posts:1:${post().id}`))[0].picture.filename, "run.png");
   await send(site, ADMIN, { id: "1", reason: "Rude", purge: true }, "delete");
+  assert.ok(site.kept.has(`hidden-picture:${post().id}`));
+  const list = site.read(COURSES);
+  list.courses[0].downAt = "2026-01-01T00:00:00Z";
+  site.write(COURSES, list);
+  await quietly(() => site.cron("0 0 * * *"));
   assert.deepEqual([...site.kept.keys()].filter((k) => k.startsWith("hidden-")), []);
+  assert.deepEqual([kept(site).hidden, kept(site).discord, line(site).back], [undefined, undefined, undefined]);
 });
