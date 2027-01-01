@@ -174,7 +174,7 @@
   "sc.matchClosedKeep": "Per tenere le modifiche che hai fatto, importa prima il tuo log su ballkour.com/make-course e usa il nuovo codice.",
   "ed.matchClosedKeep": "Per tenere le modifiche che hai fatto, importa prima il tuo log qui e usa il nuovo codice.",
   "sc.codeRefused": "Se il Workshop non accetta il codice, per esempio dopo un aggiornamento di Overwatch, apri un ticket sul nostro Discord con l’errore che mostra.",
-  "sc.logSetting": "Il creatore di percorsi salva le tue modifiche nel log del gioco solo mentre <b>Enable Workshop Inspector</b> e <b>Enable Workshop Inspector Log File</b> sono attive, in <b>Options → Gameplay → General</b>. Le modifiche fatte mentre sono disattivate vanno perse: attivale, riavvia la partita e rifai quelle modifiche.",
+  "sc.logSetting": "Per salvare le tue modifiche nel log del gioco, il creatore di percorsi ha bisogno che <b>Enable Workshop Inspector</b> e <b>Enable Workshop Inspector Log File</b> siano attive, in <b>Options → Gameplay → General</b>. Se erano disattivate, attivale prima che la partita finisca: vengono salvate anche le modifiche già fatte, quindi non serve riavviarla.",
   "sc.logLag": "Se i giocatori iniziano a laggare perché il Workshop Inspector ha registrato molti dati del percorso, esporta i dati del tuo percorso su ballkour.com/make-course e riavvia la partita con il nuovo codice.",
   "faq.intro": "Le stesse risposte della FAQ del gioco, che si apre in partita con <b><kbd>Ultra</kbd> + <kbd>Corpo a corpo</kbd></b>.",
   "foot.disclaimer": "Ballkour è una modalità del Workshop di {overwatch} creata da fan. Non è affiliata a {blizzard}.",

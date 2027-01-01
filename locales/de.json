@@ -174,7 +174,7 @@
   "sc.matchClosedKeep": "Um deine Änderungen zu behalten, importiere vorher dein Log auf ballkour.com/make-course und nimm den neuen Code.",
   "ed.matchClosedKeep": "Um deine Änderungen zu behalten, importiere vorher dein Log hier und nimm den neuen Code.",
   "sc.codeRefused": "Wenn der Workshop den Code nicht annimmt, zum Beispiel nach einem Overwatch-Update, eröffne ein Ticket auf unserem Discord mit der angezeigten Fehlermeldung.",
-  "sc.logSetting": "Der Streckenbauer speichert deine Änderungen nur im Log des Spiels, solange <b>Enable Workshop Inspector</b> und <b>Enable Workshop Inspector Log File</b> unter <b>Options → Gameplay → General</b> eingeschaltet sind. Änderungen, die du machst, während sie aus sind, gehen verloren: Schalte sie ein, starte das Match neu und mach diese Änderungen noch einmal.",
+  "sc.logSetting": "Damit der Streckenbauer deine Änderungen im Log des Spiels speichert, müssen <b>Enable Workshop Inspector</b> und <b>Enable Workshop Inspector Log File</b> unter <b>Options → Gameplay → General</b> eingeschaltet sein. Waren sie aus, schalte sie ein, bevor das Match endet: Deine bisherigen Änderungen werden dann auch gespeichert, du musst das Match also nicht neu starten.",
   "sc.logLag": "Wenn es bei Spielern anfängt zu laggen, weil der Workshop Inspector viele Streckendaten aufgezeichnet hat, exportiere deine Streckendaten nach ballkour.com/make-course und starte das Match mit dem neuen Code neu.",
   "faq.intro": "Dieselben Antworten wie im FAQ im Spiel, das sich im Match mit <b><kbd>Ultimative Fähigkeit</kbd> + <kbd>Nahkampf</kbd></b> öffnet.",
   "foot.disclaimer": "Ballkour ist ein von Fans erstellter {overwatch}-Workshop-Modus. Er steht in keiner Verbindung zu {blizzard}.",

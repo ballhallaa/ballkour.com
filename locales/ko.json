@@ -174,7 +174,7 @@
   "sc.matchClosedKeep": "바꾼 내용을 유지하려면 먼저 ballkour.com/make-course에서 로그를 가져온 다음 새 코드를 사용하세요.",
   "ed.matchClosedKeep": "바꾼 내용을 유지하려면 먼저 여기에서 로그를 가져온 다음 새 코드를 사용하세요.",
   "sc.codeRefused": "오버워치 업데이트 후처럼 워크숍에서 코드를 받아들이지 않으면, 표시된 오류와 함께 Discord에서 티켓을 열어 주세요.",
-  "sc.logSetting": "코스 메이커는 <b>Options → Gameplay → General</b>에서 <b>Enable Workshop Inspector</b>와 <b>Enable Workshop Inspector Log File</b>이 켜져 있는 동안에만 변경 사항을 게임 로그에 저장합니다. 꺼져 있는 동안 한 변경 사항은 사라집니다. 켜고 매치를 다시 시작한 다음 그 변경 사항을 다시 하세요.",
+  "sc.logSetting": "코스 메이커가 변경 사항을 게임 로그에 저장하려면 <b>Options → Gameplay → General</b>에서 <b>Enable Workshop Inspector</b>와 <b>Enable Workshop Inspector Log File</b>이 켜져 있어야 합니다. 꺼져 있었다면 매치가 끝나기 전에 켜세요. 이미 한 변경 사항도 저장되므로 매치를 다시 시작할 필요가 없습니다.",
   "sc.logLag": "Workshop Inspector가 코스 데이터를 많이 기록해서 플레이어들에게 렉이 생기기 시작하면, 코스 데이터를 ballkour.com/make-course로 내보내고 새 코드로 매치를 다시 시작하세요.",
   "faq.intro": "게임 내 FAQ와 같은 내용입니다. 매치 중 <b><kbd>궁극기</kbd> + <kbd>근접 공격</kbd></b>으로 열 수 있습니다.",
   "foot.disclaimer": "Ballkour는 팬이 만든 {overwatch} 워크숍 모드입니다. {blizzard}와 제휴하지 않았습니다.",

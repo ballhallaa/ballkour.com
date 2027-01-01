@@ -216,7 +216,7 @@
   "sc.lobbyNewHint": "Players start in the lobby, in the sky above the first checkpoint. To move it, use Copy details below, paste them into ballkour.com/make-course, and host its To move the lobby code. Then paste that game’s log in Export above: the course stays in the form, with its new lobby.",
   "faq.intro": "The same answers as the in-game FAQ, which opens with <b><kbd>Ultimate</kbd> + <kbd>Melee</kbd></b> in a match.",
   "foot.disclaimer": "Ballkour is a fan-made {overwatch} Workshop mode. It isn’t affiliated with {blizzard}.",
-  "sc.logSetting": "The course maker saves your changes to the game’s log only while <b>Enable Workshop Inspector</b> and <b>Enable Workshop Inspector Log File</b> are on, in <b>Options → Gameplay → General</b>. Changes made while they’re off are lost: turn them on, restart the match, and make those changes again.",
+  "sc.logSetting": "The course maker needs <b>Enable Workshop Inspector</b> and <b>Enable Workshop Inspector Log File</b> on, in <b>Options → Gameplay → General</b>, to save your changes to the game’s log. If they were off, turn them on before the match ends: the changes you already made are saved too, so there’s no need to restart.",
   "sc.logLag": "If players start lagging because the Workshop Inspector has recorded a lot of course data, export your course data into ballkour.com/make-course and restart the match with the new code.",
   "sc.matchClosedKeep": "To keep the changes you made, import your log at ballkour.com/make-course first and use the new code.",
   "motion.label": "Reduce motion",
