@@ -1,5 +1,5 @@
 /* The boards and the player ratings, for the stats on players' Discord profiles (see "Stats on Discord profiles" in
-   worker.js). The rating part is a copy of tools/leaderboard-bot/ratings.mjs in the game repo, and loadCourses() is
+   worker.js). The rating part is a copy of tools/ballkyrie/ratings.mjs in the game repo, and loadCourses() is
    its boards.mjs's, reading the cached game data instead of a checkout. The website works out the same boards and
    ratings (index.html, under "Every run, and the ratings"), and the bot gives out the same tiers as roles: keep all
    three in step.
@@ -96,7 +96,7 @@ function ranked(list) {
 // the courses they've run either way), for the Global Discord roles. Each assisted course rating counts half as much
 // as an unassisted one (ASSISTED_WEIGHT), and both kinds are spread over the courses the unassisted rating counts: an
 // assisted record on one of 11 courses adds 45 (half of 1,000, over 11), where an unassisted one adds 91. The bot
-// (combine() in tools/leaderboard-bot/ratings.mjs) and the page (ratings(then, "global")) work it out the same way.
+// (combine() in tools/ballkyrie/ratings.mjs) and the page (ratings(then, "global")) work it out the same way.
 // → { counted: [course numbers], players: [{ key, name, discord, rating, courses, rank, tier }] }
 export const ASSISTED_WEIGHT = 0.5;
 export function combine([unassisted, assisted]) {

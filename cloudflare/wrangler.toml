@@ -52,7 +52,7 @@ run_worker_first = ["/*", "!/assets/*", "!/locales/*"]
 #
 # DATA_REFS = "on": save refs in place of players' Discord IDs on the game repo's data branch (see "Discord IDs stay
 # here" in worker.js). Needs the REF_SECRET secret, the same as the game repo's. On since December 10, 2026, when the
-# data there was converted (tools/leaderboard-bot/seal-ids.mjs in the game repo).
+# data there was converted (tools/ballkyrie/seal-ids.mjs in the game repo).
 [vars]
 REVIEWER_ROLES = "1497735437979226194" # mod
 ADMIN_ROLES = "1497735364809461790" # admin
@@ -130,7 +130,7 @@ enabled = true
 
 # On the hour and half past, the stats on players' Discord profiles catch up with the boards. At :15 and :45, players
 # with runs but no number for their link get one (see "Players' own links" in worker.js, whose NUMBERS_CRON has to be
-# the same as the second one here). At 00:00 UTC, the leaderboard bot's daily run starts, and Ballkyrie messages the
+# the same as the second one here). At 00:00 UTC, Ballkyrie's daily run starts, and Ballkyrie messages the
 # server's owner what's waiting for them (BOT_CRON in worker.js, the same as the third one here). Every minute, one part
 # of the site's data is fetched from GitHub or Discord and kept in PROFILES (REFRESH_CRON in worker.js, the same as the
 # fourth one here), or the courses' premade codes are checked (checkCodes).
