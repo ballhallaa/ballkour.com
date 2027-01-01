@@ -95,12 +95,22 @@ test("the lobby finder's n and l lines read as its one line did", () => {
 });
 
 test("the course maker's log and the lobby finder's, one after the other, read as each does alone", () => {
-  const maker = timed(short), finder = ["[00:00:00] Welcome to Rialto! Code: ballkour.com/source-code", "[00:00:06] n -1 Rialto", "[00:00:06] l 0 0 0", "[00:01:00] l 7,8,9 90 10"];
-  for (const both of [[...maker, ...finder], [...finder, ...maker]]) {
-    for (const lines of [both, both.slice().reverse()]) {
-      assert.deepEqual(I.latestExport(lines.join("\n")), I.latestExport(maker.join("\n")));
-      assert.deepEqual(I.latestLobby(lines.join("\n")), { courseId: -1, spot: [7, 8, 9], angle: 90, tilt: 10, name: "Rialto" });
+  // The first line games log now, and the one from before January 2027
+  for (const first of ["ballkour.com/source-code", "Welcome to Rialto! Code: ballkour.com/source-code"]) {
+    const maker = timed(short), finder = [`[00:00:00] ${first}`, "[00:00:06] n -1 Rialto", "[00:00:06] l 0 0 0", "[00:01:00] l 7,8,9 90 10"];
+    for (const both of [[...maker, ...finder], [...finder, ...maker]]) {
+      for (const lines of [both, both.slice().reverse()]) {
+        assert.deepEqual(I.latestExport(lines.join("\n")), I.latestExport(maker.join("\n")));
+        assert.deepEqual(I.latestLobby(lines.join("\n")), { courseId: -1, spot: [7, 8, 9], angle: 90, tilt: 10, name: "Rialto" });
+      }
     }
+  }
+});
+
+test("a log's first line starts a new log, so an s cut off before it doesn't change what comes after", () => {
+  for (const first of ["ballkour.com/source-code", "Welcome to Rialto! Code: ballkour.com/source-code"]) {
+    const log = ["[00:09:00] s 1 2.50,1,2.50 0,16,13 0", `[00:00:00] ${first}`, "[00:00:06] n 6 Rialto", "[00:00:06] l 1,2,3 4 5"];
+    assert.equal(I.latestLobby(log.join("\n")).courseId, 6);
   }
 });
 
