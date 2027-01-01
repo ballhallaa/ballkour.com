@@ -356,6 +356,7 @@
   "lb.legacy.title": "Classificação de antes de 2026-04-29",
   "lb.legacy.note": "Na época, vídeos das corridas não eram exigidos",
   "lb.archive.title": "Classificação de {from} a {to}",
+  "lb.archive.titleDay": "Classificação de {date}",
   "lb.archive.range": "De {from} a {to}",
   "lb.archive.why": "Por que o percurso mudou: {reason}",
   "lb.retired.note": "Arquivado em {date}, então saiu do jogo. As corridas dele contam para a pontuação antiga.",

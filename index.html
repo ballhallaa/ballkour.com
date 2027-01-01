@@ -3826,6 +3826,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "lb.legacy.title": "Leaderboard before 2026-04-29",
   "lb.legacy.note": "Run videos weren’t required at the time",
   "lb.archive.title": "Leaderboard from {from} to {to}",
+  "lb.archive.titleDay": "Leaderboard from {date}",
   "lb.archive.range": "{from} to {to}",
   "lb.archive.why": "Why the course changed: {reason}",
   "lb.retired.note": "Archived on {date}, so it’s out of the game. Its runs count for the Legacy rating.",
@@ -5069,8 +5070,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const mode = viewOf(c).legacyMode;
     return a && a.runs.length && (mode === "assisted" || (!mode && !lc.runs.length)) ? a : lc;
   };
-  // An archive's days: "2026-05-01 to 2026-12-06"
-  const archiveRange = (a) => t("lb.archive.range", { from: a.from, to: a.to });
+  // An archive's days: "2026-05-01 to 2026-12-06", or just the one when it starts and ends on the same day
+  const archiveRange = (a) => (a.from === a.to ? a.from : t("lb.archive.range", { from: a.from, to: a.to }));
   // A legacy board's address after /legacy: an archive's number, and /assisted for its assisted runs
   const legacyPath = (x) => `/legacy${x && x.archive ? `/${x.archive.i}${x.assisted ? "/assisted" : ""}` : ""}`;
   // A pink "Assisted" tag, after a course or on a run that's on an assisted board
@@ -5909,7 +5910,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       `${esc(t(k === "assisted" ? "lb.tab.assisted" : "lb.tab.unassisted"))}</button>`;
     return (list.length > 1 ? `<div class="lb-archives" role="group" aria-label="${esc(t("lb.archive.pick"))}">${list.map(pick).join("")}</div>` : "") +
       (assisted ? `<div class="lb-archives lb-legacy-modes" role="group" aria-label="${esc(t("pl.modes"))}">${mode("top")}${mode("assisted")}</div>` : "") +
-      `<div class="board-meta board-legacy"><span>${legacyTag()}${lc.assisted ? assistedTag() : ""}<span>${esc(a ? t("lb.archive.title", { from: a.from, to: a.to }) : t("lb.legacy.title"))}</span></span></div>` +
+      `<div class="board-meta board-legacy"><span>${legacyTag()}${lc.assisted ? assistedTag() : ""}<span>${esc(!a ? t("lb.legacy.title") : a.from === a.to ? t("lb.archive.titleDay", { date: a.from }) : t("lb.archive.title", { from: a.from, to: a.to }))}</span></span></div>` +
       (a && a.retired && !lc.assisted ? `<p class="lb-archive-why">${esc(t("lb.retired.note", { date: a.to }))}</p>` : "") +
       (a && a.reason ? `<p class="lb-archive-why">${esc(t(a.retired ? "lb.retired.why" : "lb.archive.why", { reason: whyShown(a.reason) }))}</p>` : "") + sortHtml(lc, !a) +
       rowsHtml(c, top, rest, (r, i) => runRow(r, i, null, !a, ratingOf, podium(r), !!a && isMarked(c, r) && (boardMark.plain ? "plain" : true))) +
@@ -15648,7 +15649,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       // The rest saved, but not broken or fixed
       if (out.brokenError) return scShow("err", esc(t("sc.err.brokenAfter")));
       const only = !(out.changed || []).length && typeof out.broken === "boolean";
-      return scShow("ok", esc(t(only ? (out.broken ? "sc.savedBroken" : "sc.savedFixed") : out.archived ? "sc.savedArchived" : files ? "sc.savedFiles" : "sc.saved", { name: c.name })));
+      return scShow("ok", esc(t(only ? (out.broken ? "sc.savedBroken" : "sc.savedFixed") : out.archived && out.archived.runs ? "sc.savedArchived" : files ? "sc.savedFiles" : "sc.saved", { name: c.name })));
     }
     if (res && res.ok && out.ok && out.course) {
       scSent = scSent.filter((c) => c.id !== out.course.id).concat(out.course);

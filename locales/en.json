@@ -401,6 +401,7 @@
   "lb.legacy.title": "Leaderboard before 2026-04-29",
   "lb.legacy.note": "Run videos weren’t required at the time",
   "lb.archive.title": "Leaderboard from {from} to {to}",
+  "lb.archive.titleDay": "Leaderboard from {date}",
   "lb.archive.range": "{from} to {to}",
   "lb.archive.why": "Why the course changed: {reason}",
   "lb.retired.note": "Archived on {date}, so it’s out of the game. Its runs count for the Legacy rating.",

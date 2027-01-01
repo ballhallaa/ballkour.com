@@ -356,6 +356,7 @@
   "lb.legacy.title": "2026-04-29より前のランキング",
   "lb.legacy.note": "当時はプレイ動画の提出は必須ではありませんでした",
   "lb.archive.title": "{from}から{to}までのランキング",
+  "lb.archive.titleDay": "{date}のランキング",
   "lb.archive.range": "{from}～{to}",
   "lb.archive.why": "コースを変えた理由：{reason}",
   "lb.retired.note": "{date}にアーカイブされ、ゲームから外れました。ランは旧レーティングに数えられます。",

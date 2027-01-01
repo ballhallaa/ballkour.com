@@ -356,6 +356,7 @@
   "lb.legacy.title": "Bestenliste vor dem 2026-04-29",
   "lb.legacy.note": "Videos der Läufe waren damals nicht erforderlich",
   "lb.archive.title": "Bestenliste vom {from} bis {to}",
+  "lb.archive.titleDay": "Bestenliste vom {date}",
   "lb.archive.range": "{from} bis {to}",
   "lb.archive.why": "Warum sich die Strecke geändert hat: {reason}",
   "lb.retired.note": "Am {date} archiviert, also nicht mehr im Spiel. Ihre Läufe zählen für die frühere Wertung.",

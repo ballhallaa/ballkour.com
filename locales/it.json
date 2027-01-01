@@ -356,6 +356,7 @@
   "lb.legacy.title": "Classifica prima del 2026-04-29",
   "lb.legacy.note": "All’epoca i video delle run non erano richiesti",
   "lb.archive.title": "Classifica dal {from} al {to}",
+  "lb.archive.titleDay": "Classifica del {date}",
   "lb.archive.range": "Dal {from} al {to}",
   "lb.archive.why": "Perché è cambiato il percorso: {reason}",
   "lb.retired.note": "Archiviato il {date}, quindi non è più nel gioco. Le sue run contano per il punteggio precedente.",

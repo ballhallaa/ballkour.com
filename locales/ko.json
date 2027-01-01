@@ -356,6 +356,7 @@
   "lb.legacy.title": "2026-04-29 이전 순위표",
   "lb.legacy.note": "당시에는 플레이 영상이 필수가 아니었습니다",
   "lb.archive.title": "{from}부터 {to}까지의 순위표",
+  "lb.archive.titleDay": "{date} 순위표",
   "lb.archive.range": "{from}~{to}",
   "lb.archive.why": "코스를 바꾼 이유: {reason}",
   "lb.retired.note": "{date}에 보관되어 게임에서 빠졌습니다. 기록은 이전 기록 레이팅에 포함됩니다.",
