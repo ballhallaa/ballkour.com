@@ -1269,6 +1269,7 @@
   "ed.err.no-export": "那份日誌裡沒有關卡。請開啟遊戲的記錄檔（Options → Gameplay → General：Enable Workshop Inspector 和 Enable Workshop Inspector Log File）後主持關卡製作器，然後選擇那場比賽的日誌。",
   "ed.err.export-incomplete": "無法讀取那份日誌中的關卡。請重新主持關卡製作器，並選擇那場比賽的日誌。",
   "ed.err.export-blank": "那個關卡還沒有起點和終點。請先在關卡製作器中放置（檢查點 → 放置起點，然後放置落點）。",
+  "ed.err.export-broken": "那份日誌的第 {line} 行被截斷或改動了：「{text}」。請重新複製整份日誌，或改為選擇日誌檔案。如果檔案裡也一樣，請在我們的 Discord 開啟客服單，並附上日誌檔案，然後刪掉那一行，不帶它繼續。",
   "ed.err.code": "在該代碼中找不到Ballkour關卡。請重新複製完整的工作坊代碼。",
   "ed.err.data": "該賽道資料有錯誤：",
   "ed.err.noData": "這些詳細資料中沒有賽道資料，因此沒有可製作的關卡。",

@@ -1269,6 +1269,7 @@
   "ed.err.no-export": "Esse log não tem nenhum percurso. Hospede o criador de percursos com o arquivo de log do jogo ligado (Options → Gameplay → General: Enable Workshop Inspector e Enable Workshop Inspector Log File) e depois escolha o log dessa partida.",
   "ed.err.export-incomplete": "Não deu para ler o percurso nesse log. Hospede o criador de percursos de novo e escolha o log dessa partida.",
   "ed.err.export-blank": "Esse percurso ainda não tem início nem chegada. Coloque-os primeiro no criador de percursos (Pontos de controle → Colocar início, depois Colocar chegada).",
+  "ed.err.export-broken": "A linha {line} desse log está cortada ou alterada: “{text}”. Copie o log inteiro de novo ou escolha o arquivo dele. Se lá estiver igual, abra um ticket no nosso Discord com o arquivo de log e tire essa linha para continuar sem ela.",
   "ed.err.code": "Não foi possível encontrar um percurso do Ballkour nesse código. Copie o código do Workshop inteiro de novo.",
   "ed.err.data": "Esses dados do percurso têm um erro:",
   "ed.err.noData": "Esses detalhes não têm os dados do percurso, então não há percurso para criar.",

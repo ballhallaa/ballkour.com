@@ -92,13 +92,21 @@
   // How many points a hint's line had
   const OLD_LINE_POINTS = 5;
   const widen = (text) => text.replace(VECTORS_RE, (v) => `(${v.split(",").map((n) => (n.includes(".") ? n : `${n}.00`)).join(", ")})`);
-  function oldLines(lines) {
-    const out = [];
+  // A line that's only part of one: cut in its time, or the rest of a cut one, all numbers
+  const CUT_RE = /^\s*(?:\[\d(?!\d*(?::\d+)+\])|-?[\d.]+(?:,-?[\d.]+){1,2}(?: [-\d., ]*)?$)/;
+  // seen, when it's given: { broken: the lines that are cut off or changed, by their place in lines, as the game writes
+  // each one whole; from: the place in lines each line that comes out is from; known: whether any is the game's }
+  function oldLines(lines, seen = { broken: [], from: [], known: false }) {
+    const out = { push: (text) => { all.push(text); seen.from.push(at); } }, all = [];
+    let at = -1, hintAt = -1; // the line being read, and the last one of the hint being logged
+    const bad = (i = at) => seen.broken.push(i);
     let hint = null; // the one being logged: its CP, how many points and actions it has, and those so far
     let last = "", finder = null; // the letter before, and the lobby finder's course, [its number, its name], in its log
     for (const line of lines) {
+      at++;
       const m = SHORT_RE.exec(line);
       if (!m) {
+        if (CUT_RE.test(line)) bad();
         // Another game's log starts
         if (WELCOME_RE.test(line)) { last = ""; finder = null; }
         out.push(line);
@@ -109,32 +117,45 @@
       last = kind;
       if (course) { finder = [course[1], course[2]]; continue; }
       if (kind !== "l") finder = null;
-      if (finder && SHORT_LINES.l[1].test(rest)) add(`lobby ${finder[0]} ${widen(rest)} ${finder[1]}`);
-      else if (Object.hasOwn(SHORT_LINES, kind) && SHORT_LINES[kind][1].test(rest)) add(`${SHORT_LINES[kind][0]} ${widen(rest)}`);
-      else if (Object.hasOwn(NAMED_LINES, kind) && rest) add(`${NAMED_LINES[kind]} ${rest}`);
+      if (Object.hasOwn(SHORT_LINES, kind) && SHORT_LINES[kind][1].test(rest)) {
+        seen.known = true;
+        add(finder && kind === "l" ? `lobby ${finder[0]} ${widen(rest)} ${finder[1]}` : `${SHORT_LINES[kind][0]} ${widen(rest)}`);
+      } else if (Object.hasOwn(NAMED_LINES, kind) && rest) {
+        if (kind === "l" && !LOBBY_RE.test(`editor lobby ${rest}`)) bad();
+        add(`${NAMED_LINES[kind]} ${rest}`);
+      }
       else if (kind === "x" && /^\d+$/.test(rest)) add(`cleared ${rest} False`);
       else if (kind === "x" && !rest) add("cleared none");
       else if ((kind === "+" || kind === "-") && /^\d+$/.test(rest)) add(`export shift ${rest} ${kind === "-" ? "-1" : "1"}`);
       else if (kind === "h" && /^\d+ 0$/.test(rest)) {
+        if (hint) bad(hintAt);
         hint = null;
         add(`export hint ${rest.slice(0, -2)} none`);
       } else if (kind === "h" && (hint || HINT_START_RE.test(rest))) {
         const start = HINT_START_RE.exec(rest), items = start ? rest.slice(start[0].length) : rest;
+        if (start && hint) bad(hintAt); // the one before never ended
+        hintAt = at;
         if (start) {
           hint = { cp: start[1], points: Number(start[2]), actions: Number(start[3]), h: [], a: [] };
           add(`export hint ${hint.cp} start ${hint.points}`);
         }
-        if (!HINT_ITEMS_RE.test(items)) { hint = null; continue; }
+        if (!HINT_ITEMS_RE.test(items)) { bad(); hint = null; continue; }
         for (const [, first, second] of items.matchAll(HINT_ITEM_RE)) hint[first.includes(",") ? "a" : "h"].push(`${widen(first)} ${widen(second)}`);
         const { cp, h, a } = hint;
+        if (h.length > hint.points || a.length > hint.actions) { bad(); hint = null; continue; }
         if (h.length !== hint.points || a.length !== hint.actions) continue;
         for (let i = 0; i < h.length; i += OLD_LINE_POINTS) add(`export hint ${cp} points ${h.slice(i, i + OLD_LINE_POINTS).join(" ")}`);
         for (const action of a) add(`export hint ${cp} action ${action}`);
         add(`export hint ${cp} end`);
         hint = null;
-      } else out.push(line);
+      } else {
+        // A line of the game's, by its letter, that isn't as the game writes it. A letter that's new here isn't broken.
+        if ("xh+-".includes(kind) || Object.hasOwn(SHORT_LINES, kind) || Object.hasOwn(NAMED_LINES, kind)) bad();
+        out.push(line);
+      }
     }
-    return out;
+    if (hint) bad(hintAt);
+    return all;
   }
 
   // The lobby finder's newest Set or Reset in the log's text (tools/course_import.py set_lobby): { courseId, spot
@@ -256,20 +277,32 @@
   // came in or went out, which are played onto the newest complete export. Builds from before 2026-12-19 logged the
   // whole course at each Export Course. A log copied from the Workshop Inspector instead of read from its file may
   // list its newest lines first, so that's tried too. Throws "export-blank" for a course with no start or finish placed
-  // yet, "export-incomplete" for edits that don't add up.
+  // yet, "export-incomplete" for edits that don't add up, and "export-broken" for a line that's cut off or changed (its line, from 1, and its text), which
+  // was left out without a word until January 2027 (user): what it said was lost, or the CP's orbs with it.
   function latestExport(text) {
     // Course data (see "Course data"), written out as the export it is
     if (isCourseData(text) || isDetails(text)) return exportLines(readCourseData(text));
-    const lines = String(text).split(/\r?\n/);
-    return replayExport(lines) || replayExport(lines.slice().reverse());
+    const lines = String(text).split(/\r?\n/), { length } = lines;
+    const found = replayExport(lines, (i) => i) || replayExport(lines.slice().reverse(), (i) => length - 1 - i);
+    if (found) return found;
+    // No whole course, maybe as the line it starts or ends with is broken, or a lobby finder's log
+    const seen = { broken: [], from: [], known: false };
+    oldLines(lines, seen);
+    if (seen.known && seen.broken.length) throw brokenLine(lines, seen.broken[0], seen.broken[0], true);
+    return null;
   }
-  function replayExport(lines) {
-    const logged = [];
-    for (const line of oldLines(lines)) {
+  // lobby: whether there's no course in the log
+  function brokenLine(lines, i, place, lobby = false) {
+    const text = lines[i].trim();
+    return Object.assign(new Error("export-broken"), { line: place + 1, text: text.length > 60 ? `${text.slice(0, 60)}…` : text, lobby });
+  }
+  // place: where a line is in the log as it came
+  function replayExport(lines, place) {
+    const logged = [], seen = { broken: [], from: [], known: false }, from = new Map();
+    oldLines(lines, seen).forEach((line, i) => {
       const found = exportLine(line), maker = !found && MAKER_LINE_RE.exec(line);
-      if (found) logged.push(found);
-      else if (maker) logged.push(["maker", maker[1]]);
-    }
+      if (found) { logged.push(found); from.set(found, seen.from[i]); } else if (maker) logged.push(["maker", maker[1]]);
+    });
     const all = withAuthorLine(logged);
     let found = null, current = -1;
     all.forEach(([kind], i) => {
@@ -280,6 +313,9 @@
       else if (current >= 0 && kind === "end") { found = [current, i]; current = -1; }
     });
     if (!found) return null;
+    // Ones before it were another course, or this one as it was
+    const broken = seen.broken.find((i) => i > from.get(all[found[0]]));
+    if (broken !== undefined) throw brokenLine(lines, broken, place(broken));
     const edits = [];
     for (const line of all.slice(found[1] + 1)) {
       // The start of an export that never ended: what came before it is the course

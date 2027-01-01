@@ -4779,6 +4779,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "ed.err.no-export": "That log has no course in it. Host the course maker with the game’s log file on (Options → Gameplay → General: Enable Workshop Inspector and Enable Workshop Inspector Log File), then pick that match’s log.",
   "ed.err.export-incomplete": "Couldn’t read the course in that log. Host the course maker again and pick that match’s log.",
   "ed.err.export-blank": "That course has no start and finish yet. Place them in the course maker first (Checkpoints → Place Start, then Place End).",
+  "ed.err.export-broken": "Line {line} of that log is cut off or changed: “{text}”. Copy the whole log again, or pick its file instead. If it’s the same there, open a ticket on our Discord with the log file, and take that line out to go on without it.",
   "ed.err.code": "Couldn’t find a Ballkour course in that code. Copy the whole Workshop code again.",
   "ed.err.data": "That course data has a mistake in it:",
   "ed.err.noData": "Those details have no course data in them, so there’s no course to make.",
@@ -13344,7 +13345,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     let lines;
     try { lines = lib.latestExport(text); } catch (e) {
       // Course data from ballkour.com/make-course says what's wrong with it (see "Course data" in course-maker/import.js)
-      scEx = e.message === "data" ? { error: "sc.err.data", detail: e.detail || "" } : { error: e.message === "export-blank" ? "sc.err.blank" : "sc.err.incomplete" };
+      scEx = e.message === "data" ? { error: "sc.err.data", detail: e.detail || "" } : e.message === "export-broken" ? { error: "ed.err.export-broken", line: e.line, text: e.text } : { error: e.message === "export-blank" ? "sc.err.blank" : "sc.err.incomplete" };
       renderScFound();
       return;
     }
@@ -13473,6 +13474,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // A lobby ({ spot, angle, tilt }) in words, under what a log or course has in it, and whether it isn't just the usual one
   const lobbyMoved = (l) => !!l && !!(l.spot || l.angle || l.tilt);
   const lobbySaid = (l) => t(l.spot ? "ed.lobbyFound" : "ed.lobbyUsual", { spot: l.spot && `(${l.spot.join(", ")})`, angle: l.angle, tilt: l.tilt });
+  // What's wrong with what's in Export
+  const scExWrong = () => { const { error = "sc.err.log", detail = "", name = "", line = 0, text = "" } = scEx || {}; return t(error, { detail, name, line, text }); };
   function renderScFound() {
     renderScReason();
     scMoveHints();
@@ -13483,7 +13486,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (!scEx) return;
     p.className = `sc-found ${scEx.error ? "err" : "ok"}`;
     const count = (n) => n.toLocaleString(htmlLang()), kinds = (scEx.objects || []).filter(([, k]) => k);
-    p.innerHTML = scEx.error ? `${icon("alert")}<span>${esc(t(scEx.error, { detail: scEx.detail || "", name: scEx.name || "" }))}</span>`
+    p.innerHTML = scEx.error ? `${icon("alert")}<span>${esc(scExWrong())}</span>`
       : `${icon("check")}<span>${[
         // It ends in a colon for the kinds of object listed under it, which comes off when there are none
         scEx.cps !== undefined && esc(t("sc.found", { cps: count(scEx.cps), hints: count(scEx.hints), objects: count(kinds.reduce((n, [, k]) => n + k, 0)), map: scEx.mapName || "?" }).replace(kinds.length ? "" : /\s*[:：]$/, "")),
@@ -15249,7 +15252,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
 
   // Whether there's an export (pasted, from a file, or typed in as course data) that can't be used, and what's wrong
   const scLogBad = () => !scLog && !scLobby && !(scEx && scEx.same) && (!!(scEx && scEx.error) || !!scf("log").value.trim());
-  const scLogBadText = () => esc(t((scEx && scEx.error) || "sc.err.log", { detail: (scEx && scEx.detail) || "", name: (scEx && scEx.name) || "" }));
+  const scLogBadText = () => esc(scExWrong());
   // Preview: the form's changes checked as Publish changes checks them, then the course with them in the Get code dialog
   scf("preview").addEventListener("click", async () => {
     const editing = scEdit;
@@ -17071,10 +17074,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         const code = isCode(state.log);
         // The course as the log leaves it (the course maker logs it as it's edited): export-blank for one with no start or
         // finish yet, export-incomplete for edits that don't add up
-        let lines = null, unread = "", detail = "";
+        let lines = null, unread = "", detail = "", vars;
         // Course data, which says what's wrong with it (detail)
-        try { lines = code ? null : BallkourImport.latestExport(state.log); } catch (e) { unread = e.message; detail = e.detail || ""; }
-        if (unread) state.error = { key: unread, detail };
+        try { lines = code ? null : BallkourImport.latestExport(state.log); } catch (e) { unread = e.message; detail = e.detail || ""; vars = { line: e.line, text: e.text }; }
+        if (unread) state.error = { key: unread, detail, vars };
         else if (code) {
           Object.assign(state, { code: state.log, log: null, reading: ++reads });
           worker.postMessage({ type: "read", code: state.code, id: state.reading });
@@ -17106,7 +17109,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       // One that's opened is saved on the site, where there's no old copy to replace
       if (isText && state.course && from !== "open") mcUpdate.check(given, from ? null : pasted);
       // What's wrong with text that's being changed, under it
-      if (state.typed && state.error) sayData(state.error.key === "data" ? "sc.detailsBad" : `ed.err.${state.error.key}`, { detail: state.error.detail }, true);
+      if (state.typed && state.error) sayData(state.error.key === "data" ? "sc.detailsBad" : `ed.err.${state.error.key}`, { detail: state.error.detail, ...state.error.vars }, true);
       refresh();
       stay();
       if (from !== "typed" && from !== "open") sayLog();
@@ -17145,7 +17148,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     // Whether it's only a lobby finder's log, with no course in it
     function isLobbyLog(text) {
       if (isCode(text) || BallkourImport.isCourseData(text) || BallkourImport.isDetails(text)) return false;
-      try { return !BallkourImport.latestExport(text) && !!BallkourImport.latestLobby(text); } catch (e) { return false; }
+      try { return !BallkourImport.latestExport(text) && !!BallkourImport.latestLobby(text); } catch (e) { return !!e.lobby; }
     }
     // What's put in the log's box: a log, a code, or details, which can be of a course that's only started
     const bringIn = (text, fileName) => withLib(() => {
@@ -17322,7 +17325,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       } else {
         // A log or a Workshop code works too, as in the log's box
         let found = isCode(text);
-        try { found = found || !!lib.latestExport(text); } catch (e) { found = true; }
+        try { found = found || !!lib.latestExport(text); } catch (e) { if (e.message === "export-broken") return ["ed.err.export-broken", { line: e.line, text: e.text }]; found = true; }
         if (!found) return ["sc.detailsWrong"];
       }
       return null;
@@ -18253,9 +18256,13 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     function useLobbyLog(text, fileName, error) {
       Object.assign(lobbyState, { file: fileName, lobby: null, error: error ? { key: error, detail: "" } : null });
       if (text && state.course) {
-        const l = BallkourImport.latestLobby(text);
+        let l = null, broken = null;
+        // The lines of a log with a course in it too aren't this one's to say
+        try { BallkourImport.latestExport(text); } catch (e) { if (e.lobby) broken = { key: e.message, detail: "", vars: { line: e.line, text: e.text } }; }
+        if (!broken) l = BallkourImport.latestLobby(text);
         const ours = l && (l.courseId >= 0 ? l.courseId === state.course.courseId : [state.course.name, ...state.course.had].some((name) => BallkourImport.slug(l.name) === BallkourImport.slug(name)));
-        if (!l) lobbyState.error = { key: "no-lobby", detail: "" };
+        if (broken) lobbyState.error = broken;
+        else if (!l) lobbyState.error = { key: "no-lobby", detail: "" };
         else if (!ours) lobbyState.error = { key: "lobby-other", detail: "", vars: { name: l.name } };
         else lobbyState.lobby = l;
       }

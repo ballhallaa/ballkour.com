@@ -1269,6 +1269,7 @@
   "ed.err.no-export": "Ese registro no tiene ningún recorrido. Aloja el creador de recorridos con el archivo de registro del juego activado (Options → Gameplay → General: Enable Workshop Inspector y Enable Workshop Inspector Log File) y luego elige el registro de esa partida.",
   "ed.err.export-incomplete": "No se pudo leer el recorrido de ese registro. Vuelve a alojar el creador de recorridos y elige el registro de esa partida.",
   "ed.err.export-blank": "Ese recorrido todavía no tiene inicio ni final. Colócalos primero en el creador de recorridos (Puntos de control → Colocar inicio, luego Colocar final).",
+  "ed.err.export-broken": "La línea {line} de ese registro está cortada o cambiada: «{text}». Copia otra vez el registro entero o elige su archivo. Si ahí está igual, abre un ticket en nuestro Discord con el archivo de registro y quita esa línea para seguir sin ella.",
   "ed.err.code": "No se encontró ningún recorrido de Ballkour en ese código. Vuelve a copiar el código del Workshop completo.",
   "ed.err.data": "Esos datos del recorrido tienen un error:",
   "ed.err.noData": "Esos detalles no incluyen los datos del recorrido, así que no hay ningún recorrido que crear.",

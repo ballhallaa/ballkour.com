@@ -1298,6 +1298,7 @@
   "ed.err.no-export": "That log has no course in it. Host the course maker with the game’s log file on (Options → Gameplay → General: Enable Workshop Inspector and Enable Workshop Inspector Log File), then pick that match’s log.",
   "ed.err.export-incomplete": "Couldn’t read the course in that log. Host the course maker again and pick that match’s log.",
   "ed.err.export-blank": "That course has no start and finish yet. Place them in the course maker first (Checkpoints → Place Start, then Place End).",
+  "ed.err.export-broken": "Line {line} of that log is cut off or changed: “{text}”. Copy the whole log again, or pick its file instead. If it’s the same there, open a ticket on our Discord with the log file, and take that line out to go on without it.",
   "ed.err.code": "Couldn’t find a Ballkour course in that code. Copy the whole Workshop code again.",
   "ed.err.data": "That course data has a mistake in it:",
   "ed.err.noData": "Those details have no course data in them, so there’s no course to make.",
