@@ -13483,7 +13483,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (!scEx) return;
     p.className = `sc-found ${scEx.error ? "err" : "ok"}`;
     const count = (n) => n.toLocaleString(htmlLang()), kinds = (scEx.objects || []).filter(([, k]) => k);
-    p.innerHTML = scEx.error ? `${icon("help")}<span>${esc(t(scEx.error, { detail: scEx.detail || "", name: scEx.name || "" }))}</span>`
+    p.innerHTML = scEx.error ? `${icon("alert")}<span>${esc(t(scEx.error, { detail: scEx.detail || "", name: scEx.name || "" }))}</span>`
       : `${icon("check")}<span>${[
         // It ends in a colon for the kinds of object listed under it, which comes off when there are none
         scEx.cps !== undefined && esc(t("sc.found", { cps: count(scEx.cps), hints: count(scEx.hints), objects: count(kinds.reduce((n, [, k]) => n + k, 0)), map: scEx.mapName || "?" }).replace(kinds.length ? "" : /\s*[:：]$/, "")),
@@ -14680,7 +14680,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scf("want-text").textContent = t("sc.editing", { n: c.n, name: c.name });
     const why = scf("want-why");
     why.hidden = !meKnown || (!!me && !scListRead);
-    why.innerHTML = why.hidden ? "" : `${icon("help")}<span>${esc(t("sc.err.mine"))}</span>`;
+    why.innerHTML = why.hidden ? "" : `${icon("alert")}<span>${esc(t("sc.err.mine"))}</span>`;
     $("#sc-signin").hidden = !meKnown || !!me;
   }
   function openScWant() {
@@ -14769,7 +14769,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     p.hidden = !kind;
     if (kind) {
       p.className = `sc-found ${kind}`;
-      p.innerHTML = `${icon(kind === "ok" ? "check" : "help")}<span>${esc(t(key, vars))}</span>`;
+      p.innerHTML = `${icon(kind === "ok" ? "check" : "alert")}<span>${esc(t(key, vars))}</span>`;
     } else {
       // By its id, as scClear can run before scDetailsBox is set
       scf("details-box").hidden = true;
@@ -14996,7 +14996,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scDetailsBad = holds ? html : "";
     const p = scf("details-text-found");
     p.hidden = !html;
-    p.innerHTML = html ? `${icon("help")}<span>${html}</span>` : "";
+    p.innerHTML = html ? `${icon("alert")}<span>${html}</span>` : "";
     if (!html) scf("details-text").removeAttribute("aria-invalid");
   }
   function showScDetails() {
@@ -15274,7 +15274,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
 
   function scShow(kind, html, field) {
     scStatus.className = `sub-status field-wide ${kind}`;
-    scStatus.innerHTML = `${icon(kind === "ok" ? "check" : kind === "err" ? "help" : "upload")}<span>${html}</span>`;
+    scStatus.innerHTML = `${icon(kind === "ok" ? "check" : kind === "err" ? "alert" : "upload")}<span>${html}</span>`;
     if (!field) return;
     // A layout from the details is in their text
     if (field === "log" && scFromData) {
@@ -16030,7 +16030,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
           (MAP_FLAGS[d.map] ? `<span class="rev-course">${esc(MAP_FLAGS[d.map].join(" "))}</span>` : "") +
           (asked === d.key ? `<div class="rev-ask" role="group"><span class="rev-q">${esc(t("dr.deleteAsk", { name: d.name }))}</span>${btn("yes", "x", "wip.delete", d)}${btn("no", "", "rev.cancel", d)}</div>`
             : `<span class="rev-line">${btn("open", "pencil", "wip.open", d, "wip.openLabel")}${btn("delete", "x", "wip.delete", d, "wip.deleteLabel")}</span>`) +
-          (failed === d.key ? `<p class="sc-found err" role="alert">${icon("help")}<span>${esc(t("wip.err.open"))}</span></p>` : "") +
+          (failed === d.key ? `<p class="sc-found err" role="alert">${icon("alert")}<span>${esc(t("wip.err.open"))}</span></p>` : "") +
           `<span class="rev-meta">${esc(d.form === "make" ? t("make.open") : d.n >= 0 ? t("sc.editing", { n: d.n, name: d.name }) : t("sc.label"))} · ${esc(scWhen(new Date(d.at).toISOString()))}</span></div></li>`).join("")}</ul>`;
       if (html !== drawn) box.innerHTML = drawn = html; // the same again keeps what's focused in it
       // The newest for the course in the Edit form is in there too, as the form opens with the list off the screen (user, 2026-12-30)
@@ -16580,7 +16580,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       mc("name-count").textContent = `${courseName.value.length}/25`;
       courseName.setAttribute("aria-invalid", String(wrong));
       said.hidden = !wrong;
-      if (said.textContent !== text) said.innerHTML = text && `${icon("help")}<span>${esc(text)}</span>`;
+      if (said.textContent !== text) said.innerHTML = text && `${icon("alert")}<span>${esc(text)}</span>`;
     }
     // Its difficulty, description, and video → { get() and set() (all three, "" for none), any(), draw() }
     function fieldsBox(onChange) {
@@ -16617,7 +16617,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       const el = mc, list = el("hints"), id = "mc-";
       let rows = [], open = true;
       const max = () => { const on = layoutNow(); return on && on.locs ? on.locs.length - 1 : null; };
-      const say = (msg) => { el("hints-said").hidden = !msg; el("hints-said").innerHTML = msg ? `${icon("help")}<span>${esc(msg)}</span>` : ""; };
+      const say = (msg) => { el("hints-said").hidden = !msg; el("hints-said").innerHTML = msg ? `${icon("alert")}<span>${esc(msg)}</span>` : ""; };
       const changed = () => { say(""); el("hints-count").textContent = `${rows.length}/${SC_HINTS_MOST}`; onChange(); };
       function draw() {
         const act = document.activeElement, was = list.contains(act) ? { id: act.id, h: rowOf(act), from: act.selectionStart, to: act.selectionEnd } : null;
@@ -17194,7 +17194,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       const p = mc("data-said");
       p.hidden = !key;
       p.className = `sc-found ${wrong ? "err" : "ok"}`;
-      p.innerHTML = key ? `${icon(wrong ? "help" : "check")}<span>${esc(t(key, vars))}</span>` : "";
+      p.innerHTML = key ? `${icon(wrong ? "alert" : "check")}<span>${esc(t(key, vars))}</span>` : "";
       dataBox.hidden = true;
       dataBox.value = "";
     }
@@ -17435,7 +17435,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       const wipSaid = wipEl(`${wipPart}-said`);
       wipSaid.hidden = !kind;
       wipSaid.className = `sc-found ${kind}`;
-      wipSaid.innerHTML = kind ? `${icon(kind === "ok" ? "check" : "help")}<span>${esc(t(key, vars))}</span>` : "";
+      wipSaid.innerHTML = kind ? `${icon(kind === "ok" ? "check" : "alert")}<span>${esc(t(key, vars))}</span>` : "";
     }
     async function askWip(body, id, key, steps) {
       try {
@@ -17609,7 +17609,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         const err = wipAsk.id === c.id && wipAsk.act === "restore" && wipAsk.err;
         return wipCard(c, `<p class="mc-text">${esc(t("wip.goneAt", { date: dayOf(c.gone.at), until: dayOf(c.gone.until) }))}</p>` +
           `<span class="rev-line"><button class="btn btn-sm" type="button" data-wip-restore="${esc(c.id)}" aria-label="${esc(t("wip.restoreLabel", { name: c.name }))}"${wipBusy ? " disabled" : ""}>${icon("undo")}<span>${esc(t("wip.restore"))}</span></button></span>` +
-          (err ? `<p class="sc-found err" role="alert">${icon("help")}<span>${esc(t(err, { max: WIP_MAX }))}</span></p>` : ""));
+          (err ? `<p class="sc-found err" role="alert">${icon("alert")}<span>${esc(t(err, { max: WIP_MAX }))}</span></p>` : ""));
       };
       return `<details class="wip-gone"${was && was.open ? " open" : ""}><summary><span>${esc(t("wip.gone"))}</span><span class="rev-count">${wipGone.length}</span>${icon("chev", "icon chev")}</summary><ul class="rev-list">${wipGone.map(row).join("")}</ul></details>`;
     }
@@ -17636,7 +17636,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
               `<button class="btn btn-sm" type="button" data-wip-no="${esc(c.id)}"${wipBusy ? " disabled" : ""}><span>${esc(t("rev.cancel"))}</span></button></div>`
             : `<span class="rev-line">` +
               btn("open", "pencil", "wip.open", "wip.openLabel") + (c.mine ? btn("delete", "x", "wip.delete", "wip.deleteLabel") : "") + `</span>`) +
-          (asked && wipAsk.err ? `<p class="sc-found err" role="alert">${icon("help")}<span>${esc(t(wipAsk.err))}</span></p>` : "") +
+          (asked && wipAsk.err ? `<p class="sc-found err" role="alert">${icon("alert")}<span>${esc(t(wipAsk.err))}</span></p>` : "") +
           (c.key ? `<div class="wip-link"><span>${esc(t("wip.link"))}</span><div class="own-link split"><button class="link-copy" type="button" data-copy="${esc(location.origin + wipUrl(c.key))}">` +
             `<span class="sr-only">${esc(t("dc.copyLink"))}</span>` +
             // Hidden, the link is still there out of sight, for the copy button to select when the browser won't copy it
@@ -18080,7 +18080,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       if (!view) { viewBox.innerHTML = ""; return; }
       const c = view.course, tag = `<span class="tag tag-run pending">${esc(t("wip.one"))}</span>`;
       if (!c) {
-        viewBox.innerHTML = `<div class="wip-view-top field-wide" id="wip-view-title">${tag}` + (view.err ? `<p class="sc-found err" role="alert">${icon("help")}<span>${esc(t(view.err))}</span></p>` : `<p class="mc-text" role="status">${esc(t("wip.viewLoading"))}</p>`) + `</div>`;
+        viewBox.innerHTML = `<div class="wip-view-top field-wide" id="wip-view-title">${tag}` + (view.err ? `<p class="sc-found err" role="alert">${icon("alert")}<span>${esc(t(view.err))}</span></p>` : `<p class="mc-text" role="status">${esc(t("wip.viewLoading"))}</p>`) + `</div>`;
         return;
       }
       const [flag, map] = MAP_FLAGS[c.map] || ["", ""];
@@ -18499,7 +18499,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   const FIELDS = ["course", "name", "time", "miss", "ground", "video"];
   function showStatus(kind, html, field) {
     subStatus.className = `sub-status field-wide ${kind}`;
-    subStatus.innerHTML = `${icon(kind === "ok" ? "check" : kind === "err" ? "help" : "upload")}<span>${html}</span>`;
+    subStatus.innerHTML = `${icon(kind === "ok" ? "check" : kind === "err" ? "alert" : "upload")}<span>${html}</span>`;
     if (field) {
       const el = subField(field);
       el.setAttribute("aria-invalid", "true");
