@@ -38,7 +38,7 @@ test("the owner hears what's waiting: runs, claims, pull requests, and failed wo
   assert.match(e.fields[2].value, /pull\/12\) fix: \\\[a\\\] thing, opened 3 days ago/);
 });
 
-test("the leaderboard bot's daily run starts first, and the message still goes out if it can't", async () => {
+test("Ballkyrie's daily run starts first, and the message still goes out if it can't", async () => {
   const key = generateKeyPairSync("rsa", { modulusLength: 2048 }).privateKey.export({ type: "pkcs1", format: "pem" });
   const site = world(makeSite({ files: waiting, env: { GITHUB_APP_ID: "1", GITHUB_APP_PRIVATE_KEY: key } }));
   const answer = site.intercept;
@@ -50,7 +50,7 @@ test("the leaderboard bot's daily run starts first, and the message still goes o
     return answer(url);
   };
   await site.cron(CRON, AT);
-  assert.deepEqual(site.workflows, [{ workflow: "leaderboard-daily.yml", ref: "main" }]);
+  assert.deepEqual(site.workflows, [{ workflow: "ballkyrie-daily.yml", ref: "main" }]);
   assert.equal(asked, 1);
   assert.equal(site.dms.length, 1);
   const without = world(makeSite({ files: waiting }));

@@ -2,7 +2,7 @@
 /* Checks that the three copies of the boards and ratings agree, on the real boards:
      - the page (index.html, under "Every run, and the ratings"),
      - the Worker (cloudflare/ratings.js, for the stats on Discord profiles and Ballkyrie's posts),
-     - and the leaderboard bot (tools/leaderboard-bot/ratings.mjs and boards.mjs in the game repo, for the Top % roles).
+     - and Ballkyrie's leaderboard code (tools/ballkyrie/ratings.mjs and boards.mjs in the game repo, for the Top % roles).
    Each works out every course's board and the player ratings from the same files (the course list, courses.json, the
    in-game top 10s, runs.json, history.json, and the courses marked broken, all on live-data), and
    every board, place, rating, and
@@ -54,7 +54,9 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "ballkour-ratings-"));
 
 // ---------- The files, as GitHub has them now ----------
 // The bot's own settings (its Discord roles), and the course list on live-data ("Courses" in cloudflare/worker.js)
-const coursesJson = await get(CODE, "tools/leaderboard-bot/courses.json");
+// Ballkyrie's folder there, or its old name, for as long as main still has that (renamed in January 2027)
+const BOT = (await tryGet(CODE, "tools/ballkyrie/courses.json")) !== null ? "tools/ballkyrie" : "tools/leaderboard-bot";
+const coursesJson = await get(CODE, `${BOT}/courses.json`);
 const listJson = await get(DATA, "courses.json");
 const files = {
   "courses.json": listJson,
@@ -120,9 +122,9 @@ async function bot() {
   const repo = path.join(tmp, "repo");
   const data = path.join(tmp, "data");
   fs.mkdirSync(dir, { recursive: true });
-  for (const f of ["ratings.mjs", "boards.mjs"]) fs.writeFileSync(path.join(dir, f), await get(CODE, `tools/leaderboard-bot/${f}`));
+  for (const f of ["ratings.mjs", "boards.mjs"]) fs.writeFileSync(path.join(dir, f), await get(CODE, `${BOT}/${f}`));
   // What boards.mjs reads refs with (there's none to read here: see standIns)
-  const refs = await tryGet(CODE, "tools/leaderboard-bot/refs.mjs");
+  const refs = await tryGet(CODE, `${BOT}/refs.mjs`);
   if (refs !== null) fs.writeFileSync(path.join(dir, "refs.mjs"), refs);
   fs.writeFileSync(path.join(dir, "courses.json"), coursesJson);
   fs.mkdirSync(repo, { recursive: true });

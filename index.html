@@ -4911,7 +4911,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // Get code over it. /courses/9/edit opens its Edit form, on the home page, for whoever can change it (see "A link to a
   // course's Edit form"). The page's is the one to share, short enough to type from the game's description in
   // Overwatch, so Get code has it in the address too (user, 2026-12-28). Only the number counts,
-  // so a link with the course's name after it (/courses/9-temple-of-anubis/leaderboard) works too. The leaderboard bot
+  // so a link with the course's name after it (/courses/9-temple-of-anubis/leaderboard) works too. Ballkyrie's leaderboard code
   // links each post the same way. /courses/9/leaderboard/3 opens its third board in the history, counted from the
   // oldest, so the number stays the same as new boards come in (see boardAddress() and startAt). The older
   // /leaderboards/9 links redirect here (oldBoardLink() in cloudflare/worker.js).
@@ -4941,7 +4941,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
      Runs played in the game's Assist Mode ("mode": "assisted" in runs.json) go on assisted boards of their own: a tab
      on the board of each course with Assist Mode (the remakes, see hasAssistMode: /courses/1/leaderboard/assisted), with their
      own places and records, and their own rating, the Player ratings' Assisted tab, over those courses alone (so it's
-     worth up to 1,000 like the others). The leaderboard bot posts them to their own channel on Discord, and gives out the
+     worth up to 1,000 like the others). Ballkyrie's leaderboard code posts them to their own channel on Discord, and gives out the
      same roles with "(Assisted)" after them. A course's assisted board is its assisted twin's, made with
      Object.create(c), so it has the course's number, name, flag, and whether it's broken, but runs of its own: none
      from the course's file (those are all regular runs), the assisted runs in runs.json (AMORE and AREMOVED), and the
@@ -6714,8 +6714,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
      faster run never lowers it, and the first run on a course changes nobody else's rating. Their tier is the share of rated players at their place or ahead of it (#4
      of 40 is 10%, so in the Top 10%, and so is #1 of 16, at 6.25%: the Top 0.1% needs 1,000 players), and the bottom 10% are just Rated. Each board (and its picture) shows its players' ratings beside their dates:
      today's on the newest board, and on an older one, the ones they had at the end of its day (see standingsOn).
-     The leaderboard bot posts the same boards and gives out the same tiers as roles
-     on Discord, worked out by tools/leaderboard-bot/ratings.mjs in the game repo: keep the two in step. */
+     Ballkyrie's leaderboard code posts the same boards and gives out the same tiers as roles
+     on Discord, worked out by tools/ballkyrie/ratings.mjs in the game repo: keep the two in step. */
   // The tiers, best first: Top 0.1%, Top 1%, Top 5%, Top 10%, then every 10% from Top 20% to Top 90% (until November
   // 2026, it was Top 25%, Top 50%, Top 75%, and Top 90% after Top 10%), the same as the roles on Discord
   const TIERS = [0.1, 1, 5, 10, 20, 30, 40, 50, 60, 70, 80, 90];
@@ -6830,7 +6830,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
      an unassisted one (ASSISTED_WEIGHT), and both kinds are spread over the courses the unassisted rating counts, so an
      assisted record on one of 11 courses adds 45 (half of 1,000, over 11), where an unassisted one adds 91. courses:
      the courses they've run either way. The Legacy rating stays out of it, as its boards can't change any more. It's
-     what the Global Discord roles go by: the bot (tools/leaderboard-bot/ratings.mjs in the game repo) and the Worker
+     what the Global Discord roles go by: the bot (tools/ballkyrie/ratings.mjs in the game repo) and the Worker
      (cloudflare/ratings.js) work it out the same way, with combine(). */
   const ASSISTED_WEIGHT = 0.5;
   function ratingsSum(sets) {
@@ -8157,7 +8157,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   });
 
   /* ---------- Board pictures ----------
-     "Picture" on a board draws it the way the leaderboard bot's Discord pictures look (tools/leaderboard-bot/card.mjs
+     "Picture" on a board draws it the way Ballkyrie's Discord pictures look (tools/ballkyrie/card.mjs
      in the game repo: keep the two alike), right here in the browser: the board that's showing, in the order it's
      sorted, at twice the size. It can then be saved, copied, or shared. Its words are in the page's language (the bot's
      are in English), or another one picked in its window. */
@@ -8414,7 +8414,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const textTop = PIC.top + (PIC.head - 99.6) / 2;
     const titleY = textTop + 24.3;
     // An assisted board's title has a pink ASSISTED chip after it, and a remake's regular board an orange UNASSISTED
-    // one, like the leaderboard bot's pictures
+    // one, like Ballkyrie's pictures
     const unassisted = !d.assisted && !d.legacy && hasAssistMode(c);
     const chip = d.assisted ? up(t("lb.tab.assisted")) : unassisted ? up(t("lb.tab.unassisted")) : "";
     const chipW = chip ? (picFont(ctx, PIC_CHIP, 2.4), ctx.measureText(chip).width + 24) : 0;
@@ -8672,7 +8672,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
 
   /* ---------- Run pictures ----------
      Picture on a run's result (after it's sent, and on its page) draws it the way its post on Discord looks
-     (tools/leaderboard-bot/run-card.mjs in the game repo: keep the two alike), from the result itself, so the two say
+     (tools/ballkyrie/run-card.mjs in the game repo: keep the two alike), from the result itself, so the two say
      the same: the logo, the wordmark, the tagline, and ballkour.com at the top, whose run it is under them (with where
      it stands with the moderators), then the result's panels, two side by side. In the page's language, or another
      one picked in its window (the result is made again in that one: see resCard). */

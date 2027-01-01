@@ -36,8 +36,8 @@ node tools/check-ratings.mjs
 
 The Worker tests use a stand-in for GitHub and Discord, so nothing leaves your computer. Add
 one when you change what the Worker saves or posts. `check-ratings.mjs` checks that the page,
-the Worker, and the game repo's leaderboard bot agree on the boards and ratings, so a change to
-how those are worked out has to go in all three.
+the Worker, and Ballkyrie's leaderboard code in the game repo agree on the boards and ratings,
+so a change to how those are worked out has to go in all three.
 
 ## Text and translations
 

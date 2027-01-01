@@ -3,7 +3,7 @@ name: Check
 # Every pull request, Weblate's too, gets the same checks as a deploy before it's merged: locales/en.json matches the
 # pages, the scripts parse, the translations keep their {placeholders} (see tools/check.py), and the Worker saves what it
 # should (see tools/worker-tests/). Run it by hand from the Actions tab with "Run workflow".
-# The ratings check runs once a day too, since the leaderboard bot's copy lives in the game repo.
+# The ratings check runs once a day too, since Ballkyrie's copy lives in the game repo.
 on:
   pull_request:
   workflow_dispatch:
@@ -42,7 +42,7 @@ jobs:
       - name: Test the Worker's saves
         run: node --test tools/worker-tests/*.test.mjs
 
-  # The page's, the Worker's, and the leaderboard bot's boards and ratings agree, on the real boards
+  # The page's, the Worker's, and Ballkyrie's boards and ratings agree, on the real boards
   # (tools/check-ratings.mjs)
   ratings:
     runs-on: ubuntu-latest

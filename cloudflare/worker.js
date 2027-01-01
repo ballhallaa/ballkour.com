@@ -242,7 +242,7 @@ const githubHeaders = (env) => ({
 /* The GitHub App that saves runs sent from the website to the game repo, as itself (ballkour.com's bot, not a person).
    It only saves to the live-data branch (see dataBranch), which has no pull request rule. Secrets: GITHUB_APP_ID and
    GITHUB_APP_PRIVATE_KEY (the .pem GitHub hands out, as it is). The app needs Contents: Read and write, and to be
-   installed on the game repo. With Actions: Read and write too, it starts the leaderboard bot's daily run (see
+   installed on the game repo. With Actions: Read and write too, it starts Ballkyrie's daily run (see
    startDailyBot). A token is made each time one's needed (each lasts an hour), so none is kept. */
 const appOn = (env) => !!(env.GITHUB_APP_ID && env.GITHUB_APP_PRIVATE_KEY);
 // GitHub's keys are PKCS#1 ("BEGIN RSA PRIVATE KEY"), and Web Crypto only reads PKCS#8, which wraps one
@@ -517,7 +517,7 @@ async function buildPlayers(env, ctx, previous) {
 /* ---------- Signing in with Discord, and runs sent from the website ----------
    Players sign in with Discord (OAuth2 with the "identify" scope: their ID, name, and picture, nothing else) to send a
    run from the form under Submit a run. The run goes on the boards straight away: it's saved under their Discord ID
-   in leaderboards/runs.json on the game repo's live-data branch (one commit per run), and the leaderboard bot picks that
+   in leaderboards/runs.json on the game repo's live-data branch (one commit per run), and Ballkyrie's leaderboard code picks that
    up to post the board and give out roles. Nobody can send a run as someone else: it's always the sender's, whatever
    in-game name they type (in-game names aren't unique, so they're never checked against other players').
      GET  /api/login     Discord's sign-in page, then /api/login/callback, then back to /submit-run
@@ -561,7 +561,7 @@ const LINKS_FILE = "links.json";
 const COURSES_FILE = "courses.json";
 // The courses marked broken (see "Marking a course broken")
 const BROKEN_FILE = "leaderboards/broken.json";
-// The files on the game repo's data branch: runs.json, every board the leaderboard bot has posted, players' links, the
+// The files on the game repo's data branch: runs.json, every board Ballkyrie's leaderboard code has posted, players' links, the
 // courses, and the courses marked broken
 const DATA_FILES = [RUNS_FILE, HISTORY_FILE, LINKS_FILE, COURSES_FILE, BROKEN_FILE];
 // The game repo's branch with DATA_FILES, kept apart so the commits for every run stay off the code: live-data,
@@ -571,7 +571,7 @@ const dataBranch = (env) => env.DATA_BRANCH || "live-data";
 // The game repo's branch with the code, which players only get once it's released: main, or ENGINE_BRANCH (the test
 // copy's, in wrangler.toml, to try out a branch)
 const codeBranch = (env) => env.ENGINE_BRANCH || "main";
-// The live data, which changes without a release: the in-game top 10s (leaderboards/*.opy, which the leaderboard bot
+// The live data, which changes without a release: the in-game top 10s (leaderboards/*.opy, which Ballkyrie's leaderboard code
 // keeps up to date with the boards) and the courses' files (src/courses/, added as they're published). They're
 // on the data branch, at the same paths as in the code, and read from there first: a file that isn't there (a course
 // of main's own, before its first board) is main's.
@@ -779,7 +779,7 @@ async function memberOf(env, id, maxAge) {
    down ({ error: "video" }). Every other run goes on the board straight away, with or without one. Turned-down
    runs are kept so their page can still say what happened, and reviewers can look back over every run. Reviewers are
    everyone on the server with a role in REVIEWER_ROLES (wrangler.toml). Discord is asked right before every Approve or
-   Turn down, so taking someone's role away takes their reviewing away too (and the page catches up within a minute). The leaderboard bot and the website's boards only read "runs" and
+   Turn down, so taking someone's role away takes their reviewing away too (and the page catches up within a minute). Ballkyrie's leaderboard code and the website's boards only read "runs" and
    "removed", so a waiting or turned-down run is on no board.
      GET  /api/pending   the runs waiting for a check (reviewers only)
      POST /api/review    { course, id, approve, reason } (reviewers only, their own runs too): turning one down needs
@@ -854,7 +854,7 @@ function historyRuns(files, n) {
   } catch (e) { return []; }
 }
 /* A run played in Assist Mode ("mode": "assisted" in runs.json) goes on its course's assisted board, which has its
-   own places, records, and rating (the leaderboard bot posts it, and gives out the "(Assisted)" roles): only the other
+   own places, records, and rating (Ballkyrie's leaderboard code posts it, and gives out the "(Assisted)" roles): only the other
    assisted runs count there, and it counts for nothing else. The courses' files and the old boards in history.json's
    "boards" only have regular runs (the assisted boards the bot posted are under "assisted"). */
 const ASSISTED = "assisted";
@@ -909,7 +909,7 @@ function dumpRuns(data) {
   return "{\n" + RUN_GROUPS.map((k) => `  ${JSON.stringify(k)}: ${group(data[k])}`).join(",\n") +
     others.map(([k, v]) => `,\n  ${JSON.stringify(k)}: ${other(v)}`).join("") + "\n}\n";
 }
-// history.json the way the leaderboard bot writes it (dumpHistory() in its bot.mjs), one run per line: keep the two in step
+// history.json the way Ballkyrie's leaderboard code writes it (dumpHistory() in its bot.mjs), one run per line: keep the two in step
 function dumpHistory(data) {
   const run = (r) => "{" + Object.entries(r).filter(([, v]) => v !== "" && v !== undefined)
     .map(([k, v]) => `${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(", ") + "}";
@@ -950,7 +950,7 @@ function loadRuns(raw) {
   for (const k of RUN_GROUPS) if (!data[k] || typeof data[k] !== "object" || Array.isArray(data[k])) data[k] = {};
   return data;
 }
-// history.json's text → its data. It has to be there already: the leaderboard bot starts it.
+// history.json's text → its data. It has to be there already: Ballkyrie's leaderboard code starts it.
 function loadHistory(raw) {
   let data;
   try { data = JSON.parse(raw); } catch (e) { throw new Error("it isn't valid JSON"); }
@@ -2242,8 +2242,8 @@ async function review(request, env, ctx) {
    again, even when only its video changed, as that's what a moderator checks. When its time changed, its old time
    goes to "removed" with "fixed": true and no id, so an old board doesn't bring it back.
    Its row in the course's in-game top 10 goes in the same commit (dropFromBoard), as the boards read that file too.
-   Ballkyrie's posts for it on Discord say what happened (closePost), and the leaderboard bot takes it out of
-   the pictures of the boards it's on (tools/leaderboard-bot/redact.mjs in the game repo).
+   Ballkyrie's posts for it on Discord say what happened (closePost), and Ballkyrie's leaderboard code takes it out of
+   the pictures of the boards it's on (tools/ballkyrie/redact.mjs in the game repo).
      POST /api/run/remove   { course, id, reason (moderators) } → { ok, run } or { error }: login, gone (no such run on
                             a board or waiting), bad (not theirs, and they're not a moderator), pending (a moderator
                             turns down a run waiting for a check instead), reason, rate, or off
@@ -2758,7 +2758,7 @@ async function reviewClaim(request, env, ctx) {
        moved with the lobby finder: { "spot": [x, y, z] or null for the usual one, "angle", "tilt" }, see cleanLobby; a
        new layout takes it off, as its export has its own), "team": 2 (only when its export has players start on team 2,
        to say so), "hintTexts" (its text hints, see cleanHintTexts), "n" and
-       "slug" (its number and folder, <n>-<name>), "flag" (its map's, for the leaderboard bot), and on the ones a
+       "slug" (its number and folder, <n>-<name>), "flag" (its map's, for Ballkyrie's leaderboard code), and on the ones a
        moderator checked, "checkedBy", "checkedAt", and on a turned-down one, "reason", and once it's changed,
        "edits": [{ "at", "by" ("sender", "maker" (one it tags), or "admin"), "changed" (EDIT_FIELDS), "reason", "archived", and "undo" or
        "redo": true }], and "undo" and "redo" (see "Undoing a change") }] }, and on a deleted one,
@@ -2836,7 +2836,7 @@ async function readMakers(env, raw, list, kept = []) {
   return { makers, known, author: oneLine(raw.replace(/@/g, ""), 101) || "Anonymous" };
 }
 // GET /api/join-roles/<Discord ID>: the roles ball-bot gives someone the moment they join the server ({ roles: [role
-// ID, …] }, see JoinRoles in ball-bot): their own from the leaderboard bot's leaderboards/join-roles.json on the data
+// ID, …] }, see JoinRoles in ball-bot): their own from Ballkyrie's leaderboards/join-roles.json on the data
 // branch, or everyone's when they aren't in it. The file keys players by ref once DATA_REFS is on, so ball-bot asks
 // here, where it's read with the IDs back. It's read from GitHub at most once a minute (raw files can be a few minutes
 // behind anyway).
@@ -3889,7 +3889,7 @@ async function submitCourse(request, env, ctx) {
     const n = Math.max(FIRST_NEW_N - 1, ...courses.map((c) => c.n), ...data.courses.filter((c) => c && Number.isInteger(c.n)).map((c) => c.n)) + 1;
     if (n > 999) return { error: "off", status: 503 };
     data.lastId += 1;
-    // Its flag too, for the leaderboard bot, which has no list of the maps
+    // Its flag too, for Ballkyrie's leaderboard code, which has no list of the maps
     Object.assign(course, { id: String(data.lastId), n, slug: courseSlug(n, name), flag: MAP_FLAGS[map][0] });
     data.courses.push(course);
     return { message: `feat(courses): publish ${name} by ${author} (${MAP_FLAGS[map][1]}) as course ${n}, sent from ballkour.com` };
@@ -4176,7 +4176,7 @@ async function editCourse(request, env, ctx) {
        "-retired" on the end of their names.
    Ballkyrie posts it in COURSE_EDITS_CHANNEL (see editsChannel), which pings the makers it tags. When an admin deletes the course of someone who isn't one of them, they get a DM.
    An admin can delete one completely instead (purge), say a test or one that broke the rules. Then it's gone from the
-   site too: its line keeps "deleted", with "purged": true (so course.yml and the leaderboard bot treat it as
+   site too: its line keeps "deleted", with "purged": true (so course.yml and Ballkyrie's leaderboard code treat it as
    deleted, and its number is still never given to another course), withList takes it off the list, and its runs
    (on its boards, waiting for a check, and on legacy boards from earlier changes of layout) move to runs.json's
    "removed", each with "purged": true, so they're on no board, profile, or rating, but could be put back by hand
@@ -4777,15 +4777,15 @@ async function hiddenCourses(request, env, ctx) {
    by whoever sent it (see "Private data"), a maker it tags, or an admin, in the Edit form, on its own or with other changes
    (/api/courses/edit's broken and brokenReason). Marking it broken needs a reason. While it's broken, it shows Broken (with the reason) on the site and its board's picture on Discord, and
    it counts for no rating, the same as a course whose own code is broken (its line's "broken": Paraíso, 8), and
-   remakes too: the leaderboard bot reads the same file (BROKEN in its boards.mjs). Its runs and boards stay, and runs
+   remakes too: Ballkyrie's leaderboard code reads the same file (BROKEN in its boards.mjs). Its runs and boards stay, and runs
    can still be sent for it, as one played before it broke can still come in.
    The marks are in leaderboards/broken.json on the data branch, one course a line, by number:
      { "courses": { "16": { "reason", "at", "by": "sender", "maker" (one it tags; its sender, before December 2026), or "admin" }, … } }
    Who did it is kept privately (see "Private data"); Ballkyrie posts each mark and fix in
    COURSE_EDITS_CHANNEL with who did it (in the change's own post, when it came with other changes, see editPost),
    which pings the makers it tags; a sender who isn't one of them gets someone else's mark or fix in a DM. It's no step for Undo.
-   withBroken gives each marked course in the game data its brokenMark ({ reason, at }). Saving it starts the
-   leaderboard bot (it's under leaderboards/), which gives out the rating roles again. A course that's broken in
+   withBroken gives each marked course in the game data its brokenMark ({ reason, at }). Saving it starts
+   Ballkyrie's leaderboard code (it's under leaderboards/), which gives out the rating roles again. A course that's broken in
    courses.json is only fixed there, so it can't be marked here (error "hand"). */
 function loadBroken(raw) {
   let data;
@@ -4872,7 +4872,7 @@ async function afterBroken(env, c, mark, reason, user, admin, site, edited = fal
    a new legacy board, numbered from 1. Each one shows under the course's Legacy tab with the days it covers, from the
    day the course was published (1–15, which weren't: its oldest run's day) or its last archive, to the day it was
    archived, on the board and its picture, and counts in the Legacy rating as a board of its own, like the
-   legacy boards from before 2026-04-29 (the page's legacyOf, and the leaderboard bot's loadCourses({ legacy: true })),
+   legacy boards from before 2026-04-29 (the page's legacyOf, and Ballkyrie's loadCourses({ legacy: true })),
    which the Legacy roles on our Discord go by. It's all one commit on the data branch, like a change of name (see
    "Changing your name on the boards"), so the bot never sees half of it:
      runs.json      the course's runs, regular and assisted, go from "runs" to "archived", each with "archive": its
@@ -4897,7 +4897,7 @@ function archiveOf(history, n, sentAt) {
 // A course's runs that are only in its in-game top 10 (file: its text), from before runs were sent from the website
 // (1–15's; every run on a course published since was sent), for its archive: its regular top 10's rows that aren't
 // among its runs in runs.json (sent, or taken off), with their dates and videos. A remake's file is
-// OverPy (lb[i] and lbRunInfo, as the leaderboard bot's game-boards.mjs writes them), Paraíso's (8) a JSON list.
+// OverPy (lb[i] and lbRunInfo, as Ballkyrie's game-boards.mjs writes them), Paraíso's (8) a JSON list.
 function boardOnlyRuns(path, file, runs, n) {
   const known = [...listIn(runs.runs, n), ...listIn(runs.removed, n), ...listIn(runs.pending, n)].filter((r) => r && r.mode !== ASSISTED);
   let rows = [];
@@ -5024,7 +5024,7 @@ async function exportThere(env, headers, hash) {
   return true;
 }
 // A course's in-game top 10 with these runs in it (the runs that were only there, back from a legacy board, see
-// swapArchive), laid out the way the leaderboard bot's game-boards.mjs writes it, which then puts its runs from the
+// swapArchive), laid out the way Ballkyrie's game-boards.mjs writes it, which then puts its runs from the
 // website in with them. Paraíso's (8) is a JSON list.
 function boardWith(board, slug, rows) {
   const third = (r) => (Number.isInteger(r.ground) ? { ground: r.ground } : { mistakes: Number(r.mistakes) || 0 });
@@ -5475,7 +5475,7 @@ async function afterPublish(env, c, site, known = new Map()) {
    never given to anyone else, even when a player's line is deleted by hand ("last" counts them, like runs.json's
    "lastId").
    They're kept in links.json on the game repo's live-data branch, one player per line. It's outside leaderboards/
-   so that saving it doesn't start the leaderboard bot, whose workflow there runs on every change to leaderboards/**:
+   so that saving it doesn't start Ballkyrie's leaderboard code, whose workflow there runs on every change to leaderboards/**:
      { "last": 16, "players": { "<discord id>": { "n": 1, "link": "ball" }, … } }   (link only once they've picked one)
    Every half hour (at :15 and :45, the second cron in wrangler.toml), players who have runs but no number get one, and
    a player who picks a name gets one then too. Until then, their link is /players/<Discord ID>, which opens their panel
@@ -5513,12 +5513,12 @@ function dumpLinks(data) {
 }
 // The cron that hands out the numbers (wrangler.toml): keep the two the same
 const NUMBERS_CRON = "15,45 * * * *";
-/* The leaderboard bot's daily run (leaderboard-daily.yml on the game repo's main branch), started at 00:00 UTC by the
+/* Ballkyrie's daily run (ballkyrie-daily.yml on the game repo's main branch), started at 00:00 UTC by the
    third cron in wrangler.toml. GitHub's own schedule for it started hours late (06:17 ran at 14:30 to 16:30), as GitHub
    only runs schedules when it has room, and Cloudflare's crons run on time. It needs the GitHub App (see appOn) with
    Actions: Read and write. */
 const BOT_CRON = "0 0 * * *";
-const DAILY_BOT = "leaderboard-daily.yml";
+const DAILY_BOT = "ballkyrie-daily.yml";
 async function startDailyBot(env) {
   if (!appOn(env)) throw new Error("no GitHub App set up (GITHUB_APP_ID and GITHUB_APP_PRIVATE_KEY)");
   const r = await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/${DAILY_BOT}/dispatches`, {
@@ -5532,7 +5532,7 @@ async function startDailyBot(env) {
   console.log(`daily bot: started ${DAILY_BOT}`);
 }
 /* ---------- The owner's to-do list ----------
-   Once a day, at 00:00 UTC (BOT_CRON, once the leaderboard bot's daily run is started), Ballkyrie messages the owner
+   Once a day, at 00:00 UTC (BOT_CRON, once Ballkyrie's daily run is started), Ballkyrie messages the owner
    of the Discord server what's waiting for them: runs and legacy claims to check, hidden courses, open pull requests on both repos
    (drafts aside), and workflows whose last run on main or live-data failed in the past week. Nothing goes out on a day
    with nothing waiting. Like every DM, only with NOTIFY_PLAYERS = "on" (see tellPlayer). */
@@ -5779,7 +5779,7 @@ async function roleTags(env, path) {
    the legacy runs linked to them (history.json), the in-game top 10s (the leaderboards/*.opy files on the data
    branch), and the in-game legacy boards (a copy of src/courses/<course>/legacy.opy on the data branch, see
    legacyBoards). They all change in one commit, so the boards never have some runs under the old name and some under
-   the new. Get code has them within ENGINE_TTL, like new runs on the in-game top 10s. The leaderboard bot goes by Discord ID where a run has one, so to it the boards haven't changed: it posts
+   the new. Get code has them within ENGINE_TTL, like new runs on the in-game top 10s. Ballkyrie's leaderboard code goes by Discord ID where a run has one, so to it the boards haven't changed: it posts
    nothing new and pings nobody, and the next in-game top 10s it writes keep the new name. Pictures of boards already
    posted on Discord keep the old one.
    Names follow the same rules as a run's (nameOk, saved in capitals) and, like a run's, aren't checked against
@@ -5827,7 +5827,7 @@ function renameHistory(data, theirs, name, tally) {
     }
   }
 }
-// An in-game top 10's text → the new text. It has names in capitals, the way the leaderboard bot writes them
+// An in-game top 10's text → the new text. It has names in capitals, the way Ballkyrie's leaderboard code writes them
 // (opyText() in its game-boards.mjs).
 function renameBoard(body, theirs, name, tally) {
   const upperName = name.toUpperCase();
@@ -6320,7 +6320,7 @@ async function changePlayer(request, env, ctx) {
    after its number. Changing a name only needs a deploy: Discord gets the new names, and everyone's profile shows
    them straight away. Server owners can also use them for
    linked roles (Server Settings → Linked Roles), like "Top 10s: at least 1". The numbers are the same as the site's
-   and the leaderboard bot's: Top 10s, Podiums, and Records count every course's board, broken ones too, and Courses
+   and Ballkyrie's: Top 10s, Podiums, and Records count every course's board, broken ones too, and Courses
    run counts the courses in the ratings they've run, unassisted or assisted.
      GET  /api/profile      Discord's sign-in page, also asking to update their connection, then back to the page
                             (to=…, or their own panel), signed in and with their stats on their profile. It's also
@@ -7645,8 +7645,8 @@ async function page(request, env, ctx) {
    Discord's picture addresses. Then it's a ref everywhere in that answer. Other numbers as long, like the map IDs in
    the courses' code, are left alone, and the compiled code (/data/engine.json, /data/course/<n>.json) isn't looked
    through. The page's own links (the Discord server, ball's profile) are part of the page, not data, so they stay.
-   The game repo's data can have refs too, made with the same key by the leaderboard bot there
-   (tools/leaderboard-bot/refs.mjs): what's read from it has the IDs back (openIds), and with DATA_REFS on, what's
+   The game repo's data can have refs too, made with the same key by Ballkyrie's leaderboard code there
+   (tools/ballkyrie/refs.mjs): what's read from it has the IDs back (openIds), and with DATA_REFS on, what's
    saved there gets refs (sealIds), as does what the run picture is drawn from (sealAll). So REF_SECRET must never
    change once the data has refs, and the game repo's Actions have the same secret. Until REF_SECRET is set, the key
    comes from SESSION_SECRET. */
@@ -7927,7 +7927,7 @@ export default {
   // The crons in wrangler.toml. Every minute: one part of the site's data is fetched from GitHub or Discord (see
   // "Refreshing the data"). On the hour and half past: the stats on players' Discord profiles catch up with the
   // boards. At :15 and :45: new players get their numbers (see "Players' own links"). Apart, so each has Cloudflare's
-  // limit on calls to itself. At 00:00 UTC: the leaderboard bot's daily run (see startDailyBot), then the owner's
+  // limit on calls to itself. At 00:00 UTC: Ballkyrie's daily run (see startDailyBot), then the owner's
   // to-do list (see toDo).
   async scheduled(controller, env, ctx) {
     if (controller.cron === REFRESH_CRON) {
