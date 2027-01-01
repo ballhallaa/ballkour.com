@@ -32,6 +32,8 @@
   "sc.layout": "布局",
   "sc.layoutGet": "获取关卡制作器代码",
   "sc.layoutHint": "带关卡制作器的关卡，可在自定义游戏中修改。完成后，把那局游戏的日志放到下方的导出里。",
+  "sc.layoutHowFile": "关卡制作器会在你编辑时把关卡保存到游戏日志中，所以游戏崩溃或服务器关闭都不会丢失。完成后，在下方的<b>导出</b>中选择或拖入那局游戏的日志文件（Documents/Overwatch/Workshop 中的 Log-….txt）。",
+  "sc.layoutHowPaste": "或用 Workshop Inspector 的 <b>COPY TO CLIPBOARD ALL LOG</b> 复制日志，然后粘贴到那里。",
   "sc.export": "导出",
   "sc.exportKeep": "留空则保持关卡布局不变。",
   "sc.file": "选择日志文件",

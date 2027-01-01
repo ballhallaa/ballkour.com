@@ -1837,13 +1837,15 @@ a.tag-tier:focus-visible { outline-offset: 2px; }
 .field-hint { font: 400 12.5px/1.4 var(--body); color: var(--ink-3); }
 /* A long folder path, which breaks anywhere rather than running past a narrow screen */
 .path-hint { overflow-wrap: anywhere; }
-/* What the log's letters mean, under the boxes a log goes in */
-.log-key summary { display: flex; align-items: center; gap: 6px; width: fit-content; list-style: none; font: 500 13px/1.4 var(--body); color: var(--ink-2); cursor: pointer; }
-.log-key summary::-webkit-details-marker { display: none; }
-@media (hover: hover) { .log-key summary:hover { color: var(--ink); } }
-.log-key summary:focus-visible { outline: 2px solid var(--volt); outline-offset: 3px; border-radius: 4px; }
-.log-key .chev { width: 13px; height: 13px; flex: none; transition: transform .2s ease; }
-.log-key[open] .chev { transform: rotate(180deg); }
+/* What the log's letters mean, under the boxes a log goes in, and the Edit form's Show me how, under Layout */
+:is(.log-key, .sc-layout-how) summary { display: flex; align-items: center; gap: 6px; width: fit-content; list-style: none; font: 500 13px/1.4 var(--body); color: var(--ink-2); cursor: pointer; }
+:is(.log-key, .sc-layout-how) summary::-webkit-details-marker { display: none; }
+@media (hover: hover) { :is(.log-key, .sc-layout-how) summary:hover { color: var(--ink); } }
+:is(.log-key, .sc-layout-how) summary:focus-visible { outline: 2px solid var(--volt); outline-offset: 3px; border-radius: 4px; }
+:is(.log-key, .sc-layout-how) .chev { width: 13px; height: 13px; flex: none; transition: transform .2s ease; }
+:is(.log-key, .sc-layout-how)[open] .chev { transform: rotate(180deg); }
+.sc-layout-how p { margin: 8px 0 0; }
+.sc-layout-how p b { font-weight: 600; color: var(--ink-2); }
 .log-key dl { display: grid; gap: 6px; margin: 8px 0 4px; }
 .log-key dl > div { display: grid; grid-template-columns: 1.5ch minmax(0, 1fr); gap: 10px; font: 400 13px/1.45 var(--body); }
 .log-key dt { font: 600 13px/1.45 var(--mono); color: var(--volt); }
@@ -3050,6 +3052,14 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
               <button class="btn btn-sm" type="button" id="sc-layout" aria-describedby="sc-layout-hint"><svg class="icon" aria-hidden="true"><use href="#i-sliders"/></svg><span data-i18n="sc.layoutGet">Get course maker code</span></button>
             </div>
             <span class="field-hint" id="sc-layout-hint" data-i18n="sc.layoutHint">The course with the course maker in it, to change it in a custom game. When you’re done, put that game’s log in Export below.</span>
+            <!-- How to get the log out, in place of the lines under Export (see renderScEditing) -->
+            <details class="sc-layout-how">
+              <summary><span data-i18n="steps.how">Show me how</span><svg class="icon chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+              <p class="field-hint" data-i18n-html="sc.layoutHowFile">The course maker saves the course to the game’s log as you edit, so a game crash or a closed server won’t lose it. When you’re done, pick or drop that game’s log file in <b>Export</b> below (Log-….txt in Documents/Overwatch/Workshop).</p>
+              <p class="field-hint path-hint" data-i18n="ed.dropLinux">On Linux (Steam): ~/.local/share/Steam/steamapps/compatdata/2357570/pfx/drive_c/users/steamuser/Documents/Overwatch/Workshop</p>
+              <p class="field-hint" data-i18n-html="sc.layoutHowPaste">Or copy the log with <b>COPY TO CLIPBOARD ALL LOG</b> in the Workshop Inspector, and paste it there.</p>
+              <img class="cc-shot" src="/assets/copy-all-log.webp" width="225" height="59" alt="" loading="lazy">
+            </details>
           </div>
           <div class="field field-wide" id="sc-log-field">
             <label class="field-label" for="sc-log" data-i18n="sc.export">Export</label>
@@ -14185,6 +14195,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scf("log-keep").hidden = !editing;
     scf("lobby-field").hidden = !editing || !compilable(course(scEdit.n) || {});
     scf("layout-field").hidden = scf("lobby-field").hidden;
+    // How to get the log out is in Layout's Show me how when that's there, so only without it under Export
+    scf("log-hint").hidden = scf("log-linux").hidden = !scf("layout-field").hidden;
     // Text hints: for a new course, or one whose files are in the game, as they go in its files
     scf("hints-field").hidden = editing && scf("lobby-field").hidden;
     scf("ok-field").hidden = editing;

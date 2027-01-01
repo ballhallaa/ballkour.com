@@ -32,6 +32,8 @@
   "sc.layout": "レイアウト",
   "sc.layoutGet": "コースメーカーのコードを取得",
   "sc.layoutHint": "コースメーカー入りのコース。カスタムゲームで変更できます。終わったら、そのゲームのログを下のエクスポートに入れてください。",
+  "sc.layoutHowFile": "コースメーカーは編集しながらコースをゲームのログに保存するので、ゲームがクラッシュしたりサーバーが閉じたりしても失われません。終わったら、そのゲームのログファイル（Documents/Overwatch/Workshop の Log-….txt）を下の<b>エクスポート</b>で選択するか、そこにドロップしてください。",
+  "sc.layoutHowPaste": "または、Workshop Inspectorの<b>COPY TO CLIPBOARD ALL LOG</b>でログをコピーして、そこに貼り付けてください。",
   "sc.export": "エクスポート",
   "sc.exportKeep": "コースのレイアウトをそのままにするには空欄のままにしてください。",
   "sc.file": "ログファイルを選択",

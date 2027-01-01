@@ -32,6 +32,8 @@
   "sc.layout": "Düzen",
   "sc.layoutGet": "Parkur oluşturucu kodunu al",
   "sc.layoutHint": "İçinde parkur oluşturucu olan parkur; özel oyunda değiştirmek için. Bitirince o oyunun günlüğünü aşağıdaki Dışa aktarım'a koy.",
+  "sc.layoutHowFile": "Parkur oluşturucu, sen düzenledikçe parkuru oyunun günlüğüne kaydeder, yani oyun çökse ya da sunucu kapansa da kaybolmaz. Bitirince o oyunun log dosyasını aşağıdaki <b>Dışa aktarım</b>'da seç ya da oraya sürükleyip bırak (Documents/Overwatch/Workshop içindeki Log-….txt).",
+  "sc.layoutHowPaste": "Ya da günlüğü Workshop Inspector'daki <b>COPY TO CLIPBOARD ALL LOG</b> ile kopyalayıp oraya yapıştır.",
   "sc.export": "Dışa aktarım",
   "sc.exportKeep": "Parkurun düzenini olduğu gibi tutmak için boş bırak.",
   "sc.file": "Log dosyasını seç",

@@ -32,6 +32,8 @@
   "sc.layout": "Układ",
   "sc.layoutGet": "Pobierz kod kreatora tras",
   "sc.layoutHint": "Trasa z kreatorem tras, do zmieniania w grze niestandardowej. Gdy skończysz, wstaw log z tej gry w Eksport poniżej.",
+  "sc.layoutHowFile": "Kreator tras zapisuje trasę w logu gry na bieżąco, więc nie stracisz jej, gdy gra się wysypie albo serwer się zamknie. Gdy skończysz, wybierz lub upuść plik logu z tej gry w polu <b>Eksport</b> poniżej (Log-….txt w Documents/Overwatch/Workshop).",
+  "sc.layoutHowPaste": "Albo skopiuj log przez <b>COPY TO CLIPBOARD ALL LOG</b> w Workshop Inspector i wklej go tam.",
   "sc.export": "Eksport",
   "sc.exportKeep": "Zostaw puste, aby zachować układ trasy bez zmian.",
   "sc.file": "Wybierz plik logu",

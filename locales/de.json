@@ -32,6 +32,8 @@
   "sc.layout": "Layout",
   "sc.layoutGet": "Streckenbauer-Code holen",
   "sc.layoutHint": "Die Strecke mit dem Streckenbauer, um sie in einem benutzerdefinierten Spiel zu ändern. Wenn du fertig bist, füge das Log dieses Spiels unten bei Export ein.",
+  "sc.layoutHowFile": "Der Streckenbauer speichert die Strecke beim Bearbeiten im Log des Spiels, damit sie bei einem Spielabsturz oder einem geschlossenen Server nicht verloren geht. Wenn du fertig bist, wähle die Log-Datei dieses Spiels unten bei <b>Export</b> aus oder zieh sie dorthin (Log-….txt in Documents/Overwatch/Workshop).",
+  "sc.layoutHowPaste": "Oder kopiere das Log mit <b>COPY TO CLIPBOARD ALL LOG</b> im Workshop Inspector und füge es dort ein.",
   "sc.export": "Export",
   "sc.exportKeep": "Leer lassen, um das Layout der Strecke so zu behalten.",
   "sc.file": "Log-Datei wählen",

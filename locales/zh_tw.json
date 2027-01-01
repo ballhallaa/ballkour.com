@@ -32,6 +32,8 @@
   "sc.layout": "佈局",
   "sc.layoutGet": "取得關卡製作器代碼",
   "sc.layoutHint": "帶關卡製作器的關卡，可在自訂遊戲中修改。完成後，把那局遊戲的日誌放到下方的匯出裡。",
+  "sc.layoutHowFile": "關卡製作器會在你編輯時把關卡儲存到遊戲的日誌中，所以遊戲當機或伺服器關閉都不會遺失。完成後，在下方的<b>匯出</b>中選擇或拖入那局遊戲的記錄檔（Documents/Overwatch/Workshop 中的 Log-….txt）。",
+  "sc.layoutHowPaste": "或用 Workshop Inspector 的 <b>COPY TO CLIPBOARD ALL LOG</b> 複製日誌，然後貼到那裡。",
   "sc.export": "匯出",
   "sc.exportKeep": "留空則保持關卡佈局不變。",
   "sc.file": "選擇記錄檔",
