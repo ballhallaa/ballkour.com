@@ -694,7 +694,7 @@ main:focus { outline: none; }
 .sc-file { position: relative; overflow: hidden; cursor: pointer; }
 .sub-form .sc-file input { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; opacity: 0; cursor: pointer; }
 .sc-file:focus-within { outline: 2px solid var(--volt); outline-offset: 2px; }
-.sc-found { margin: 0; display: flex; gap: 7px; align-items: flex-start; font: 500 13.5px/1.4 var(--body); color: var(--ink-2); }
+.sc-found { margin: 0; border-radius: 2px; display: flex; gap: 7px; align-items: flex-start; font: 500 13.5px/1.4 var(--body); color: var(--ink-2); }
 .sc-found .icon { flex: none; width: 15px; height: 15px; margin-top: 2px; }
 /* What an export has, with View changes under it */
 .sc-found-in { flex: 1 1 260px; min-width: 0; display: grid; gap: 8px; justify-items: start; }
@@ -6561,8 +6561,22 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     clearTimeout(btn._timer);
     btn._timer = setTimeout(() => { word.textContent = t(key); btn.style.minWidth = ""; }, 1500);
   }
-  // A line that says what went wrong fades in again, as it can be there already, saying the same, from the last time
-  const sayAgain = (line) => line.animate([{ opacity: 0 }, { opacity: 1 }], 400);
+  // The line with what a log has in it lights up green for a moment each time one's read, or the one with what's wrong with
+  // it red (bad), as either often says the same as the last time (user, 2027-01-01). Nothing in it moves, so it's the same
+  // with Reduce motion. A whole box of text is only tinted, as it's a lot of green each time the typing stops.
+  const sayRead = (line, bad) => {
+    const color = bad ? "rgba(255, 106, 79, .3)" : `rgba(0, 223, 176, ${line.matches("textarea") ? .1 : .28})`, lit = { backgroundColor: color, boxShadow: `0 0 0 6px ${color}` };
+    line.animate([lit, { ...lit, offset: .4 }], 2000);
+  };
+  // Details that are typed in, once it's been quiet for a moment, as each key would keep them lit. Pasted in, it's right
+  // away. → one for each box, called with what to light up each time it's typed in
+  const typedRead = () => {
+    let timer = 0;
+    return (e, say) => { clearTimeout(timer); timer = setTimeout(say, /^insertFrom(Paste|Drop)/.test(e.inputType) ? 0 : 700); };
+  };
+  // Browsers say nothing when the file that's picked is the one picked last, but the game adds to the same log as its
+  // course is edited, so each pick starts from none
+  document.addEventListener("click", (e) => { if (e.target.matches(".sc-file input")) e.target.value = ""; });
   // Copy-link buttons (ballkour.com/discord, /make-course, and /submit-course): the copy icon turns into a check for a moment
   document.addEventListener("click", (e) => {
     const btn = e.target.closest("button[data-copy], button[data-copy-mailto]");
@@ -13494,7 +13508,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const read = scLogRead = scUseLog(text).then(() => {
       if (scLogRead !== read) return;
       scHintsWith(text);
-      if (scEx && !scEx.error) scUpdate.check(text, scf("log"));
+      if (!scEx) return;
+      if (text.trim()) sayRead(scf("found"), !!scEx.error); // emptied, it can be the one from before that's back
+      if (!scEx.error) scUpdate.check(text, scf("log"));
     });
   }
   /* ---------- Older details ----------
@@ -13900,7 +13916,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const f = scf("file").files[0];
     if (!f) return;
     scf("log").value = "";
-    try { scUseExport(scDecode(await f.arrayBuffer())); } catch (e) { scEx = { error: "sc.err.read" }; renderScFound(); }
+    try { scUseExport(scDecode(await f.arrayBuffer())); } catch (e) { scEx = { error: "sc.err.read" }; renderScFound(); sayRead(scf("found"), true); }
   });
   const logBox = scf("log").closest(".field");
   logBox.addEventListener("dragover", (e) => { e.preventDefault(); logBox.classList.add("over"); });
@@ -13911,7 +13927,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const f = e.dataTransfer.files[0];
     if (!f) return;
     scf("log").value = "";
-    try { scUseExport(scDecode(await f.arrayBuffer())); } catch (err) { scEx = { error: "sc.err.read" }; renderScFound(); }
+    try { scUseExport(scDecode(await f.arrayBuffer())); } catch (err) { scEx = { error: "sc.err.read" }; renderScFound(); sayRead(scf("found"), true); }
   });
   // How much of each box is used, by its label (the name, the maker, the description, and the reason)
   const scCount = () => {
@@ -14912,7 +14928,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     }
     const read = await scPasteDetails(text);
     if (read) sayDone(scf("details-paste"), "sc.detailsPaste", "ed.pasted");
-    else if (read === false) sayAgain(scf("details-found"));
+    else if (read === false) sayRead(scf("details-found"), true);
   });
   // Pasted in, it goes in the form, and the box goes; the details copied out of it stay for the next paste
   scDetailsBox.addEventListener("input", () => { if (scDetailsBox.value.trim()) scPasteDetails(scDetailsBox.value); });
@@ -15070,9 +15086,16 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     loadImport().catch(() => {});
     fillScDetails();
   });
-  scDetailsArea.addEventListener("input", () => {
+  const scSayTyped = typedRead();
+  scDetailsArea.addEventListener("input", (e) => {
     const editing = scEdit;
     scDetailsRead = scDetailsRead.then(() => (scEdit === editing && scDetailsOpen ? scDetailsType() : null)).catch(() => {});
+    // The text, or what's wrong with it, lit up
+    scSayTyped(e, () => scDetailsRead.then(() => {
+      if (scEdit !== editing || !scDetailsOpen || !scDetailsArea.value.trim()) return;
+      const wrong = scf("details-text-found");
+      sayRead(wrong.hidden ? scDetailsArea : wrong, !wrong.hidden);
+    }));
   });
   scDetailsArea.addEventListener("blur", () => { scDetailsRead.then(() => { scSortHints(); fillScDetails(); }); });
   // Whether a mistake in the text stops the form (it says so, and goes to it)
@@ -17037,6 +17060,12 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       if (state.typed && state.error) sayData(state.error.key === "data" ? "sc.detailsBad" : `ed.err.${state.error.key}`, { detail: state.error.detail }, true);
       refresh();
       stay();
+      if (from !== "typed" && from !== "open") sayLog();
+    }
+    // What was read, or what's wrong with it, lit up
+    function sayLog() {
+      if (state.course) sayRead(mc("found"));
+      else if (state.error) sayRead(mc("status"), true);
     }
     // The compiler's read of the code (compile-worker.js readCode), if it's still the one in the box
     function codeRead(m) {
@@ -17055,6 +17084,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       if (filledAuthor === null || courseAuthor.tagged().length) putAuthor();
       refresh();
       stay();
+      if (!state.typed) sayLog();
     }
     async function read(file) {
       if (!file) return;
@@ -17188,8 +17218,17 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       e.preventDefault();
       pasteDetails(text);
     });
+    // Typed in, the text itself lights up too, as the line can be off the screen from there
+    const sayTyped = typedRead();
     dataText.addEventListener("input", (e) => {
       fileInput.value = "";
+      sayTyped(e, () => withLib(() => {
+        const said = mc("data-said");
+        if (!dataText.value.trim() || state.reading) return;
+        if (!said.hidden && said.classList.contains("err")) return sayRead(said, true);
+        sayRead(dataText);
+        if (state.course) sayRead(mc("found"));
+      }));
       if (dataText.value.trim()) return withLib(() => readTyped(dataText.value, /^insertFrom(Paste|Drop)/.test(e.inputType)));
       textKept = false;
       sayData("");
@@ -17258,7 +17297,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       try { text = await navigator.clipboard.readText(); } catch (e) { /* not allowed: the box */ }
       if (text !== null) {
         if (await pasteDetails(text)) sayDone(btn, "sc.detailsPaste", "ed.pasted");
-        else sayAgain(mc("data-said"));
+        else sayRead(mc("data-said"), true);
         return;
       }
       sayData("");
@@ -18180,6 +18219,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         lobbyState.had = undefined;
       }
       refresh();
+      if (l) sayRead(mc("lobby-found"));
+      else if (lobbyState.error) sayRead(mc("lobby-status"), true);
     }
     async function readLobby(file) {
       if (!file) return;
