@@ -356,7 +356,6 @@
   "lb.legacy.title": "Таблица лидеров до 2026-04-29",
   "lb.legacy.note": "Тогда видео забегов не требовалось",
   "lb.archive.title": "Таблица лидеров с {from} по {to}",
-  "lb.archive.titleDay": "Таблица лидеров за {date}",
   "lb.archive.range": "С {from} по {to}",
   "lb.archive.why": "Почему трасса изменилась: {reason}",
   "lb.retired.note": "Отправлена в архив {date}, поэтому её нет в игре. Её забеги идут в старый рейтинг.",

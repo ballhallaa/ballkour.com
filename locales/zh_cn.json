@@ -356,7 +356,6 @@
   "lb.legacy.title": "2026-04-29之前的排行榜",
   "lb.legacy.note": "当时不要求提供跑图视频",
   "lb.archive.title": "{from} 至 {to} 的排行榜",
-  "lb.archive.titleDay": "{date} 的排行榜",
   "lb.archive.range": "{from} 至 {to}",
   "lb.archive.why": "关卡为什么改了：{reason}",
   "lb.retired.note": "于 {date} 归档，不在游戏中了。它的成绩计入旧榜积分。",

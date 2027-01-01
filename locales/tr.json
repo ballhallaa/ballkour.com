@@ -356,7 +356,6 @@
   "lb.legacy.title": "2026-04-29 öncesi skor tablosu",
   "lb.legacy.note": "O zamanlar koşu videoları zorunlu değildi",
   "lb.archive.title": "{from} ile {to} arası skor tablosu",
-  "lb.archive.titleDay": "{date} tarihli skor tablosu",
   "lb.archive.range": "{from} ile {to} arası",
   "lb.archive.why": "Parkur neden değişti: {reason}",
   "lb.retired.note": "{date} tarihinde arşivlendi, yani artık oyunda değil. Koşuları eski puana sayılır.",

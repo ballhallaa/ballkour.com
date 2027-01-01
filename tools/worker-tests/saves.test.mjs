@@ -124,21 +124,6 @@ test("a new map can move the course's runs onto a legacy board, and undoing it b
   assert.equal(site.read(HISTORY)[1].archives?.length ?? 0, 0);
 });
 
-test("a legacy board of one day has just that day in the post, not the same date twice", async () => {
-  const site = makeSite({ files: { [RUNS]: { runs: { 1: [{ ...run(PLAYER, "3:00.00", 5), date: "2026-06-01" }] }, lastId: 5 } } });
-  const archive = (map) => site.post("/api/courses/edit", PLAYER, { ...details(course(1, "Remake")), map, reason: "Moved", archive: true });
-  const said = () => cardOf(site.posts.filter((p) => p.channel === "edits").at(-1)).fields.find((f) => f.name === "Runs archived").value;
-  const { to } = (await archive("havana")).body.archived;
-  assert.ok(said().includes(`, 2026-06-01 to ${to}. The board`), said());
-  // Again the same day, with a new run on it: it starts on the day the last one ended
-  const runs = site.read(RUNS);
-  runs.runs[1] = [{ ...run(PLAYER, "2:50.00", 6), date: to }];
-  site.write(RUNS, runs);
-  const { from, to: day } = (await archive("hanamura")).body.archived;
-  assert.equal(from, day);
-  assert.ok(said().includes(`, ${day}. The board`), said());
-});
-
 test("a course with no runs gets no empty legacy board, and its post doesn't mention one", async () => {
   const site = makeSite();
   const { status, body } = await site.post("/api/courses/edit", PLAYER, { ...details(course(1, "Remake")), map: "havana", reason: "Moved", archive: true });

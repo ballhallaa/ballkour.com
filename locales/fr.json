@@ -356,7 +356,6 @@
   "lb.legacy.title": "Classement d’avant le 2026-04-29",
   "lb.legacy.note": "Les vidéos des parties n’étaient pas exigées à l’époque",
   "lb.archive.title": "Classement du {from} au {to}",
-  "lb.archive.titleDay": "Classement du {date}",
   "lb.archive.range": "Du {from} au {to}",
   "lb.archive.why": "Pourquoi le parcours a changé : {reason}",
   "lb.retired.note": "Archivé le {date}, donc il n’est plus dans le jeu. Ses parties comptent pour l’ancien score.",

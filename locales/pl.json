@@ -356,7 +356,6 @@
   "lb.legacy.title": "Tabela wyników sprzed 2026-04-29",
   "lb.legacy.note": "Nagrania przejść nie były wtedy wymagane",
   "lb.archive.title": "Tabela wyników od {from} do {to}",
-  "lb.archive.titleDay": "Tabela wyników z {date}",
   "lb.archive.range": "Od {from} do {to}",
   "lb.archive.why": "Dlaczego trasa się zmieniła: {reason}",
   "lb.retired.note": "Zarchiwizowana {date}, więc nie ma jej już w grze. Jej przejścia liczą się do dawnego rankingu.",
