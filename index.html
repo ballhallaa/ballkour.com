@@ -751,12 +751,17 @@ main:focus { outline: none; }
 .sc-form #sc-reason { min-height: 60px; font: 500 15px/1.4 var(--body); }
 /* Delete: a button by Edit on the sender's list, and under the form while a course is changed, which opens what it
    does, a reason, and Delete for good after a 3-second wait (see "Deleting a course"). A WIP course's Delete opens one
-   too, with no reason (see tickWipDel). */
+   too, with no reason (see hold()). */
 .sc-del-act { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
 /* Archive is the plain one, with Retired's flag; Delete, which leaves nothing behind, is red */
 .sc-del-go[data-sc-del-purge], .sc-del-yes { color: var(--coral); border-color: rgba(255, 106, 79, .45); }
 .sc-del-act .icon { width: 15px; height: 15px; }
 .sc-del-yes:disabled { opacity: .55; cursor: not-allowed; }
+/* A button in its first 3 seconds (see hold()), and what sureAgain() says under one that has to be pressed again */
+[data-hold][aria-disabled="true"] { opacity: .55; cursor: not-allowed; transform: none; box-shadow: none; }
+.hold-left { font-variant-numeric: tabular-nums; }
+.pl-signout > .hold-left { margin-left: .4em; }
+.sure-note { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0; font: 600 14px/1.4 var(--body); color: var(--ember); }
 .sc-del { display: grid; gap: 8px; margin-top: 10px; padding: 12px; border: 1px dashed rgba(255, 106, 79, .45); border-radius: 10px; }
 .sc-del-q { margin: 0; font: 600 14px/1.35 var(--body); color: var(--ink); }
 .why-box { display: grid; gap: 8px; width: 100%; }
@@ -4344,14 +4349,12 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "sc.delHint": "It comes out of the game, so it has no Get code anymore, and its Discord role and Onboarding answer go. It stays on the courses list as retired, with its boards: its runs move to a legacy board and count for the Legacy rating. Its course number is never given to another course. It can be restored any time, with its runs back on its boards.",
   "sc.delReason": "Why (optional, posted on our Discord)",
   "sc.delReasonNeeded": "Why (needed: its maker gets it on Discord)",
-  "sc.delWait": "Archive ({s})",
   "sc.delDone": "{name} is archived. Course {n} stays on the list as retired, with its runs on its legacy board.",
   "sc.retiredTag": "Course {n}, retired",
   "sc.purge": "Delete",
   "sc.purgeLabel": "Delete {name} completely",
   "sc.purgeAsk": "Delete course {n} {map} ({name}) completely?",
   "sc.purgeHint": "It comes out of the game and off the site: no Get code, no boards, and no place on the courses list. Its runs are taken off every board, profile, and rating, and its Discord role and Onboarding answer go. Its forums stay, and its course number is never given to another course. It can be restored for {days} days.",
-  "sc.purgeWait": "Delete ({s})",
   "sc.purgeDone": "{name} is deleted completely. Course {n} is off the list, and its runs are off every board.",
   "sc.purgedTag": "Deleted",
   "sc.restore": "Restore",
@@ -4394,6 +4397,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "rev.askDecline": "Turn down {name}’s {time}? It won’t go on the board. They get pinged on our Discord with your reason, and everyone can see it there and on the run’s page.",
   "rev.yesApprove": "Yes, approve",
   "rev.yesDecline": "Yes, turn down",
+  "sure.again": "Are you sure? Press {button} again to confirm.",
   "rev.cancel": "Cancel",
   "rev.approved": "Approved: {name}’s {time} is on the board now.",
   "rev.declined": "Turned down {name}’s {time}.",
@@ -4700,7 +4704,6 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "wip.delete": "Delete",
   "wip.deleteLabel": "Delete {name}",
   "wip.deleteAsk": "Delete {name}? For {days} days, you and anyone tagged in it can restore it, under Recently deleted.",
-  "wip.deleteWait": "Delete ({s})",
   "wip.pick": "Select several to delete",
   "wip.pickAll": "Select all",
   "wip.pickMine": "Only the courses you saved first can be deleted.",
@@ -6502,6 +6505,85 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
 
   /* ---------- Copy course codes ---------- */
   const announce = $("#announce");
+  /* ---------- Three seconds before anything's gone ----------
+     Anything that deletes, takes off, turns down, brings back, or changes what's saved waits 3 seconds before its button
+     can be pressed, so there's time to read what it does (user, 2026-12-30 for deleting, and everywhere since 2027-01-01,
+     Restore and Put it back too). What only adds something (approving a run, sending one) doesn't.
+     A box that asks first has hold(ready) on its yes button, with ready from holdFrom() as the box opens, kept with
+     what it asks about so drawing it again doesn't start over. A form whose button saves right away calls sureAgain() in its handler instead, once
+     what's typed is fine: the first press asks for a second one, which counts after the wait.
+     The seconds left are after the button's word. It's aria-disabled and not disabled, so it keeps the focus, and the two
+     listeners here stop a press (or Enter in a box of its form) before anything else has it. */
+  const HOLD = 3000;
+  const holdFrom = () => Date.now() + HOLD;
+  const holdLeft = (b) => Math.max(0, Math.ceil((Number(b.dataset.hold) - Date.now()) / 1000));
+  let holdTimer = 0;
+  function hold(ready) {
+    queueMicrotask(tickHolds); // once it's drawn
+    if (!holdTimer) holdTimer = setInterval(tickHolds, 250);
+    return ` data-hold="${Number(ready) || 0}"`;
+  }
+  function tickHolds() {
+    const all = $$("[data-hold]");
+    all.forEach((b) => {
+      const left = holdLeft(b), had = b.querySelector(".hold-left");
+      if (!left) {
+        b.removeAttribute("data-hold");
+        b.removeAttribute("aria-disabled");
+        if (had) had.remove();
+        return;
+      }
+      b.setAttribute("aria-disabled", "true");
+      const text = /^(ja|zh)/.test(htmlLang()) ? `（${left}）` : `(${left})`;
+      const el = had || b.appendChild(Object.assign(document.createElement("span"), { className: "hold-left", ariaHidden: "true" }));
+      if (el.textContent !== text) el.textContent = text;
+    });
+    if (!all.length) { clearInterval(holdTimer); holdTimer = 0; }
+  }
+  const stopHeld = (e, b) => { if (b && holdLeft(b)) { e.preventDefault(); e.stopImmediatePropagation(); } };
+  document.addEventListener("click", (e) => stopHeld(e, e.target.closest && e.target.closest("[data-hold]")), true);
+  document.addEventListener("submit", (e) => stopHeld(e, e.target.querySelector("[type=submit][data-hold]")), true);
+  // Whether btn was pressed a second time for this same change (what), after the wait. The first time, it asks for that
+  // under it. cancel: with Cancel there too, for a button that has none of its own.
+  const sureOf = new WeakMap(); // button → what it's asking about
+  function sureAgain(btn, what, cancel = false) {
+    const key = JSON.stringify(what), was = sureOf.get(btn);
+    notSure(btn);
+    if (was === key) return true;
+    sureOf.set(btn, key);
+    const label = btn.querySelector("span") || btn;
+    const note = document.createElement("p");
+    note.className = "sure-note";
+    note.setAttribute("role", "alert");
+    note.innerHTML = `<span>${esc(t("sure.again", { button: label.textContent.trim() }))}</span>` +
+      (cancel ? `<button class="pl-signout" type="button" data-sure-no>${esc(t("rev.cancel"))}</button>` : "");
+    note.sureFor = btn;
+    const row = btn.closest(".pl-url-go, .cc-name, .pl-dcp-row") || btn;
+    row.after(note);
+    btn.sureNote = note;
+    btn.dataset.hold = holdFrom();
+    hold();
+    tickHolds();
+    return false;
+  }
+  function notSure(btn) {
+    sureOf.delete(btn);
+    if (btn.sureNote) btn.sureNote.remove();
+    btn.sureNote = null;
+    if (btn.dataset.hold) { btn.dataset.hold = 0; tickHolds(); }
+  }
+  document.addEventListener("click", (e) => {
+    const no = e.target.closest("[data-sure-no]");
+    if (!no) return;
+    const btn = no.closest(".sure-note").sureFor;
+    notSure(btn);
+    btn.focus({ preventScroll: true });
+  });
+  // Typing in its form again makes it another change, so it goes back to how it was
+  document.addEventListener("input", (e) => {
+    const form = e.target.closest("form, .cc-presets");
+    if (form) $$(".sure-note", form).forEach((n) => notSure(n.sureFor));
+  });
   function selectText(el) {
     const range = document.createRange();
     range.selectNodeContents(el);
@@ -7800,7 +7882,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       return;
     }
     const b = e.target.closest("[data-dcp-off]");
-    if (!b || !me) return;
+    if (!b || !me || !sureAgain(b, "off", true)) return;
     b.disabled = true;
     const ok = await fetch("/api/profile/off", { method: "POST" }).then((r) => r.ok).catch(() => false);
     if (ok) me.profile = me.role = false;
@@ -11089,16 +11171,21 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       setTimeout(() => URL.revokeObjectURL(a.href), 10000);
       return;
     }
-    if (e.target.closest("[data-cc-save]")) {
+    // Saving over a preset, and deleting one
+    const ccOver = e.target.closest("[data-cc-save]"), ccDrop = e.target.closest("[data-cc-delete]");
+    if (ccOver || ccDrop) $$(".cc-presets .sure-note", cc).forEach((n) => { if (n.sureFor !== (ccOver || ccDrop)) notSure(n.sureFor); });
+    if (ccOver) {
       const name = (cc.querySelector('[data-cc="name"]') || {}).value || "";
       if (!name.trim()) { cc.querySelector('[data-cc="name"]').focus(); return; }
+      if (ccPreset !== "new" && !sureAgain(ccOver, [name, host], true)) return;
       presetCall({ action: "save", id: ccPreset === "new" ? null : ccPreset, name: name.trim(), settings: cleanHost(host) }).then((d) => {
         if (d) { ccPreset = d.id; ccPresetNote = "cc.preset.saved"; saveHost(); }
         renderCc();
       });
       return;
     }
-    if (e.target.closest("[data-cc-delete]") && ccPreset && ccPreset !== "new") {
+    if (ccDrop && ccPreset && ccPreset !== "new") {
+      if (!sureAgain(ccDrop, ccPreset, true)) return;
       presetCall({ action: "delete", id: ccPreset }).then((d) => {
         if (d) { ccPreset = ""; ccPresetNote = ""; saveHost(); }
         renderCc();
@@ -11412,6 +11499,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (linkNote) { renderPlayer("#pl-link-input"); return; }
     // The same as now: nothing to save
     if (link === (x ? x.link : "")) { linkEditing = false; linkDraft = null; renderPlayer("[data-link-edit]"); return; }
+    // Use my number ID saves too. Only one of the two asks at a time.
+    const go = $(link ? "[data-link-form] [type=submit]" : "[data-link-clear]", pl), other = $(link ? "[data-link-clear]" : "[data-link-form] [type=submit]", pl);
+    if (other) notSure(other);
+    if (go && !sureAgain(go, link)) return;
     $$("[data-link-form] button", pl).forEach((b) => { b.disabled = true; });
     const out = await sendLink({ link });
     // Signed out since (their session ran out): sign in again, back to their panel
@@ -11498,6 +11589,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (name === nameNow) { nameEditing = false; nameDraft = null; nameNote = ""; renderPlayer("[data-name-edit]"); return; }
     nameNote = !nameOk(name) ? "name.bad" : "";
     if (nameNote) { renderPlayer("#pl-name-input"); return; }
+    if (!sureAgain($("[data-name-form] [type=submit]", pl), name)) return;
     $$("[data-name-form] button", pl).forEach((b) => { b.disabled = true; });
     let out = {};
     try {
@@ -11575,7 +11667,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   }
   async function saveOldNames() {
     const gone = oldPicked.filter((x) => oldShown.includes(x)), now = nameNow;
-    if (!gone.length) return;
+    if (!gone.length || !sureAgain($("[data-old-form] [type=submit]", pl), gone)) return;
     $$("[data-old-form] button, [data-old-form] input", pl).forEach((b) => { b.disabled = true; });
     let out = {};
     try {
@@ -11714,6 +11806,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     }
     if (!Object.keys(body).length) { admDraft = null; admNote = admBad = ""; renderPlayer("[data-adm-open]"); return; }
     if (!d.reason.trim()) { stop("run.err.reason", "reason"); return; }
+    if (!sureAgain($("[data-adm-form] [type=submit]", pl), body)) return;
     $$("[data-adm-form] button", pl).forEach((b) => { b.disabled = true; });
     let out = {};
     try {
@@ -12878,14 +12971,14 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   const checkerOf = (r) => (r.checkedBy ? PLAYERS.get(r.checkedBy) || (me && me.id === r.checkedBy ? me : null) : null);
   // A run's buttons: View run (in the list), Approve, and Turn down, or, while it's asking, the question with Yes and Cancel
   function reviewActions(r, onItsPage) {
-    const btn = (act, ico, label, cls) => `<button class="btn btn-sm${cls ? ` ${cls}` : ""}" type="button" data-review="${esc(r.id)}" data-act="${act}">${icon(ico)}<span>${esc(label)}</span></button>`;
+    const btn = (act, ico, label, cls, wait = "") => `<button class="btn btn-sm${cls ? ` ${cls}` : ""}" type="button" data-review="${esc(r.id)}" data-act="${act}"${wait}>${icon(ico)}<span>${esc(label)}</span></button>`;
     const ask = reviewAsk && reviewAsk.id === r.id ? reviewAsk : null;
     const view = onItsPage ? "" : `<button class="btn btn-sm" type="button" data-run-open="${esc(r.id)}">${icon("play")}<span>${esc(t("rev.view"))}</span></button>`;
     if (!ask) return view + btn("approve", "check", t("rev.approve"), "btn-primary") + btn("decline", "x", t("rev.decline"));
     const q = `rev-q-${esc(r.id)}${onItsPage ? "-page" : ""}`;
     return `<span class="rev-ask" role="group" aria-labelledby="${q}">` +
       `<span class="rev-q" id="${q}">${esc(t(ask.approve ? "rev.askApprove" : "rev.askDecline", { name: r.name, time: r.time }))}</span>` +
-      (ask.approve ? btn("yes", "check", t("rev.yesApprove"), "btn-primary") : whyBox(`${q}-why`, ask) + btn("yes", "x", t("rev.yesDecline"), "btn-warn")) +
+      (ask.approve ? btn("yes", "check", t("rev.yesApprove"), "btn-primary") : whyBox(`${q}-why`, ask) + btn("yes", "x", t("rev.yesDecline"), "btn-warn", hold(ask.ready))) +
       btn("cancel", "x", t("rev.cancel")) + `</span>`;
   }
   // The run a reviewer's button is for: one in Runs to check, or the one whose page is open
@@ -12899,7 +12992,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   function askReview(r, approve) {
     const before = reviewAsk;
     const was = before && reviewTarget(before.id);
-    reviewAsk = r ? { id: r.id, approve, at: performance.now(), reason: "", err: "" } : null;
+    reviewAsk = r ? { id: r.id, approve, at: performance.now(), ready: holdFrom(), reason: "", err: "" } : null;
     // Redraws its buttons wherever they are (its row, its page), and hands back the ones on screen
     const redo = (x) => {
       let shown = null;
@@ -13019,7 +13112,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       `<span class="field-hint">${esc(t("hid.hint"))}</span>` +
       `<label class="cc-check"><input type="checkbox" name="block"${block ? " checked" : ""}><span>${esc(t("hid.block"))}</span></label>` +
       whyBox("hide-reason", hideAsk) +
-      `<div class="sc-del-act"><button class="btn btn-sm sc-del-yes" type="submit"${off}>${icon("x")}<span>${esc(t("hid.yes"))}</span></button>` +
+      `<div class="sc-del-act"><button class="btn btn-sm sc-del-yes" type="submit"${off}${hold(hideAsk.ready)}>${icon("x")}<span>${esc(t("hid.yes"))}</span></button>` +
       `<button class="btn btn-sm" type="button" data-hide-no${off}>${esc(t("rev.cancel"))}</button></div></form>`;
   }
   // Draws the row again, with what to focus in it
@@ -13037,7 +13130,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   };
   document.addEventListener("click", (e) => {
     const go = e.target.closest("[data-hide]");
-    if (go) { hideAsk = { id: go.dataset.hide, reason: "", block: false, err: "", busy: false }; renderHide("#hide-reason"); return; }
+    if (go) { hideAsk = { id: go.dataset.hide, reason: "", block: false, err: "", busy: false, ready: holdFrom() }; renderHide("#hide-reason"); return; }
     if (hideAsk && e.target.closest("[data-hide-no]")) { hideAsk = null; renderHide("[data-hide]"); }
   });
   document.addEventListener("input", (e) => {
@@ -13091,7 +13184,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   }
   document.addEventListener("click", async (e) => {
     const b = e.target.closest("[data-hide-back]"), c = b && hiddenList && hiddenList.find((x) => x.id === b.dataset.hideBack);
-    if (!c) return;
+    if (!c || !sureAgain(b, c.id, true)) return;
     $$("button", b.parentElement).forEach((x) => { x.disabled = true; });
     const out = await sendHide({ id: c.id, show: true });
     if (out.ok) { location.href = courseUrl(c.n); return; }
@@ -13141,7 +13234,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   }
   // A claim's buttons: View runs, Link, and Turn down, or, while it's asking, the question with Yes and Cancel
   function claimActions(x, i) {
-    const btn = (act, ico, label, cls) => `<button class="btn btn-sm${cls ? ` ${cls}` : ""}" type="button" data-claim-review="${esc(claimKey(x))}" data-act="${act}">${icon(ico)}<span>${esc(label)}</span></button>`;
+    // Link waits too, as it can't be undone here
+    const btn = (act, ico, label, cls) => `<button class="btn btn-sm${cls ? ` ${cls}` : ""}" type="button" data-claim-review="${esc(claimKey(x))}" data-act="${act}"${act === "yes" ? hold(claimAsk.ready) : ""}>${icon(ico)}<span>${esc(label)}</span></button>`;
     if (!claimAsk || claimAsk.key !== claimKey(x)) {
       return btn("view", "eye", t("claim.view")) + btn("approve", "link", t("claim.approve"), "btn-primary") + btn("decline", "x", t("rev.decline"));
     }
@@ -13167,7 +13261,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const key = claimKey(x), act = b.dataset.act;
     if (act === "view") { openPlayer(legacyKey(x.name), 0); return; }
     // Cancel has focus, or the reason when it needs one, so pressing Enter twice doesn't send it
-    if (act === "approve" || act === "decline") { askClaim({ key, approve: act === "approve", at: performance.now(), reason: "", err: "" }, key, "cancel"); return; }
+    if (act === "approve" || act === "decline") { askClaim({ key, approve: act === "approve", at: performance.now(), ready: holdFrom(), reason: "", err: "" }, key, "cancel"); return; }
     if (act === "cancel") { askClaim(null, key, claimAsk && claimAsk.approve ? "approve" : "decline"); return; }
     // Yes: a double-click on Link or Turn down, or a tap that lands twice, doesn't count as Yes too
     if (act !== "yes" || !claimAsk || claimAsk.key !== key || performance.now() - claimAsk.at < 500) return;
@@ -14501,10 +14595,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
      beside it for admins, open a box in their place that says what it does, with a reason (needed when it isn't
      theirs, as its maker gets it on Discord), and Archive or Delete again, which waits 3 seconds before it can be
      pressed. */
-  const SC_DEL_WAIT = 3000;
   let scDel = { id: "", where: "", purge: false, ready: 0, reason: "", err: "" };
-  let scDelTimer = 0;
-  const delLeft = (ready) => Math.max(0, Math.ceil(((ready || 0) - Date.now()) / 1000)); // the seconds left, for a WIP course's too (see tickWipDel)
   const scDelCourse = () => (scDel.where === "hidden" && hiddenList && hiddenList.find((x) => x.id === scDel.id)) || [...scSent, ...scList].find((x) => x && x.id === scDel.id && x.status === "approved") || null;
   // The words that change between Archive and Delete
   const scDelKey = (k) => (scDel.purge ? k.replace("sc.del", "sc.purge") : k);
@@ -14515,15 +14606,13 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   }).join("");
   function scDelBoxHtml(c, where) {
     const theirs = sentByMe(c);
-    const left = delLeft(scDel.ready);
     return `<div class="sc-del" data-sc-del-box="${esc(c.id)}">` +
       `<p class="sc-del-q">${esc(t(scDelKey("sc.delAsk"), { n: c.n, map: (MAP_FLAGS[c.map] || ["", c.map]).join(" ").trim(), name: c.name }))}</p>` +
       `<span class="field-hint">${esc(t(scDelKey("sc.delHint"), { days: RESTORE_DAYS }))}</span>` +
       `<label class="field-label" for="sc-del-reason-${where}">${esc(t(theirs ? "sc.delReason" : "sc.delReasonNeeded"))}</label>` +
       `<textarea id="sc-del-reason-${where}" rows="2" maxlength="300" data-sc-del-reason>${esc(scDel.reason)}</textarea>` +
       (scDel.err ? `<p class="sc-del-err" role="alert">${withLinks(scDel.err)}</p>` : "") +
-      `<div class="sc-del-act"><button class="btn btn-sm sc-del-yes" type="button" data-sc-del-yes${left ? " disabled" : ""}>${icon("x")}` +
-        `<span>${esc(left ? t(scDelKey("sc.delWait"), { s: left }) : t(scDelKey("sc.del")))}</span></button>` +
+      `<div class="sc-del-act"><button class="btn btn-sm sc-del-yes" type="button" data-sc-del-yes${hold(scDel.ready)}>${icon("x")}<span>${esc(t(scDelKey("sc.del")))}</span></button>` +
       `<button class="btn btn-sm" type="button" data-sc-del-no>${esc(t("rev.cancel"))}</button></div></div>`;
   }
   // Under the form, while a course is changed: Archive, and Delete beside it. Each opens its box in place of the row.
@@ -14542,22 +14631,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     drawScDel(scDel.where);
   }
   const drawScDel = (where) => (where === "form" ? renderScDelForm() : where === "hidden" ? renderReview() : renderScMine()); // where its box is
-  // That button's words and whether it can be pressed yet, every quarter second until it can
-  function tickScDel() {
-    clearInterval(scDelTimer);
-    scDelTimer = setInterval(() => {
-      const left = delLeft(scDel.ready);
-      document.querySelectorAll("[data-sc-del-yes]").forEach((b) => {
-        b.disabled = left > 0;
-        b.querySelector("span").textContent = left ? t(scDelKey("sc.delWait"), { s: left }) : t(scDelKey("sc.del"));
-      });
-      if (!left || !scDel.id) clearInterval(scDelTimer);
-    }, 250);
-  }
   function closeScDel(focusGo) {
     const { id, where } = scDel;
     scDel = { id: "", where: "", purge: false, ready: 0, reason: "", err: "" };
-    clearInterval(scDelTimer);
     drawScDel(where);
     if (focusGo) { const b = document.querySelector(`[data-sc-del="${id}"][data-sc-del-where="${where}"]`); if (b) b.focus(); }
   }
@@ -14565,11 +14641,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const go = e.target.closest("[data-sc-del]");
     if (go) {
       const was = scDel.where;
-      scDel = { id: go.dataset.scDel, where: go.dataset.scDelWhere, purge: "scDelPurge" in go.dataset, ready: Date.now() + SC_DEL_WAIT, reason: "", err: "" };
+      scDel = { id: go.dataset.scDel, where: go.dataset.scDelWhere, purge: "scDelPurge" in go.dataset, ready: holdFrom(), reason: "", err: "" };
       // Only one box at a time
       if (was && was !== scDel.where) drawScDel(was);
       renderScDel();
-      tickScDel();
       const area = document.querySelector(`[data-sc-del-box="${scDel.id}"] [data-sc-del-reason]`);
       if (area) area.focus();
       return;
@@ -14621,7 +14696,6 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (out.error === "login") signedIn(null);
     scDel.err = t({ mine: "sc.err.mine", reason: "sc.err.delReason", gone: "sc.err.gone", login: "sc.err.login", rate: "sc.err.rate", blocked: "adm.youBlocked" }[out.error] || "sc.err.off");
     renderScDel();
-    tickScDel();
   });
   document.addEventListener("input", (e) => {
     const area = e.target.closest("[data-sc-del-reason]");
@@ -14651,7 +14725,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     return `<div class="sc-del sc-sure-box" role="group" aria-label="${esc(ask)}"><p class="sc-del-q">${esc(ask)}</p>` +
       `<span class="field-hint">${esc(t(c.back && c.back.status === "hidden" ? "sc.restoreHidden" : "sc.restoreHint"))}</span>` +
       (err ? `<p class="sc-del-err" role="alert">${withLinks(err)}</p>` : "") +
-      `<div class="sc-del-act"><button class="btn btn-sm btn-primary" type="button" data-sc-restore-yes${off}>${icon("undo")}<span>${esc(t("sc.restore"))}</span></button>` +
+      `<div class="sc-del-act"><button class="btn btn-sm btn-primary" type="button" data-sc-restore-yes${off}${hold(scBack.ready)}>${icon("undo")}<span>${esc(t("sc.restore"))}</span></button>` +
       `<button class="btn btn-sm" type="button" data-sc-restore-no${off}>${esc(t("rev.cancel"))}</button></div></div>`;
   }
   function restorePageHtml() {
@@ -14677,7 +14751,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if ((!go && !no && !yes) || scBack.busy) return;
     const { id, where } = scBack, focus = (sel) => { const b = $(sel); if (b) b.focus({ preventScroll: true }); };
     if (go) {
-      scBack = { id: go.dataset.scRestore, where: go.dataset.scRestoreWhere, err: "", busy: false };
+      scBack = { id: go.dataset.scRestore, where: go.dataset.scRestoreWhere, err: "", busy: false, ready: holdFrom() };
       // Only one box at a time
       if (where && where !== scBack.where) drawRestore(where);
       drawRestore(scBack.where);
@@ -14688,7 +14762,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       drawRestore(where);
       return focus(`[data-sc-restore="${id}"][data-sc-restore-where="${where}"]`);
     }
-    scBack = { id, where, err: "", busy: true };
+    scBack = { ...scBack, err: "", busy: true };
     drawRestore(where);
     let out = {};
     try {
@@ -15487,7 +15561,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       (changed.length ? `<span class="field-hint">${esc(t("sc.sureWhat", { fields: list }))}</span>` : "") +
       (archive ? `<span class="field-hint">${esc(t("sc.sureArchive"))}</span>` : "") +
       (broken !== null ? `<span class="field-hint">${esc(t(broken ? "sc.sureBroken" : "sc.sureFixed"))}</span>` : "") +
-      `<div class="sc-del-act"><button class="btn btn-sm btn-primary" type="button" data-sc-sure-yes>${icon("upload")}<span>${esc(t("sc.publish"))}</span></button>` +
+      `<div class="sc-del-act"><button class="btn btn-sm btn-primary" type="button" data-sc-sure-yes${hold(holdFrom())}>${icon("upload")}<span>${esc(t("sc.publish"))}</span></button>` +
       `<button class="btn btn-sm" type="button" data-sc-sure-no>${esc(t("rev.cancel"))}</button></div></div>`;
     box.hidden = false;
     scShowFoot(false);
@@ -15541,7 +15615,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     box.innerHTML = `<div class="sc-del sc-sure-box" role="group" tabindex="-1" aria-label="${esc(ask)}"><p class="sc-del-q">${esc(ask)}</p>` +
       `<dl class="sc-sum">${rows.map(([k, html]) => `<div><dt>${esc(t(k))}</dt><dd dir="auto">${html}</dd></div>`).join("")}</dl>` +
       `<span class="field-hint">${esc(t("sc.pubHint"))}</span>` +
-      `<div class="sc-del-act"><button class="btn btn-sm btn-primary" type="button" data-sc-sure-yes>${icon("upload")}<span>${esc(t("sc.send"))}</span></button>` +
+      `<div class="sc-del-act"><button class="btn btn-sm btn-primary" type="button" data-sc-sure-yes${hold(holdFrom())}>${icon("upload")}<span>${esc(t("sc.send"))}</span></button>` +
       `<button class="btn btn-sm" type="button" data-sc-sure-no>${esc(t("rev.cancel"))}</button></div></div>`;
     box.hidden = false;
     scShowFoot(false);
@@ -15792,7 +15866,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       `<label class="field-label" for="sc-step-reason">${esc(t(`sc.${how}Reason`))}</label>` +
       `<textarea id="sc-step-reason" rows="2" maxlength="300" data-sc-step-reason></textarea>` +
       `<p class="sc-del-err" role="alert" data-sc-step-err hidden></p>` +
-      `<div class="sc-del-act"><button class="btn btn-sm btn-primary" type="button" data-sc-step="${how}">${icon(how)}<span>${esc(t(`sc.${how}`))}</span></button>` +
+      `<div class="sc-del-act"><button class="btn btn-sm btn-primary" type="button" data-sc-step="${how}"${hold(holdFrom())}>${icon(how)}<span>${esc(t(`sc.${how}`))}</span></button>` +
       `<button class="btn btn-sm" type="button" data-sc-sure-no>${esc(t("rev.cancel"))}</button></div></div>`;
     box.hidden = false;
     scShowFoot(false);
@@ -16039,6 +16113,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const lockOf = (id) => `ballkour-page-${id}`;
     const forms = new Map(); // "make" or "submit" → { now, put, ready, key (its record's, or ""), was (what's in that record, as text), last (the record), settled (see settle), old (see took) }
     let list = []; // what other pages left, the newest first
+    let askedReady = 0; // when that Delete can be pressed (see hold())
     let asked = "", failed = "", busy = false; // the keys of the one Delete asks about, and the one that couldn't be opened
     let touched = 0, timer = 0, made = 0, db = null, drawn = "", drawnKept = "";
     /* What came back last, for its form to say so, until something else is in there: { form, n, key, swapped (the key of what
@@ -16142,7 +16217,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     function draw() {
       if (into && !into.slow) return;
       box.hidden = !list.length;
-      const btn = (act, ic, key, d, label) => `<button class="btn btn-sm" type="button" data-draft-${act}="${esc(d.key)}"${label ? ` aria-label="${esc(t(label, { name: d.name }))}"` : ""}${busy ? " disabled" : ""}>${ic ? icon(ic) : ""}<span>${esc(t(key))}</span></button>`;
+      const btn = (act, ic, key, d, label) => `<button class="btn btn-sm" type="button" data-draft-${act}="${esc(d.key)}"${act === "yes" ? hold(askedReady) : ""}${label ? ` aria-label="${esc(t(label, { name: d.name }))}"` : ""}${busy ? " disabled" : ""}>${ic ? icon(ic) : ""}<span>${esc(t(key))}</span></button>`;
       const html = box.hidden ? "" : `<p class="rev-title">${icon("notes")}<span>${esc(t("dr.title"))}</span><span class="rev-count">${list.length}</span></p><p class="wip-hint">${esc(t("dr.hint"))}</p>` +
         `<ul class="rev-list">${list.map((d) => `<li><div class="rev-run"><b class="rev-name" dir="auto">${esc(d.name)}</b>` +
           (MAP_FLAGS[d.map] ? `<span class="rev-course">${esc(MAP_FLAGS[d.map].join(" "))}</span>` : "") +
@@ -16164,14 +16239,17 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const focusOn = (act, key) => { const b = $(`[data-draft-${act}="${key}"]`, box); if (b) b.focus({ preventScroll: true }); };
     [box, scf("kept")].forEach((el) => el.addEventListener("click", async (e) => {
       const b = e.target.closest("button");
-      if (!b || busy) return;
+      if (!b || busy || b.closest(".sure-note")) return; // or the Cancel sureAgain() shows
       const { draftOpen, draftDelete, draftYes, draftNo } = b.dataset;
       failed = "";
       if (draftDelete || draftNo) {
         asked = draftDelete || "";
+        askedReady = holdFrom();
         draw();
         return focusOn(draftDelete ? "no" : "delete", draftDelete || draftNo);
       }
+      // Put them back, in the Edit form, goes over what's there
+      if (draftOpen && el !== box && !sureAgain(b, draftOpen, true)) return;
       if (draftOpen) return bring(list.find((x) => x.key === draftOpen));
       busy = true;
       asked = "";
@@ -17513,7 +17591,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     let wip = null; // the one that's open, as it was opened or last saved: { id, v, text, makers, blank (only started), picks (picksKey, for one of those) }
     let wipFields = ""; // the id of the open one whose difficulty, description, and video are in the boxes
     let wipBusy = false;
-    let wipAsk = { id: "", act: "", err: "" }; // the one being asked about on the list: "open", "delete", "link" (a new private link, done: it has it), or "restore" (only when that didn't work). ready: when its Delete can be pressed (see tickWipDel)
+    let wipAsk = { id: "", act: "", err: "" }; // the one being asked about on the list: "open", "delete", "link" (a new private link, done: it has it), or "restore" (only when that didn't work). ready: when its button can be pressed (see hold())
     // The keys of the private links that are shown. They're dots until the eye beside them is pressed, so one isn't given away
     // on a stream or in a screenshot (user, 2026-12-31). A new link has a new key, so it starts hidden too.
     const wipShown = new Set();
@@ -17663,7 +17741,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       const x = wipSure && wipSure.part === part ? wipSure : null, box = wipEl(`${part}-sure`), ask = x ? t("wip.sureAsk", { name: x.name }) : "";
       wipRow(part).hidden = !!x;
       putBox(box, x ? `<div class="sc-del sc-sure-box" role="group" tabindex="-1" aria-label="${esc(ask)}"><p class="sc-del-q">${esc(ask)}</p>${wipLogHtml(x.out, x.out.same ? "wip.sureWhy" : "wip.sureWritten")}` +
-        `<div class="sc-del-act">${wipBtn("data-wip-sure-yes", "notes", t(!off || !wipBusy ? "sc.save" : wipChecking ? "wip.checking" : "wip.saving"), off, " btn-primary")}${wipBtn("data-wip-sure-no", "", t("rev.cancel"), off)}</div></div>` : "");
+        `<div class="sc-del-act">${wipBtn(`data-wip-sure-yes${hold(x.ready)}`, "notes", t(!off || !wipBusy ? "sc.save" : wipChecking ? "wip.checking" : "wip.saving"), off, " btn-primary")}${wipBtn("data-wip-sure-no", "", t("rev.cancel"), off)}</div></div>` : "");
     }
     /* What the last change to the one in the form did, with Undo under it, and what a redo would do, with Redo, laid out
        like the Edit form's own (see renderScLast). Not once someone else has saved it since: the last change is theirs then,
@@ -17683,7 +17761,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
           (asked ? `<div class="sc-del sc-sure-box" role="group" aria-label="${esc(ask)}"><p class="sc-del-q">${esc(ask)}</p>` +
               // The Submit form has Undo paste for that
               (part === "wip" && wipUnsaved() ? `<span class="field-hint">${esc(t("wip.stepLose"))}</span>` : "") +
-              `<div class="sc-del-act">${wipBtn(`data-wip-step-yes="${how}"`, how, t(`sc.${how}`), off, " btn-primary")}${wipBtn("data-wip-step-no", "", t("rev.cancel"), off)}</div></div>`
+              `<div class="sc-del-act">${wipBtn(`data-wip-step-yes="${how}"${hold(wipStepAsk.ready)}`, how, t(`sc.${how}`), off, " btn-primary")}${wipBtn("data-wip-step-no", "", t("rev.cancel"), off)}</div></div>`
             : wipBtn(`data-wip-step="${how}"`, how, t(`sc.${how}`), off, " sc-last-act")) + `</div>`;
       };
       // Nor beside the box that asks before a save, whose changes are other ones
@@ -17743,11 +17821,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         // Selecting several, each is only what it is and its tick box
         if (wipPicks) return wipCard(c, "", "", c.mine ? `<input type="checkbox" data-wip-tick="${esc(c.id)}"${wipPicks.has(c.id) ? " checked" : ""}${wipBusy ? " disabled" : ""}>` : "");
         const asked = wipAsk.id === c.id, name = c.name;
-        const btn = (act, ic, key, label) => `<button class="btn btn-sm" type="button" data-wip-${act}="${esc(c.id)}"${label ? ` aria-label="${esc(t(label, { name }))}"` : ""}${wipBusy ? " disabled" : ""}>${icon(ic)}<span>${esc(t(key))}</span></button>`;
-        const left = delLeft(wipAsk.ready), shown = wipShown.has(c.key), eye = esc(t(shown ? "wip.linkHide" : "wip.linkShow", { name }));
+        const btn = (act, ic, key, label) => `<button class="btn btn-sm" type="button" data-wip-${act}="${esc(c.id)}"${act === "yes" ? hold(wipAsk.ready) : ""}${label ? ` aria-label="${esc(t(label, { name }))}"` : ""}${wipBusy ? " disabled" : ""}>${icon(ic)}<span>${esc(t(key))}</span></button>`;
+        const shown = wipShown.has(c.key), eye = esc(t(shown ? "wip.linkHide" : "wip.linkShow", { name }));
         return wipCard(c,
           (asked && wipAsk.act === "delete" ? `<div class="sc-del" role="group" aria-label="${esc(t("wip.deleteLabel", { name }))}"><p class="sc-del-q">${esc(t("wip.deleteAsk", { name, days: WIP_DAYS }))}</p>` +
-              `<div class="sc-del-act"><button class="btn btn-sm sc-del-yes" type="button" data-wip-yes="${esc(c.id)}"${wipBusy || left ? " disabled" : ""}>${icon("x")}<span>${esc(wipDelWords(left))}</span></button>` +
+              `<div class="sc-del-act"><button class="btn btn-sm sc-del-yes" type="button" data-wip-yes="${esc(c.id)}"${wipBusy ? " disabled" : ""}${hold(wipAsk.ready)}>${icon("x")}<span>${esc(t("wip.delete"))}</span></button>` +
               `<button class="btn btn-sm" type="button" data-wip-no="${esc(c.id)}"${wipBusy ? " disabled" : ""}><span>${esc(t("rev.cancel"))}</span></button></div></div>`
             : asked && wipAsk.act ? `<div class="rev-ask" role="group"><span class="rev-q">${esc(t(wipAsk.act === "open" ? "wip.openAsk" : "wip.linkAsk", { name }))}</span>` +
               (wipAsk.act === "open" ? btn("yes", "pencil", "wip.open") : btn("yes", "link", "wip.linkNew")) +
@@ -17773,18 +17851,18 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     }
     /* Selecting several to delete (user, 2026-12-30): a tick box on each of theirs, and a bar under the list with Select all,
        Delete selected, and Cancel. Delete selected opens the box in the bar, which names them and has the same 3-second
-       wait as for one (see tickWipDel). Ticking another closes it, so what it names is always what's deleted. */
+       wait as for one (see hold()). Ticking another closes it, so what it names is always what's deleted. */
     function renderWipBar() {
       const bar = $(".wip-pick-bar", wipBox);
       if (!bar) return;
-      const own = wips.filter((c) => c.mine), picked = own.filter((c) => wipPicks.has(c.id)), off = wipBusy ? " disabled" : "", left = wipPickAsk ? delLeft(wipPickAsk.ready) : 0;
+      const own = wips.filter((c) => c.mine), picked = own.filter((c) => wipPicks.has(c.id)), off = wipBusy ? " disabled" : "";
       const cancel = (act) => `<button class="btn btn-sm" type="button" data-wip-${act}${off}><span>${esc(t("rev.cancel"))}</span></button>`;
       const one = picked.length === 1, ask = wipPickAsk ? t(one ? "wip.deleteAsk" : "wip.pickAsk", { name: one ? picked[0].name : "", days: WIP_DAYS }) : "";
       bar.innerHTML = wipPickAsk
         ? `<div class="sc-del" role="group" aria-label="${esc(ask)}"><p class="sc-del-q">${esc(ask)}</p>` +
           (one ? "" : `<p class="wip-pick-names" tabindex="0">${picked.map((c) => `<bdi>${esc(c.name)}</bdi>`).join(" · ")}</p>`) +
           (wipPickAsk.err ? `<p class="sc-del-err" role="alert">${esc(t(wipPickAsk.err))}</p>` : "") +
-          `<div class="sc-del-act"><button class="btn btn-sm sc-del-yes" type="button" data-wip-picks-yes${wipBusy || left ? " disabled" : ""}>${icon("x")}<span>${esc(wipDelWords(left))}</span></button>${cancel("picks-no")}</div></div>`
+          `<div class="sc-del-act"><button class="btn btn-sm sc-del-yes" type="button" data-wip-picks-yes${off}${hold(wipPickAsk.ready)}>${icon("x")}<span>${esc(t("wip.delete"))}</span></button>${cancel("picks-no")}</div></div>`
         : `<label class="cc-check"><input type="checkbox" data-wip-tick-all${picked.length === own.length ? " checked" : ""}><span>${esc(t("wip.pickAll"))}</span></label>` +
           (own.length < wips.length ? `<span class="field-hint">${esc(t("wip.pickMine"))}</span>` : "") +
           `<div class="sc-del-act"><button class="btn btn-sm sc-del-go" type="button" data-sc-del-purge data-wip-picks${picked.length ? "" : " disabled"}>${icon("x")}<span>${esc(t("wip.pickDelete", { count: picked.length.toLocaleString(htmlLang()) }))}</span></button>${cancel("pick-no")}</div>`;
@@ -17808,22 +17886,6 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       if (wipPickAsk) wipPickAsk = { ready: 0, err: out.error === "rate" ? "wip.err.rate" : "wip.err.deletes" };
       drawWips();
       if (out.error === "login") signedIn(null);
-    }
-    /* Delete opens the same box a published course's does (see "Archive and Delete"): its own Delete can't be pressed for
-       its first 3 seconds, with the ones left on it (user, 2026-12-30). Every quarter second until it can, or until the
-       box is closed. */
-    const wipDelWords = (left) => (left ? t("wip.deleteWait", { s: left }) : t("wip.delete"));
-    let wipDelTimer = 0;
-    function tickWipDel() {
-      clearInterval(wipDelTimer);
-      wipDelTimer = setInterval(() => {
-        const left = delLeft((wipPickAsk || wipAsk).ready), b = $(".sc-del-yes", wipBox);
-        if (b) {
-          b.disabled = wipBusy || left > 0;
-          $("span", b).textContent = wipDelWords(left);
-        }
-        if (!left || !b) clearInterval(wipDelTimer);
-      }, 250);
     }
     // One saved as New Course goes by its map's name here too
     const wipNamed = (c) => (isUnnamed(c.name, c.map) ? { ...c, name: nameFor(c.map) } : c);
@@ -17963,7 +18025,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         drawWips();
         return sayWip("err", "sc.err.nothing");
       }
-      wipSure = { part, id, v: out.course.v, key, name: wipCalled(part, to), out: all };
+      wipSure = { part, id, v: out.course.v, key, ready: holdFrom(), name: wipCalled(part, to), out: all };
       drawWips();
       const box = wipEl(`${part}-sure`);
       if (box.hidden) return; // the form went on to another course meanwhile
@@ -18282,21 +18344,19 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         return to(wipPicks ? "[data-wip-tick]" : "[data-wip-pick]");
       }
       if (has("picks") || has("picks-no")) {
-        wipPickAsk = has("picks") ? { ready: Date.now() + SC_DEL_WAIT, err: "" } : null;
+        wipPickAsk = has("picks") ? { ready: holdFrom(), err: "" } : null;
         renderWipBar();
-        if (wipPickAsk) tickWipDel();
         return to(wipPickAsk ? "[data-wip-picks-no]" : "[data-wip-picks]");
       }
       if (has("picks-yes")) return deletePicked();
       const { wipOpen, wipDelete, wipLink, wipYes, wipNo, wipRestore } = b.dataset;
-      if (wipRestore) return restoreWip(wipRestore);
+      if (wipRestore) return sureAgain(b, wipRestore, true) && restoreWip(wipRestore);
       if (!wipOpen && !wipDelete && !wipLink && !wipYes && !wipNo) return; // someone's name, which opens their profile, or a link to copy
       if (wipOpen && !wipUnsaved()) return openWip(wipOpen);
       if (wipYes) return ({ open: openWip, link: newWipLink }[wipAsk.act] || deleteWip)(wipYes);
       const id = wipOpen || wipDelete || wipLink || wipNo, was = wipAsk.act;
-      wipAsk = { id: wipNo ? "" : id, act: wipOpen ? "open" : wipDelete ? "delete" : wipLink ? "link" : "", err: "", ...(wipDelete ? { ready: Date.now() + SC_DEL_WAIT } : {}) };
+      wipAsk = { id: wipNo ? "" : id, act: wipOpen ? "open" : wipDelete ? "delete" : wipLink ? "link" : "", err: "", ready: holdFrom() };
       renderWips();
-      if (wipDelete) tickWipDel();
       if (wipNo) wipFocus(was, id); else wipFocus("no", id);
     });
     ["wip", "sc-wip"].forEach((part) => wipWhy(part).addEventListener("input", () => countWhy(part)));
@@ -18314,7 +18374,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       } else if (wipStep) {
         const to = part === "sc-wip" ? formTarget() : built ? wipTarget() : blankTarget();
         if (!to) return;
-        wipStepAsk = { part, how: wipStep, id: to.x.id };
+        wipStepAsk = { part, how: wipStep, id: to.x.id, ready: holdFrom() };
         renderWipSave();
         const yes = find("[data-wip-step-yes]");
         if (yes) yes.focus();
@@ -19726,7 +19786,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
           : act === "off" ? field("reason", "run.reason", "", `maxlength="300" dir="auto"`, true) : "") +
         (err ? `<p class="pl-claim-note" id="run-own-err" role="alert">${withLinks(t(err))}</p>` : "") +
         `<div class="pl-url-go">` + (act === "fix" ? btn(`type="submit"`, "check", "link.save", " btn-primary")
-          : btn(`type="submit"`, "x", act === "back" ? "run.yesBack" : "run.yesOff", " btn-warn")) +
+          : btn(`type="submit"${hold(runOwn.ready)}`, "x", act === "back" ? "run.yesBack" : "run.yesOff", " btn-warn")) +
         btn(`type="button" data-own-cancel`, "x", "rev.cancel") + `</div></form>`;
     }
     const el = focus && $(focus, box);
@@ -19767,8 +19827,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (!b || !runId) return;
     const act = b.dataset.own;
     if (!act) { const was = runOwn && runOwn.act; runOwn = null; renderRunOwn(`[data-own="${was}"]`); return; }
-    if (act === "restore") { const x = sentRun(runId); if (x) sendRunOwn(x, act, {}); return; }
-    runOwn = { id: runId, act, at: performance.now(), err: "", bad: "", draft: {} };
+    if (act === "restore") { const x = sentRun(runId); if (x && sureAgain(b, runId, true)) sendRunOwn(x, act, {}); return; }
+    runOwn = { id: runId, act, at: performance.now(), ready: holdFrom(), err: "", bad: "", draft: {} };
     // Take it back starts on Cancel, so pressing Enter twice doesn't send it
     renderRunOwn(act === "back" ? "[data-own-cancel]" : "input");
   });
@@ -19795,6 +19855,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       bad = !body.time ? "time" : (x.assisted ? body.ground : body.mistakes) === null ? (x.assisted ? "ground" : "miss") : val("video") && !body.video ? "video" : "";
     }
     if (bad) { Object.assign(runOwn, { err: RUN_ERRORS[bad], bad }); renderRunOwn(`[name="${bad}"]`); return; }
+    if (act === "fix" && !sureAgain($("[type=submit]", form), body)) return;
     sendRunOwn(x, act, body);
   });
   // What it did: When sent and Today (or just one, when that's all there is)

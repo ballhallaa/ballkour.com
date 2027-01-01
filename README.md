@@ -69,6 +69,12 @@ Each one has a **private link** (`ballkour.com/courses/wip/<key>`), to copy from
 
 The pause button at the top right turns Reduce motion on or off. It's lit up green while it's on. With it on, the background and the logo stop where they are, the hamster doesn't roll or throw balls, and the page doesn't animate or scroll smoothly. It starts out the way the device's own Reduce motion setting is, and the browser keeps what it's set to (`ballkour-motion` in localStorage), so it stays that way on every page, the 404 page too. Setting it back to match the device forgets it, so the site then follows the device again.
 
+## Three seconds to be sure
+
+Anything that deletes, takes off, turns down, brings back, goes public, or changes what's saved waits 3 seconds before its button can be pressed, with the seconds left on it: archiving, deleting, hiding, restoring, publishing, and undoing a course, WIP courses, unfinished ones, runs, claims, names, links, presets, and **Change this player**. **Restore**, **Put it back**, and **Put them back** wait too. What only adds something (approving a run, sending one) doesn't.
+
+A box that asks first has `hold()` on its yes button. A form that saves right away uses `sureAgain()`: the first press asks for a second one. Both are in `index.html`, under "Three seconds before anything's gone". Use one of them for anything new like that.
+
 ## Previewing
 
 ```

@@ -71,6 +71,8 @@ so a change to how those are worked out has to go in all three.
   links.
 - **Everything in the repo is published** except what `.assetsignore` lists. Add new files that
   aren't part of the site there.
+- **Anything new that deletes, brings back, goes public, or changes what's saved waits 3 seconds
+  first**, with `hold()` or `sureAgain()` (see "Three seconds to be sure" in the README).
 - **A push to `main` deploys the live site.** To try the Worker for real, use
   `npx wrangler deploy --env test` from `cloudflare/`. Never run `wrangler delete` without
   `--env test`: that deletes the live site.
