@@ -198,6 +198,8 @@
   "cc.editCourse": "Editar percurso",
   "cc.for.lobby": "Para mudar o lobby",
   "cc.lobbyMine": "O código do lobby: hospede, voe até onde o lobby deve ficar e siga os controles no canto superior esquerdo. Quando ele estiver lá, aperte <b>Editar percurso</b> abaixo e cole o log de <b>COPY TO CLIPBOARD ALL LOG</b> no Workshop Inspector.",
+  "cc.lagMine": "Se os jogadores começarem a ter lag porque o Workshop Inspector gravou muitos dados do percurso, aperte <b>Editar percurso</b> abaixo, importe o log em <b>Exportação</b> e reinicie a partida com o novo código de <b>Prévia das mudanças</b>.",
+  "cc.lagPreview": "Se os jogadores começarem a ter lag porque o Workshop Inspector gravou muitos dados do percurso, importe o log em <b>Exportação</b> no formulário de edição e reinicie a partida com o novo código de <b>Prévia das mudanças</b>.",
   "cc.previewIntro": "O percurso do jeito que vai ficar quando você salvar as mudanças, pra você testar antes. Nada foi salvo ainda, e só você tem esse código.",
   "cc.previewEdit": "O percurso com as suas mudanças e o criador de percursos, para continuar mudando numa partida personalizada. Nada foi salvo ainda, e só você tem esse código. Ele salva as suas mudanças no log do jogo conforme você edita: quando terminar, escolha o arquivo de log, ou cole o log de <b>COPY TO CLIPBOARD ALL LOG</b> no Workshop Inspector, em <b>Exportação</b> no formulário de edição.",
   "cc.presets": "Predefinições",

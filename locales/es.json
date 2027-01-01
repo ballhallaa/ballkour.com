@@ -198,6 +198,8 @@
   "cc.editCourse": "Editar recorrido",
   "cc.for.lobby": "Para mover el lobby",
   "cc.lobbyMine": "El código del lobby: alójalo, vuela hasta donde debería ir el lobby y sigue los controles de arriba a la izquierda. Cuando esté ahí, pulsa <b>Editar recorrido</b> abajo y pega el registro de <b>COPY TO CLIPBOARD ALL LOG</b> en el Workshop Inspector.",
+  "cc.lagMine": "Si los jugadores empiezan a tener lag porque el Workshop Inspector ha registrado muchos datos del recorrido, pulsa <b>Editar recorrido</b> abajo, importa el registro en <b>Exportación</b> y reinicia la partida con el código nuevo de <b>Vista previa de los cambios</b>.",
+  "cc.lagPreview": "Si los jugadores empiezan a tener lag porque el Workshop Inspector ha registrado muchos datos del recorrido, importa el registro en <b>Exportación</b> en el formulario de edición y reinicia la partida con el código nuevo de <b>Vista previa de los cambios</b>.",
   "cc.previewIntro": "El recorrido tal como se jugará cuando guardes tus cambios, para que lo pruebes antes. Todavía no se ha guardado nada, y solo tú tienes este código.",
   "cc.previewEdit": "El recorrido con tus cambios y el creador de recorridos, para seguir cambiándolo en una partida personalizada. Todavía no se ha guardado nada, y solo tú tienes este código. Guarda tus cambios en el registro del juego sobre la marcha: cuando termines, elige el archivo de registro, o pega el registro de <b>COPY TO CLIPBOARD ALL LOG</b> en el Workshop Inspector, en <b>Exportación</b> en el formulario de edición.",
   "cc.presets": "Ajustes guardados",

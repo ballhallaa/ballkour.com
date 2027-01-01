@@ -198,6 +198,8 @@
   "cc.editCourse": "Strecke bearbeiten",
   "cc.for.lobby": "Zum Verschieben der Lobby",
   "cc.lobbyMine": "Der Lobby-Code: Hoste ihn, flieg dorthin, wo die Lobby hin soll, und folge der Steuerung oben links. Wenn sie dort ist, drücke unten auf <b>Strecke bearbeiten</b> und füge das Log aus <b>COPY TO CLIPBOARD ALL LOG</b> im Workshop Inspector ein.",
+  "cc.lagMine": "Wenn es bei Spielern anfängt zu laggen, weil der Workshop Inspector viele Streckendaten aufgezeichnet hat, drücke unten auf <b>Strecke bearbeiten</b>, importiere das Log unter <b>Export</b> und starte das Match mit dem neuen Code aus <b>Vorschau der Änderungen</b> neu.",
+  "cc.lagPreview": "Wenn es bei Spielern anfängt zu laggen, weil der Workshop Inspector viele Streckendaten aufgezeichnet hat, importiere das Log im Bearbeitungsformular unter <b>Export</b> und starte das Match mit dem neuen Code aus <b>Vorschau der Änderungen</b> neu.",
   "cc.previewIntro": "Die Strecke so, wie sie sich spielt, sobald du deine Änderungen speicherst, damit du sie vorher ausprobieren kannst. Noch ist nichts gespeichert, und nur du hast diesen Code.",
   "cc.previewEdit": "Die Strecke mit deinen Änderungen und dem Streckenbauer, um sie in einem benutzerdefinierten Spiel weiter zu ändern. Noch ist nichts gespeichert, und nur du hast diesen Code. Er speichert deine Änderungen laufend im Log des Spiels: Wenn du fertig bist, wähle im Bearbeitungsformular unter <b>Export</b> die Log-Datei, oder füge dort das Log aus <b>COPY TO CLIPBOARD ALL LOG</b> im Workshop Inspector ein.",
   "cc.presets": "Vorlagen",

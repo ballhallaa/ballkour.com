@@ -198,6 +198,8 @@
   "cc.editCourse": "Parkuru düzenle",
   "cc.for.lobby": "Lobiyi taşımak için",
   "cc.lobbyMine": "Lobi kodu: host et, lobinin olması gereken yere uç ve sol üstteki kontrolleri takip et. Lobi oradayken aşağıdaki <b>Parkuru düzenle</b>'ye bas ve Workshop Inspector'daki <b>COPY TO CLIPBOARD ALL LOG</b> ile kopyaladığın günlüğü yapıştır.",
+  "cc.lagMine": "Workshop Inspector çok fazla parkur verisi kaydettiği için oyuncular lag yaşamaya başlarsa aşağıdaki <b>Parkuru düzenle</b>'ye bas, günlüğü <b>Dışa aktarım</b> alanında içe aktar ve maçı <b>Değişiklikleri önizle</b> düğmesinden aldığın yeni kodla yeniden başlat.",
+  "cc.lagPreview": "Workshop Inspector çok fazla parkur verisi kaydettiği için oyuncular lag yaşamaya başlarsa günlüğü Düzenleme formundaki <b>Dışa aktarım</b> alanında içe aktar ve maçı <b>Değişiklikleri önizle</b> düğmesinden aldığın yeni kodla yeniden başlat.",
   "cc.previewIntro": "Değişikliklerini kaydettiğinde parkurun nasıl oynanacağı, önce deneyebilmen için. Henüz hiçbir şey kaydedilmedi ve bu kod sadece sende.",
   "cc.previewEdit": "Değişikliklerin ve parkur oluşturucuyla birlikte parkur; özel oyunda değiştirmeye devam etmek için. Henüz hiçbir şey kaydedilmedi ve bu kod sadece sende. Değişikliklerini sen düzenledikçe oyunun günlüğüne kaydeder: bitirince Düzenleme formundaki <b>Dışa aktarım</b>'da log dosyasını seç ya da Workshop Inspector'daki <b>COPY TO CLIPBOARD ALL LOG</b> ile kopyaladığın günlüğü yapıştır.",
   "cc.presets": "Ön ayarlar",

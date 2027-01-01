@@ -198,6 +198,8 @@
   "cc.editCourse": "Edytuj trasę",
   "cc.for.lobby": "Aby przenieść lobby",
   "cc.lobbyMine": "Kod lobby: hostuj go, poleć tam, gdzie ma być lobby, i postępuj według sterowania w lewym górnym rogu. Gdy już tam będzie, naciśnij poniżej <b>Edytuj trasę</b> i wklej log z <b>COPY TO CLIPBOARD ALL LOG</b> w Workshop Inspector.",
+  "cc.lagMine": "Jeśli graczom zacznie lagować, bo Workshop Inspector zapisał dużo danych trasy, naciśnij poniżej <b>Edytuj trasę</b>, zaimportuj log w polu <b>Eksport</b> i zrestartuj mecz z nowym kodem z <b>Podgląd zmian</b>.",
+  "cc.lagPreview": "Jeśli graczom zacznie lagować, bo Workshop Inspector zapisał dużo danych trasy, zaimportuj log w polu <b>Eksport</b> w formularzu edycji i zrestartuj mecz z nowym kodem z <b>Podgląd zmian</b>.",
   "cc.previewIntro": "Trasa taka, jaka będzie po zapisaniu zmian, żebyś mógł ją najpierw wypróbować. Nic jeszcze nie jest zapisane i tylko ty masz ten kod.",
   "cc.previewEdit": "Trasa z twoimi zmianami i kreatorem tras, do dalszego zmieniania w grze niestandardowej. Nic jeszcze nie jest zapisane i tylko ty masz ten kod. Zapisuje twoje zmiany w logu gry na bieżąco: gdy skończysz, wybierz plik logu albo wklej log z <b>COPY TO CLIPBOARD ALL LOG</b> w Workshop Inspector w polu <b>Eksport</b> w formularzu edycji.",
   "cc.presets": "Zestawy ustawień",
