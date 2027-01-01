@@ -3553,8 +3553,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     <p class="sc-warn-title" id="cc-warn-title"><svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg><span data-i18n="sc.logWarn">Turn these on before you start editing</span></p>
     <p class="sc-warn-text cc-warn-beta" data-i18n="cc.logBeta">The course maker is in beta.</p>
     <p class="sc-warn-text" data-i18n-html="sc.logSetting">The course maker saves your changes to the game’s log only while <b>Enable Workshop Inspector</b> and <b>Enable Workshop Inspector Log File</b> are on, in <b>Options → Gameplay → General</b>. Changes made while they’re off are lost: turn them on, restart the match, and make those changes again.</p>
-    <p class="sc-warn-text" data-i18n-html="sc.logLag">If players start lagging because the Workshop Inspector has recorded a lot of course data, export your course data into ballkour.com/make-course and restart the match with the new code.</p>
-    <p class="sc-warn-text" data-i18n="sc.matchClosed">If the match closes because of Workshop script load, just start it again with the same code.</p>
+    <p class="sc-warn-text" id="cc-warn-lag" data-i18n-html="sc.logLag">If players start lagging because the Workshop Inspector has recorded a lot of course data, export your course data into ballkour.com/make-course and restart the match with the new code.</p>
+    <p class="sc-warn-text"><span data-i18n="sc.matchClosed">If the match closes because of Workshop script load, just start it again with the same code.</span> <span id="cc-warn-keep" data-i18n-html="sc.matchClosedKeep">To keep the changes you made, import your log at ballkour.com/make-course first and use the new code.</span></p>
     <p class="sc-warn-text" data-i18n="sc.codeRefused">If the Workshop doesn’t accept the code like after an Overwatch update, open a ticket on our Discord with the error it shows.</p>
     <figure class="sc-howto">
       <div class="sc-howto-clip">
@@ -3583,7 +3583,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   <p class="sc-warn-text" id="mc-beta-text" data-i18n="cc.logBeta">The course maker is in beta.</p>
   <p class="sc-warn-text" id="mc-beta-log" data-i18n-html="sc.logSetting">The course maker saves your changes to the game’s log only while <b>Enable Workshop Inspector</b> and <b>Enable Workshop Inspector Log File</b> are on, in <b>Options → Gameplay → General</b>. Changes made while they’re off are lost: turn them on, restart the match, and make those changes again.</p>
   <p class="sc-warn-text" id="mc-beta-lag" data-i18n="ed.logLag">If players start lagging because the Workshop Inspector has recorded a lot of course data, export your course data here and restart the match with the new code.</p>
-  <p class="sc-warn-text" id="mc-beta-closed" data-i18n="sc.matchClosed">If the match closes because of Workshop script load, just start it again with the same code.</p>
+  <p class="sc-warn-text" id="mc-beta-closed"><span data-i18n="sc.matchClosed">If the match closes because of Workshop script load, just start it again with the same code.</span> <span data-i18n="ed.matchClosedKeep">To keep the changes you made, import your log here first and use the new code.</span></p>
   <p class="sc-warn-text" id="mc-beta-refused" data-i18n="sc.codeRefused">If the Workshop doesn’t accept the code like after an Overwatch update, open a ticket on our Discord with the error it shows.</p>
   <div data-mc-clip="/assets/inspector-settings-zoom.mp4?v=3"></div>
   <div class="sc-warn-ok"><button class="btn btn-sm btn-primary" type="button" id="mc-beta-ok" autofocus><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="beta.ok">Understood</span></button></div>
@@ -3622,6 +3622,12 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "cc.editCourse": "Edit course",
   "cc.for.lobby": "To move the lobby",
   "cc.lobbyMine": "The lobby finder: host it, fly to where the lobby should go, and follow the controls at the top left. When it’s there, press <b>Edit course</b> below and paste the log from <b>COPY TO CLIPBOARD ALL LOG</b> in the Workshop Inspector.",
+  "cc.lagMine": "If players start lagging because the Workshop Inspector has recorded a lot of course data, press <b>Edit course</b> below, import the log in <b>Export</b>, and restart the match with the new code from <b>Preview changes</b>.",
+  "cc.lagPreview": "If players start lagging because the Workshop Inspector has recorded a lot of course data, import the log in <b>Export</b> in the Edit form, and restart the match with the new code from <b>Preview changes</b>.",
+  "cc.keepMine": "To keep the changes you made, press <b>Edit course</b> below, import your log in <b>Export</b>, and use the new code from <b>Preview changes</b> instead.",
+  "cc.keepPreview": "To keep the changes you made, import your log in <b>Export</b> in the Edit form, and use the new code from <b>Preview changes</b> instead.",
+  "cc.yours": "Is this your course?",
+  "cc.yoursSignin": "Sign in with Discord to edit it",
   "cc.previewIntro": "The course as it plays once you save your changes, so you can try it first. Nothing’s saved yet, and only you have this code.",
   "cc.previewEdit": "The course with your changes and the course maker in it, to keep changing it in a custom game. Nothing’s saved yet, and only you have this code. It saves your changes to the game’s log as you go: when you’re done, pick the log file, or paste the log from <b>COPY TO CLIPBOARD ALL LOG</b> in the Workshop Inspector, in <b>Export</b> in the Edit form.",
   "cc.presets": "Presets",
@@ -10253,7 +10259,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // it; for everyone else, its log goes in ballkour.com/make-course (a link, see safeHtml)
   const ccEditIntro = () => ccMayEdit(ccCourse)
     ? `<p class="cc-intro">${safeHtml(t("cc.editMine"))}</p><img class="cc-shot" src="/assets/copy-all-log.webp" width="225" height="59" alt="" loading="lazy">`
-    : `<p class="cc-intro">${safeHtml(t("cc.editIntro"))}</p>`;
+    : `<p class="cc-intro">${safeHtml(t("cc.editIntro"))}</p>` +
+      // Signed out, its own maker gets the same note as everyone else, so this says how to get to its Edit form
+      (loginOn && meKnown && !me && !ccCourse.retired ? `<p class="cc-intro">${esc(t("cc.yours"))} <a href="${esc(loginFor("edit"))}" data-sign-in="edit">${esc(t("cc.yoursSignin"))}</a></p>` : "");
   /* The game's clips: where the log file is turned on (Get code's), and how a code is pasted
      (Show me how's and Get code's, after the code). Each loops until it's paused with its button, Back and Forward
      step 5 seconds or 1, and Restart plays it from the start. Pausing keeps the frame it's on, and only lasts while the clip is shown: closed
@@ -10522,6 +10530,15 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const slot = cc.querySelector("[data-cc-warn]");
     if (!slot) { $("#cc-warn-home").append(ccWarn); clipAway(ccWarn.querySelector("video")); return; }
     slot.replaceWith(ccWarn);
+    // Where the log goes when players lag or the match closes: the course's Edit form for who can change it, as Make a
+    // course would start a new course (user, 2026-12-31), and Make a course for everyone else. Neither is on To move the
+    // lobby: the lobby finder logs next to nothing, and there's no new code of it to go on with.
+    const where = ccPreview ? "Preview" : ccMayEdit(ccCourse) ? "Mine" : "";
+    for (const [id, key] of [["#cc-warn-lag", where ? `cc.lag${where}` : "sc.logLag"], ["#cc-warn-keep", where ? `cc.keep${where}` : "sc.matchClosedKeep"]]) {
+      const el = $(id);
+      if (el.dataset.i18nHtml !== key) { el.dataset.i18nHtml = key; el.innerHTML = safeHtml(t(key)); }
+      el.hidden = ccCodeFor() === "lobby";
+    }
     if (!ccWarnPlay) ccWarnPlay = wireClip(ccWarn.querySelector(".sc-howto"));
     // After the caller's showModal (openCc draws the dialog before it opens it)
     queueMicrotask(ccWarnPlay);
@@ -10660,8 +10677,17 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (me) loadPresets();
     else ccPresets = null;
     if (cc.open) renderCc();
-    if (wantCc) { const n = wantCc; wantCc = 0; openCc(n); }
+    if (wantCc) { const n = wantCc; wantCc = 0; openCc(n, wantCode); }
   }
+  // Back from signing in to edit the course (?code=edit): its dialog opens on To edit
+  const wantCode = (() => {
+    try {
+      const u = new URL(location.href);
+      const code = u.searchParams.get("code") === "edit" ? "edit" : "";
+      if (code) { u.searchParams.delete("code"); history.replaceState(history.state, "", u.pathname + u.search + u.hash); }
+      return code;
+    } catch (e) { return ""; }
+  })();
   // Back from signing in for presets on the home page (/?cc=1): that course's dialog opens again
   let wantCc = (() => {
     try {
@@ -10945,7 +10971,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // In the player panel's place, or over Get code. It's drawn once: nothing on the page can change while it's open.
   // What it says for each kind: "mine" (from My profile), "submit" (from the form), "claim" (from This is me, for
   // claimName's legacy runs), "course" (from Submit a course), "make" (from saving a course in Make a course), "wip" (from
-  // a WIP course's private link), "cc" (from Get code's presets), and "run" (from a run's page)
+  // a WIP course's private link), "cc" (from Get code's presets), "edit" (from Get code's To edit), and "run"
+  // (from a run's page)
   const SIGN_IN = {
     mine: { ico: "user", title: "me.button", lead: "signin.forMine", back: "signin.step3Mine" },
     submit: { ico: "upload", title: "nav.submit", lead: "signin.forSubmit", back: "signin.step3Submit" },
@@ -10954,6 +10981,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     make: { ico: "pencil", title: "make.open", lead: "signin.forMake", why: "signin.whyAll" },
     wip: { ico: "pencil", title: "wip.one", lead: "signin.forWip", why: "signin.whyAll" },
     cc: { ico: "sliders", title: "cc.get", lead: "signin.forPresets", why: "signin.whyAll" },
+    edit: { ico: "pencil", title: "cc.editCourse", lead: "signin.forCourse", why: "signin.whyAll" },
     run: { ico: "clipboard", title: "runs.title", lead: "signin.forRun" },
   };
   let signInKind = ""; // the one it was last opened for
@@ -11002,7 +11030,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   }
   // Signing in comes back in the same language: from My profile to the same page with their panel open (?me=1), from
   // the form to the form (with ?check= kept, for reviewers), from a run's page ("run") to that run, and from Get code's
-  // presets ("cc") to that course's Get code again (?cc= on the home page, see wantCc). Show on my
+  // presets ("cc") to that course's Get code again (?cc= on the home page, see wantCc), on To edit from there ("edit",
+  // ?code=edit, see wantCode). Show on my
   // Discord profile ("profile") comes back to their panel like My profile, and This is me ("claim") to the same page with
   // the legacy name's panel open again (?claim=, the name in URL-safe base64, which the Worker lets through).
   function loginFor(kind) {
@@ -11015,7 +11044,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       const here = (statsBack !== null ? statsBack : playerBack !== null ? beforePlayer() : location.pathname).split(/[?#]/)[0];
       path = /^\/[\w/-]*$/.test(here) ? here : "/";
     } else if (kind === "run" && /^[\w-]+$/.test(runId || signInRun)) path = `/runs/${runId || signInRun}`;
-    else if (kind === "cc") {
+    else if (kind === "cc" || kind === "edit") {
+      if (kind === "edit") back.set("code", "edit");
       if (coursePage === ccCourse.n) path = `/courses/${ccCourse.n}/get-code`;
       else { path = "/"; back.set("cc", ccCourse.n); }
     }
@@ -19912,7 +19942,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   start();
   // /courses/9/get-code: its Get code opens, now if the page already knows whether they're signed in (or signing in is
   // off), or once it does
-  if (startGet) { if (meKnown || !loginOn) openCc(startGet.n); else wantCc = startGet.n; }
+  if (startGet) { if (meKnown || !loginOn) openCc(startGet.n, wantCode); else wantCc = startGet.n; }
   if (startRoute && !coursePage) {
     // The section, or the board or answer the link names
     // Straight there, never a smooth glide: the Player ratings are far down the page, and a long glide toward a spot
