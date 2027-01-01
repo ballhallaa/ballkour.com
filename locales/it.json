@@ -1248,6 +1248,7 @@
   "lk.helpGrapple": "Rampino",
   "lk.helpJump": "Salto",
   "lk.helpShield": "Rimbalzo dello scudo (solo nei suggerimenti più vecchi)",
+  "lk.newest": "Se c’è più di una <b>l</b>, conta la più recente.",
   "ed.err.read": "Impossibile leggere quel file.",
   "ed.err.no-export": "In quel log non c’è nessun percorso. Ospita il creatore di percorsi con il file di log del gioco attivo (Options → Gameplay → General: Enable Workshop Inspector e Enable Workshop Inspector Log File), poi scegli il log di quella partita.",
   "ed.err.export-incomplete": "Non è stato possibile leggere il percorso in quel log. Ospita di nuovo il creatore di percorsi e scegli il log di quella partita.",

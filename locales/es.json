@@ -1248,6 +1248,7 @@
   "lk.helpGrapple": "Garfio",
   "lk.helpJump": "Salto",
   "lk.helpShield": "Rebote de escudo (solo en pistas antiguas)",
+  "lk.newest": "Si hay más de una <b>l</b>, cuenta la más reciente.",
   "ed.err.read": "No se pudo leer ese archivo.",
   "ed.err.no-export": "Ese registro no tiene ningún recorrido. Aloja el creador de recorridos con el archivo de registro del juego activado (Options → Gameplay → General: Enable Workshop Inspector y Enable Workshop Inspector Log File) y luego elige el registro de esa partida.",
   "ed.err.export-incomplete": "No se pudo leer el recorrido de ese registro. Vuelve a alojar el creador de recorridos y elige el registro de esa partida.",

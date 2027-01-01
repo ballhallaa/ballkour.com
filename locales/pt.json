@@ -1248,6 +1248,7 @@
   "lk.helpGrapple": "Gancho",
   "lk.helpJump": "Pulo",
   "lk.helpShield": "Quique de escudo (só em dicas antigas)",
+  "lk.newest": "Se houver mais de um <b>l</b>, vale o mais recente.",
   "ed.err.read": "Não foi possível ler esse arquivo.",
   "ed.err.no-export": "Esse log não tem nenhum percurso. Hospede o criador de percursos com o arquivo de log do jogo ligado (Options → Gameplay → General: Enable Workshop Inspector e Enable Workshop Inspector Log File) e depois escolha o log dessa partida.",
   "ed.err.export-incomplete": "Não deu para ler o percurso nesse log. Hospede o criador de percursos de novo e escolha o log dessa partida.",

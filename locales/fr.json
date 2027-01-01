@@ -1248,6 +1248,7 @@
   "lk.helpGrapple": "Grappin",
   "lk.helpJump": "Saut",
   "lk.helpShield": "Rebond du bouclier (seulement dans d’anciens indices)",
+  "lk.newest": "S’il y a plusieurs <b>l</b>, le plus récent compte.",
   "ed.err.read": "Impossible de lire ce fichier.",
   "ed.err.no-export": "Ce journal ne contient aucun parcours. Héberge le créateur de parcours avec le fichier journal du jeu activé (Options → Gameplay → General : Enable Workshop Inspector et Enable Workshop Inspector Log File), puis choisis le journal de cette partie.",
   "ed.err.export-incomplete": "Impossible de lire le parcours dans ce journal. Héberge à nouveau le créateur de parcours et choisis le journal de cette partie.",
