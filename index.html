@@ -568,6 +568,15 @@ main:focus { outline: none; }
 .mc-body textarea:focus-visible { outline: 2px solid var(--volt); outline-offset: 1px; border-color: var(--volt); }
 .mc-body .field.over textarea { border-color: var(--volt); background: rgba(0, 223, 176, .06); }
 #mc-data-body { contain: inline-size; width: 100%; }
+/* The boxes for logs and details have line numbers (see lineNumbers), so their lines don't wrap. A line is a whole number
+   of pixels tall, or the numbers would drift from their lines further down. */
+.lined { position: relative; width: 100%; min-width: 0; }
+.lined:has(> textarea[hidden]) { display: none; }
+.lined > textarea:is(.mc-body *, .sc-form *) { display: block; line-height: 18px; white-space: pre; overflow-wrap: normal; overflow-x: auto; }
+.lined.on > textarea:is(.mc-body *, .sc-form *) { padding-left: calc(var(--digits) * 1ch + 28px); }
+.lined-nums { position: absolute; top: 1px; left: 1px; width: calc(var(--digits) * 1ch + 18px); overflow: hidden; border-right: 1px solid var(--line); border-radius: 9px 0 0 9px; background: #07100d; color: var(--ink-3); font: 400 13px/18px var(--mono); text-align: right; white-space: pre; pointer-events: none; user-select: none; }
+.lined-nums > span { display: block; padding-right: 8px; will-change: transform; }
+.lined:not(.on) > .lined-nums { display: none; }
 .mc-data-more { display: contents; }
 .mc-body #mc-data-text { min-height: 260px; max-height: 75dvh; field-sizing: content; white-space: pre; overflow-wrap: normal; overflow-x: auto; }
 .mc-picked { min-width: 0; font: 500 13.5px/1.4 var(--body); color: var(--ink-2); overflow-wrap: anywhere; }
@@ -6574,6 +6583,46 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     let timer = 0;
     return (e, say) => { clearTimeout(timer); timer = setTimeout(say, /^insertFrom(Paste|Drop)/.test(e.inputType) ? 0 : 700); };
   };
+  /* Line numbers beside a box of text, which its mistakes are said by ("line 1372 column 1"; user, 2027-01-01). Only the
+     ones on the screen are drawn, as a log or a code can have thousands. An empty box has none, so its example has room. */
+  function lineNumbers(box) {
+    const wrap = document.createElement("div"), nums = document.createElement("div"), list = document.createElement("span");
+    wrap.className = "lined";
+    nums.className = "lined-nums";
+    nums.setAttribute("aria-hidden", "true");
+    nums.append(list);
+    box.before(wrap);
+    wrap.append(box, nums);
+    const TALL = 18, PAD = 10; // the CSS's line height and padding
+    let lines = 1, drawn = "";
+    const draw = () => {
+      const tall = box.clientHeight; // without the scrollbar under it
+      if (!tall) return; // not shown: drawn once it is
+      const from = Math.max(0, Math.floor((box.scrollTop - PAD) / TALL)), to = Math.min(lines, from + Math.ceil(tall / TALL) + 2);
+      if (drawn !== `${from} ${to}`) {
+        drawn = `${from} ${to}`;
+        list.textContent = Array.from({ length: Math.max(0, to - from) }, (_, i) => from + i + 1).join("\n");
+      }
+      nums.style.height = `${tall}px`;
+      list.style.transform = `translateY(${PAD + from * TALL - box.scrollTop}px)`;
+    };
+    const count = () => {
+      const text = box.value;
+      lines = 1;
+      for (let i = text.indexOf("\n"); i >= 0; i = text.indexOf("\n", i + 1)) lines++;
+      wrap.classList.toggle("on", !!text);
+      wrap.style.setProperty("--digits", Math.max(2, String(lines).length));
+      draw();
+    };
+    // Text the page puts in it says nothing by itself, unlike what's typed
+    const { get, set } = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value");
+    Object.defineProperty(box, "value", { configurable: true, get() { return get.call(this); }, set(text) { set.call(this, text); count(); } });
+    box.addEventListener("input", count);
+    box.addEventListener("scroll", draw, { passive: true });
+    new ResizeObserver(draw).observe(box); // shown, or made taller
+    count();
+  }
+  for (const id of ["mc-pasted", "mc-lobby-pasted", "mc-data-text", "mc-data-box", "sc-log", "sc-details-text", "sc-details-box"]) lineNumbers($(`#${id}`));
   // Browsers say nothing when the file that's picked is the one picked last, but the game adds to the same log as its
   // course is edited, so each pick starts from none
   document.addEventListener("click", (e) => { if (e.target.matches(".sc-file input")) e.target.value = ""; });
