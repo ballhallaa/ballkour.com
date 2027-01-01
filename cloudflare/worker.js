@@ -1003,7 +1003,7 @@ const editRuns = (env, edit) => editData(env, RUNS_FILE, loadRuns, dumpRuns, edi
    main branch is the real one, and the test copy uses its DATA_BRANCH there too (privateBranch). For now it has who
    sent each course and who changed or deleted it, so their Discord IDs aren't in the course list (courses.json there):
      courses.json   { "courses": { "<course id>": { "sender": "<Discord ID>",
-                      "log": [{ "at", "by" (their Discord ID), "did": "edit", "delete", "broken", "fixed", "undo", "redo", "hide", or "show" }]
+                      "log": [{ "at", "by" (their Discord ID), "did": "edit", "delete", "broken", "fixed", "undo", "redo", "hide", "show", or "restore" }]
                       (the last 50), and while it's hidden, "hidden": { "at", "by" (their Discord ID), "byName", "reason" } (see "Hiding a course"),
                       and "discord": { "forums": [{ "id", "was" (its permissions) }], "role": { "id", "name" }, "answer": { "title", "description" } },
                       what those were before (see "A hidden course on Discord") } } }
@@ -1055,7 +1055,7 @@ const senderIn = (priv, c) => String((priv.courses[c.id] && priv.courses[c.id].s
 // Who did something to it, kept privately: a change ("edit"), a deletion ("delete"), marking it broken ("broken")
 // or fixed ("fixed", see "Marking a course broken"), or undoing or redoing a change ("undo", "redo", see "Undoing a
 // change")
-const DID = { edit: "changed", delete: "deleted", broken: "marked broken", fixed: "marked fixed", undo: "undid a change to", redo: "redid a change to", hide: "hid", show: "put back" };
+const DID = { edit: "changed", delete: "deleted", broken: "marked broken", fixed: "marked fixed", undo: "undid a change to", redo: "redid a change to", hide: "hid", show: "put back", restore: "restored" };
 // (more: what else to keep on its line, or undefined to take something off)
 async function logPrivately(env, c, sender, user, at, did, more = {}) {
   const saved = await editPrivateCourses(env, (data) => {
@@ -2719,6 +2719,7 @@ async function reviewClaim(request, env, ctx) {
                                 has archived: { i, from, to, runs }. Marked broken or fixed, it has broken (true or
                                 false) and mark ({ reason, at }, or null); or, when the rest was saved but that
                                 couldn't be, brokenError.
+     POST /api/courses/restore    { id } → { ok, course } (see "Restoring a course")
      POST /api/courses/delete     { id, reason, purge } → { ok, course, archived: { i, from, to, runs } } (or, with
                                 purge, removed: its number of runs taken off) or { error }: login, gone (no such
                                 published course), mine (not theirs, and they're not an admin; purge: they're not an
@@ -2944,7 +2945,7 @@ const isTagged = (c, id) => !!id && Array.isArray(c.makers) && c.makers.some((m)
 const senderTagged = (c) => isTagged(c, c.discord);
 // What lets user change course c (its line, sender from senderIn) → "sender", "maker" (tagged in its Made by), "admin",
 // or "" when they can't. Discord is asked about admins right then, so taking the role away takes this away too, and
-// so does taking the tag off. Archiving and deleting are only for its sender and admins (see deleteCourse).
+// so does taking the tag off. Archiving and deleting are only for its sender and admins (see deleteCourse, and restoreCourse for who can restore it).
 const editorOf = async (env, user, c, sender) => (sender === user.id ? "sender" : isTagged(c, user.id) ? "maker" : (await isAdmin(env, user)) ? "admin" : "");
 /* A tagged maker can add makers, and change their own name or take themselves out, but only a course's sender and admins
    (a WIP course's owner) can rename or take out anyone else (user, 2026-12-28; their boxes in Made by can't be pressed). takenOut: who a change to a course (was →
@@ -4238,16 +4239,17 @@ async function editCourse(request, env, ctx) {
        (downBy, downAt). withList keeps it on the list with retired: true, so the page shows Retired where Get
        code was, its boards stay, and nobody can send runs for it. Its number is never given to another course, but
        its layout can be sent again, as a new course.
-     - course.yml runs with delete: it takes its files off the data branch (its folder in src/courses/, its
-       in-game top 10, and its export), and its role and Onboarding answer off Discord. Its two forums stay, with
+     - course.yml runs with delete: it sets its folder aside (from src/courses/ to retired/ on the data branch), and takes
+       its in-game top 10 off there, and its role and Onboarding answer off Discord. Its two forums stay, with
        "-retired" on the end of their names.
    Ballkyrie posts it in COURSE_EDITS_CHANNEL (see editsChannel), which pings the makers it tags. When an admin deletes the course of someone who isn't one of them, they get a DM.
    An admin can delete one completely instead (purge), say a test or one that broke the rules. Then it's gone from the
    site too: its line keeps "deleted", with "purged": true (so course.yml and Ballkyrie's leaderboard code treat it as
    deleted, and its number is still never given to another course), withList takes it off the list, and its runs
-   (on its boards, waiting for a check, and on legacy boards from earlier changes of layout) move to runs.json's
-   "removed", each with "purged": true, so they're on no board, profile, or rating, but could be put back by hand
-   (purgeRuns). Its history.json stays as it is, with nothing reading it. */
+   (on its boards, only in its in-game top 10, waiting for a check, and on legacy boards from earlier changes of layout)
+   move to runs.json's "removed", each with "purged": true and "purgedFrom" (where it was), so they're on no board,
+   profile, or rating (purgeRuns). Its history.json stays as it is, with nothing reading it.
+   Either can be undone: see "Restoring a course". */
 async function deleteCourse(request, env, ctx) {
   if (request.method !== "POST") return answer(405, { error: "bad" });
   const url = new URL(request.url);
@@ -4280,68 +4282,221 @@ async function deleteCourse(request, env, ctx) {
   // alone, their own courses too.
   if ((purge || !mine) && !(await isAdmin(env, user))) return answer(403, { error: "mine" });
   if (!mine && !reason) return answer(400, { error: "reason" });
-  let archived = null, purged = [];
+  let archived = null, purged = 0;
   try {
-    if (purge) purged = await purgeRuns(env, before, who);
+    if (purge) purged = await purgeRuns(env, headers, before, who);
     else archived = await archiveRuns(env, headers, before, reason, who, true);
   } catch (e) { console.error(`course ${id}: couldn't ${purge ? "take off" : "archive"} its runs: ${(e && e.message) || e}`); return answer(502, { error: "off" }); }
   let course = null;
   const saved = await editData(env, COURSES_FILE, loadList, dumpList, (data) => {
     const at = data.courses.findIndex((c) => c && c.id === id);
     if (!live(data.courses[at])) return { error: "gone", status: 404 };
-    course = data.courses[at] = { ...data.courses[at], status: "deleted", ...(reason ? { reason } : {}), downBy: mine ? "sender" : "admin", downAt: stamp(), ...(purge ? { purged: true } : { archived: archived.i }) };
-    for (const k of ["discord", "was", "shown", "hiddenAt"]) delete course[k];
+    const c = data.courses[at], rest = Object.fromEntries(Object.entries(c).filter(([k]) => k !== "discord" && !DOWN_KEYS.includes(k)));
+    course = data.courses[at] = { ...rest, status: "deleted", ...(reason ? { reason } : {}), downBy: mine ? "sender" : "admin", downAt: stamp(),
+      ...(purge ? { purged: true, back: Object.fromEntries(DOWN_KEYS.filter((k) => c[k] !== undefined).map((k) => [k, c[k]])) } : { archived: archived.i }) };
     return { message: `chore(courses): delete course ${course.n} ${course.name}${purge ? " completely" : ""}, from ballkour.com by ${who.name}` };
   });
   if (saved.error) {
     // Its runs back as they were, as the course isn't deleted
     if (archived) await unarchiveRuns(env, headers, before, archived, who);
-    if (purged.length) await unpurgeRuns(env, before, purged, who);
+    if (purged) await unpurgeRuns(env, headers, before, who).catch((e) => console.error(`course ${id}: its runs were taken off, but it wasn't deleted, and they couldn't be put back: ${(e && e.message) || e}`));
     return answer(saved.status, { error: saved.error });
   }
-  const removed = purged.length;
-  await logPrivately(env, course, sender, user, course.downAt, "delete", { hidden: undefined, discord: undefined });
-  // Nobody can put it back now, so its name stays off Discord
-  if (hid && env.PROFILES) {
-    await forgetPosts(env, id).catch((e) => console.error(`course ${id}: couldn't forget its posts: ${(e && e.message) || e}`));
-  }
+  const removed = purged;
+  // A hidden one's name stays off Discord. What's kept to put it back stays too, as it can still be restored, but for its
+  // role and Onboarding answer, which go now (course.yml makes new ones).
+  const { discord: on = {} } = priv.courses[id] || {};
+  await logPrivately(env, course, sender, user, course.downAt, "delete", hid ? { discord: on.forums ? { forums: on.forums } : undefined } : {});
   await showList(env, saved.text, null).catch((e) => console.error(`course delete: couldn't update the cached copy: ${(e && e.message) || e}`));
   // One that was archived before it was hidden has its files gone already
   if (before.was !== "deleted") ctx.waitUntil(startCourseWorkflow(env, course, "delete"));
   ctx.waitUntil(afterDelete(env, { ...course, discord: sender }, user, archived, removed, url.origin, hid).catch((e) => console.error(`course ${id}: couldn't post that it's deleted: ${(e && e.message) || e}`)));
   return answer(200, { ok: true, course, ...(purge ? { removed } : { archived }) });
 }
-// Takes course c's runs off every board for a complete deletion (see above): its runs, the ones waiting for a check, and
-// its archived ones go to runs.json's "removed", marked "purged" → [{ group (where it was), run }, …], or throws
-async function purgeRuns(env, c, user) {
-  let moved = [];
-  const saved = await editRuns(env, (data) => {
-    moved = ["runs", "pending", "archived"].flatMap((group) => { const list = listIn(data[group], c.n); return list.splice(0, list.length).map((run) => ({ group, run })); });
-    listIn(data.removed, c.n).push(...moved.map(({ run }) => ({ ...run, purged: true })));
-    return { message: `chore(courses): take course ${c.n} ${c.name}'s ${moved.length} runs off every board, as it's deleted completely, by ${user.name}` };
-  });
-  if (saved.error) throw new Error(`runs.json: ${saved.error}`);
-  await showSaved(env, saved.text, null).catch((e) => console.error(`course ${c.id}: couldn't update the cached copy after taking its runs off: ${(e && e.message) || e}`));
-  return moved;
-}
-// Puts those runs (what purgeRuns took off) back where they were, when the course couldn't be deleted after all
-async function unpurgeRuns(env, c, moved, user) {
-  const saved = await editRuns(env, (data) => {
-    const off = listIn(data.removed, c.n);
-    let back = 0;
-    for (const { group, run } of moved) {
-      const key = JSON.stringify({ ...run, purged: true });
-      const at = off.findIndex((r) => JSON.stringify(r) === key);
-      if (at < 0) continue;
-      off.splice(at, 1);
-      listIn(data[group], c.n).push(run);
-      back++;
+// Changes course c's runs and in-game top 10 in one commit, and the copy the site shows, as archiveRuns does. edit({ runs,
+// file (its in-game top 10's text, if it's there), board (its path) }) changes runs and says { headline, board (the new
+// text), out }, or null when there's nothing to change → out, or throws
+async function changeRuns(env, headers, c, edit) {
+  const board = boardOf(c);
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const { head, files } = await boardFiles(env, headers, [board]);
+    const runs = loadRuns(files[RUNS_FILE] ?? null), done = edit({ runs, file: files[board], board });
+    if (!done) return 0;
+    const next = { [RUNS_FILE]: dumpRuns(runs), [board]: done.board };
+    try {
+      await graphql(headers, `mutation($input: CreateCommitOnBranchInput!) { createCommitOnBranch(input: $input) { commit { oid } } }`, {
+        input: {
+          branch: { repositoryNameWithOwner: REPO, branchName: dataBranch(env) },
+          expectedHeadOid: head,
+          message: { headline: done.headline },
+          fileChanges: { additions: await sealedFiles(env, next) },
+        },
+      });
+    } catch (err) {
+      // The branch moved on since it was read: read it again
+      if (/expect/i.test(err.message) && attempt < 2) continue;
+      throw err;
     }
-    return back ? { message: `chore(courses): put course ${c.n} ${c.name}'s ${back} runs back, as it couldn't be deleted, by ${user.name}` } : { skip: true };
-  });
-  if (saved.error) { console.error(`course ${c.id}: its runs were taken off, but it wasn't deleted, and they couldn't be put back`); return; }
-  await showSaved(env, saved.text, null).catch((e) => console.error(`course ${c.id}: couldn't update the cached copy after putting its runs back: ${(e && e.message) || e}`));
+    try {
+      const copy = await latestCopy(env, "game");
+      if (copy) {
+        const d = JSON.parse(copy);
+        Object.assign(d.files, next);
+        await saveCopy(env, "game", 60, JSON.stringify(d));
+      }
+    } catch (err) { console.error(`course ${c.id}: couldn't update the cached copy after moving its runs: ${(err && err.message) || err}`); }
+    return done.out;
+  }
+  throw new Error("the data branch kept moving");
 }
+const PURGED_FROM = ["runs", "pending", "archived"];
+const emptyBoard = (board, c) => (board.endsWith(".json") ? "[]\n" : boardStub(c.slug));
+// Takes course c's runs off every board for a complete deletion (see above): its runs, the ones waiting for a check, its
+// archived ones, and the ones only in its in-game top 10 ("board") go to runs.json's "removed" → how many, or throws
+const purgeRuns = (env, headers, c, user) => changeRuns(env, headers, c, ({ runs, file, board }) => {
+  const moved = [...boardOnlyRuns(board, file, runs, c.n).map(({ board: b, ...run }) => ({ ...run, purged: true, purgedFrom: "board" })),
+    ...PURGED_FROM.flatMap((from) => { const list = listIn(runs[from], c.n); return list.splice(0, list.length).map((run) => ({ ...run, purged: true, purgedFrom: from })); })];
+  if (!moved.length) return null;
+  listIn(runs.removed, c.n).push(...moved);
+  return { headline: `chore(courses): take course ${c.n} ${c.name}'s ${moved.length} runs off every board, as it's deleted completely, by ${user.name}`, board: emptyBoard(board, c), out: moved.length };
+});
+// Puts those runs back where they were → how many, or throws
+const unpurgeRuns = (env, headers, c, user) => changeRuns(env, headers, c, ({ runs, board }) => {
+  const off = listIn(runs.removed, c.n), moved = off.filter((r) => r && r.purged && (r.purgedFrom === "board" || PURGED_FROM.includes(r.purgedFrom)));
+  if (!moved.length) return null;
+  off.splice(0, off.length, ...off.filter((r) => !moved.includes(r)));
+  const toBoard = [];
+  for (const { purged, purgedFrom, ...run } of moved) (purgedFrom === "board" ? toBoard : listIn(runs[purgedFrom], c.n)).push(run);
+  return { headline: `chore(courses): put course ${c.n} ${c.name}'s ${moved.length} runs back, by ${user.name}`, board: toBoard.length ? boardWith(board, c.slug, toBoard) : emptyBoard(board, c), out: moved.length };
+});
+
+/* ---------- Restoring a course ----------
+   An archived course can be restored any time, and one that was deleted completely for RESTORE_DAYS days (user, 2027-01-01),
+   as the same course, with its number, its address, and everything on its line:
+     - one its sender archived or deleted, by its sender, the makers it tags, and admins; one an admin did (downBy), which
+       may be why it's down, only by admins
+     - not while its layout is another course's now, as it can be sent again once it's archived
+     - an archived one's runs come back from its legacy board, which goes (swapArchive), and a deleted one's from "removed"
+       (unpurgeRuns)
+     - one that was hidden when it was deleted is hidden again ("back" on its line is what it was), and an admin puts it
+       back from there. "off" on it then says its files and its role are still gone, so they come back as it's put back.
+     - course.yml runs with update, which takes its folder back out of retired/, writes it again with the engine as it is
+       now, makes its role and Onboarding answer again, and takes "-retired" off its forums' names. Nobody has the role
+       then until they pick it again.
+   Ballkyrie posts it like the deletion was. Once a deleted one can't be restored any more, the daily cron takes "back"
+   off its line, forgets what its hidden posts said, and runs course.yml with delete again, which then takes its files off
+   for good (clearDeleted).
+     POST /api/courses/restore  { id } → { ok, course, runs (how many are back) } or { error }: login, gone, mine, admin (only an admin can), same (with
+                                n: its layout is that course's now), lost (its export isn't there), blocked, rate, or off */
+const RESTORE_DAYS = 90; // for one deleted completely. index.html has it too.
+// What's on a course's line because it's hidden, archived, or deleted
+const DOWN_KEYS = ["status", "reason", "downBy", "downAt", "purged", "archived", "was", "shown", "hiddenAt", "off"];
+const canRestoreCourse = (c, now = Date.now()) => isRetired(c) || (isPurged(c) && !!c.back && SLUG_OK.test(c.slug || "") && !!MAP_FLAGS[c.map] && Date.parse(c.downAt) + RESTORE_DAYS * 864e5 > now);
+async function restoreCourse(request, env, ctx) {
+  if (request.method !== "POST") return answer(405, { error: "bad" });
+  const url = new URL(request.url);
+  if (request.headers.get("Origin") !== url.origin) return answer(403, { error: "bad" });
+  if (!loginOn(env)) return answer(503, { error: "off" });
+  const user = await readSession(request, env);
+  if (!user) return answer(401, { error: "login" });
+  if (await isBlocked(env, user)) return answer(403, { error: "blocked" });
+  if (env.SUBMIT_LIMIT && !(await env.SUBMIT_LIMIT.limit({ key: `course:${user.id}` })).success) return answer(429, { error: "rate" });
+  let body;
+  try { body = JSON.parse(await request.text()); } catch (e) { body = null; }
+  const id = String((body && body.id) || "");
+  if (!/^\d{1,9}$/.test(id)) return answer(400, { error: "bad" });
+  let headers, list, priv;
+  try {
+    headers = await runsApi(env);
+    list = loadList((await readData(env, headers, COURSES_FILE)).raw).courses;
+    priv = await privateCourses(env, true);
+  } catch (e) { console.error(`course restore: ${e.message}`); return answer(502, { error: "off" }); }
+  const before = list.find((c) => c && c.id === id);
+  if (!canRestoreCourse(before)) return answer(404, { error: "gone" });
+  const sender = senderIn(priv, before), as = await editorOf(env, user, before, sender);
+  if (!as) return answer(403, { error: "mine" });
+  if (before.downBy !== "sender" && as !== "admin" && !(await isAdmin(env, user))) return answer(403, { error: "admin" });
+  const who = namedAs(user, as), key = before.downAt;
+  const line = (c) => {
+    const { back = {}, ...rest } = c, kept = Object.fromEntries(Object.entries(rest).filter(([k]) => !DOWN_KEYS.includes(k)));
+    const next = { ...kept, status: "approved", ...back };
+    return isHidden(next) && next.was !== "deleted" ? { ...next, off: true } : next;
+  };
+  const same = before.shape && list.find((c) => c && c.id !== id && c.shape === before.shape && c.status !== "declined" && c.status !== "deleted");
+  if (same) return answer(409, { error: "same", status: same.status, n: same.n });
+  let runs = 0, swapped = null;
+  try {
+    if (/^[0-9a-f]{32}$/.test(before.export || "") && !(await exportThere(env, headers, before.export))) return answer(409, { error: "lost" });
+    if (before.purged) runs = await unpurgeRuns(env, headers, before, who);
+    else if (Number.isInteger(before.archived)) { swapped = await swapArchive(env, headers, before, { i: before.archived }, who); runs = swapped.back; }
+  } catch (e) { console.error(`course ${id}: couldn't put its runs back: ${(e && e.message) || e}`); return answer(502, { error: "off" }); }
+  let course = null;
+  const saved = await editData(env, COURSES_FILE, loadList, dumpList, (data) => {
+    const at = data.courses.findIndex((c) => c && c.id === id), c = data.courses[at];
+    if (!canRestoreCourse(c) || c.downAt !== key) return { error: "gone", status: 404 };
+    course = data.courses[at] = line(c);
+    return { message: `chore(courses): restore course ${course.n} ${course.name}, from ballkour.com by ${who.name}` };
+  });
+  if (saved.error) {
+    // Its runs off again, as it's still down
+    await (before.purged ? purgeRuns(env, headers, before, who) : swapped && archiveRuns(env, headers, before, before.reason || "", who, true))
+      ?.catch((e) => console.error(`course ${id}: its runs were put back, but it wasn't restored, and they couldn't be taken off again: ${(e && e.message) || e}`));
+    return answer(saved.status, { error: saved.error });
+  }
+  await logPrivately(env, course, sender, user, stamp(), "restore");
+  await showList(env, saved.text, null).catch((e) => console.error(`course restore: couldn't update the cached copy: ${(e && e.message) || e}`));
+  if (isApproved(course)) ctx.waitUntil(startCourseWorkflow(env, course, "update"));
+  ctx.waitUntil(afterRestore(env, { ...course, discord: sender }, user, as === "admin", runs, url.origin).catch((e) => console.error(`course ${id}: couldn't post that it's restored: ${(e && e.message) || e}`)));
+  return answer(200, { ok: true, course, runs });
+}
+// Its post where the deletion's went, in green, or only in the log for one that's hidden again. mine: the DM to whoever sent
+// it, when it wasn't them and the post doesn't ping them
+function restorePost(c, user, admin, runs, site, mine) {
+  const e = {
+    title: mine ? `Your course ${c.n}, ${titleSafe(c.name)}, is back` : `Course ${c.n} ${isHidden(c) ? "restored, still hidden" : "is back"}: ${titleSafe(c.name)}`,
+    color: GREEN,
+    ...(isHidden(c) ? {} : { url: `${site}/courses/${c.n}` }),
+    fields: [
+      { name: "Restored by", value: byWho(c, user, admin), inline: true },
+      { name: "Map", value: `${MAP_FLAGS[c.map][0]} ${MAP_FLAGS[c.map][1]}`, inline: true },
+      { name: "Its runs", value: runs ? `${runs} back where ${runs === 1 ? "it was" : "they were"}` : "None yet", inline: false },
+      { name: "What happens now", value: isHidden(c) ? `An admin can put it back on the site, or delete it, at ${site}/runs`
+        : "**Get code** has it again in a few minutes, and players can send runs for it. Its role and Onboarding answer come back too, but anyone who had the role has to pick it again.", inline: false },
+    ],
+  };
+  return mine ? { allowed_mentions: { parse: [] }, embeds: [{ ...e, timestamp: new Date().toISOString() }] } : courseCard(c, e);
+}
+async function afterRestore(env, c, user, admin, runs, site) {
+  const post = restorePost(c, user, admin, runs, site, false);
+  if (!isApproved(c)) { await logCopy(env, post, `course ${c.id}`); return; }
+  if (editsChannel(env) && env.DISCORD_BOT_TOKEN) await postIn(env, editsChannel(env), post, `course ${c.id}`);
+  if (c.discord && user.id !== c.discord && !senderTagged(c)) await tellPlayer(env, c.discord, restorePost(c, user, admin, runs, site, true), `course ${c.id}`);
+}
+// From the daily cron: the first one deleted completely that can't be restored any more, for good (see above). One a day,
+// as course.yml only keeps one waiting.
+async function clearDeleted(env, now) {
+  const over = (c) => isPurged(c) && !!c.back && !canRestoreCourse(c, now);
+  const c = loadList((await readData(env, await runsApi(env), COURSES_FILE)).raw).courses.find(over);
+  if (!c) return;
+  await forgetPosts(env, c.id);
+  const saved = await editData(env, COURSES_FILE, loadList, dumpList, (data) => {
+    const x = data.courses.find((y) => y && y.id === c.id);
+    if (!over(x)) return { skip: true };
+    delete x.back;
+    return { message: `chore(courses): course ${x.n} ${x.name} was deleted over ${RESTORE_DAYS} days ago, so it can't be restored any more` };
+  });
+  if (!saved.text) return;
+  await editPrivateCourses(env, (data) => {
+    const was = data.courses[c.id];
+    if (!was || !(was.hidden || was.discord)) return { skip: true };
+    const { hidden, discord: on, ...rest } = was;
+    data.courses[c.id] = rest;
+    return { message: `chore: forget what course ${c.n} was on Discord` };
+  });
+  await showList(env, saved.text, null);
+  await startCourseWorkflow(env, c, "delete");
+}
+
 // Its post in COURSE_EDITS_CHANNEL (see courseCard), in red, with the reason quoted at the top (if there is one), and the DM to whoever sent it, when it wasn't them and the post doesn't ping them (mine)
 function deletePost(c, user, admin, archived, removed, site, mine) {
   const board = archived && `${site}/courses/${c.n}/leaderboard/legacy/${archived.i}`;
@@ -4358,8 +4513,8 @@ function deletePost(c, user, admin, archived, removed, site, mine) {
       { name: "Its runs", value: runs, inline: false },
       // What happens now, as the last field rather than the footer: Discord ends a footer with " • " and the time,
       // which leaves a dot on its own at the end of a note this long
-      { name: "What happens now", value: c.purged ? "It's gone from ballkour.com too, with its boards. Its role and Onboarding answer are gone; its forums stay, marked retired."
-        : "It stays on ballkour.com as retired, with its boards. Its role and Onboarding answer are gone; its forums stay, marked retired.", inline: false },
+      { name: "What happens now", value: c.purged ? `It's gone from ballkour.com too, with its boards. Its role and Onboarding answer are gone; its forums stay, marked retired. ${admin ? "An admin" : "Its makers or an admin"} can restore it on ballkour.com for ${RESTORE_DAYS} days.`
+        : `It stays on ballkour.com as retired, with its boards. Its role and Onboarding answer are gone; its forums stay, marked retired. ${admin ? "An admin" : "Its makers or an admin"} can restore it there any time.`, inline: false },
     ],
   };
   return mine ? { allowed_mentions: { parse: [] }, embeds: [{ ...e, timestamp: new Date().toISOString() }] } : courseCard(c, e);
@@ -4557,8 +4712,8 @@ async function hidePosts(env, c, job, bot, calls) {
     const about = all.filter((x) => x.to);
     if (about.length) {
       calls.left--;
-      // Not for a course that's deleted: it can't be put back
-      if (!isPurged(c)) await env.PROFILES.put(hiddenPosts(c.id) + about[0].post.id, JSON.stringify(await Promise.all(about.map(async ({ post }) => {
+      // Not for one that's deleted and can't be restored
+      if (!isPurged(c) || c.back) await env.PROFILES.put(hiddenPosts(c.id) + about[0].post.id, JSON.stringify(await Promise.all(about.map(async ({ post }) => {
         const picture = await keepPicture(env, post).catch((e) => { console.error(`course ${c.n}: couldn't keep a post's picture: ${(e && e.message) || e}`); return null; });
         return { channel, id: post.id, ...(hasEmbed(post) ? { content: post.content || "", embeds: [plainEmbed(post.embeds[0])] } : { components: plainParts(post.components) }), ...(picture ? { picture } : {}) };
       }))));
@@ -4644,7 +4799,7 @@ async function hideOnDiscord(env, c, job, most) {
   if (job.hide) {
     const read = await readDiscord(env, c.n, kept), was = { ...kept, ...read.was };
     bot = read.bot;
-    // What they were is kept before any of it's changed. Not for one that's deleted: it can't be put back.
+    // What they were is kept before any of it's changed. Not for one that's deleted: what it was is kept already, or never was.
     if (!isPurged(c) && JSON.stringify(was) !== JSON.stringify(kept)) await keep(was);
     took = await setDiscord(env, c, Object.fromEntries(Object.entries(read.was).map(([k, v]) => [k, read.off.includes(k) || (k === "role" && read.off.includes("answer")) ? v : null])), bot, false);
     job.left = [...read.missed, ...read.off.filter((k) => !took.includes(k))];
@@ -4767,12 +4922,13 @@ async function hideCourse(request, env, ctx) {
   // Its in-game top 10, which the cached copy hasn't while it's hidden
   let board = null;
   if (show) try { board = (await readData(env, headers, boardOf(before))).raw; } catch (e) { console.error(`course ${id}: couldn't read its board: ${e.message}`); return answer(502, { error: "off" }); }
-  let course = null;
+  let course = null, files = false; // files: whether its files are still set aside (see "Restoring a course")
   const at = stamp();
   const saved = await editData(env, COURSES_FILE, loadList, dumpList, (data) => {
     const i = data.courses.findIndex((c) => c && c.id === id), c = data.courses[i];
     if (!right(c)) return { error: "gone", status: 404 };
-    const { was, hiddenAt, shown, discord: old, ...rest } = c;
+    const { was, hiddenAt, shown, discord: old, off, ...rest } = c;
+    files = !!off;
     course = data.courses[i] = show ? { ...rest, status: was || "approved", shown: true } : { ...rest, status: "hidden", hiddenAt: at, ...(c.status === "deleted" ? { was: "deleted" } : {}) };
     // Not its name, which may be why
     return { message: `chore(courses): ${show ? "put back" : "hide"} course ${c.n}, from ballkour.com by ${user.name}` };
@@ -4781,7 +4937,7 @@ async function hideCourse(request, env, ctx) {
   await logPrivately(env, course, sender, user, at, show ? "show" : "hide", { hidden: show ? undefined : { at, by: user.id, byName: user.name, reason } });
   await showList(env, saved.text, null, board === null ? {} : { [boardOf(course)]: board }).catch((e) => console.error(`course hide: couldn't update the cached copy: ${(e && e.message) || e}`));
   // Hidden before course.yml had added its files, which it only does for a published one
-  if (show && board === null && isApproved(course)) ctx.waitUntil(startCourseWorkflow(env, course));
+  if (show && (files || board === null) && isApproved(course)) ctx.waitUntil(startCourseWorkflow(env, course, files ? "update" : ""));
   const blocked = !show && body.block === true && (await blockSender(env, sender, user, admin, reason).catch((e) => { console.error(`course ${id}: couldn't block its sender: ${(e && e.message) || e}`); return false; }));
   // The first part of changing it on Discord, which the cron goes on with (see "A hidden course on Discord"), then the
   // log and the DM
@@ -5003,6 +5159,8 @@ async function archiveRuns(env, headers, c, reason, user, retired = false) {
     const fromBoard = boardOnlyRuns(board, files[board], runs, c.n);
     // No runs, none waiting for a check (they'd go there once approved), and no boards posted: no empty legacy board
     const waiting = listIn(runs.pending, c.n);
+    // One that an undo or a restore put on the course's boards (see swapArchive) goes there with them
+    for (const r of waiting) if (r.archive === 0) r.archive = i;
     if (!retired && ![listIn(runs.runs, c.n), fromBoard, waiting, e.boards, e[ASSISTED]].some((x) => Array.isArray(x) && x.length)) return null;
     // Its days start where its last archive's ended, or when it was published, or for one of 1–15, which weren't,
     // its oldest run's day
@@ -7916,6 +8074,7 @@ async function handle(request, env, ctx) {
       if (path === "/api/courses/submit") return await submitCourse(request, env, ctx);
       if (path === "/api/courses/edit") return await editCourse(request, env, ctx);
       if (path === "/api/courses/delete") return await deleteCourse(request, env, ctx);
+      if (path === "/api/courses/restore") return await restoreCourse(request, env, ctx);
       if (path === "/api/courses/hide") return await hideCourse(request, env, ctx);
       if (path === "/api/courses/hidden" && request.method === "GET") return await hiddenCourses(request, env, ctx);
       if (path === "/api/courses/undo") return await undoCourse(request, env, ctx);
@@ -8003,7 +8162,7 @@ export default {
   // "Refreshing the data"). On the hour and half past: the stats on players' Discord profiles catch up with the
   // boards. At :15 and :45: new players get their numbers (see "Players' own links"). Apart, so each has Cloudflare's
   // limit on calls to itself. At 00:00 UTC: Ballkyrie's daily run (see startDailyBot), then the owner's
-  // to-do list (see toDo), then the WIP courses deleted too long ago to restore are cleared out (see clearWips).
+  // to-do list (see toDo), then the courses and WIP courses deleted too long ago to restore are cleared out (see clearDeleted and clearWips).
   async scheduled(controller, env, ctx) {
     if (controller.cron === REFRESH_CRON) {
       // With a course to hide on Discord, or put back there, every third minute goes to that (every other would always
@@ -8020,6 +8179,7 @@ export default {
     if (controller.cron === BOT_CRON) {
       await startDailyBot(env).catch((e) => console.error(`daily bot: ${(e && e.message) || e}`));
       await toDo(env, controller.scheduledTime).catch((e) => console.error(`to-do: ${(e && e.message) || e}`));
+      await clearDeleted(env, controller.scheduledTime).catch((e) => console.error(`deleted courses: ${(e && e.message) || e}`));
       await clearWips(env, controller.scheduledTime).catch((e) => console.error(`WIP courses: ${(e && e.message) || e}`));
       return;
     }

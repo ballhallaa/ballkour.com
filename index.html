@@ -898,6 +898,11 @@ main:focus { outline: none; }
 @media (hover: hover) { .course-hide:hover { background: rgba(255, 106, 79, .2); } }
 .course > .sc-del { grid-column: 1 / -1; min-width: 0; margin-top: 0; }
 .hid-act { margin-top: 3px; }
+/* Restore, on an archived course's own page, across the row under its name */
+.course-restore { grid-column: 1 / -1; min-width: 0; }
+.course-restore:empty, .restore-when:empty { display: none; }
+.rev-run > [data-sc-restore] { justify-self: start; }
+.course-restore .sc-del { margin-top: 0; }
 /* Below the full column width, a row's two codes (a remake's, or a classic's and its Beta) move under the name */
 @media (max-width: 699px) {
   .course.two { grid-template-columns: minmax(0, 1fr); }
@@ -4325,21 +4330,30 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "sc.del": "Archive",
   "sc.delLabel": "Archive {name}",
   "sc.delAsk": "Archive course {n} {map} ({name})?",
-  "sc.delHint": "It comes out of the game, so it has no Get code anymore, and its Discord role and Onboarding answer go. It stays on the courses list as retired, with its boards: its runs move to a legacy board and count for the Legacy rating. Its course number is never given to another course.",
+  "sc.delHint": "It comes out of the game, so it has no Get code anymore, and its Discord role and Onboarding answer go. It stays on the courses list as retired, with its boards: its runs move to a legacy board and count for the Legacy rating. Its course number is never given to another course. It can be restored any time, with its runs back on its boards.",
   "sc.delReason": "Why (optional, posted on our Discord)",
   "sc.delReasonNeeded": "Why (needed: its maker gets it on Discord)",
-  "sc.delWait": "Archive for good ({s})",
-  "sc.delYes": "Archive for good",
+  "sc.delWait": "Archive ({s})",
   "sc.delDone": "{name} is archived. Course {n} stays on the list as retired, with its runs on its legacy board.",
   "sc.retiredTag": "Course {n}, retired",
   "sc.purge": "Delete",
   "sc.purgeLabel": "Delete {name} completely",
   "sc.purgeAsk": "Delete course {n} {map} ({name}) completely?",
-  "sc.purgeHint": "It comes out of the game and off the site: no Get code, no boards, and no place on the courses list. Its runs are taken off every board, profile, and rating, and its Discord role and Onboarding answer go. Its forums stay, and its course number is never given to another course.",
-  "sc.purgeWait": "Delete for good ({s})",
-  "sc.purgeYes": "Delete for good",
+  "sc.purgeHint": "It comes out of the game and off the site: no Get code, no boards, and no place on the courses list. Its runs are taken off every board, profile, and rating, and its Discord role and Onboarding answer go. Its forums stay, and its course number is never given to another course. It can be restored for {days} days.",
+  "sc.purgeWait": "Delete ({s})",
   "sc.purgeDone": "{name} is deleted completely. Course {n} is off the list, and its runs are off every board.",
   "sc.purgedTag": "Deleted",
+  "sc.restore": "Restore",
+  "sc.restoreLabel": "Restore {name}",
+  "sc.restoreAsk": "Restore course {n} {map} ({name})?",
+  "sc.restoreHint": "It comes back as the same course, with its runs on its boards, and Get code has it again in a few minutes. Its Discord role and Onboarding answer come back too, but anyone who had the role has to pick it again.",
+  "sc.restoreHidden": "It was hidden before it was deleted, so it goes back to Hidden courses first. An admin can put it back on the site from there.",
+  "sc.restoreUntil": "Deleted {date}. It can be restored until {until}.",
+  "sc.restoreAdmin": "An admin took it down, so only an admin can restore it.",
+  "sc.goneTitle": "Deleted courses",
+  "sc.goneNone": "No courses were deleted in the last {days} days.",
+  "sc.err.restoreLost": "Its layout isn’t kept anymore, so it can’t be restored.",
+  "sc.err.restore": "Couldn’t restore it just now. Try again in a minute.",
   "hid.hide": "Hide",
   "hid.hideLabel": "Hide {name}",
   "hid.ask": "Hide course {n} {map} ({name})?",
@@ -6003,7 +6017,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const name = `${courseNoHtml(c.n)} <span class="flag" aria-hidden="true">${c.flag}</span> ${esc(c.name)}`;
     return `<li class="course${two ? " two" : ""}" id="course-${c.n}">` +
       `<div class="course-info">${coursePage === c.n ? `<h2 class="course-name">${name}</h2>` : `<p class="course-name"><a class="course-link" href="${courseUrl(c.n)}" data-course-page="${c.n}">${name}</a></p>`}${courseMeta(c)}${recordButton(c)}</div>` +
-      `<div class="codes">${codes}${editButton(c)}${hideButton(c)}</div>` + (coursePage === c.n ? hideBoxHtml(c) : "") +
+      `<div class="codes">${codes}${editButton(c)}${hideButton(c)}</div>` + (coursePage === c.n ? hideBoxHtml(c) + (c.retired ? `<div class="course-restore" id="course-restore">${restorePageHtml()}</div>` : "") : "") +
       `<div class="course-board" id="board-${c.n}"${openCourse === c.n ? "" : " hidden"}>${openCourse === c.n ? boardHtml(c) : ""}</div></li>`;
   }
   // Where keyboard focus sat inside a course row, so a redraw can put it back
@@ -12446,7 +12460,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     box.innerHTML = (checks ? `<p class="rev-title">${icon("eye")}<span>${esc(t("rev.title"))}</span><span class="rev-count">${reviewRuns.length}</span></p>` +
       (note ? `<p class="rev-note">${note}</p>` : "") +
       (reviewRuns.length ? `<ul class="rev-list">${reviewRuns.map(row).join("")}</ul>` : `<p class="rev-empty">${esc(t("rev.none"))}</p>`) +
-      claimsHtml() : "") + hiddenListHtml(!checks) + blockedListHtml(!checks && !hiddenList);
+      claimsHtml() : "") + hiddenListHtml(!checks) + goneListHtml() + blockedListHtml(!checks && !hiddenList);
     const again = spot && document.getElementById(spot[0]);
     if (again) { again.focus({ preventScroll: true }); again.setSelectionRange(spot[1], spot[2]); }
     const picked = checkParam && !reviewScrolled && box.querySelector(".rev-run.picked");
@@ -14240,6 +14254,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   document.head.append(scEditStyle);
   const renderScEditStyle = () => {
     const ids = !me ? [] : [...(Array.isArray(me.courses) ? me.courses : []), ...[...scList, ...scSent].filter(taggedMe).map((x) => x.id), ...scSent.map((x) => x.id)].filter((id) => /^\d{1,9}$/.test(String(id)));
+    renderRestorePage();
     scEditStyle.textContent = !me ? "" : (isStaff() ? "button.course-hide { display: inline-flex; } " : "") + (me.admin ? "button.course-edit { display: inline-flex; }"
       : [`.course-edit[data-owner="${me.id}"]`, ...ids.map((id) => `.course-edit[data-course-id="${id}"]`)].join(", ") + " { display: inline-flex; }");
   };
@@ -14301,7 +14316,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
      Admins can also delete one completely (purge): off the list too, with its runs taken off every board. Archive, by
      Edit on the sender's list (where: "mine") and under the form while a course is changed ("form"), and Delete
      beside it for admins, open a box in their place that says what it does, with a reason (needed when it isn't
-     theirs, as its maker gets it on Discord), and Archive for good or Delete for good, which waits 3 seconds before it can be
+     theirs, as its maker gets it on Discord), and Archive or Delete again, which waits 3 seconds before it can be
      pressed. */
   const SC_DEL_WAIT = 3000;
   let scDel = { id: "", where: "", purge: false, ready: 0, reason: "", err: "" };
@@ -14320,12 +14335,12 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const left = delLeft(scDel.ready);
     return `<div class="sc-del" data-sc-del-box="${esc(c.id)}">` +
       `<p class="sc-del-q">${esc(t(scDelKey("sc.delAsk"), { n: c.n, map: (MAP_FLAGS[c.map] || ["", c.map]).join(" ").trim(), name: c.name }))}</p>` +
-      `<span class="field-hint">${esc(t(scDelKey("sc.delHint")))}</span>` +
+      `<span class="field-hint">${esc(t(scDelKey("sc.delHint"), { days: RESTORE_DAYS }))}</span>` +
       `<label class="field-label" for="sc-del-reason-${where}">${esc(t(theirs ? "sc.delReason" : "sc.delReasonNeeded"))}</label>` +
       `<textarea id="sc-del-reason-${where}" rows="2" maxlength="300" data-sc-del-reason>${esc(scDel.reason)}</textarea>` +
       (scDel.err ? `<p class="sc-del-err" role="alert">${esc(scDel.err)}</p>` : "") +
       `<div class="sc-del-act"><button class="btn btn-sm sc-del-yes" type="button" data-sc-del-yes${left ? " disabled" : ""}>${icon("x")}` +
-        `<span>${esc(left ? t(scDelKey("sc.delWait"), { s: left }) : t(scDelKey("sc.delYes")))}</span></button>` +
+        `<span>${esc(left ? t(scDelKey("sc.delWait"), { s: left }) : t(scDelKey("sc.del")))}</span></button>` +
       `<button class="btn btn-sm" type="button" data-sc-del-no>${esc(t("rev.cancel"))}</button></div></div>`;
   }
   // Under the form, while a course is changed: Archive, and Delete beside it. Each opens its box in place of the row.
@@ -14344,14 +14359,14 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     drawScDel(scDel.where);
   }
   const drawScDel = (where) => (where === "form" ? renderScDelForm() : where === "hidden" ? renderReview() : renderScMine()); // where its box is
-  // Delete for good's words and whether it can be pressed yet, every quarter second until it can
+  // That button's words and whether it can be pressed yet, every quarter second until it can
   function tickScDel() {
     clearInterval(scDelTimer);
     scDelTimer = setInterval(() => {
       const left = delLeft(scDel.ready);
       document.querySelectorAll("[data-sc-del-yes]").forEach((b) => {
         b.disabled = left > 0;
-        b.querySelector("span").textContent = left ? t(scDelKey("sc.delWait"), { s: left }) : t(scDelKey("sc.delYes"));
+        b.querySelector("span").textContent = left ? t(scDelKey("sc.delWait"), { s: left }) : t(scDelKey("sc.del"));
       });
       if (!left || !scDel.id) clearInterval(scDelTimer);
     }, 250);
@@ -14430,6 +14445,79 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (!area) return;
     scDel.reason = area.value;
     area.removeAttribute("aria-invalid");
+  });
+  /* ---------- Restoring a course ----------
+     An archived course can be restored any time, and a completely deleted one for RESTORE_DAYS days (user, 2027-01-01; see
+     "Restoring a course" in cloudflare/worker.js): by its sender, the makers it tags, and admins, or only by admins when an admin took
+     it down. Restore is in the maker's own list ("mine"), on an archived course's own page ("page"), and, for admins, under
+     Deleted courses, under Hidden courses ("gone"), and asks first. The page loads again after, as every rating changes
+     with it. */
+  const RESTORE_DAYS = 90; // cloudflare/worker.js has it too
+  let scBack = { id: "", where: "", err: "", busy: false }; // the one being asked about
+  const restoreUntil = (c) => new Date(Date.parse(c.downAt) + RESTORE_DAYS * 864e5);
+  const canRestore = (c) => !!c && c.status === "deleted" && Number.isInteger(c.n) && (!c.purged || (!!c.back && restoreUntil(c) > Date.now()));
+  const mayRestore = (c) => !!me && (me.admin || (c.downBy === "sender" && (sentByMe(c) || taggedMe(c))));
+  const goneCourses = () => scList.filter((c) => c && c.purged && canRestore(c)).sort((a, b) => String(b.downAt).localeCompare(String(a.downAt)));
+  // Until when it can be, for one that's deleted completely
+  const restoreWhen = (c) => (c.purged ? t("sc.restoreUntil", { date: formatDate(String(c.downAt).slice(0, 10)), until: formatDate(restoreUntil(c).toISOString().slice(0, 10)) }) : "");
+  function restoreHtml(c, where) {
+    if (!canRestore(c) || !mayRestore(c)) return "";
+    const { err, busy } = scBack, off = busy ? " disabled" : "";
+    if (scBack.id !== c.id || scBack.where !== where) return `<button class="btn btn-sm" type="button" data-sc-restore="${esc(c.id)}" data-sc-restore-where="${where}" aria-label="${esc(t("sc.restoreLabel", { name: c.name }))}">${icon("undo")}<span>${esc(t("sc.restore"))}</span></button>`;
+    const ask = t("sc.restoreAsk", { n: c.n, map: mapFlagged(c), name: c.name });
+    return `<div class="sc-del sc-sure-box" role="group" aria-label="${esc(ask)}"><p class="sc-del-q">${esc(ask)}</p>` +
+      `<span class="field-hint">${esc(t(c.back && c.back.status === "hidden" ? "sc.restoreHidden" : "sc.restoreHint"))}</span>` +
+      (err ? `<p class="sc-del-err" role="alert">${esc(err)}</p>` : "") +
+      `<div class="sc-del-act"><button class="btn btn-sm btn-primary" type="button" data-sc-restore-yes${off}>${icon("undo")}<span>${esc(t("sc.restore"))}</span></button>` +
+      `<button class="btn btn-sm" type="button" data-sc-restore-no${off}>${esc(t("rev.cancel"))}</button></div></div>`;
+  }
+  function restorePageHtml() {
+    const c = scList.find((x) => x && x.n === coursePage && x.status === "deleted");
+    return c ? restoreHtml(c, "page") : "";
+  }
+  function renderRestorePage() {
+    const box = $("#course-restore"), html = box ? restorePageHtml() : "";
+    if (box && box.restoreHtml !== html) box.innerHTML = box.restoreHtml = html;
+  }
+  const drawRestore = (where) => (where === "page" ? renderRestorePage() : where === "gone" ? renderReview() : renderScMine());
+  function goneListHtml() {
+    if (!me || !me.admin) return "";
+    const list = goneCourses();
+    return `<p class="rev-title rev-title-next">${icon("x")}<span>${esc(t("sc.goneTitle"))}</span><span class="rev-count">${list.length}</span></p>` +
+      (list.length ? `<ul class="rev-list">${list.map((c) => `<li class="rev-run"><span class="rev-course">${esc(`${courseNo(c.n)} · ${mapFlagged(c)}`)}</span><b class="rev-name">${esc(c.name)}</b>` +
+        `<span class="rev-meta">${makersHtml(c, String(c.author || ""))}</span><span class="rev-meta">${esc(restoreWhen(c))}</span>` +
+        (c.reason ? `<span class="rev-meta">${esc(t("run.why", { reason: c.reason }))}</span>` : "") +
+        `<div class="rev-actions hid-act">${restoreHtml(c, "gone")}</div></li>`).join("")}</ul>` : `<p class="rev-empty">${esc(t("sc.goneNone", { days: RESTORE_DAYS }))}</p>`);
+  }
+  document.addEventListener("click", async (e) => {
+    const go = e.target.closest("[data-sc-restore]"), no = e.target.closest("[data-sc-restore-no]"), yes = e.target.closest("[data-sc-restore-yes]");
+    if ((!go && !no && !yes) || scBack.busy) return;
+    const { id, where } = scBack, focus = (sel) => { const b = $(sel); if (b) b.focus({ preventScroll: true }); };
+    if (go) {
+      scBack = { id: go.dataset.scRestore, where: go.dataset.scRestoreWhere, err: "", busy: false };
+      // Only one box at a time
+      if (where && where !== scBack.where) drawRestore(where);
+      drawRestore(scBack.where);
+      return focus("[data-sc-restore-no]");
+    }
+    if (no) {
+      scBack = { id: "", where: "", err: "", busy: false };
+      drawRestore(where);
+      return focus(`[data-sc-restore="${id}"][data-sc-restore-where="${where}"]`);
+    }
+    scBack = { id, where, err: "", busy: true };
+    drawRestore(where);
+    let out = {};
+    try {
+      const res = await fetch("/api/courses/restore", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
+      out = await res.json();
+    } catch (err) { out = {}; }
+    if (out.ok && out.course) { location.href = out.course.status === "hidden" ? "/runs" : courseUrl(out.course.n); return; }
+    scBack = { id, where, busy: false, err: out.error === "same" ? t(out.status === "approved" ? "sc.err.sameApproved" : "sc.err.same", { n: out.n || "" })
+      : t({ admin: "sc.restoreAdmin", mine: "sc.err.mine", gone: "sc.err.gone", lost: "sc.err.restoreLost", login: "sc.err.login", rate: "sc.err.rate", blocked: "adm.youBlocked" }[out.error] || "sc.err.restore") };
+    drawRestore(where);
+    focus("[data-sc-restore-yes]");
+    if (out.error === "login") signedIn(null);
   });
   // The form back to empty, for a new course
   function scClear() {
@@ -15702,12 +15790,13 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // and Delete are only for its sender and admins.
   const taggedMe = (c) => !!me && !!c && Array.isArray(c.makers) && c.makers.some((m) => m && m.id === me.id);
   const scMayEdit = (c) => !!me && !!c && (me.admin || sentByMe(c) || taggedMe(c));
-  LOADS.push(gameFile(COURSES_FILE).then(JSON.parse).then((d) => { scList = d && Array.isArray(d.courses) ? d.courses : []; renderScMine(); }).catch(() => {})
+  LOADS.push(gameFile(COURSES_FILE).then(JSON.parse).then((d) => { scList = d && Array.isArray(d.courses) ? d.courses : []; renderScMine(); if (me && me.admin) renderReview(); }).catch(() => {})
     .then(() => { scListRead = true; openScWant(); scTakeKept(); }));
   function renderScMine() {
     renderScEditStyle(); // the makers a course tags may have changed with the list
     const box = scf("mine");
-    const mine = me ? [...scList.filter((c) => c && sentByMe(c) && !scSent.some((x) => x.id === c.id)), ...scSent]
+    // And the deleted ones they're tagged in, which have no page of their own to restore them from
+    const mine = me ? [...scList.filter((c) => c && (sentByMe(c) || (c.purged && taggedMe(c) && canRestore(c) && mayRestore(c))) && !scSent.some((x) => x.id === c.id)), ...scSent]
       .sort((a, b) => String(b.sentAt).localeCompare(String(a.sentAt))) : [];
     box.hidden = !mine.length;
     if (!mine.length) { box.innerHTML = ""; return; }
@@ -15728,6 +15817,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       return `<li><div class="rev-run"><span class="rev-course">${flag} ${esc(map)}</span><b class="rev-name">${esc(c.name)}</b>` +
         `<span class="rev-line">${status}${edit}</span>` +
         ((c.status === "declined" || c.status === "deleted") && c.reason ? `<p class="sc-desc">${esc(t("sc.why", { reason: c.reason }))}</p>` : "") +
+        (canRestore(c) ? `<p class="sc-desc restore-when">${esc(mayRestore(c) ? restoreWhen(c) : t("sc.restoreAdmin"))}</p>${restoreHtml(c, "mine")}` : "") +
         (live && scDel.id === c.id && scDel.where === "mine" ? scDelBoxHtml(c, "mine") : "") +
         `<span class="rev-meta">${sentBy(String(c.sentAt || "").slice(0, 10), "")}</span></div></li>`;
     };
