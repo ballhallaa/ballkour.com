@@ -173,7 +173,10 @@ function readExport(raw) {
       else if (had && (step === "point" || step === "points")) had.points.push(...v.slice(1).map(round));
       else if (had && step === "action") had.actions.push([...v.slice(1, 4), ...(anchorOf(v.slice(4)) || [])].map(round));
       else if (had && step === "end") {
-        if (had.points.length === had.count * 4 && had.count >= 2) hints.set(n, JSON.stringify(had));
+        if (had.points.length === had.count * 4 && had.count >= 2) {
+          const at = had.points.flatMap((t, i) => (i % 4 ? [] : [[t, had.points.slice(i + 1, i + 4)]]));
+          hints.set(n, JSON.stringify([at.map(([, p]) => p), at.map(([t]) => t), had.actions]));
+        }
         open.delete(n);
       }
     }
@@ -298,6 +301,20 @@ function cpChanged(x, y, a, b) {
     ...[ORB, ...KINDS].flatMap((kind) => objectsChanged(kind, ...[x, y].map((cp) => cp.objects.filter((o) => o.kind === kind)), [a, b].map((save) => (o) => o.size ?? save.sizes.goalOrb))),
   ];
 }
+/* Whether two hints (JSON of [points, times, actions, …], from readSave or readExport) are the same recording. One just
+   recorded has a point every 0.1 s, and the course made from it keeps only its keyframes, some of those same points
+   (simplify in course-maker/import.js), so that's what the game logs from then on. That isn't a change to the hint. */
+const RAW_STEP = 0.15; // s, the longest between two points of one just recorded (keyframes in course-maker/import.js)
+function sameHint(x, y) {
+  if (x === y) return true;
+  const [a, b] = [x, y].map((h) => JSON.parse(h));
+  if (![a, b].every(([points, times]) => Array.isArray(points) && Array.isArray(times) && points.length === times.length && times.length > 1 && times.every(isNum))) return false;
+  if (JSON.stringify(a.slice(2)) !== JSON.stringify(b.slice(2))) return false;
+  const [all, few] = a[1].length > b[1].length ? [a, b] : [b, a], ends = ([, times]) => [times[0], times[times.length - 1]];
+  const raw = all[1].every((t, i) => !i || t - all[1][i - 1] <= RAW_STEP);
+  const at = ([points, times]) => times.map((t, i) => JSON.stringify([t, points[i]])), had = new Set(at(all));
+  return raw && few[1].length < all[1].length && String(ends(all)) === String(ends(few)) && at(few).every((p) => had.has(p));
+}
 // Numbers in order, next to each other as one: [3, 4, 5, 8] → ["3–5", "8"]
 function spans(list) {
   const out = [];
@@ -331,7 +348,7 @@ function compare(a, b) {
     },
     hints: {
       gone: spans([...a.hints.keys()].filter((cp) => !b.hints.has(nowAt.get(cp)))), added: spans([...b.hints.keys()].filter((cp) => !hadHint.has(cp))),
-      changed: spans([...b.hints].filter(([cp, h]) => hadHint.has(cp) && hadHint.get(cp) !== h).map(([cp]) => cp)),
+      changed: spans([...b.hints].filter(([cp, h]) => hadHint.has(cp) && !sameHint(hadHint.get(cp), h)).map(([cp]) => cp)),
     },
     nowAt,
   };
