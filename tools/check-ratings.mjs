@@ -215,6 +215,7 @@ async function page() {
     requestAnimationFrame() {}, setInterval() {}, setTimeout: () => 0, clearTimeout() {}, getSelection: () => standIn(),
     addEventListener() {}, innerWidth: 1200, innerHeight: 900, devicePixelRatio: 1, scrollY: 0,
     CSS: { escape: (s) => s },
+    HTMLTextAreaElement: class { get value() { return ""; } set value(text) {} }, ResizeObserver: class { observe() {} },
     HTMLInputElement: class {}, HTMLDetailsElement: class {}, Element: class {}, Node: { TEXT_NODE: 3 },
     performance, queueMicrotask, structuredClone, TextEncoder, TextDecoder, atob, btoa, Intl, URL, URLSearchParams, console,
   };
