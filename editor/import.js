@@ -140,13 +140,16 @@
   }
 
   /* Who made a course from Make a course, as the game logs it: the editor's code has a line for each maker
-     (makerLines), "m <who> <name>" ("editor maker" until 2026-12-31), which the game logs in place of its author line, so the tags come back
-     with the log, in another browser too. Who is "-" for a name without a tag, or the site's own token for someone
-     tagged (a ref, "#" and 27 characters), never their Discord ID, as anyone can read a Workshop code. It's logged as
-     digits, two for each of the 27: Overwatch's word filter puts **** in the log for a swear word, and a ref can spell
-     one (December 2026). Codes from before that log the ref itself, and only the tagged makers, ahead of the export.
+     (makerLines), "m <who> <name>" ("editor maker" until 2026-12-31), in place of the game's own line, so the tags come
+     back with the log, in another browser too. The game's own is one of these too, "m - " and the course's whole Made by
+     (MAKER_LINE_RE), where it was a line of another kind, "b <names>", until January 2027 (user: why two?). Who is "-"
+     for a name without a tag, or the site's own token for someone tagged (a ref, "#" and 27 characters), never their
+     Discord ID, as anyone can read a Workshop code. It's logged as digits, two for each of the 27: Overwatch's word
+     filter puts **** in the log for a swear word, and a ref can spell one (December 2026). Codes from before that log the ref itself, and only the tagged makers, ahead of the export.
      The tags aren't saved with a course: its export has the names, as its author line (withAuthorLine). */
   const MAKER_RE = /\beditor maker (#[A-Za-z0-9_-]{27}|\d{54}|-) ([\p{L}\p{M}\p{N} .'’&()+-]{1,32})/u;
+  // One line of a log, where the name is the rest of it: a whole Made by has commas, and can be longer
+  const MAKER_LINE_RE = /\beditor maker (?:#[A-Za-z0-9_-]{27}|\d{54}|-) (.+?)\s*$/u;
   // In a whole log, or a code, where the lines are strings: an m line's m is right after its time or its quote (oldLines)
   const MAKERS_RE = new RegExp(MAKER_RE.source.replace("\\beditor maker", () => '(?:\\beditor maker|(?:^\\s*(?:\\[[^\\]]*\\]\\s*)*|")m)'), "gmu");
   const REF_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
@@ -167,20 +170,20 @@
     return [...found.values()];
   }
   // The course file's MAKER_LINES, in place of the game's (its src/game-settings.opy): a line for each of makers (a name,
-  // or { id, name } for one tagged). With a name the log can't be read back with, the author line stays, and only
-  // the tagged ones get theirs.
+  // or { id, name } for one tagged). A name with anything else in it goes in without its tag, which couldn't be read
+  // back with it, and without its { and }, which OverPy and the game take for a place to put something.
   function makerLines(makers) {
     const all = (Array.isArray(makers) ? makers : []).filter((m) => makerName(m));
-    const lines = all.map((m) => `editor maker ${REF_RE.test(m.id) ? refDigits(m.id) : "-"} ${makerName(m)}`);
     const reads = (line) => { const m = MAKER_RE.exec(line); return !!m && m[0] === line; };
-    const whole = lines.every(reads);
-    const short = (line) => opyString(line.replace(/^editor maker/, "m")); // as the game logs them now (oldLines)
-    const kept = whole ? lines.map(short) : lines.filter((line) => reads(line) && !line.startsWith("editor maker - ")).map(short);
-    if (!kept.length) return "";
-    if (!whole) kept.unshift('"b {}".format(COURSE_AUTHOR)');
+    const lines = all.map((m) => {
+      const line = `${REF_RE.test(m.id) ? refDigits(m.id) : "-"} ${makerName(m)}`;
+      const plain = makerName(m).replace(/[{}]/g, "").replace(/\s+/g, " ").trim();
+      return reads(`editor maker ${line}`) ? opyString(`m ${line}`) : plain && opyString(`m - ${plain}`);
+    }).filter(Boolean);
+    if (!lines.length) return "";
     return `# Who made it, for the editor's log (ballkour.com)
 #!allowMacroRedeclaration
-#!define MAKER_LINES [${kept.join(", ")}]
+#!define MAKER_LINES [${lines.join(", ")}]
 `;
   }
   // An export's lines ([kind, rest]) with an author line in place of its makers' (kind "maker"), which come after its
@@ -243,9 +246,9 @@
   function replayExport(lines) {
     const logged = [];
     for (const line of oldLines(lines)) {
-      const found = exportLine(line), maker = !found && MAKER_RE.exec(line);
+      const found = exportLine(line), maker = !found && MAKER_LINE_RE.exec(line);
       if (found) logged.push(found);
-      else if (maker) logged.push(["maker", maker[2].trim()]);
+      else if (maker) logged.push(["maker", maker[1]]);
     }
     const all = withAuthorLine(logged);
     let found = null, current = -1;

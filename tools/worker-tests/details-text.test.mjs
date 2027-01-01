@@ -290,13 +290,14 @@ test("the editor's code logs its makers, and they're read back from its log", ()
   assert.deepEqual(I.loggedMakers(log), [A, B]);
   assert.equal(I.latestExport(log), null);
   assert.deepEqual(I.loggedMakers("[00:00:02] editor export author A & B"), []);
-  // Nobody named leaves the file as it was, and so does a name that would break out of the text
-  for (const makers of [undefined, [], [{ ...A, name: 'x") \n' }], ["{0}"], [null]]) assert.equal(main({ makers }), main({}));
+  // Nobody named leaves the file as it was
+  for (const makers of [undefined, [], [null]]) assert.equal(main({ makers }), main({}));
   // A name without a tag has a line too, and a real Discord ID stays out
   const lined = (makers) => /^#!define MAKER_LINES (.*)$/m.exec(main({ makers }))[1];
   assert.equal(lined(["C", TAGGED]), '["m - C", "m - B"]');
-  // With a name the log can't be read back with, the author line stays, with the tagged ones' lines
-  assert.match(lined(["{0}", "C", A]), /^\["b \{\}"\.format\(COURSE_AUTHOR\), "m \d{54} Jakob \(On\) Edge"\]$/);
+  // A name with anything else in it can't break out of the text, and the others keep their lines
+  assert.match(lined(["D{0}", "{}", "C", A]), /^\["m - D0", "m - C", "m \d{54} Jakob \(On\) Edge"\]$/);
+  assert.equal(lined([{ ...A, name: 'x") \n y_z' }]), '["m - x\\") y_z"]');
   const course = I.courseFiles(data, { makers: [A] });
   assert.deepEqual(I.loggedMakers(course.files[`${course.slug}.opy`]), [A]);
 });
@@ -308,6 +309,10 @@ test("the makers' lines in a log are its export's author", () => {
   const author = (lines) => I.parseExport(I.latestExport(lines.join("\r\n"))).author;
   assert.equal(author(log([`${D} A`])), "A");
   assert.equal(author(log([`${D} A`, "editor maker - B"])), "A & B");
+  // A whole Made by in one line, as the game's own codes have it, with what a name alone can't have
+  for (const made of ["A & B", "A, B_b, & C", "Spiz, ballhallaa", "x".repeat(100)]) {
+    for (const line of [`m - ${made}`, `b ${made}`]) assert.equal(author(log([line])), made);
+  }
   const three = log(["editor maker - A", `${D} B b`, "editor maker - C"]);
   assert.equal(author(three), "A, B b, & C");
   // Copied from the Inspector, newest first
