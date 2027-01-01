@@ -612,3 +612,20 @@ test("an action with no anchor says null, never [0, 0, 0], wherever its hint cam
   assert.notDeepEqual(textChanges(old, now.replace("[5, 0, 0]", "[9, 0, 0]")).hints, textChanges(now, now).hints);
   assert.notDeepEqual(layoutChanges(raw(none), raw(none.replace("(5.00, 0.00, 0.00)", "(9.00, 0.00, 0.00)"))).hints, layoutChanges(raw(none), raw(none)).hints);
 });
+
+test("a hint just recorded and the keyframes the game logs for it are the same hint", () => {
+  const at = (k) => [k / 10, [k, k < 10 ? 1 : 1 + (k - 10) / 2, 2]];
+  const hinted = (points, action = "(0.10, 0.35, 4.00) 0") => log.replace("[00:01:00] editor export last", [`start ${points.length}`, ...points.map(([t, p]) => `point ${t.toFixed(2)} (${p.join(", ")})`), `action ${action}`, "end"]
+    .map((l) => `[00:01:00] editor export hint 0 ${l}\n`).join("") + "[00:01:00] editor export last");
+  const all = Array.from({ length: 21 }, (_, k) => at(k)), [points, times] = I.simplify(all.map(([, p]) => p), all.map(([t]) => t));
+  assert.ok(times.length < all.length);
+  const kept = times.map((t, i) => [t, points[i]]), moved = kept.map(([t, p], i) => [t, i === 1 ? [p[0], p[1] + 3, p[2]] : p]);
+  const data = (text) => I.courseData(I.parseExport(I.latestExport(text))), raw = (text) => text.split("\n").map((l) => l.replace(/^\[[^\]]*\] /, "")).join("\n");
+  const changed = (was, now) => [textChanges(data(was), data(now)).hints.changed, layoutChanges(raw(was), raw(now)).hints.changed, I.layoutKey(data(was)) !== I.layoutKey(data(now))];
+  assert.deepEqual(changed(hinted(all), hinted(kept)), [[], [], false]);
+  assert.deepEqual(changed(hinted(kept), hinted(all)), [[], [], false]);
+  // Another route, other buttons, or one cut short is a change
+  assert.deepEqual(changed(hinted(all), hinted(moved)), [["0"], ["0"], true]);
+  assert.deepEqual(changed(hinted(all), hinted(kept, "(0.10, 0.60, 4.00) 0")), [["0"], ["0"], true]);
+  assert.deepEqual(changed(hinted(all), hinted(all.slice(0, 15))), [["0"], ["0"], true]);
+});

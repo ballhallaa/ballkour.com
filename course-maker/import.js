@@ -847,15 +847,17 @@
     return [kept.map((k) => roundVect(points[k])), kept.map((k) => round2(times[k]))];
   }
 
-  // Each hint as the course keeps it (tools/course_import.py write_course): one recorded this session (a point every
-  // RECORD_STEP) simplified, one already keyframes (from the compiled course) as it is
+  // A hint's [points, times] as the course keeps them (tools/course_import.py write_course): one recorded this session (a
+  // point every RECORD_STEP) simplified, one already keyframes (from the compiled course) as it is
+  function keyframes(points, times) {
+    const raw = times.every((t, k) => k === 0 || t - times[k - 1] <= RECORD_STEP * 1.5);
+    return raw ? simplify(points, times) : [points.map(roundVect), times.map(round2)];
+  }
   function courseHints(ex) {
     const hints = {};
     for (const [cp, points, times, actions, anchors] of ex.hints) {
       if (cp >= ex.cps.length - 1) continue;
-      const raw = times.every((t, k) => k === 0 || t - times[k - 1] <= RECORD_STEP * 1.5);
-      const [p, t] = raw ? simplify(points, times) : [points.map(roundVect), times.map(round2)];
-      hints[cp] = [p, t, actions.map(roundVect), anchors.map((a) => (a ? roundVect(a) : null))];
+      hints[cp] = [...keyframes(points, times), actions.map(roundVect), anchors.map((a) => (a ? roundVect(a) : null))];
     }
     return hints;
   }
@@ -2114,8 +2116,14 @@ rule "Checkpoints":
     if (isRows(hints) && valueAt(text, HINTS_KEY)) text = withRows(text, HINTS_KEY, nullAnchors);
     return withBlocks(withBlocks(text, "checkpoints", rows, cpBlock, oldCpBlock), HINTS_KEY, hints, hintBlock);
   }
-  // What course data's layout is, the same for two with the same one, whatever comments, name, maker, and map they have
-  const layoutKey = (text) => JSON.stringify(exportLines(readCourseData(text)).filter(([kind]) => !["course", "author", "map"].includes(kind)));
+  // What course data's layout is, the same for two with the same one, whatever comments, name, maker, and map they have. A
+  // hint counts as the course keeps it: a saved layout can have every point of its recording, and the log of the course
+  // made from it only the keyframes, which looked like a new layout (user, 2027-01-01).
+  function layoutKey(text) {
+    const ex = readCourseData(text);
+    ex.hints = ex.hints.map(([cp, points, times, ...rest]) => [cp, ...keyframes(points, times), ...rest]);
+    return JSON.stringify(exportLines(ex).filter(([kind]) => !["course", "author", "map"].includes(kind)));
+  }
 
   // The course in course data, as parseExport gives an export, or an Error("data") whose detail says what's wrong
   function readCourseData(text) {
