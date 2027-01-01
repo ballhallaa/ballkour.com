@@ -2978,7 +2978,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
               <p class="mc-text" data-i18n="ed.playSub">The finished course, for anyone to play once you’ve uploaded it.</p>
               <p class="sub-status" id="mc-play-status" role="status"></p>
               <!-- Once it's made. The others' beta warning says this already. -->
-              <p class="cc-paste" data-mc-refused data-i18n="sc.codeRefused" hidden>If the Workshop doesn’t accept the code like after an Overwatch update, open a ticket on our Discord with the error it shows.</p>
+              <p class="cc-paste" data-mc-refused data-i18n-html="sc.codeRefused" hidden>If the Workshop doesn’t accept the code like after an Overwatch update, <a>open a ticket on our Discord</a> with the error it shows.</p>
               <span class="cc-meta"></span>
               <div class="sc-file-row">
                 <button class="btn btn-sm btn-primary" type="button" data-mc-make="play" data-i18n="ed.make">Make Workshop code</button>
@@ -3636,7 +3636,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     <p class="sc-warn-text" data-i18n-html="sc.logSetting">The course maker needs <b>Enable Workshop Inspector</b> and <b>Enable Workshop Inspector Log File</b> on, in <b>Options → Gameplay → General</b>, to save your changes to the game’s log. If they were off, turn them on before the match ends: the changes you already made are saved too, so there’s no need to restart.</p>
     <p class="sc-warn-text" id="cc-warn-lag" data-i18n-html="sc.logLag">If players start lagging because the Workshop Inspector has recorded a lot of course data, export your course data into ballkour.com/make-course and restart the match with the new code.</p>
     <p class="sc-warn-text"><span data-i18n="sc.matchClosed">If the match closes because of Workshop script load, just start it again with the same code.</span> <span id="cc-warn-keep" data-i18n-html="sc.matchClosedKeep">To keep the changes you made, import your log at ballkour.com/make-course first and use the new code.</span></p>
-    <p class="sc-warn-text" data-i18n="sc.codeRefused">If the Workshop doesn’t accept the code like after an Overwatch update, open a ticket on our Discord with the error it shows.</p>
+    <p class="sc-warn-text" data-i18n-html="sc.codeRefused">If the Workshop doesn’t accept the code like after an Overwatch update, <a>open a ticket on our Discord</a> with the error it shows.</p>
     <figure class="sc-howto">
       <div class="sc-howto-clip">
         <video data-src="/assets/inspector-settings-zoom.mp4?v=3" width="1440" height="810" muted loop playsinline disablepictureinpicture aria-hidden="true"></video>
@@ -3665,7 +3665,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   <p class="sc-warn-text" id="mc-beta-log" data-i18n-html="sc.logSetting">The course maker needs <b>Enable Workshop Inspector</b> and <b>Enable Workshop Inspector Log File</b> on, in <b>Options → Gameplay → General</b>, to save your changes to the game’s log. If they were off, turn them on before the match ends: the changes you already made are saved too, so there’s no need to restart.</p>
   <p class="sc-warn-text" id="mc-beta-lag" data-i18n="ed.logLag">If players start lagging because the Workshop Inspector has recorded a lot of course data, export your course data here and restart the match with the new code.</p>
   <p class="sc-warn-text" id="mc-beta-closed"><span data-i18n="sc.matchClosed">If the match closes because of Workshop script load, just start it again with the same code.</span> <span data-i18n="ed.matchClosedKeep">To keep the changes you made, import your log here first and use the new code.</span></p>
-  <p class="sc-warn-text" id="mc-beta-refused" data-i18n="sc.codeRefused">If the Workshop doesn’t accept the code like after an Overwatch update, open a ticket on our Discord with the error it shows.</p>
+  <p class="sc-warn-text" id="mc-beta-refused" data-i18n-html="sc.codeRefused">If the Workshop doesn’t accept the code like after an Overwatch update, <a>open a ticket on our Discord</a> with the error it shows.</p>
   <div data-mc-clip="/assets/inspector-settings-zoom.mp4?v=3"></div>
   <div class="sc-warn-ok"><button class="btn btn-sm btn-primary" type="button" id="mc-beta-ok" autofocus><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="beta.ok">Understood</span></button></div>
 </dialog>
@@ -4477,7 +4477,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "claim.what": "Link these runs from before 2026-04-29 to your Discord, so they show in My profile, with your Discord name and picture by them on the boards. A moderator checks that they’re yours first, and may message you on Discord to ask for proof, like an old screenshot or clip.",
   "claim.button": "This is me",
   "claim.waiting": "Waiting for a moderator to check that these runs are yours.",
-  "claim.declined": "A moderator turned down your claim to these runs. If you think that’s a mistake, open a ticket on our Discord.",
+  "claim.declined": "A moderator turned down your claim to these runs. If you think that’s a mistake, <a>open a ticket on our Discord</a>.",
   "claim.taken": "These runs are already linked to someone’s Discord.",
   "claim.rate": "That’s a lot at once. Wait a moment, or until a moderator checks the ones you’ve sent.",
   "claim.maybe": "Were you {name} before 2026-04-29? Those runs aren’t linked to anyone yet.",
@@ -4537,7 +4537,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "adm.blocked": "Blocked players",
   "adm.blockedNone": "Nobody is blocked right now.",
   "adm.blockedOn": "Blocked by {name} on {date}",
-  "adm.youBlocked": "A moderator stopped you from sending runs, courses, and legacy run claims. If you think that’s a mistake, open a ticket on our Discord.",
+  "adm.youBlocked": "A moderator stopped you from sending runs, courses, and legacy run claims. If you think that’s a mistake, <a>open a ticket on our Discord</a>.",
   "adm.last": "Last changed by {name} on {date}",
   "adm.saved": "Saved. Everyone sees it within a few minutes.",
   "run.up": "On the board",
@@ -4616,7 +4616,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "sub.err.login": "You’ve been signed out. Sign in with Discord again, then send your run.",
   "sub.err.rate": "You’ve sent a few runs in a row. Please wait a minute, then try again.",
   "sub.err.off": "Couldn’t send your run just now. Try again in a minute.",
-  "sub.err.removed": "A moderator took this run off the boards, so it can’t be sent again. If you think that’s a mistake, open a ticket on our Discord.",
+  "sub.err.removed": "A moderator took this run off the boards, so it can’t be sent again. If you think that’s a mistake, <a>open a ticket on our Discord</a>.",
   "sub.err.net": "Your run couldn’t be sent. Check your connection and try again.",
   "dc.voice": "{channel} · {count} in voice",
   "dc.voiceMore": "+{count} more",
@@ -4779,7 +4779,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "ed.err.no-export": "That log has no course in it. Host the course maker with the game’s log file on (Options → Gameplay → General: Enable Workshop Inspector and Enable Workshop Inspector Log File), then pick that match’s log.",
   "ed.err.export-incomplete": "Couldn’t read the course in that log. Host the course maker again and pick that match’s log.",
   "ed.err.export-blank": "That course has no start and finish yet. Place them in the course maker first (Checkpoints → Place Start, then Place End).",
-  "ed.err.export-broken": "Line {line} of that log is cut off or changed: “{text}”. Copy the whole log again, or pick its file instead. If it’s the same there, open a ticket on our Discord with the log file, and take that line out to go on without it.",
+  "ed.err.export-broken": "Line {line} of that log is cut off or changed: “{text}”. Copy the whole log again, or pick its file instead. If it’s the same there, <a>open a ticket on our Discord</a> with the log file, and take that line out to go on without it.",
+  "ticket.join": "join it first",
   "ed.err.code": "Couldn’t find a Ballkour course in that code. Copy the whole Workshop code again.",
   "ed.err.data": "That course data has a mistake in it:",
   "ed.err.noData": "Those details have no course data in them, so there’s no course to make.",
@@ -5179,16 +5180,26 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // Its address, in the language of this one if it has one (?lang=)
   const makeCourseUrl = () => { const l = langParam(); return l ? `/make-course?lang=${l}` : "/make-course"; };
   const outLink = (href, text) => `<a href="${href}" target="_blank" rel="noopener">${esc(text)}</a>`;
+  // Where players open a ticket on our Discord (TICKETS_CHANNEL in cloudflare/worker.js, for Ballkyrie's messages). Every
+  // text that says to open one has <a> and </a> around those words, and goes through withLinks or safeHtml, which
+  // make them this link (user, 2027-01-01). It only opens for who's in our Discord already, so the invite comes after it
+  // in brackets.
+  const TICKETS_URL = "https://discord.com/channels/1212553452283101245/1498944426901508106";
+  const INVITE_URL = "https://discord.gg/Skz6cg9rbR";
+  const withLinks = (s) => esc(s).replace(/&lt;a&gt;(.+?)&lt;\/a&gt;/g, (m, words) => {
+    const [open, close] = /^(ja|zh)/.test(lang) ? ["（", "）"] : [" (", ")"];
+    return `<a href="${TICKETS_URL}" target="_blank" rel="noopener">${words}</a>${open}${outLink(INVITE_URL, t("ticket.join"))}${close}`;
+  });
   // The log's letters have a {help…} after some words, which becomes a ? (see "What the log's numbers can be"),
   // kept on its word's line with the word's last letter
-  const safeHtml = (s) => esc(s).replace(/&lt;(\/?)(b|code|kbd)&gt;/g, "<$1$2>")
+  const safeHtml = (s) => withLinks(s).replace(/&lt;(\/?)(b|code|kbd)&gt;/g, "<$1$2>")
     .replace(/(\P{M}\p{M}*)\{help(\w+)\}/gu, (m, last, what) => `<span class="log-word">${last}<button class="log-help" type="button" data-log-help="${what}" aria-expanded="false" aria-label="${esc(t("lk.help"))}">?</button></span>`)
     .replace("{overwatch}", () => outLink("https://overwatch.blizzard.com/", t("foot.overwatch")))
     .replace("{blizzard}", () => outLink("https://www.blizzard.com/", "Blizzard Entertainment"))
     .replace("ballkour.com/make-course", (m) => outLink(makeCourseUrl(), m));
-  // The English is already on the page, but its {overwatch}, {blizzard}, and ballkour.com/make-course still need their
+  // The English is already on the page, but its {overwatch}, {blizzard}, ballkour.com/make-course, and <a> still need their
   // links, and its {help…} their ?
-  $$("[data-i18n-html]").forEach((el) => { if (/\{(overwatch|blizzard|help\w+)\}|ballkour\.com\/make-course/.test(el.innerHTML)) el.innerHTML = safeHtml(EN[el.dataset.i18nHtml]); });
+  $$("[data-i18n-html]").forEach((el) => { if (/\{(overwatch|blizzard|help\w+)\}|ballkour\.com\/make-course|<a>/.test(el.innerHTML)) el.innerHTML = safeHtml(EN[el.dataset.i18nHtml]); });
 
   function applyStatic() {
     $$("[data-i18n]").forEach((el) => { el.textContent = t(el.dataset.i18n); });
@@ -10347,7 +10358,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const tooBig = j.build.elements > 32768;
     return status + `<p class="cc-paste" data-path-icon="paste-settings">${safeHtml(t("cc.paste"))}</p>` +
       // To play has no warning to say this, as To edit and To move the lobby do (user, 2026-12-31)
-      (ccCodeFor() === "play" ? `<p class="cc-paste">${esc(t("sc.codeRefused"))}</p>` : "") +
+      (ccCodeFor() === "play" ? `<p class="cc-paste">${withLinks(t("sc.codeRefused"))}</p>` : "") +
       `<div class="cc-build"><span class="cc-meta${tooBig ? " too-big" : ""}">${esc(t("cc.elements", { count: j.build.elements.toLocaleString(htmlLang()) }))}</span>` +
       `<button class="btn btn-primary" type="button" data-cc-copy>${icon("copy")}<span>${esc(t("cc.copy"))}</span></button>` +
       `<button class="btn" type="button" data-cc-download>${icon("download")}<span>${esc(t("cc.download"))}</span></button>` +
@@ -11285,10 +11296,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (sent && sent.status === "pending") {
       return `<p class="pl-claim" role="status"><span class="pl-dcp-ok">${icon("check")}</span><span class="pl-claim-text">${esc(t("claim.waiting"))}</span></p>`;
     }
-    if (sent) return `<p class="pl-claim"><span class="pl-claim-text">${esc(t("claim.declined"))}${sent.reason ? `<br>${esc(t("run.why", { reason: sent.reason }))}` : ""}</span></p>`;
+    if (sent) return `<p class="pl-claim"><span class="pl-claim-text">${withLinks(t("claim.declined"))}${sent.reason ? `<br>${esc(t("run.why", { reason: sent.reason }))}` : ""}</span></p>`;
     return `<div class="pl-claim"><p class="pl-claim-text"><b>${esc(t("claim.title"))}</b> ${esc(t("claim.what"))}</p>` +
       `<button class="btn btn-sm btn-primary" type="button" data-claim="${esc(name)}">${icon("link")}<span>${esc(t("claim.button"))}</span></button>` +
-      (claimNote ? `<p class="pl-claim-note" role="alert">${esc(t(claimNote))}</p>` : "") + `</div>`;
+      (claimNote ? `<p class="pl-claim-note" role="alert">${withLinks(t(claimNote))}</p>` : "") + `</div>`;
   }
   // Their own panel: the legacy names nobody has linked yet that are the same as a name on their runs now (unless a
   // moderator turned their claim to it down)
@@ -11337,7 +11348,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   const isLocked = () => !!me && typeof me.locked === "string";
   const lockedHtml = () => `<span class="pl-admin-hint">${esc(t("name.locked"))}</span>`;
   const shownLink = (key) => "ballkour.com/profile/" + linkOf(key);
-  const blockedHtml = () => (me && me.blocked ? `<div class="pl-claim"><p class="pl-claim-text">${esc(t("adm.youBlocked"))}</p></div>` : "");
+  const blockedHtml = () => (me && me.blocked ? `<div class="pl-claim"><p class="pl-claim-text">${withLinks(t("adm.youBlocked"))}</p></div>` : "");
   function linkHtml() {
     if (!loginOn) return "";
     const x = LINKS.get(me.id);
@@ -13486,7 +13497,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (!scEx) return;
     p.className = `sc-found ${scEx.error ? "err" : "ok"}`;
     const count = (n) => n.toLocaleString(htmlLang()), kinds = (scEx.objects || []).filter(([, k]) => k);
-    p.innerHTML = scEx.error ? `${icon("alert")}<span>${esc(scExWrong())}</span>`
+    p.innerHTML = scEx.error ? `${icon("alert")}<span>${withLinks(scExWrong())}</span>`
       : `${icon("check")}<span>${[
         // It ends in a colon for the kinds of object listed under it, which comes off when there are none
         scEx.cps !== undefined && esc(t("sc.found", { cps: count(scEx.cps), hints: count(scEx.hints), objects: count(kinds.reduce((n, [, k]) => n + k, 0)), map: scEx.mapName || "?" }).replace(kinds.length ? "" : /\s*[:：]$/, "")),
@@ -14406,7 +14417,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       `<span class="field-hint">${esc(t(scDelKey("sc.delHint"), { days: RESTORE_DAYS }))}</span>` +
       `<label class="field-label" for="sc-del-reason-${where}">${esc(t(theirs ? "sc.delReason" : "sc.delReasonNeeded"))}</label>` +
       `<textarea id="sc-del-reason-${where}" rows="2" maxlength="300" data-sc-del-reason>${esc(scDel.reason)}</textarea>` +
-      (scDel.err ? `<p class="sc-del-err" role="alert">${esc(scDel.err)}</p>` : "") +
+      (scDel.err ? `<p class="sc-del-err" role="alert">${withLinks(scDel.err)}</p>` : "") +
       `<div class="sc-del-act"><button class="btn btn-sm sc-del-yes" type="button" data-sc-del-yes${left ? " disabled" : ""}>${icon("x")}` +
         `<span>${esc(left ? t(scDelKey("sc.delWait"), { s: left }) : t(scDelKey("sc.del")))}</span></button>` +
       `<button class="btn btn-sm" type="button" data-sc-del-no>${esc(t("rev.cancel"))}</button></div></div>`;
@@ -14535,7 +14546,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const ask = t("sc.restoreAsk", { n: c.n, map: mapFlagged(c), name: c.name });
     return `<div class="sc-del sc-sure-box" role="group" aria-label="${esc(ask)}"><p class="sc-del-q">${esc(ask)}</p>` +
       `<span class="field-hint">${esc(t(c.back && c.back.status === "hidden" ? "sc.restoreHidden" : "sc.restoreHint"))}</span>` +
-      (err ? `<p class="sc-del-err" role="alert">${esc(err)}</p>` : "") +
+      (err ? `<p class="sc-del-err" role="alert">${withLinks(err)}</p>` : "") +
       `<div class="sc-del-act"><button class="btn btn-sm btn-primary" type="button" data-sc-restore-yes${off}>${icon("undo")}<span>${esc(t("sc.restore"))}</span></button>` +
       `<button class="btn btn-sm" type="button" data-sc-restore-no${off}>${esc(t("rev.cancel"))}</button></div></div>`;
   }
@@ -15252,7 +15263,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
 
   // Whether there's an export (pasted, from a file, or typed in as course data) that can't be used, and what's wrong
   const scLogBad = () => !scLog && !scLobby && !(scEx && scEx.same) && (!!(scEx && scEx.error) || !!scf("log").value.trim());
-  const scLogBadText = () => esc(scExWrong());
+  const scLogBadText = () => withLinks(scExWrong());
   // Preview: the form's changes checked as Publish changes checks them, then the course with them in the Get code dialog
   scf("preview").addEventListener("click", async () => {
     const editing = scEdit;
@@ -15742,7 +15753,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (out.error === "login") signedIn(null);
     const msg = out.error === "same" ? t("sc.err.sameApproved", { n: out.n || "" })
       : t({ step: "sc.err.step", reason: "sc.err.stepReason", moved: "sc.err.moved", lost: "sc.err.lost" }[out.error] || SC_ERRORS[out.error] || "sc.err.off", namesOut(out));
-    scShow("err", esc(msg));
+    scShow("err", withLinks(msg));
   });
   scForm.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -15851,7 +15862,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       : out.error === "same" ? t(out.status === "approved" ? "sc.err.sameApproved" : "sc.err.same", { n: out.n || "" })
       : out.error === "big" ? t("sc.err.big", { count: build.elements.toLocaleString(htmlLang()), max: SC_LIMIT.toLocaleString(htmlLang()) })
       : t(SC_ERRORS[out.error] || "sc.err.off", namesOut(out));
-    scShow("err", esc(msg), SC_FIELDS[out.error]);
+    scShow("err", withLinks(msg), SC_FIELDS[out.error]);
   });
 
   // Every course's line (courses.json on the data branch), and the ones sent from this page since it loaded
@@ -16854,7 +16865,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     function showStatus(el, st) {
       const text = st.error ? t(`ed.err.${st.error.key}`, st.error.vars) : st.step === "done" ? t(st === state && state.run === "lobby" ? "ed.readyLobby" : "ed.ready") : st.step ? t(`ed.step.${st.step}`) : "";
       el.className = `sub-status field-wide${st.error ? " err" : st.step === "done" ? " ok" : ""}`;
-      el.textContent = text;
+      el.innerHTML = withLinks(text);
       if (st.error && st.error.detail) el.append(Object.assign(document.createElement("pre"), { textContent: st.error.detail }));
     }
     function showBuild(el, b) {
@@ -17197,7 +17208,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       const p = mc("data-said");
       p.hidden = !key;
       p.className = `sc-found ${wrong ? "err" : "ok"}`;
-      p.innerHTML = key ? `${icon(wrong ? "alert" : "check")}<span>${esc(t(key, vars))}</span>` : "";
+      p.innerHTML = key ? `${icon(wrong ? "alert" : "check")}<span>${withLinks(t(key, vars))}</span>` : "";
       dataBox.hidden = true;
       dataBox.value = "";
     }
@@ -17438,7 +17449,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       const wipSaid = wipEl(`${wipPart}-said`);
       wipSaid.hidden = !kind;
       wipSaid.className = `sc-found ${kind}`;
-      wipSaid.innerHTML = kind ? `${icon(kind === "ok" ? "check" : "alert")}<span>${esc(t(key, vars))}</span>` : "";
+      wipSaid.innerHTML = kind ? `${icon(kind === "ok" ? "check" : "alert")}<span>${withLinks(t(key, vars))}</span>` : "";
     }
     async function askWip(body, id, key, steps) {
       try {
@@ -17612,7 +17623,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
         const err = wipAsk.id === c.id && wipAsk.act === "restore" && wipAsk.err;
         return wipCard(c, `<p class="mc-text">${esc(t("wip.goneAt", { date: dayOf(c.gone.at), until: dayOf(c.gone.until) }))}</p>` +
           `<span class="rev-line"><button class="btn btn-sm" type="button" data-wip-restore="${esc(c.id)}" aria-label="${esc(t("wip.restoreLabel", { name: c.name }))}"${wipBusy ? " disabled" : ""}>${icon("undo")}<span>${esc(t("wip.restore"))}</span></button></span>` +
-          (err ? `<p class="sc-found err" role="alert">${icon("alert")}<span>${esc(t(err, { max: WIP_MAX }))}</span></p>` : ""));
+          (err ? `<p class="sc-found err" role="alert">${icon("alert")}<span>${withLinks(t(err, { max: WIP_MAX }))}</span></p>` : ""));
       };
       return `<details class="wip-gone"${was && was.open ? " open" : ""}><summary><span>${esc(t("wip.gone"))}</span><span class="rev-count">${wipGone.length}</span>${icon("chev", "icon chev")}</summary><ul class="rev-list">${wipGone.map(row).join("")}</ul></details>`;
     }
@@ -17639,7 +17650,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
               `<button class="btn btn-sm" type="button" data-wip-no="${esc(c.id)}"${wipBusy ? " disabled" : ""}><span>${esc(t("rev.cancel"))}</span></button></div>`
             : `<span class="rev-line">` +
               btn("open", "pencil", "wip.open", "wip.openLabel") + (c.mine ? btn("delete", "x", "wip.delete", "wip.deleteLabel") : "") + `</span>`) +
-          (asked && wipAsk.err ? `<p class="sc-found err" role="alert">${icon("alert")}<span>${esc(t(wipAsk.err))}</span></p>` : "") +
+          (asked && wipAsk.err ? `<p class="sc-found err" role="alert">${icon("alert")}<span>${withLinks(t(wipAsk.err))}</span></p>` : "") +
           (c.key ? `<div class="wip-link"><span>${esc(t("wip.link"))}</span><div class="own-link split"><button class="link-copy" type="button" data-copy="${esc(location.origin + wipUrl(c.key))}">` +
             `<span class="sr-only">${esc(t("dc.copyLink"))}</span>` +
             // Hidden, the link is still there out of sight, for the copy button to select when the browser won't copy it
@@ -19083,7 +19094,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       } else {
         const err = typeof out.error === "string" ? out.error : "";
         if (err === "login") signedIn(null);
-        showStatus("err", esc(t(err === "blocked" ? "adm.youBlocked" : FIELDS.includes(err) || ["login", "rate", "removed"].includes(err) ? errKey(err) : "sub.err.off")), FIELDS.includes(err) ? err : null);
+        showStatus("err", withLinks(t(err === "blocked" ? "adm.youBlocked" : FIELDS.includes(err) || ["login", "rate", "removed"].includes(err) ? errKey(err) : "sub.err.off")), FIELDS.includes(err) ? err : null);
       }
     } catch (err) {
       showStatus("err", esc(t("sub.err.net")));
@@ -19609,7 +19620,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
               : field("miss", "sub.miss", String(r.mistakes), `type="number" inputmode="numeric" min="0" max="9999" step="1"`)) +
             field("video", "sub.video", r.video || "", `type="url" inputmode="url" maxlength="300" spellcheck="false"`, true)
           : act === "off" ? field("reason", "run.reason", "", `maxlength="300" dir="auto"`, true) : "") +
-        (err ? `<p class="pl-claim-note" id="run-own-err" role="alert">${esc(t(err))}</p>` : "") +
+        (err ? `<p class="pl-claim-note" id="run-own-err" role="alert">${withLinks(t(err))}</p>` : "") +
         `<div class="pl-url-go">` + (act === "fix" ? btn(`type="submit"`, "check", "link.save", " btn-primary")
           : btn(`type="submit"`, "x", act === "back" ? "run.yesBack" : "run.yesOff", " btn-warn")) +
         btn(`type="button" data-own-cancel`, "x", "rev.cancel") + `</div></form>`;
@@ -19632,7 +19643,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       if (runId !== x.run.id) return;
       const err = out.error === "video" && !body.video ? "sub.err.videoTop10" : RUN_ERRORS[out.error] || "rev.fail";
       if (runOwn) { runOwn.err = err; runOwn.bad = out.error; renderRunOwn(`[name="${CSS.escape(String(out.error || ""))}"], [type="submit"]`); }
-      else { renderRunOwn("[data-own]"); renderRunCheck(esc(t(err))); }
+      else { renderRunOwn("[data-own]"); renderRunCheck(withLinks(t(err))); }
       return;
     }
     runOwn = null;
