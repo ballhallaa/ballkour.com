@@ -2891,10 +2891,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
               <span class="cc-meta"></span>
               <div class="sc-file-row">
                 <button class="btn btn-sm" type="button" data-mc-make="editor" data-i18n="ed.makeNew">Make course maker code</button>
-                <!-- Left of Copy with its icon, as under a preview's To edit (see ccResultHtml) -->
-                <button class="btn btn-sm" type="button" id="mc-reimport" data-mc-reimport><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg><span data-i18n="ed.reimport">Reimport</span></button>
                 <button class="btn btn-sm" type="button" data-mc-copy><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span data-i18n="ed.copy">Copy</span></button>
                 <button class="btn btn-sm" type="button" data-mc-download><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span data-i18n="ed.download">Download</span></button>
+                <!-- Last, as it comes after playing the code (user, 2026-12-31), as under a preview's To edit (see ccResultHtml) -->
+                <button class="btn btn-sm" type="button" id="mc-reimport" data-mc-reimport><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg><span data-i18n="ed.reimport">Reimport</span></button>
               </div>
             </div>
             <!-- The lobby finder (the game's src/engine/lobby-finder.opy), then its log back for codes with the lobby where
@@ -10074,11 +10074,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       // To play has no warning to say this, as To edit and To move the lobby do (user, 2026-12-31)
       (ccCodeFor() === "play" ? `<p class="cc-paste">${esc(t("sc.codeRefused"))}</p>` : "") +
       `<div class="cc-build"><span class="cc-meta${tooBig ? " too-big" : ""}">${esc(t("cc.elements", { count: j.build.elements.toLocaleString(htmlLang()) }))}</span>` +
-      // Under Preview's To edit, Make a course's Reimport: back to the form's Export, for the log of the game it's for.
-      // Without a preview, Edit course does that.
-      (ccPreview && ccCodeFor() === "edit" ? `<button class="btn" type="button" data-cc-reimport>${icon("upload")}<span>${esc(t("ed.reimport"))}</span></button>` : "") +
       `<button class="btn btn-primary" type="button" data-cc-copy>${icon("copy")}<span>${esc(t("cc.copy"))}</span></button>` +
-      `<button class="btn" type="button" data-cc-download>${icon("download")}<span>${esc(t("cc.download"))}</span></button></div>`;
+      `<button class="btn" type="button" data-cc-download>${icon("download")}<span>${esc(t("cc.download"))}</span></button>` +
+      // Under Preview's To edit, Make a course's Reimport: back to the form's Export, for the log of the game it's for.
+      // Without a preview, Edit course does that. Last, as it comes after playing the code (user, 2026-12-31).
+      (ccPreview && ccCodeFor() === "edit" ? `<button class="btn" type="button" data-cc-reimport>${icon("upload")}<span>${esc(t("ed.reimport"))}</span></button>` : "") + `</div>`;
   }
   /* Copy details: the course as text, for anyone, on every course (user, 2026-12-30), as its Edit form's Copy details
      has it, to build on in Make a course or read. It's with To edit and To move the lobby, not To play (user, 2026-12-30). It's made from the course as it's saved now (/data/details/<n>.json),
