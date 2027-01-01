@@ -72,11 +72,72 @@ test("a save over one that changed since it was opened is turned down, unless it
   assert.deepEqual([over.v, over.name], [3, "Sky 3"]);
 });
 
-test("deleting it takes it off the list and its text off the branch", async () => {
-  const site = makeSite(), a = await save(site, PLAYER), b = await save(site, PLAYER, { name: "Sea" });
-  assert.deepEqual((await site.post(API, PLAYER, { action: "delete", id: a.id })).body.courses.map((c) => c.id), [b.id]);
+test("a deleted one can be restored by its owner and the makers it tags, whole", async () => {
+  const site = makeSite(), a = await save(site, PLAYER, tagged), b = await save(site, PLAYER, { name: "Sea" });
+  await save(site, OTHER, { ...tagged, id: a.id, v: 1, name: "Sky 2", text: TEXT.replace("mine", "newer") });
+  const [had] = await list(site, OTHER), key = `${API}?key=${had.key}`;
+  const { body } = await site.post(API, PLAYER, { action: "delete", id: a.id });
+  assert.deepEqual([body.courses.map((c) => c.id), body.deleted.map((c) => [c.id, c.name, c.mine, c.key])], [[b.id], [[a.id, "Sky 2", true, undefined]]]);
+  const { at, until } = body.deleted[0].gone;
+  assert.equal(Date.parse(until) - Date.parse(at), 90 * 864e5);
+  // Meanwhile it can't be opened, saved, or looked at, and only its makers know of it
+  assert.deepEqual([(await open(site, PLAYER, a.id)).status, (await site.ask("GET", key)).status, (await site.post(API, OTHER, wip({ ...tagged, id: a.id, v: 2 }))).body], [404, 404, { error: "gone" }]);
+  for (const who of [MOD, ADMIN]) {
+    assert.deepEqual((await site.ask("GET", API, { as: who })).body, { courses: [] });
+    assert.deepEqual((await site.post(API, who, { action: "restore", id: a.id })).body, { error: "gone" });
+  }
+  const seen = (await site.ask("GET", API, { as: OTHER })).body;
+  assert.deepEqual([seen.courses, seen.deleted.map((c) => [c.id, c.mine, c.from.name])], [[], [[a.id, false, "Player"]]]);
+  assert.doesNotMatch(JSON.stringify(seen), /\d{17}/);
+  const back = await site.post(API, OTHER, { action: "restore", id: a.id });
+  assert.deepEqual([back.status, back.body], [200, { courses: [had] }]);
+  assert.match((await open(site, PLAYER, a.id)).body.text, /newer/);
+  assert.equal((await site.ask("GET", key)).status, 200);
+  assert.equal((await step(site, PLAYER, a.id, 2)).body.text, TEXT);
+  assert.deepEqual((await site.post(API, PLAYER, { action: "restore", id: a.id })).body, { error: "gone" });
+  assert.doesNotMatch(JSON.stringify(site.read("wip-courses.json", PRIVATE_REPO)), /deletedAt/);
+});
+
+test("after 90 days a deleted one can't be restored, and the daily run takes it and its texts out", async () => {
+  const site = makeSite(), DAY = 864e5, old = await save(site, PLAYER), newer = await save(site, PLAYER, { name: "Sea" });
+  await save(site, PLAYER, { id: old.id, v: 1, name: "Sky 2", text: TEXT.replace("mine", "newer") });
+  await site.post(API, PLAYER, { action: "delete", ids: [old.id, newer.id] });
+  assert.equal(texts(site).length, 3);
+  const ago = (days) => new Date(Date.now() - days * DAY).toISOString(), deletedAt = { [old.id]: ago(90.01), [newer.id]: ago(89.9) };
+  const data = site.read("wip-courses.json", PRIVATE_REPO);
+  for (const c of data.deleted) c.deletedAt = deletedAt[c.id];
+  site.write("wip-courses.json", data, PRIVATE_REPO);
+  site.remember(KEPT, JSON.stringify(data));
+  assert.deepEqual((await site.ask("GET", API, { as: PLAYER })).body.deleted.map((c) => c.id), [newer.id]);
+  assert.deepEqual((await site.post(API, PLAYER, { action: "restore", id: old.id })).body, { error: "gone" });
+  // When its texts can't be taken out, it's left for the next day
+  site.intercept = (url, init) => (url.pathname === "/graphql" && init.body.includes("createCommitOnBranch") ? new Response("no", { status: 500 }) : null);
+  await quietly(() => site.cron("0 0 * * *"));
+  assert.equal(site.read("wip-courses.json", PRIVATE_REPO).deleted.length, 2);
+  site.intercept = null;
+  await quietly(() => site.cron("0 0 * * *"));
+  assert.deepEqual(site.read("wip-courses.json", PRIVATE_REPO).deleted.map((c) => c.id), [newer.id]);
   assert.equal(texts(site).length, 1);
-  assert.equal((await open(site, PLAYER, a.id)).status, 404);
+  // Nothing to clear out, nothing saved
+  const commits = site.commits.length;
+  await quietly(() => site.cron("0 0 * * *"));
+  assert.equal(site.commits.length, commits);
+  assert.deepEqual((await site.post(API, PLAYER, { action: "restore", id: newer.id })).body.courses.map((c) => c.id), [newer.id]);
+});
+
+test("one can't be restored while its owner has as many as there can be, and only their last 100 deleted ones are kept", async () => {
+  const site = makeSite(), c = await save(site, PLAYER, tagged), extra = await save(site, PLAYER, { name: "Sea" });
+  await site.post(API, PLAYER, { action: "delete", id: c.id });
+  const data = site.read("wip-courses.json", PRIVATE_REPO), [gone] = data.deleted;
+  data.courses = Array.from({ length: 50 }, (_, i) => ({ ...data.courses[0], id: i ? `x${i}` : extra.id }));
+  data.deleted = [gone, { ...gone, id: "theirs", owner: MOD.id }, ...Array.from({ length: 99 }, (_, i) => ({ ...gone, id: `y${i}`, file: `y${i}` }))];
+  site.write("wip-courses.json", data, PRIVATE_REPO);
+  for (const who of [PLAYER, OTHER]) assert.deepEqual((await site.post(API, who, { action: "restore", id: c.id })).body, { error: "full" });
+  assert.equal(texts(site).length, 2);
+  await site.post(API, PLAYER, { action: "delete", ids: [extra.id] });
+  const ids = site.read("wip-courses.json", PRIVATE_REPO).deleted.map((x) => x.id);
+  assert.deepEqual([ids.length, ids.includes(c.id), ids.includes("theirs"), ids.at(-1)], [101, false, true, extra.id]);
+  assert.equal(texts(site).length, 1);
 });
 
 test("someone tagged can add makers and take themselves out, but nobody else", async () => {
@@ -127,19 +188,16 @@ test("the list says where a moved lobby is, for one saved before its line had it
   assert.equal(reads, 1);
 });
 
-test("several can be deleted at once, with every version's text, in one commit", async () => {
+test("several can be deleted at once, in one commit, and keep their texts", async () => {
   const site = makeSite(), a = await save(site, PLAYER), b = await save(site, PLAYER, { name: "Sea" }), kept = await save(site, PLAYER, { name: "Kept" });
   await save(site, PLAYER, { id: a.id, v: 1, name: "Sky 2", text: TEXT.replace("mine", "newer") });
   assert.equal(texts(site).length, 4);
-  // One that's gone already doesn't stop the rest, and neither does something saved in between
+  // One that's gone already doesn't stop the rest
   const before = site.commits.length;
-  let moved = false;
-  site.intercept = (url, init) => { if (!moved && url.pathname === "/graphql" && init.body.includes("createCommitOnBranch")) { moved = true; site.write("other.json", {}, PRIVATE_REPO); } return null; };
   const { status, body } = await site.post(API, PLAYER, { action: "delete", ids: [a.id, b.id, a.id, "0".repeat(12)] });
-  assert.deepEqual([status, body.courses.map((c) => c.id), moved], [200, [kept.id], true]);
-  assert.equal(texts(site).length, 1);
-  assert.equal((await open(site, PLAYER, kept.id)).body.text, TEXT);
-  assert.deepEqual(site.commits.slice(before).map((c) => [c.message, c.files.length]), [["chore: delete 2 WIP courses", 1], ["chore: take out deleted WIP courses' texts", 3]]);
+  assert.deepEqual([status, body.courses.map((c) => c.id), body.deleted.map((c) => c.id).sort()], [200, [kept.id], [a.id, b.id].sort()]);
+  assert.equal(texts(site).length, 4);
+  assert.deepEqual(site.commits.slice(before).map((c) => [c.message, c.files.length]), [["chore: delete 2 WIP courses", 1]]);
 });
 
 test("deleting several takes all of them being yours", async () => {
@@ -158,6 +216,8 @@ test("a published one only leaves the list when nobody saved it since", async ()
   assert.deepEqual((await site.post(API, PLAYER, { action: "delete", id: c.id, v: 1 })).body, { error: "changed" });
   assert.equal((await list(site, PLAYER)).length, 1);
   assert.deepEqual((await site.post(API, PLAYER, { action: "delete", id: c.id, v: 2 })).body, { courses: [] });
+  // It's a course now, so it isn't kept to restore
+  assert.deepEqual(texts(site), []);
 });
 
 test("when GitHub doesn't take the list, the save says so and leaves nothing behind", async () => {
@@ -549,8 +609,8 @@ test("undo and redo go back and forth through its versions, whoever's allowed to
   await step(site, PLAYER, c.id, 7);
   const next = await save(site, PLAYER, { ...tagged, id: c.id, v: 8, name: "Sky 4" });
   assert.deepEqual([next.undo, next.redo, texts(site).length], [true, undefined, 3]);
-  // Deleting it takes all of them
-  await site.post(API, PLAYER, { action: "delete", id: c.id });
+  // Once it's published, all of them go
+  await site.post(API, PLAYER, { action: "delete", id: c.id, v: 9 });
   assert.deepEqual(texts(site), []);
 });
 

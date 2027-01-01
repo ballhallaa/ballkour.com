@@ -3237,7 +3237,8 @@ const detailsJson = (env, ctx, n) => cached(`details-${n}-${dataBranch(env)}`, D
 /* ---------- WIP courses ----------
    Courses people are still making, saved from Make a course to come back to. Only whoever saved one first (its owner) and
    the makers it tags (see readMakers) can see, open, or save it, not even admins; only its owner can delete it, and a
-   tag taken off takes that away. For anyone else it's "gone", the same as one that was never there. Someone it newly tags
+   tag taken off takes that away. A deleted one can be restored for WIP_DAYS days (user, 2027-01-01), by its owner and the
+   makers it tags: see "deleted" below. For anyone else it's "gone", the same as one that was never there. Someone it newly tags
    gets a DM from Ballkyrie (user, 2026-12-29), as a ping in a channel would show everyone there's a course coming.
    So does whoever saves a new one, and each save after that
    sends its owner and the makers it tags what changed, whoever saved it included (user, 2026-12-29, see wipEditPost),
@@ -3255,7 +3256,12 @@ const detailsJson = (env, ctx, n) => cached(`details-${n}-${dataBranch(env)}`, D
                         who got the DM, so a tag taken off and put back doesn't send another], links: how many new links
                         it was given (left out for none), undo and redo: [wipStep] (the versions Undo and Redo go to, the
                         nearest one last, up to WIP_STEPS each, left out for none), did: { at, by, byName } (who saved
-                        this version and when, after an undo or a redo, as at and by are that one's) }] }, one a line
+                        this version and when, after an undo or a redo, as at and by are that one's) }],
+                        "deleted": [the same, and deletedAt] }, one a line. Deleting one moves its line there and keeps its
+                        texts, so it comes back whole: its versions for Undo and its private link too, which doesn't work
+                        meanwhile. After WIP_DAYS days nobody can restore it, and the daily cron takes out its texts and
+                        its line (clearWips). Only the last WIP_DELETED_MAX someone deleted are kept, as GitHub's API only
+                        reads the list up to 1 MB. One that's published isn't kept: it's a course now.
      wip-courses/<owner's Discord ID>/<file>.txt   its details as text, as Make a course has them, never compiled here
    Each save is a new file, and its line then names that one, so a save never half happens and two at once can't mix. The
    file before it stays for Undo, and is deleted once no step names it (it's still in the repo's history).
@@ -3263,7 +3269,9 @@ const detailsJson = (env, ctx, n) => cached(`details-${n}-${dataBranch(env)}`, D
    change"), but with no reason needed: they swap its line's fields and its text for the version before, or the one that
    was undone, which its owner and makers get a DM about too. A new save clears what could be redone, and one that changes
    nothing isn't a step.
-     GET  /api/wip-courses           → { courses: [wipLine] }, newest first: theirs, and the ones that tag them
+     GET  /api/wip-courses           → { courses: [wipLine], deleted }, newest first: theirs, and the ones that tag them.
+                             deleted: the ones that can be restored, last deleted first, each with gone: { at, until }, left out
+                             for none. It comes with courses everywhere below too.
      GET  /api/wip-courses?id=<id>   → { course, text }
      GET  /api/wip-courses?id=<id>&steps=1 → { v, undo, redo }: what the last change did, and what a redo would do, each
                              { at (when it was saved, or undone), was (for undo) or next (for redo): the version that one goes
@@ -3279,11 +3287,14 @@ const detailsJson = (env, ctx, n) => cached(`details-${n}-${dataBranch(env)}`, D
                              { action: "delete", id, v (once it's published: only if nobody saved it since) } → { courses }
                              { action: "delete", ids: [up to MAX_WIP] } (several at once) → { courses }. All of them or none, but
                              one that's gone already doesn't stop the rest.
+                             { action: "restore", id } (a deleted one) → { courses }
      or { error }: login, gone, mine (only its owner can delete it or give it a new link), changed (with course: someone saved it since v),
      makers (with names: someone tagged would take these other makers out, see takenOut), step (nothing to undo or redo),
-     full (MAX_WIP), big, rate, bad, or off */
+     full (MAX_WIP, its owner's when restoring), big, rate, bad, or off */
 const WIP_FILE = "wip-courses.json";
 const MAX_WIP = 50; // that one person owns
+const WIP_DAYS = 90; // that a deleted one can be restored for. index.html has it too.
+const WIP_DELETED_MAX = 100; // kept for each owner, the last ones they deleted
 const WIP_NAME_MAX = 60;
 const WIP_STEPS = 10; // back, and as many forward. Each is about 300 bytes on the list, which GitHub's API reads up to 1 MB of.
 const WIP_WHY_MAX = 2000; // index.html has it too. It fits in a DM whole, with a \ on every letter (see mdSafe).
@@ -3300,10 +3311,22 @@ function loadWip(raw) {
   let data;
   try { data = raw === null || raw === undefined ? {} : JSON.parse(raw); } catch (e) { throw new Error("it isn't valid JSON"); }
   if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("it isn't a JSON object");
-  data.courses = Array.isArray(data.courses) ? data.courses.filter((c) => c && typeof c === "object") : [];
+  for (const k of ["courses", "deleted"]) data[k] = Array.isArray(data[k]) ? data[k].filter((c) => c && typeof c === "object") : [];
   return data;
 }
-const dumpWip = (data) => `{\n  "courses": [${data.courses.length ? "\n" + data.courses.map((c) => "    " + JSON.stringify(c)).join(",\n") + "\n  " : ""}]\n}\n`;
+const dumpWip = (data) => `{\n${["courses", "deleted"].map((k) => `  "${k}": [${data[k].length ? "\n" + data[k].map((c) => "    " + JSON.stringify(c)).join(",\n") + "\n  " : ""}]`).join(",\n")}\n}\n`;
+// When a deleted one can't be restored any more, and whether it still can
+const wipUntil = (c) => new Date(Date.parse(c.deletedAt) + WIP_DAYS * 864e5);
+const canRestore = (c, now = Date.now()) => wipUntil(c) > now;
+/* Moves lines (all owner's) to the deleted ones → the texts of the ones there's no more room for (see WIP_DELETED_MAX),
+   which leave the list */
+function binWips(data, lines, owner) {
+  const at = stamp(), theirs = [...data.deleted.filter((c) => c.owner === owner), ...lines.map((c) => ({ ...c, deletedAt: at }))];
+  const out = theirs.slice(0, -WIP_DELETED_MAX);
+  data.courses = data.courses.filter((c) => !lines.includes(c));
+  data.deleted = [...data.deleted.filter((c) => c.owner !== owner), ...theirs.slice(-WIP_DELETED_MAX)];
+  return out.flatMap((c) => wipLeft(c, null));
+}
 // Kept for a minute to answer with, and for longer (see stored) only to tell openWipText where a text likely is
 const putWip = (text) => Promise.all([[false, 60], [true, STALE_FOR]].map(([stale, keep]) =>
   caches.default.put(cacheKey("wip-courses", stale), new Response(text, { headers: { "Cache-Control": `public, max-age=${keep}` } })))).catch(() => {});
@@ -3438,10 +3461,16 @@ async function wipLobbies(env, courses) {
   }));
   return found;
 }
+// → { courses, deleted } for user, as /api/wip-courses answers with them (see "WIP courses")
 async function wipList(env, data, user) {
-  const theirs = data.courses.filter((c) => maySeeWip(c, user)).sort((a, b) => String(b.at).localeCompare(String(a.at)));
-  const [pics, lobbies] = await Promise.all([wipPics(env, theirs, user), wipLobbies(env, theirs)]);
-  return Promise.all(theirs.map(async (c) => ({ ...wipLine(lobbies.has(c.id) ? { ...c, lobby: lobbies.get(c.id) } : c, user, pics), key: await wipKey(env, c) })));
+  const sorted = (list, k) => list.filter((c) => maySeeWip(c, user)).sort((a, b) => String(b[k]).localeCompare(String(a[k])));
+  const theirs = sorted(data.courses, "at"), gone = sorted(data.deleted.filter((c) => canRestore(c)), "deletedAt");
+  const [pics, lobbies] = await Promise.all([wipPics(env, [...theirs, ...gone], user), wipLobbies(env, [...theirs, ...gone])]);
+  const line = (c) => wipLine(lobbies.has(c.id) ? { ...c, lobby: lobbies.get(c.id) } : c, user, pics);
+  return {
+    courses: await Promise.all(theirs.map(async (c) => ({ ...line(c), key: await wipKey(env, c) }))),
+    ...(gone.length ? { deleted: gone.map((c) => ({ ...line(c), gone: { at: c.deletedAt, until: wipUntil(c).toISOString() } })) } : {}),
+  };
 }
 /* What a private link shows of one: its name, map, and makers as its Made by has them, so someone who left themselves out
    of it isn't named here either. id is only there for its owner and makers, to open it for changes. Its details go out
@@ -3587,7 +3616,7 @@ async function dropWipFiles(env, owner, files) {
     if (!r.ok) console.error(`WIP courses: couldn't take out ${path.split("/").pop()}: GitHub said ${r.status}`);
   }
 }
-// The same for several courses deleted at once, in one commit: with their versions for Undo that can be hundreds of files,
+// The same for several courses at once, in one commit: with their versions for Undo that can be hundreds of files,
 // more than one request to the Worker can take out one by one. Only the ones that are there, as GitHub refuses it all for
 // one that isn't.
 async function dropWipFilesAtOnce(env, owner, files) {
@@ -3615,6 +3644,25 @@ async function dropWipFilesAtOnce(env, owner, files) {
     }
   }
 }
+// From the daily cron: takes out the deleted ones nobody can restore any more, their texts first, so one whose texts
+// couldn't be taken out is tried again the next day
+async function clearWips(env, now) {
+  const old = (await readWip(env, true)).deleted.filter((c) => !canRestore(c, now));
+  const done = new Set();
+  for (const owner of new Set(old.map((c) => c.owner))) {
+    const theirs = old.filter((c) => c.owner === owner);
+    try {
+      await dropWipFilesAtOnce(env, owner, theirs.flatMap((c) => wipLeft(c, null)));
+      theirs.forEach((c) => done.add(c.id));
+    } catch (e) { console.error(`WIP courses: couldn't take out ${theirs.length} deleted courses' texts: ${(e && e.message) || e}`); }
+  }
+  if (!done.size) return;
+  await editWip(env, (data) => {
+    const kept = data.deleted.filter((c) => canRestore(c, now) || !done.has(c.id)), n = data.deleted.length - kept.length;
+    data.deleted = kept;
+    return n ? { message: `chore: clear out ${n} WIP course${n === 1 ? "" : "s"} deleted over ${WIP_DAYS} days ago`, data } : { skip: true };
+  });
+}
 async function wipCourses(request, env, ctx) {
   if (request.method !== "GET" && request.method !== "POST") return answer(405, { error: "bad" });
   const url = new URL(request.url);
@@ -3630,7 +3678,7 @@ async function wipCourses(request, env, ctx) {
   if (request.method === "GET") {
     const id = url.searchParams.get("id");
     if (id === null) {
-      try { return answer(200, { courses: await wipList(env, await readWip(env), user) }); } catch (e) { return off(e); }
+      try { return answer(200, await wipList(env, await readWip(env), user)); } catch (e) { return off(e); }
     }
     if (env.MEMBERS_LIMIT && !(await env.MEMBERS_LIMIT.limit({ key: `wip:${user.id}` })).success) return answer(429, { error: "rate" });
     const theirs = (data) => data.courses.find((x) => x.id === id && maySeeWip(x, user));
@@ -3661,33 +3709,50 @@ async function wipCourses(request, env, ctx) {
   if (body.action === "delete" && body.ids !== undefined) {
     const ids = Array.isArray(body.ids) ? [...new Set(body.ids)] : [];
     if (!ids.length || ids.length > MAX_WIP || ids.some((x) => typeof x !== "string")) return answer(400, { error: "bad" });
-    let gone = [];
+    let gone = [], left = [];
     const saved = await editWip(env, (data) => {
       gone = data.courses.filter((c) => ids.includes(c.id) && maySeeWip(c, user));
       if (!gone.length) return { error: "gone", status: 404 };
       if (gone.some((c) => c.owner !== user.id)) return { error: "mine", status: 403 };
-      data.courses = data.courses.filter((c) => !gone.includes(c));
+      left = binWips(data, gone, user.id);
       return { message: gone.length === 1 ? `chore: delete the WIP course ${gone[0].name}` : `chore: delete ${gone.length} WIP courses`, data };
     });
     if (saved.error) return answer(saved.status, { error: saved.error });
-    ctx.waitUntil(dropWipFilesAtOnce(env, user.id, gone.flatMap((c) => wipLeft(c, null))).catch((e) => console.error(`WIP courses: couldn't take out ${gone.length} courses' texts: ${(e && e.message) || e}`)));
-    return answer(200, { courses: await wipList(env, saved.data, user) });
+    if (left.length) ctx.waitUntil(dropWipFilesAtOnce(env, user.id, left).catch((e) => console.error(`WIP courses: couldn't take out ${left.length} deleted texts: ${(e && e.message) || e}`)));
+    return answer(200, await wipList(env, saved.data, user));
   }
 
   if (body.action === "delete") {
-    let gone = null;
+    // With v, it's published, so it's gone for good
+    let left = [];
     const saved = await editWip(env, (data) => {
       const c = data.courses.find((x) => x.id === id);
       if (!c || !maySeeWip(c, user)) return { error: "gone", status: 404 };
       if (c.owner !== user.id) return { error: "mine", status: 403 };
       if (body.v !== undefined && c.v !== body.v) return { error: "changed", status: 409 };
-      gone = c;
-      data.courses = data.courses.filter((x) => x !== c);
+      if (body.v === undefined) left = binWips(data, [c], user.id);
+      else {
+        left = wipLeft(c, null);
+        data.courses = data.courses.filter((x) => x !== c);
+      }
       return { message: `chore: delete the WIP course ${c.name}`, data };
     });
     if (saved.error) return answer(saved.status, { error: saved.error });
-    drop(gone.owner, wipLeft(gone, null));
-    return answer(200, { courses: await wipList(env, saved.data, user) });
+    drop(user.id, left);
+    return answer(200, await wipList(env, saved.data, user));
+  }
+
+  if (body.action === "restore") {
+    const saved = await editWip(env, (data) => {
+      const c = data.deleted.find((x) => x.id === id);
+      if (!c || !maySeeWip(c, user) || !canRestore(c)) return { error: "gone", status: 404 };
+      if (data.courses.filter((x) => x.owner === c.owner).length >= MAX_WIP) return { error: "full", status: 409 };
+      const { deletedAt, ...line } = c;
+      data.deleted = data.deleted.filter((x) => x !== c);
+      data.courses.push(line);
+      return { message: `chore: restore the WIP course ${c.name}`, data };
+    });
+    return saved.error ? answer(saved.status, { error: saved.error }) : answer(200, await wipList(env, saved.data, user));
   }
 
   if (body.action === "link") {
@@ -3698,7 +3763,7 @@ async function wipCourses(request, env, ctx) {
       c.links = (c.links || 0) + 1;
       return { message: `chore: give the WIP course ${c.name} a new link`, data };
     });
-    return saved.error ? answer(saved.status, { error: saved.error }) : answer(200, { courses: await wipList(env, saved.data, user) });
+    return saved.error ? answer(saved.status, { error: saved.error }) : answer(200, await wipList(env, saved.data, user));
   }
 
   if (body.action === "undo" || body.action === "redo") {
@@ -3740,7 +3805,7 @@ async function wipCourses(request, env, ctx) {
     if (saved.error) { const { data, text: none, ...said } = saved; return no(said); }
     const link = `${url.origin}/courses/wip/${await wipKey(env, line)}`, to = [...new Set([line.owner, user.id, ...line.makers.map((m) => m.id)])];
     ctx.waitUntil(tellWipEdit(env, to, before, line, text, user, link, whyLines(body.why, WIP_WHY_MAX), how).catch((e) => console.error(`WIP course ${line.id}: couldn't say what changed: ${(e && e.message) || e}`)).then(() => drop(line.owner, wipLeft(before, line))));
-    return answer(200, { course: wipLine(line, user), courses: await wipList(env, saved.data, user), text });
+    return answer(200, { course: wipLine(line, user), ...(await wipList(env, saved.data, user)), text });
   }
 
   if (body.action !== "save" && !comparing) return answer(400, { error: "bad" });
@@ -3804,7 +3869,7 @@ async function wipCourses(request, env, ctx) {
     const post = wipPost(line, user, link, url.origin);
     ctx.waitUntil(Promise.all(tagged.map((to) => tellPlayer(env, to, post, `WIP course ${line.id}`))));
   }
-  return answer(200, { course: wipLine(line, user), courses: await wipList(env, saved.data, user) });
+  return answer(200, { course: wipLine(line, user), ...(await wipList(env, saved.data, user)) });
 }
 
 async function submitCourse(request, env, ctx) {
@@ -7938,7 +8003,7 @@ export default {
   // "Refreshing the data"). On the hour and half past: the stats on players' Discord profiles catch up with the
   // boards. At :15 and :45: new players get their numbers (see "Players' own links"). Apart, so each has Cloudflare's
   // limit on calls to itself. At 00:00 UTC: Ballkyrie's daily run (see startDailyBot), then the owner's
-  // to-do list (see toDo).
+  // to-do list (see toDo), then the WIP courses deleted too long ago to restore are cleared out (see clearWips).
   async scheduled(controller, env, ctx) {
     if (controller.cron === REFRESH_CRON) {
       // With a course to hide on Discord, or put back there, every third minute goes to that (every other would always
@@ -7955,6 +8020,7 @@ export default {
     if (controller.cron === BOT_CRON) {
       await startDailyBot(env).catch((e) => console.error(`daily bot: ${(e && e.message) || e}`));
       await toDo(env, controller.scheduledTime).catch((e) => console.error(`to-do: ${(e && e.message) || e}`));
+      await clearWips(env, controller.scheduledTime).catch((e) => console.error(`WIP courses: ${(e && e.message) || e}`));
       return;
     }
     await updateProfiles(env, ctx).catch((e) => console.error(`profiles: ${(e && e.message) || e}`));
