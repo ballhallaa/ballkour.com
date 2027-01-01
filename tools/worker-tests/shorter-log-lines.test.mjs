@@ -79,6 +79,31 @@ test("the lobby finder's line reads the same, and isn't the course's own lobby l
   assert.equal(I.latestLobby(timed(short).join("\n")), null);
 });
 
+test("the lobby finder's n and l lines read as its one line did", () => {
+  const was = ["[00:00:00] Welcome to Ballkour's course 6 (Rialto)! Code: ballkour.com/source-code", "[00:00:06] editor lobby 6 0 180 0 Rialto", "[00:01:00] editor lobby 6 (1.00, 2.50, -3.00) 90 10.50 Rialto"];
+  const now = [was[0], "[00:00:06] n 6 Rialto", "[00:00:06] l 0 180 0", "[00:01:00] l 1,2.50,-3 90 10.50"];
+  assert.deepEqual(I.oldLines(now), was);
+  const lobby = { courseId: 6, spot: [1, 2.5, -3], angle: 90, tilt: 10.5, name: "Rialto" };
+  assert.deepEqual(I.latestLobby(now.join("\n")), lobby);
+  // Copied with the newest lines first
+  assert.deepEqual(I.latestLobby(now.slice().reverse().join("\n")), lobby);
+  // A course that isn't published, with spaces in its name, and the lobby put back
+  assert.deepEqual(I.latestLobby("[00:00:06] n -1 My 2 0 1 Course\n[00:00:06] l 1,2,3 4 5\n[00:00:09] l 0 0 0"), { courseId: -1, spot: null, angle: 0, tilt: 0, name: "My 2 0 1 Course" });
+  // Without the course's line there's no telling whose lobby it is
+  assert.equal(I.latestLobby("[00:01:00] l 1,2,3 4 5"), null);
+  assert.equal(I.latestExport(now.join("\n")), null);
+});
+
+test("the course maker's log and the lobby finder's, one after the other, read as each does alone", () => {
+  const maker = timed(short), finder = ["[00:00:00] Welcome to Rialto! Code: ballkour.com/source-code", "[00:00:06] n -1 Rialto", "[00:00:06] l 0 0 0", "[00:01:00] l 7,8,9 90 10"];
+  for (const both of [[...maker, ...finder], [...finder, ...maker]]) {
+    for (const lines of [both, both.slice().reverse()]) {
+      assert.deepEqual(I.latestExport(lines.join("\n")), I.latestExport(maker.join("\n")));
+      assert.deepEqual(I.latestLobby(lines.join("\n")), { courseId: -1, spot: [7, 8, 9], angle: 90, tilt: 10, name: "Rialto" });
+    }
+  }
+});
+
 test("makers are read from a code's strings too", () => {
   assert.deepEqual(I.loggedMakers(`Array(Custom String("m ${DIGITS} Bob"), Custom String("m - Ann"))`), [{ id: REF, name: "Bob" }]);
 });
