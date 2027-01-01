@@ -32,6 +32,8 @@
   "sc.layout": "Tracé",
   "sc.layoutGet": "Obtenir le code du créateur de parcours",
   "sc.layoutHint": "Le parcours avec le créateur de parcours, pour le modifier dans une partie personnalisée. Une fois fini, mettez le journal de cette partie dans Export, plus bas.",
+  "sc.layoutHowFile": "Le créateur de parcours enregistre le parcours dans le journal du jeu pendant que vous le modifiez, donc un plantage du jeu ou un serveur fermé ne vous le fera pas perdre. Une fois fini, choisissez ou déposez le fichier journal de cette partie dans <b>Export</b>, plus bas (Log-….txt dans Documents/Overwatch/Workshop).",
+  "sc.layoutHowPaste": "Ou copiez le journal avec <b>COPY TO CLIPBOARD ALL LOG</b> dans le Workshop Inspector, et collez-le au même endroit.",
   "sc.export": "Export",
   "sc.exportKeep": "Laissez vide pour garder le tracé du parcours tel quel.",
   "sc.file": "Choisir le fichier journal",

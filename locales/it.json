@@ -32,6 +32,8 @@
   "sc.layout": "Tracciato",
   "sc.layoutGet": "Ottieni il codice del creatore di percorsi",
   "sc.layoutHint": "Il percorso con il creatore di percorsi, per modificarlo in una partita personalizzata. Quando hai finito, metti il log di quella partita in Esportazione, qui sotto.",
+  "sc.layoutHowFile": "Il creatore di percorsi salva il percorso nel log del gioco mentre lo modifichi, quindi un crash del gioco o un server chiuso non te lo faranno perdere. Quando hai finito, scegli o trascina il file di log di quella partita in <b>Esportazione</b>, qui sotto (Log-….txt in Documents/Overwatch/Workshop).",
+  "sc.layoutHowPaste": "Oppure copia il log con <b>COPY TO CLIPBOARD ALL LOG</b> nel Workshop Inspector e incollalo lì.",
   "sc.export": "Esportazione",
   "sc.exportKeep": "Lascialo vuoto per tenere il tracciato del percorso com’è.",
   "sc.file": "Scegli il file di log",

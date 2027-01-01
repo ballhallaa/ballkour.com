@@ -32,6 +32,8 @@
   "sc.layout": "Diseño",
   "sc.layoutGet": "Obtener código del creador de recorridos",
   "sc.layoutHint": "El recorrido con el creador de recorridos, para cambiarlo en una partida personalizada. Cuando termines, pon el registro de esa partida en Exportación, abajo.",
+  "sc.layoutHowFile": "El creador de recorridos guarda el recorrido en el registro del juego mientras editas, así que no lo perderás si el juego se bloquea o el servidor se cierra. Cuando termines, elige o suelta el archivo de registro de esa partida en <b>Exportación</b>, abajo (Log-….txt en Documents/Overwatch/Workshop).",
+  "sc.layoutHowPaste": "O copia el registro con <b>COPY TO CLIPBOARD ALL LOG</b> en el Workshop Inspector y pégalo ahí.",
   "sc.export": "Exportación",
   "sc.exportKeep": "Déjalo vacío para mantener el diseño del recorrido como está.",
   "sc.file": "Elige el archivo de registro",

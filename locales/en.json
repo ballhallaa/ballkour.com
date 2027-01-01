@@ -206,6 +206,8 @@
   "lk.f": "The finish, which is the last checkpoint: its location, ring size, ring color{helpRingColor}, and abilities{helpAbilities}",
   "ed.paste": "Paste it in-game with <b>Settings → Paste settings</b>.",
   "ed.lobbyLog": "Then pick or drop that game’s <b>log file</b>, or paste the log here",
+  "sc.layoutHowFile": "The course maker saves the course to the game’s log as you edit, so a game crash or a closed server won’t lose it. When you’re done, pick or drop that game’s log file in <b>Export</b> below (Log-….txt in Documents/Overwatch/Workshop).",
+  "sc.layoutHowPaste": "Or copy the log with <b>COPY TO CLIPBOARD ALL LOG</b> in the Workshop Inspector, and paste it there.",
   "sc.exportHint": "The course maker saves the course to the game’s log as you edit, so a game crash or a closed server won’t lose it. Pick or drop the log file from the game you edited in (Log-….txt in Documents/Overwatch/Workshop), or paste the log here.",
   "sc.lobbyNewHint": "Players start in the lobby, in the sky above the first checkpoint. To move it, use Copy details below, paste them into ballkour.com/make-course, and host its To move the lobby code. Then paste that game’s log in Export above: the course stays in the form, with its new lobby.",
   "faq.intro": "The same answers as the in-game FAQ, which opens with <b><kbd>Ultimate</kbd> + <kbd>Melee</kbd></b> in a match.",

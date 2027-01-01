@@ -32,6 +32,8 @@
   "sc.layout": "Traçado",
   "sc.layoutGet": "Pegar código do criador de percursos",
   "sc.layoutHint": "O percurso com o criador de percursos, para mudá-lo numa partida personalizada. Quando terminar, coloque o log dessa partida em Exportação, abaixo.",
+  "sc.layoutHowFile": "O criador de percursos salva o percurso no log do jogo enquanto você edita, então você não o perde se o jogo travar ou o servidor fechar. Quando terminar, escolha ou solte o arquivo de log dessa partida em <b>Exportação</b>, abaixo (Log-….txt em Documents/Overwatch/Workshop).",
+  "sc.layoutHowPaste": "Ou copie o log com <b>COPY TO CLIPBOARD ALL LOG</b> no Workshop Inspector e cole ali.",
   "sc.export": "Exportação",
   "sc.exportKeep": "Deixe vazio para manter o traçado do percurso como está.",
   "sc.file": "Escolha o arquivo de log",
