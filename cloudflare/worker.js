@@ -880,6 +880,7 @@ function placeOf(run, pool, removed) {
 // in history.json (see "Archiving a course's runs"). The boards only read "runs" and "removed", so they're on none
 // but their legacy board.
 const RUN_GROUPS = ["runs", "pending", "declined", "removed", "archived"];
+const SHOWN_GROUPS = ["runs", "archived"]; // the ones on a board, today's or one from before
 // The number for the next run's id: one more than runs.json's "lastId", or than any numbered run in it (in case
 // "lastId" is missing, or was edited by hand)
 function nextId(data) {
@@ -1889,6 +1890,8 @@ async function logPlayer(env, ctx, { id, title, lines, by = "", reason = "", sit
   });
 }
 const fromTo = (what, was, now) => `${what}: ${was ? `**${mdSafe(was)}** → ` : ""}**${mdSafe(now)}**`;
+const boldNames = (names) => names.map((x) => `**${mdSafe(x)}**`).join(", ");
+const goneLine = (names) => `Previous name${names.length === 1 ? "" : "s"} taken off: ${boldNames(names)}`;
 const linkLine = (was, link, n) => fromTo("Link", was || (n ? String(n) : ""), link || String(n || "their number"));
 
 /* Ballkyrie tells players things on our Discord by pinging them in a channel, as many don't take DMs from server members
@@ -5854,14 +5857,15 @@ function keyOfLink(seg, links) {
   return id ? "d:" + id : "n:" + seg.toUpperCase();
 }
 // Every run on the site, on today's boards or before, waiting or turned down, as the files have them
-function everyRun(files) {
+// groups: which of runs.json's count
+function everyRun(files, groups = RUN_GROUPS) {
   const out = [];
   for (const [path, body] of Object.entries(files || {})) {
     if (/^leaderboards\/\d+-[^/]+\.(opy|json)$/.test(path)) out.push(...fileRuns(path, body));
   }
   try {
     const data = loadRuns(files[RUNS_FILE] ?? null);
-    for (const k of RUN_GROUPS) for (const list of Object.values(data[k])) if (Array.isArray(list)) out.push(...list);
+    for (const k of groups) for (const list of Object.values(data[k])) if (Array.isArray(list)) out.push(...list);
   } catch (e) { /* the rest still count */ }
   try {
     for (const e of Object.values(loadHistory(files[HISTORY_FILE]))) {
@@ -6011,11 +6015,18 @@ async function roleTags(env, path) {
    the new. Get code has them within ENGINE_TTL, like new runs on the in-game top 10s. Ballkyrie's leaderboard code goes by Discord ID where a run has one, so to it the boards haven't changed: it posts
    nothing new and pings nobody, and the next in-game top 10s it writes keep the new name. Pictures of boards already
    posted on Discord keep the old one.
+   The names they had before go in links.json, in the same commit, as "was" on their line (see oldNames), newest first,
+   and their panel lists them under Previous names. Only names from runs that are or were on a board do, not one from a run
+   that's waiting, turned down, or taken off. A name a moderator or admin changed isn't kept, as it's most likely a bad one.
+   They can take any of them off again (Change, by Previous names): it goes from "was", and runs still under it, like a
+   claimed legacy one, get the name they go by now. The commit doesn't say which, as it's public.
    Names follow the same rules as a run's (nameOk, saved in capitals) and, like a run's, aren't checked against
    other players', since in-game names aren't unique.
-     POST /api/name   { name } → { ok: true, name, changed } (changed: how many runs it changed, 0 when they all had
-                      it already) or { error }: login (not signed in), name (not a name like that), none (no runs
+     POST /api/name   { name } → { ok: true, name, changed, was } (changed: how many runs it changed, 0 when they all had
+                      it already, and was: their previous names now) or { error }: login (not signed in), name (not a name like that), none (no runs
                       to change), locked (a moderator or admin set it), rate (too many), off, or bad
+     POST /api/name   { forget: [names], now (the name their panel has) } → { ok: true, name, was } or the same errors
+                      (locked: one of them is the name they're kept on)
    SUBMIT_LIMIT (wrangler.toml) allows 5 changes a minute from one Discord account, apart from their runs'. */
 // The rows of an in-game top 10: lb[1] = "NAME, 3:54.23, 5"  # discord: <id> (assistedLb[…] too), with or without an ID
 const BOARD_ROW = /^([ \t]*\w+\[\d+\][ \t]*=[ \t]*")([^",\n]*)(,[^"\n]*"(?:[ \t]*#[ \t]*discord:[ \t]*(\d{17,20})\b)?)/gm;
@@ -6023,20 +6034,59 @@ const BOARD_ROW = /^([ \t]*\w+\[\d+\][ \t]*=[ \t]*")([^",\n]*)(,[^"\n]*"(?:[ \t]
 // one (which only a moderator or admin can change, see "What moderators and admins can change about a player")
 const runsOfId = (id) => (r) => r.discord === id;
 const runsOfName = (name) => (r) => !r.discord && upper(r.name) === upper(name);
-// Gives a run the name, if it's theirs, and keeps count in tally: { mine (their runs), changed, was (the names they had) }
-function renameRun(r, theirs, name, tally) {
+// Gives a run the name, if it's theirs, and keeps count in tally: { mine (their runs), changed, was (the names they had),
+// shown (the ones of those on a board, now or before) }. shown: whether this run is one of those
+function renameRun(r, theirs, name, tally, shown = true) {
   if (!r || typeof r.name !== "string" || !theirs(r)) return;
   tally.mine++;
   if (r.name === name) return;
   tally.was.add(r.name);
+  if (shown) tally.shown.add(r.name);
   r.name = name;
   tally.changed++;
 }
 // runs.json's data: every group, so a run that's waiting, turned down, or taken off has it too
 function renameRuns(data, theirs, name, tally) {
   for (const k of RUN_GROUPS) {
-    for (const list of Object.values(data[k])) for (const r of Array.isArray(list) ? list : []) renameRun(r, theirs, name, tally);
+    for (const list of Object.values(data[k])) for (const r of Array.isArray(list) ? list : []) renameRun(r, theirs, name, tally, SHOWN_GROUPS.includes(k));
   }
+}
+// A player's previous names, as "was" on their line in links.json has them, newest first
+const OLD_NAMES_MAX = 20;
+const oldNames = (entry) => (entry && Array.isArray(entry.was) ? entry.was.filter((x) => typeof x === "string") : []);
+// links.json's data with the names in add on player id's, ahead of the ones they have, and without the ones in gone
+// → whether that changed anything. Never the name they go by now, nor one a moderator gave them (PLAIN_NAME).
+function keepOldNames(data, id, add, gone, now) {
+  const entry = data.players[id], had = oldNames(entry), was = [];
+  for (const x of [...add, ...had].map(sameCaps)) {
+    if (x !== sameCaps(now) && !was.includes(x) && !gone.includes(x) && !PLAIN_NAMES.test(x)) was.push(x);
+  }
+  was.splice(OLD_NAMES_MAX);
+  if (was.join() === had.join()) return false;
+  const { was: _, ...rest } = entry || {};
+  // A new player has no number yet (see numberPlayers)
+  data.players[id] = { ...rest, n: Number.isInteger(rest.n) ? rest.n : ++data.last, ...(was.length ? { was } : {}) };
+  return true;
+}
+const sameCaps = (name) => caps(String(name).trim());
+// The names to take off a profile, as the page sends them: [] for none, or null when that's no list of names
+function namesToForget(list) {
+  if (list === undefined) return [];
+  if (!Array.isArray(list) || list.length > 50 || list.some((x) => typeof x !== "string" || !x.trim() || x.length > 64)) return null;
+  return [...new Set(list.map(sameCaps))];
+}
+// Takes these names (from namesToForget) off player id's profile. asked: the name their panel has, which runs still under
+// one of them get, or the one on their newest run when that isn't on any → { name, names (their previous names now), gone
+// (the ones it took off) } or { error, status }
+async function forgetNames(env, ctx, id, gone, asked, message) {
+  const { files } = await gameInfo(env, ctx);
+  if (!files) return { error: "off", status: 503 };
+  const theirs = everyRun(files, SHOWN_GROUPS).filter((r) => r.discord === id && !gone.includes(sameCaps(r.name)));
+  const run = theirs.find((r) => sameCaps(r.name) === sameCaps(asked || "")) || theirs.reduce((a, r) => (a && runDay(a) >= runDay(r) ? a : r), null);
+  if (!run) return { error: "none", status: 400 };
+  const name = sameCaps(run.name);
+  const saved = await renameAll(env, (r) => r.discord === id && gone.includes(sameCaps(r.name)), name, () => message, { id, forget: gone });
+  return saved.error ? saved : { name, names: saved.names, gone: saved.gone };
 }
 // And the claims to a legacy name (see "Claiming legacy runs"), so one that's waiting still finds its runs → how many
 function renameClaims(data, was, name) {
@@ -6104,6 +6154,16 @@ async function boardFiles(env, headers, also = []) {
     files[path] = await openIds(env, e.object.text);
   }
   return { head: oid, files };
+}
+// links.json on the data branch at that commit (oid), with Discord IDs for the refs in it, or null without one
+async function linksAt(env, headers, oid) {
+  const [owner, repo] = REPO.split("/");
+  const got = await graphql(headers, `query($owner: String!, $repo: String!, $at: String!) {
+    repository(owner: $owner, name: $repo) { object(expression: $at) { ... on Blob { text isTruncated } } } }`, { owner, repo, at: `${oid}:${LINKS_FILE}` });
+  const b = got.repository.object;
+  if (!b) return null;
+  if (typeof b.text !== "string" || b.isTruncated) throw new Error(`${LINKS_FILE} is too big to read this way`);
+  return openIds(env, b.text);
 }
 /* The in-game legacy boards: each course's src/courses/<course>/legacy.opy, legacyLb[i] = "NAME, 4:39.--, 9", the
    legacy runs in history.json written out for the lobby. They're the game's code, on main, but the website's Get code
@@ -6175,24 +6235,35 @@ async function rename(request, env, ctx) {
   let body;
   try {
     const raw = await request.text();
-    body = raw.length <= 1024 ? JSON.parse(raw) : null;
+    body = raw.length <= 4096 ? JSON.parse(raw) : null;
   } catch (e) { body = null; }
-  if (!body || typeof body.name !== "string") return answer(400, { error: "bad" });
+  const forget = namesToForget(body ? body.forget : null);
+  if (!forget || (!forget.length && typeof body.name !== "string")) return answer(400, { error: "bad" });
+  if (forget.length) {
+    const rules = await playerRules(env, user.id);
+    if (rules.locked && forget.includes(sameCaps(rules.name || ""))) return answer(403, { error: "locked" });
+    const saved = await forgetNames(env, ctx, user.id, forget, typeof body.now === "string" ? body.now : "", "chore(leaderboard): a player takes previous names off their profile");
+    if (saved.error) return answer(saved.status, { error: saved.error });
+    if (saved.gone.length) ctx.waitUntil(logPlayer(env, ctx, { id: user.id, title: `${titleSafe(user.name)} took previous names off their profile`, lines: [goneLine(saved.gone)], site: new URL(request.url).origin }));
+    return answer(200, { ok: true, name: saved.name, was: saved.names });
+  }
   const name = caps(cleanName(body.name));
   if (!nameOk(name)) return answer(400, { error: "name" });
   if ((await playerRules(env, user.id)).locked) return answer(403, { error: "locked" });
-  const saved = await renameAll(env, runsOfId(user.id), name, (was) => `chore(leaderboard): ${user.name} goes by ${name} on the boards now, not ${was.join(", ")}`);
+  const saved = await renameAll(env, runsOfId(user.id), name, (was) => `chore(leaderboard): ${user.name} goes by ${name} on the boards now, not ${was.join(", ")}`, { id: user.id });
   if (saved.error) return answer(saved.status, { error: saved.error });
   // And on their Discord profile, which has their name (see "Stats on Discord profiles")
   if (saved.changed) {
     ctx.waitUntil(profileAfterRun(env, ctx, user.id));
     ctx.waitUntil(logPlayer(env, ctx, { id: user.id, title: `${titleSafe(user.name)} changed their name on the boards`, lines: [fromTo("Name", saved.was.join(", "), name)], site: new URL(request.url).origin }));
   }
-  return answer(200, { ok: true, name, changed: saved.changed });
+  return answer(200, { ok: true, name, changed: saved.changed, ...(saved.names ? { was: saved.names } : {}) });
 }
 // Gives every run theirs (see runsOfId) says yes to the name. message(was): what the commit says. claims: the name
-// whose claims change with it, for a legacy one. → { changed (how many), was (the names they had) } or { error, status }
-async function renameAll(env, theirs, name, message, claims = "") {
+// whose claims change with it, for a legacy one. id: the player whose previous names the old ones go on (see
+// keepOldNames), or with forget, the names to take off theirs instead. → { changed (how many), was (the names they had),
+// names (id's previous names now), gone (the ones taken off) } or { error, status }
+async function renameAll(env, theirs, name, message, { claims = "", id = "", forget = [] } = {}) {
   const off = { error: "off", status: 502 };
   let headers;
   try { headers = await runsApi(env); } catch (e) { console.error(`name: ${e.message}`); return off; }
@@ -6200,9 +6271,9 @@ async function renameAll(env, theirs, name, message, claims = "") {
   for (let attempt = 0; attempt < 3; attempt++) {
     let head, files;
     try { ({ head, files } = await boardFiles(env, headers)); } catch (e) { console.error(`name: couldn't read the boards, ${e.message}`); return off; }
-    const tally = { mine: 0, changed: 0, was: new Set() };
+    const tally = { mine: 0, changed: 0, was: new Set(), shown: new Set() };
     const next = {};
-    let legacy = {};
+    let legacy = {}, names, gone = [];
     try {
       for (const [path, raw] of Object.entries(files)) {
         const before = tally.changed;
@@ -6221,9 +6292,16 @@ async function renameAll(env, theirs, name, message, claims = "") {
         const { text: edited, n } = renameLegacyBoard(raw, legacy[(/^src\/courses\/(\d+)-/.exec(path) || [])[1]] || [], name);
         if (n) next[path] = edited;
       }
+      if (id && (tally.mine || forget.length)) {
+        const links = loadLinks(await linksAt(env, headers, head));
+        const had = [...oldNames(links.players[id]), ...tally.was].map(sameCaps);
+        gone = forget.filter((x) => had.includes(x));
+        if (keepOldNames(links, id, forget.length ? [] : [...tally.shown], forget, name)) next[LINKS_FILE] = dumpLinks(links);
+        names = oldNames(links.players[id]);
+      }
     } catch (e) { console.error(`name: couldn't read the boards, ${e.message}`); return off; }
-    if (!tally.mine) return { error: "none", status: 400 };
-    if (!Object.keys(next).length) return { changed: 0, was: [] };
+    if (!tally.mine && !forget.length) return { error: "none", status: 400 };
+    if (!Object.keys(next).length) return { changed: 0, was: [], names, gone };
     const [owner, repo] = REPO.split("/");
     try {
       await graphql(headers, `mutation($input: CreateCommitOnBranchInput!) { createCommitOnBranch(input: $input) { commit { oid } } }`, {
@@ -6253,7 +6331,7 @@ async function renameAll(env, theirs, name, message, claims = "") {
         await saveCopy(env, "game", 60, JSON.stringify(d));
       }
     } catch (e) { console.error(`name: couldn't update the cached copy: ${(e && e.message) || e}`); }
-    return { changed: tally.changed, was: [...tally.was] };
+    return { changed: tally.changed, was: [...tally.was], names, gone };
   }
   return off;
 }
@@ -6264,6 +6342,8 @@ async function renameAll(env, theirs, name, message, claims = "") {
      - their name on the boards, on every run, the way they'd change it themselves (see "Changing your name on the
        boards"), or a name from the legacy boards that isn't linked to a Discord account. Admins give it any name.
        Moderators change it to PLAIN_NAME, with a number after it when someone else has that (plain, see plainName)
+     - their previous names (see "Changing your name on the boards"), which they can take off their profile, any of
+       them (forget). Runs still under another name, like a claimed legacy one, get the name they go by now.
      - the name on their link, or back to their number (see "Players' own links"). Moderators only take a name off.
      - keeping it that way (locked): they can't change either, and any run they send goes on under that name
      - hiding their Discord name and picture everywhere on the site (hidden): the players list has neither for them
@@ -6278,7 +6358,7 @@ async function renameAll(env, theirs, name, message, claims = "") {
    them, with the last 20 changes and who made them. Without PROFILES (the test copy), only the name and link can change.
      { "locked": true, "name" (the one they're kept on), "hidden": true, "blocked": true,
        "admin": { "name", "link", "locked", "hidden", "blocked" } (what an admin set, with whichever of them they did),
-       "log": [{ "at", "by" (whose Discord ID), "byName", "did": ["name", "link", "locked", …], "reason" }] }
+       "log": [{ "at", "by" (whose Discord ID), "byName", "did": ["name", "names", "link", "locked", …], "reason" }] }
    A legacy name an admin gave has player:n:<NAME>, with just "admin".
    hidden and blocked are in the key's metadata too, so the players list and the list of blocked players find them all in
    one look (playersWith).
@@ -6287,7 +6367,7 @@ async function renameAll(env, theirs, name, message, claims = "") {
      GET  /api/player/<ref>   → { locked, hidden, blocked, rules (whether those can be set), last: { at, by, byName, reason } or
                               null, admin (for a moderator: what they can't change, as an admin set it), staff (whether
                               they can't change this player at all) }, for moderators and admins
-     POST /api/player         { discord, name, link, locked, hidden, blocked, reason }, or { legacy (the name now), name, reason }, with
+     POST /api/player         { discord, name, link, forget, now (both as in POST /api/name), locked, hidden, blocked, reason }, or { legacy (the name now), name, reason }, with
                               plain: true in place of name for PLAIN_NAME: what's left
                               out stays as it is → { ok, name, link, n, what the GET above says, player (their Discord name and
                               picture, once they show again) } or { error }: login, bad (not a moderator, or one sending a name, say), staff (a moderator changing another, or an
@@ -6297,10 +6377,10 @@ async function renameAll(env, theirs, name, message, claims = "") {
 // The name moderators give (one a player has already stays): BALLKOURER, or with someone else on that,
 // BALLKOURER2, BALLKOURER3, and so on, as two unlinked legacy players with the same name would be one player, and two on a
 // board would look like one. id: the player's Discord ID, or "" for a legacy name
-const PLAIN_NAME = "BALLKOURER";
+const PLAIN_NAME = "BALLKOURER", PLAIN_NAMES = /^BALLKOURER\d*$/;
 function plainName(files, theirs, id) {
   const all = everyRun(files);
-  const had = all.find((r) => theirs(r) && /^BALLKOURER\d*$/.test(upper(r.name)));
+  const had = all.find((r) => theirs(r) && PLAIN_NAMES.test(upper(r.name)));
   if (had) return upper(had.name);
   const taken = new Set([...all.filter((r) => !theirs(r)).map((r) => linkFold(r.name)),
     ...Object.entries(linksIn(files)).filter(([k, p]) => k !== id && p && typeof p.link === "string").map(([, p]) => linkFold(p.link))]);
@@ -6406,10 +6486,11 @@ async function blockedPlayers(request, env) {
 }
 const aStaff = (staff) => (staff === "admin" ? "An admin" : "A moderator");
 // What it says to the player
-function playerChangedMessage({ did, name, link, n, locked, hidden, blocked, reason, site, staff }) {
+function playerChangedMessage({ did, name, gone, link, n, locked, hidden, blocked, reason, site, staff }) {
   const address = link || n ? `${site}/profile/${encodeURIComponent(link || n)}` : "";
   const lines = [
     did.includes("name") ? `Your name on the boards is **${mdSafe(name)}** now, on every run of yours.` : "",
+    did.includes("names") ? `${gone.length === 1 ? "This previous name doesn’t" : "These previous names don’t"} show on your profile any more: ${boldNames(gone)}` : "",
     did.includes("link") && address ? `Your link is ${address} now.` : "",
     did.includes("locked") ? (locked ? "You can’t change your name or link yourself any more." : "You can change your name and link yourself again.") : "",
     did.includes("hidden") ? (hidden ? "Your Discord name and picture don’t show on the site any more." : "Your Discord name and picture show on the site again.") : "",
@@ -6444,7 +6525,8 @@ async function changePlayer(request, env, ctx) {
   } catch (e) { body = null; }
   if (!body || typeof body !== "object") return answer(400, { error: "bad" });
   const id = String(body.discord || ""), legacy = !id && typeof body.legacy === "string" ? body.legacy.trim() : "";
-  const plain = body.plain === true;
+  const plain = body.plain === true, forget = legacy ? [] : namesToForget(body.forget);
+  if (!forget) return answer(400, { error: "bad" });
   if (legacy ? legacy.length > 64 || !(plain || typeof body.name === "string") : !/^\d{17,20}$/.test(id)) return answer(400, { error: "bad" });
   const admin = staff === "admin", was = await playerRules(env, legacy ? legacyRules(legacy) : id);
   if (!admin) {
@@ -6457,7 +6539,8 @@ async function changePlayer(request, env, ctx) {
       if (theirs) return answer(403, { error: "staff" });
       const set = await adminSetNow(env, ctx, id, was);
       const asked = [plain && "name", typeof body.link === "string" && "link", ...RULE_SWITCHES.map((k) => typeof body[k] === "boolean" && body[k] !== !!was[k] && k)];
-      if (asked.some((k) => k && set.includes(k))) return answer(403, { error: "admin" });
+      const kept = set.includes("name") && forget.includes(sameCaps((was.admin && was.admin.name) || was.name || "")); // it's their name now
+      if (kept || asked.some((k) => k && set.includes(k))) return answer(403, { error: "admin" });
     }
   }
   const reason = oneLine(body.reason, 300);
@@ -6477,7 +6560,7 @@ async function changePlayer(request, env, ctx) {
     const same = upper(name) === upper(legacy), folded = linkFold(name);
     if (!same && (everyRun(files).some((r) => !r.discord && linkFold(r.name) === folded) ||
       Object.values(linksIn(files)).some((p) => p && typeof p.link === "string" && linkFold(p.link) === folded))) return answer(409, { error: "taken" });
-    const saved = await renameAll(env, runsOfName(legacy), name, () => `chore(leaderboard): change a name on the legacy boards to ${name}, by ${user.name}`, legacy);
+    const saved = await renameAll(env, runsOfName(legacy), name, () => `chore(leaderboard): change a name on the legacy boards to ${name}, by ${user.name}`, { claims: legacy });
     if (saved.error) return answer(saved.status, { error: saved.error });
     if (saved.changed && admin && env.PROFILES) {
       await env.PROFILES.delete(playerRulesKey(legacyRules(legacy)));
@@ -6488,6 +6571,7 @@ async function changePlayer(request, env, ctx) {
   }
 
   const did = [], lines = [];
+  let gone = []; // the previous names it took off
   const log = () => logPlayer(env, ctx, { id, title: `${aStaff(staff)} changed a player`, lines, by: user.name, reason, site: origin });
   let link = null;
   if (typeof body.link === "string") {
@@ -6495,17 +6579,21 @@ async function changePlayer(request, env, ctx) {
     if (link.error) return answer(link.status, { error: link.error });
     if (link.link !== link.was) { did.push("link"); lines.push(linkLine(link.was, link.link, link.n)); }
   }
-  const now = link ? { link: link.link, n: link.n } : {};
-  if (name !== null) {
-    const saved = await renameAll(env, runsOfId(id), name, () => `chore(leaderboard): change a player's name on the boards to ${name}, by ${user.name}`);
+  const at = link ? { link: link.link, n: link.n } : {};
+  let names = null; // their previous names now, with some taken off
+  if (name !== null || forget.length) {
+    const saved = name === null ? await forgetNames(env, ctx, id, forget, typeof body.now === "string" ? body.now : "", `chore(leaderboard): take previous names off a player's profile, by ${user.name}`)
+      : await renameAll(env, runsOfId(id), name, () => `chore(leaderboard): change a player's name on the boards to ${name}, by ${user.name}`, forget.length ? { id, forget } : {});
     if (saved.error) {
       if (did.length) { // the link's saved all the same
         if (admin && env.PROFILES) await putRules(env, id, { ...was, admin: { ...was.admin, link: link.link } });
         ctx.waitUntil(log());
       }
-      return answer(saved.status, { error: saved.error, ...now });
+      return answer(saved.status, { error: saved.error, ...at });
     }
-    if (saved.changed) { did.push("name"); lines.push(fromTo("Name", saved.was.join(", "), name)); ctx.waitUntil(profileAfterRun(env, ctx, id)); }
+    if (forget.length) names = saved.names;
+    if (forget.length && saved.gone.length) { did.push("names"); lines.push(goneLine(saved.gone)); gone = saved.gone; }
+    if (name !== null && saved.changed) { did.push("name"); lines.push(fromTo("Name", saved.was.join(", "), name)); ctx.waitUntil(profileAfterRun(env, ctx, id)); }
   }
   const rules = { ...was };
   if (env.PROFILES) {
@@ -6530,10 +6618,10 @@ async function changePlayer(request, env, ctx) {
     if (did.includes("hidden")) lines.push(rules.hidden ? "Their Discord name and picture are hidden on the site" : "Their Discord name and picture show on the site again");
     if (did.includes("blocked")) lines.push(rules.blocked ? BLOCKED_LINE : "They can send runs, courses, and legacy run claims again");
     ctx.waitUntil(log());
-    const at = link || linksIn((await gameInfo(env, ctx)).files)[id] || {};
-    ctx.waitUntil(tellPlayer(env, id, playerChangedMessage({ did, name, link: at.link, n: at.n, locked: !!rules.locked, hidden: !!rules.hidden, blocked: !!rules.blocked, reason, site: origin, staff }), "a player a moderator or admin changed"));
+    const theirs = link || linksIn((await gameInfo(env, ctx)).files)[id] || {};
+    ctx.waitUntil(tellPlayer(env, id, playerChangedMessage({ did, name, gone, link: theirs.link, n: theirs.n, locked: !!rules.locked, hidden: !!rules.hidden, blocked: !!rules.blocked, reason, site: origin, staff }), "a player a moderator or admin changed"));
   }
-  return answer(200, { ok: true, ...(name !== null ? { name } : {}), ...now, ...rulesShown(env, rules), admin: admin ? [] : await adminSetNow(env, ctx, id, rules), staff: false, ...(player ? { player } : {}) });
+  return answer(200, { ok: true, ...(name !== null ? { name } : {}), ...(names ? { was: names } : {}), ...at, ...rulesShown(env, rules), admin: admin ? [] : await adminSetNow(env, ctx, id, rules), staff: false, ...(player ? { player } : {}) });
 }
 
 /* ---------- Stats on Discord profiles ----------

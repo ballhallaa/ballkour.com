@@ -163,6 +163,7 @@ export function makeSite({ files = {}, env = {}, sent = [1, 100] } = {}) {
       const entries = [...data].filter(([k]) => /^leaderboards\/[^/]+$/.test(k)).map(([k, v]) => ({ name: k.slice("leaderboards/".length), object: { text: v, isTruncated: false } }));
       return reply({ data: { repository: { object: { entries } } } });
     }
+    if ((variables.at || "").endsWith(`:${LINKS}`) && data.has(LINKS)) return reply({ data: { repository: { object: { text: data.get(LINKS), isTruncated: false } } } });
     return reply({ data: { repository: { object: null } } });
   }
   function discord(url, init) {
