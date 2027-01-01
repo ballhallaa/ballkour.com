@@ -15119,19 +15119,42 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   function scChanged(editing, now) {
     const was = editing;
     const same = (a, b) => String(a || "") === String(b || "");
+    const parts = now.parts || [], had = (k) => parts.includes(k);
+    // In the order the change log has them (SC_LAST_ORDER)
     return [
       !same(now.name, was.name) && "sc.name",
       (!same(now.author || "Anonymous", was.author || "Anonymous") || makerIds(now.makers) !== makerIds(was.makers)) && "sc.author",
       !same(now.map, was.map) && "sc.map",
+      had("sc.step.mode") && "sc.step.mode",
+      (!!now.lobby || had("sc.sureLobby")) && "sc.sureLobby",
+      !!now.log && !!scOwn && scTeamNow() !== scOwn.team && "ed.spawn",
+      ...parts.filter((k) => k !== "sc.step.mode" && k !== "sc.sureLobby"),
+      !!now.log && !parts.length && !(scEx && scEx.onlyTeam) && "sc.sureLayout",
+      !!now.hints && "sc.hintTexts",
       !same(now.difficulty, was.difficulty) && "sc.diff",
       !same(now.description, was.description) && "sc.desc",
       !same(now.video, was.video) && "sc.video",
-      !!now.log && !(scEx && scEx.onlyTeam) && "sc.sureLayout",
-      !!now.log && !!scOwn && scTeamNow() !== scOwn.team && "ed.spawn",
-      !!now.lobby && "sc.sureLobby",
       now.notes !== undefined && !now.log && "sc.sureNotes",
-      !!now.hints && "sc.hintTexts",
     ].filter(Boolean);
+  }
+  /* What's different in a new layout, by the names the change log has for it, so the box says "Lobby, Checkpoints, and
+     Hints" instead of only "Layout" (user, 2027-01-01). Its spawn is left to scChanged. → [] when they can't be compared,
+     or nothing the log says is different, which the box then calls "Layout". */
+  async function scLayoutParts(editing) {
+    if (!scLog || !scOwn) return [];
+    try {
+      const [lib] = await Promise.all([loadCourseLog(), loadImport()]);
+      const was = scLivePublished(editing), log = lib.textChanges(was.text, scLiveNow(was.facts).text);
+      if (!log) return [];
+      const some = (x) => x.gone.length + x.added.length + x.changed.length > 0;
+      return [
+        log.mode && "sc.step.mode",
+        log.lobby && "sc.sureLobby",
+        ...log.settings.filter(([what]) => what !== "team").map(([what]) => (what === "point" ? "ed.point" : `sc.step.${what}`)),
+        some(log.cps) && "cl.sort.cps",
+        some(log.hints) && "cl.sort.hints",
+      ].filter(Boolean);
+    } catch (e) { console.error("Couldn't compare the course's layouts", e); return []; }
   }
   // The form's buttons, Undo and Redo with them, hide while a box asks something
   function scShowFoot(shown) {
@@ -15151,7 +15174,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scSure = "";
     if (!changed.length && broken === null) { hideScSure(); scShow("err", esc(t("sc.err.nothing"))); return false; }
     const c = course(editing.n) || {};
-    const fields = changed.map((k) => (["sc.sureLayout", "sc.sureLobby", "sc.sureNotes"].includes(k) ? t(k) : scLabel(k)));
+    // Some are all lowercase where the change log says them ("goal orb size")
+    const fields = changed.map((k) => t(k).replace(/^./u, (x) => x.toLocaleUpperCase(htmlLang())));
     let list;
     try { list = new Intl.ListFormat(htmlLang(), { style: "long", type: "conjunction" }).format(fields); } catch (err) { list = fields.join(", "); }
     const box = scf("sure");
@@ -15557,7 +15581,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     // A new export made on another map than the one picked would put its checkpoints in the air
     const made = editing && scLog && scEx && scEx.mapName && !scEx.onlyTeam ? await mapKeyAnyLang(scEx.mapName).catch(() => "") : "";
     if (made && made !== scMap) return scShow("err", esc(t("sc.err.ownMap", { map: mapName(made), course: mapName(scMap) })), "log");
-    if (editing && !scSureNow(editing, { name, author, makers: scMakers.tagged(), map: scMap, difficulty: scDiff, description: desc, video, log: scLog, lobby: scLobby, notes: scNotesOut(), hints: scHintsChanged(), broken })) return;
+    const parts = editing ? await scLayoutParts(editing) : [];
+    if (editing && !scSureNow(editing, { parts, name, author, makers: scMakers.tagged(), map: scMap, difficulty: scDiff, description: desc, video, log: scLog, lobby: scLobby, notes: scNotesOut(), hints: scHintsChanged(), broken })) return;
     if (!editing && !scPublishNow()) return;
     scBusy = true;
     scf("send").disabled = true;
