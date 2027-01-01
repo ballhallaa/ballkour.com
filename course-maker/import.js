@@ -81,8 +81,8 @@
   // like the course's own above for each lobby. Its n doesn't come after an s, which tells the two apart (finder in
   // oldLines), and its l is put back together with it.
   const NAMED_LINES = { n: "export course", b: "export author", "@": "export map", g: "export mode", m: "maker", l: "lobby" };
-  // A log's first line (the game's src/engine/match.opy)
-  const WELCOME_RE = /^\s*(?:\[[^\]]*\]\s*)*Welcome to /;
+  // A log's first line (the game's src/engine/match.opy), which started with "Welcome to" until January 2027
+  const FIRST_LINE_RE = /^\s*(?:\[[^\]]*\]\s*)*(?:Welcome to |ballkour\.com\/source-code\s*$)/;
   const VECTORS_RE = new RegExp(V, "g");
   // A hint's first line has its CP and how many points and actions it has. A point is its time and location, and an
   // action its start, end, and kind, then where a grapple landed, or 0.
@@ -108,7 +108,7 @@
       if (!m) {
         if (CUT_RE.test(line)) bad();
         // Another game's log starts
-        if (WELCOME_RE.test(line)) { last = ""; finder = null; }
+        if (FIRST_LINE_RE.test(line)) { last = ""; finder = null; }
         out.push(line);
         continue;
       }
