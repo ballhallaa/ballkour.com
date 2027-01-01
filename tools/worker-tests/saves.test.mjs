@@ -124,15 +124,15 @@ test("a new map can move the course's runs onto a legacy board, and undoing it b
   assert.equal(site.read(HISTORY)[1].archives?.length ?? 0, 0);
 });
 
-test("a course with no runs gets no empty legacy board, and its post doesn't mention one", async () => {
+test("a course with no runs gets no empty legacy board, and its post says there are no runs to move", async () => {
   const site = makeSite();
   const { status, body } = await site.post("/api/courses/edit", PLAYER, { ...details(course(1, "Remake")), map: "havana", reason: "Moved", archive: true });
   assert.equal(status, 200);
   assert.equal(body.archived, undefined);
   assert.equal(site.read(COURSES).courses[0].map, "havana");
   assert.equal(site.read(HISTORY)?.[1]?.archives?.length ?? 0, 0);
-  const fields = cardOf(site.posts.filter((p) => p.channel === "edits").at(-1)).fields;
-  assert.ok(!fields.some((f) => f.name === "Runs archived"));
+  const { fields } = cardOf(site.posts.filter((p) => p.channel === "edits").at(-1));
+  assert.equal(fields.find((f) => f.name === "Runs archived").value, "No runs to move.");
   assert.equal((await site.post("/api/courses/undo", PLAYER, { id: "1", reason: "Back" })).status, 200);
   assert.equal(site.read(COURSES).courses[0].map, "hanamura");
 });
