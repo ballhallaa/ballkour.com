@@ -1837,15 +1837,15 @@ a.tag-tier:focus-visible { outline-offset: 2px; }
 .field-hint { font: 400 12.5px/1.4 var(--body); color: var(--ink-3); }
 /* A long folder path, which breaks anywhere rather than running past a narrow screen */
 .path-hint { overflow-wrap: anywhere; }
-/* What the log's letters mean, under the boxes a log goes in, and the Edit form's Show me how, under Layout */
-:is(.log-key, .sc-layout-how) summary { display: flex; align-items: center; gap: 6px; width: fit-content; list-style: none; font: 500 13px/1.4 var(--body); color: var(--ink-2); cursor: pointer; }
-:is(.log-key, .sc-layout-how) summary::-webkit-details-marker { display: none; }
-@media (hover: hover) { :is(.log-key, .sc-layout-how) summary:hover { color: var(--ink); } }
-:is(.log-key, .sc-layout-how) summary:focus-visible { outline: 2px solid var(--volt); outline-offset: 3px; border-radius: 4px; }
-:is(.log-key, .sc-layout-how) .chev { width: 13px; height: 13px; flex: none; transition: transform .2s ease; }
-:is(.log-key, .sc-layout-how)[open] .chev { transform: rotate(180deg); }
-.sc-layout-how p { margin: 8px 0 0; }
-.sc-layout-how p b { font-weight: 600; color: var(--ink-2); }
+/* What the log's letters mean, under the boxes a log goes in, and Show me how (where the log is), everywhere that asks for one */
+:is(.log-key, .log-how) summary { display: flex; align-items: center; gap: 6px; width: fit-content; list-style: none; font: 500 13px/1.4 var(--body); color: var(--ink-2); cursor: pointer; }
+:is(.log-key, .log-how) summary::-webkit-details-marker { display: none; }
+@media (hover: hover) { :is(.log-key, .log-how) summary:hover { color: var(--ink); } }
+:is(.log-key, .log-how) summary:focus-visible { outline: 2px solid var(--volt); outline-offset: 3px; border-radius: 4px; }
+:is(.log-key, .log-how) .chev { width: 13px; height: 13px; flex: none; transition: transform .2s ease; }
+:is(.log-key, .log-how)[open] .chev { transform: rotate(180deg); }
+.log-how p { margin: 8px 0 0; }
+.log-how p b { font-weight: 600; color: var(--ink-2); }
 .log-key dl { display: grid; gap: 6px; margin: 8px 0 4px; }
 .log-key dl > div { display: grid; grid-template-columns: 1.5ch minmax(0, 1fr); gap: 10px; font: 400 13px/1.45 var(--body); }
 .log-key dt { font: 600 13px/1.45 var(--mono); color: var(--volt); }
@@ -2715,9 +2715,15 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
                  (BallkourImport.parseCode). Details as text go in here too. -->
             <div class="field field-wide" id="mc-drop">
               <label class="mc-ask" for="mc-pasted"><span data-i18n-html="ed.pasteLog">Pick or drop the game’s <b>log file</b>, or paste the log here</span><span data-i18n="ed.pasteCode">Or to update, paste its Workshop code or details instead</span></label>
-              <textarea id="mc-pasted" rows="3" spellcheck="false" autocomplete="off" aria-describedby="mc-drop-hint mc-drop-linux" placeholder="[00:00:00] Welcome to …&#10;[00:00:02] x&#10;[00:00:02] s …"></textarea>
-              <span class="field-hint" id="mc-drop-hint" data-i18n="ed.dropCode">Log-….txt in Documents/Overwatch/Workshop, from the game you edited in (or a code file)</span>
-              <span class="field-hint path-hint" id="mc-drop-linux" data-i18n="ed.dropLinux">On Linux (Steam): ~/.local/share/Steam/steamapps/compatdata/2357570/pfx/drive_c/users/steamuser/Documents/Overwatch/Workshop</span>
+              <textarea id="mc-pasted" rows="3" spellcheck="false" autocomplete="off" placeholder="[00:00:00] Welcome to …&#10;[00:00:02] x&#10;[00:00:02] s …"></textarea>
+              <!-- Where the log is, and how to copy it. Every place that asks for one has this (.log-how): a new one gets it too. -->
+              <details class="log-how">
+                <summary><span data-i18n="steps.how">Show me how</span><svg class="icon chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+                <p class="field-hint" data-i18n="ed.dropCode">Log-….txt in Documents/Overwatch/Workshop, from the game you edited in (or a code file)</p>
+                <p class="field-hint path-hint" data-i18n="ed.dropLinux">On Linux (Steam): ~/.local/share/Steam/steamapps/compatdata/2357570/pfx/drive_c/users/steamuser/Documents/Overwatch/Workshop</p>
+                <p class="field-hint" data-i18n-html="log.howPaste">Or copy the log with <b>COPY TO CLIPBOARD ALL LOG</b> in the Workshop Inspector, and paste it in the box above.</p>
+                <img class="cc-shot" src="/assets/copy-all-log.webp" width="225" height="59" alt="" loading="lazy">
+              </details>
               <!-- What each of the log's lines is, by its first letter, in about the order a log has them (the game's
                    src/engine/course-maker/export.opy lists them, and oldLines in course-maker/import.js reads them: a change to a line there
                    goes here too). The Submit form's Export has a copy (#sc-log-key), made by the script. Each {help…} is
@@ -2987,9 +2993,14 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
               </div>
               <div class="field" id="mc-lobby-drop">
                 <label class="mc-ask" for="mc-lobby-pasted"><span data-i18n-html="ed.lobbyLog">Then pick or drop that game’s <b>log file</b>, or paste the log here</span></label>
-                <textarea id="mc-lobby-pasted" rows="3" spellcheck="false" autocomplete="off" aria-describedby="mc-lobby-hint mc-lobby-linux" placeholder="[00:00:00] Welcome to …&#10;[00:00:35] l …"></textarea>
-                <span class="field-hint" id="mc-lobby-hint" data-i18n="ed.lobbyDrop">Log-….txt in Documents/Overwatch/Workshop, from the game you hosted the lobby code in</span>
-                <span class="field-hint path-hint" id="mc-lobby-linux" data-i18n="ed.dropLinux">On Linux (Steam): ~/.local/share/Steam/steamapps/compatdata/2357570/pfx/drive_c/users/steamuser/Documents/Overwatch/Workshop</span>
+                <textarea id="mc-lobby-pasted" rows="3" spellcheck="false" autocomplete="off" placeholder="[00:00:00] Welcome to …&#10;[00:00:35] l …"></textarea>
+                <details class="log-how">
+                  <summary><span data-i18n="steps.how">Show me how</span><svg class="icon chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+                  <p class="field-hint" data-i18n="ed.lobbyDrop">Log-….txt in Documents/Overwatch/Workshop, from the game you hosted the lobby code in</p>
+                  <p class="field-hint path-hint" data-i18n="ed.dropLinux">On Linux (Steam): ~/.local/share/Steam/steamapps/compatdata/2357570/pfx/drive_c/users/steamuser/Documents/Overwatch/Workshop</p>
+                  <p class="field-hint" data-i18n-html="log.howPaste">Or copy the log with <b>COPY TO CLIPBOARD ALL LOG</b> in the Workshop Inspector, and paste it in the box above.</p>
+                  <img class="cc-shot" src="/assets/copy-all-log.webp" width="225" height="59" alt="" loading="lazy">
+                </details>
                 <div class="sc-file-row">
                   <label class="btn btn-sm sc-file"><input type="file" id="mc-lobby-file" accept=".txt,text/plain"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg><span data-i18n="sc.file">Pick the log file</span></label>
                   <span class="mc-picked" id="mc-lobby-picked" role="status" hidden></span>
@@ -3053,7 +3064,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
             </div>
             <span class="field-hint" id="sc-layout-hint" data-i18n="sc.layoutHint">The course with the course maker in it, to change it in a custom game. When you’re done, put that game’s log in Export below.</span>
             <!-- How to get the log out, in place of the lines under Export (see renderScEditing) -->
-            <details class="sc-layout-how">
+            <details class="log-how">
               <summary><span data-i18n="steps.how">Show me how</span><svg class="icon chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
               <p class="field-hint" data-i18n-html="sc.layoutHowFile">The course maker saves the course to the game’s log as you edit, so a game crash or a closed server won’t lose it. When you’re done, pick or drop that game’s log file in <b>Export</b> below (Log-….txt in Documents/Overwatch/Workshop).</p>
               <p class="field-hint path-hint" data-i18n="ed.dropLinux">On Linux (Steam): ~/.local/share/Steam/steamapps/compatdata/2357570/pfx/drive_c/users/steamuser/Documents/Overwatch/Workshop</p>
@@ -3063,10 +3074,16 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
           </div>
           <div class="field field-wide" id="sc-log-field">
             <label class="field-label" for="sc-log" data-i18n="sc.export">Export</label>
-            <textarea id="sc-log" rows="3" spellcheck="false" autocomplete="off" aria-describedby="sc-log-hint sc-log-linux" placeholder="[00:00:00] Welcome to …&#10;[00:00:02] x&#10;[00:00:02] s …"></textarea>
+            <textarea id="sc-log" rows="3" spellcheck="false" autocomplete="off" aria-describedby="sc-log-hint" placeholder="[00:00:00] Welcome to …&#10;[00:00:02] x&#10;[00:00:02] s …"></textarea>
             <span class="field-hint" id="sc-log-keep" hidden data-i18n="sc.exportKeep">Leave it empty to keep the course’s layout as it is.</span>
-            <span class="field-hint" id="sc-log-hint" data-i18n-html="sc.exportHint">The course maker saves the course to the game’s log as you edit, so a game crash or a closed server won’t lose it. Pick or drop the log file from the game you edited in (Log-….txt in Documents/Overwatch/Workshop), or paste the log here.</span>
-            <span class="field-hint path-hint" id="sc-log-linux" data-i18n="ed.dropLinux">On Linux (Steam): ~/.local/share/Steam/steamapps/compatdata/2357570/pfx/drive_c/users/steamuser/Documents/Overwatch/Workshop</span>
+            <span class="field-hint" id="sc-log-hint" data-i18n="sc.exportHint">Pick or drop the log file from the game you edited in, or paste the log here.</span>
+            <details class="log-how" id="sc-log-how">
+              <summary><span data-i18n="steps.how">Show me how</span><svg class="icon chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+              <p class="field-hint" data-i18n="sc.exportHow">The course maker saves the course to the game’s log as you edit, so a game crash or a closed server won’t lose it. The log file is Log-….txt in Documents/Overwatch/Workshop.</p>
+              <p class="field-hint path-hint" data-i18n="ed.dropLinux">On Linux (Steam): ~/.local/share/Steam/steamapps/compatdata/2357570/pfx/drive_c/users/steamuser/Documents/Overwatch/Workshop</p>
+              <p class="field-hint" data-i18n-html="log.howPaste">Or copy the log with <b>COPY TO CLIPBOARD ALL LOG</b> in the Workshop Inspector, and paste it in the box above.</p>
+              <img class="cc-shot" src="/assets/copy-all-log.webp" width="225" height="59" alt="" loading="lazy">
+            </details>
             <!-- The same list of letters as in Make a course (#mc-log-key) -->
             <details class="log-key" id="sc-log-key"></details>
             <div class="sc-file-row" id="sc-log-row">
@@ -3088,11 +3105,25 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
               <button class="btn btn-sm" type="button" id="sc-lobby"><svg class="icon" aria-hidden="true"><use href="#i-sliders"/></svg><span data-i18n="sc.lobbyMove">Move the lobby</span></button>
             </div>
             <span class="field-hint" data-i18n="sc.lobbyHint">Hosts the course’s lobby finder. Put the lobby where you want it, then paste that game’s log in Export above. Changing the layout too? Paste both logs there, one after the other, and both change at once.</span>
+            <details class="log-how">
+              <summary><span data-i18n="steps.how">Show me how</span><svg class="icon chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+              <p class="field-hint" data-i18n="ed.lobbyDrop">Log-….txt in Documents/Overwatch/Workshop, from the game you hosted the lobby code in</p>
+              <p class="field-hint path-hint" data-i18n="ed.dropLinux">On Linux (Steam): ~/.local/share/Steam/steamapps/compatdata/2357570/pfx/drive_c/users/steamuser/Documents/Overwatch/Workshop</p>
+              <p class="field-hint" data-i18n-html="sc.lobbyHowPaste">Or copy the log with <b>COPY TO CLIPBOARD ALL LOG</b> in the Workshop Inspector, and paste it in <b>Export</b> above.</p>
+              <img class="cc-shot" src="/assets/copy-all-log.webp" width="225" height="59" alt="" loading="lazy">
+            </details>
           </div>
           <!-- A new course, once its layout's in: how to move its lobby, which has no code of its own on the list yet -->
           <div class="field field-wide" id="sc-lobby-new" hidden>
             <span class="field-label" data-i18n="sc.lobby">Lobby</span>
             <span class="field-hint" data-i18n-html="sc.lobbyNewHint">Players start in the lobby, in the sky above the first checkpoint. To move it, use Copy details below, paste them into ballkour.com/make-course, and host its To move the lobby code. Then paste that game’s log in Export above: the course stays in the form, with its new lobby.</span>
+            <details class="log-how">
+              <summary><span data-i18n="steps.how">Show me how</span><svg class="icon chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+              <p class="field-hint" data-i18n="ed.lobbyDrop">Log-….txt in Documents/Overwatch/Workshop, from the game you hosted the lobby code in</p>
+              <p class="field-hint path-hint" data-i18n="ed.dropLinux">On Linux (Steam): ~/.local/share/Steam/steamapps/compatdata/2357570/pfx/drive_c/users/steamuser/Documents/Overwatch/Workshop</p>
+              <p class="field-hint" data-i18n-html="sc.lobbyHowPaste">Or copy the log with <b>COPY TO CLIPBOARD ALL LOG</b> in the Workshop Inspector, and paste it in <b>Export</b> above.</p>
+              <img class="cc-shot" src="/assets/copy-all-log.webp" width="225" height="59" alt="" loading="lazy">
+            </details>
           </div>
           <!-- Its text hints, a row each (a checkpoint and its text, see scHints), under a button
                with how many there are that shows or hides them (user, 2026-12-18, for a course with a lot of them). Only
@@ -14196,7 +14227,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     scf("lobby-field").hidden = !editing || !compilable(course(scEdit.n) || {});
     scf("layout-field").hidden = scf("lobby-field").hidden;
     // How to get the log out is in Layout's Show me how when that's there, so only without it under Export
-    scf("log-hint").hidden = scf("log-linux").hidden = !scf("layout-field").hidden;
+    scf("log-hint").hidden = scf("log-how").hidden = !scf("layout-field").hidden;
     // Text hints: for a new course, or one whose files are in the game, as they go in its files
     scf("hints-field").hidden = editing && scf("lobby-field").hidden;
     scf("ok-field").hidden = editing;
