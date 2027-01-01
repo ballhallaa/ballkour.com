@@ -3009,7 +3009,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
               <p class="sub-status" id="mc-lang-status" role="status"></p>
               <span class="cc-meta"></span>
               <div class="sc-file-row">
-                <button class="btn btn-sm" type="button" data-mc-make="lobby" data-i18n="ed.makeFinder">Make lobby code</button>
+                <button class="btn btn-sm" type="button" data-mc-make="lobby" data-i18n="ed.makeFinder">Make lobby finder code</button>
                 <button class="btn btn-sm" type="button" data-mc-copy><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span data-i18n="ed.copy">Copy</span></button>
                 <button class="btn btn-sm" type="button" data-mc-download><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span data-i18n="ed.download">Download</span></button>
               </div>
@@ -3018,7 +3018,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
                 <textarea id="mc-lobby-pasted" rows="3" spellcheck="false" autocomplete="off" placeholder="[00:00:00] Welcome to …&#10;[00:00:35] l …"></textarea>
                 <details class="log-how">
                   <summary><span data-i18n="steps.how">Show me how</span><svg class="icon chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
-                  <p class="field-hint" data-i18n="ed.lobbyDrop">Log-….txt in Documents/Overwatch/Workshop, from the game you hosted the lobby code in</p>
+                  <p class="field-hint" data-i18n="ed.lobbyDrop">Log-….txt in Documents/Overwatch/Workshop, from the game you hosted the lobby finder in</p>
                   <p class="field-hint path-hint" data-i18n="ed.dropLinux">On Linux (Steam): ~/.local/share/Steam/steamapps/compatdata/2357570/pfx/drive_c/users/steamuser/Documents/Overwatch/Workshop</p>
                   <p class="field-hint" data-i18n-html="log.howPaste">Or copy the log with <b>COPY TO CLIPBOARD ALL LOG</b> in the Workshop Inspector, and paste it in the box above.</p>
                   <img class="cc-shot" src="/assets/copy-all-log.webp" width="225" height="59" alt="" loading="lazy">
@@ -3138,7 +3138,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
             <span class="field-hint" data-i18n="sc.lobbyHint">Hosts the course’s lobby finder. Put the lobby where you want it, then paste that game’s log in Export above. Changing the layout too? Paste both logs there, one after the other, and both change at once.</span>
             <details class="log-how">
               <summary><span data-i18n="steps.how">Show me how</span><svg class="icon chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
-              <p class="field-hint" data-i18n="ed.lobbyDrop">Log-….txt in Documents/Overwatch/Workshop, from the game you hosted the lobby code in</p>
+              <p class="field-hint" data-i18n="ed.lobbyDrop">Log-….txt in Documents/Overwatch/Workshop, from the game you hosted the lobby finder in</p>
               <p class="field-hint path-hint" data-i18n="ed.dropLinux">On Linux (Steam): ~/.local/share/Steam/steamapps/compatdata/2357570/pfx/drive_c/users/steamuser/Documents/Overwatch/Workshop</p>
               <p class="field-hint" data-i18n-html="sc.lobbyHowPaste">Or copy the log with <b>COPY TO CLIPBOARD ALL LOG</b> in the Workshop Inspector, and paste it in <b>Export</b> above.</p>
               <img class="cc-shot" src="/assets/copy-all-log.webp" width="225" height="59" alt="" loading="lazy">
@@ -3150,7 +3150,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
             <span class="field-hint" data-i18n-html="sc.lobbyNewHint">Players start in the lobby, in the sky above the first checkpoint. To move it, use Copy details below, paste them into ballkour.com/make-course, and host its To move the lobby code. Then paste that game’s log in Export above: the course stays in the form, with its new lobby.</span>
             <details class="log-how">
               <summary><span data-i18n="steps.how">Show me how</span><svg class="icon chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
-              <p class="field-hint" data-i18n="ed.lobbyDrop">Log-….txt in Documents/Overwatch/Workshop, from the game you hosted the lobby code in</p>
+              <p class="field-hint" data-i18n="ed.lobbyDrop">Log-….txt in Documents/Overwatch/Workshop, from the game you hosted the lobby finder in</p>
               <p class="field-hint path-hint" data-i18n="ed.dropLinux">On Linux (Steam): ~/.local/share/Steam/steamapps/compatdata/2357570/pfx/drive_c/users/steamuser/Documents/Overwatch/Workshop</p>
               <p class="field-hint" data-i18n-html="sc.lobbyHowPaste">Or copy the log with <b>COPY TO CLIPBOARD ALL LOG</b> in the Workshop Inspector, and paste it in <b>Export</b> above.</p>
               <img class="cc-shot" src="/assets/copy-all-log.webp" width="225" height="59" alt="" loading="lazy">
@@ -4288,8 +4288,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "sc.err.data": "That course data has a mistake in it: {detail}",
   "ed.lobbyFound": "Lobby set at {spot}, facing {angle}°, tilted down {tilt}°",
   "ed.lobbyUsual": "Lobby back above the first checkpoint, facing {angle}°, tilted down {tilt}°",
-  "sc.err.lobbyFirst": "That’s the log from a lobby code, with no course in it. Put the course in first, with its own log or Paste details, then this one.",
-  "ed.err.lobby-other": "That lobby was set for {name}, not this course. Pick the log from this course’s lobby code.",
+  "sc.err.lobbyFirst": "That’s the log from a lobby finder, with no course in it. Put the course in first, with its own log or Paste details, then this one.",
+  "ed.err.lobby-other": "That lobby was set for {name}, not this course. Pick the log from this course’s lobby finder.",
   "sc.err.lobbyOther": "That lobby was set on another course. Host this course’s lobby finder with Move the lobby, and paste its log.",
   "sc.err.hintCp": "Each hint needs a checkpoint, from 0 to {last}.",
   "sc.err.hintCpAny": "Each hint needs a checkpoint.",
@@ -4774,8 +4774,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "ed.err.data": "That course data has a mistake in it:",
   "ed.err.noData": "Those details have no course data in them, so there’s no course to make.",
   "ed.err.dataMap": "\"map\" should be one of the game’s maps, like \"Hanamura\".",
-  "ed.err.lobby-log": "That’s a log from the lobby code. Paste it under To move the lobby, once you’ve imported the course.",
-  "ed.err.no-lobby": "That log has no lobby set. In the lobby code’s game, use Set Lobby Here (or Reset Lobby), then leave the match and pick that match’s log.",
+  "ed.err.lobby-log": "That’s a log from the lobby finder. Paste it under To move the lobby, once you’ve imported the course.",
+  "ed.err.no-lobby": "That log has no lobby set. In the lobby finder’s game, use Set Lobby Here (or Reset Lobby), then leave the match and pick that match’s log.",
   "ed.err.engine": "Couldn’t get Ballkour’s code just now. Try again in a minute.",
   "ed.err.overpy": "OverPy couldn’t compile the course:"
 }
