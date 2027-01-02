@@ -817,7 +817,6 @@
   "sc.goneNone": "最近 {days} 天内没有删除任何关卡。",
   "sc.err.restoreLost": "它的布局已不再保留，所以无法恢复。",
   "sc.err.restore": "现在无法恢复，请一分钟后再试。",
-  "sc.err.delReason": "请说明原因，最多 300 个字符。作者会在 Discord 上收到。",
   "sc.err.login": "你已退出登录。请再次使用 Discord 登录，然后提交。",
   "sc.err.off": "暂时无法提交。请一分钟后再试。",
   "cc.err.adding": "这个关卡刚刚发布，仍在添加中。请一两分钟后再试。",

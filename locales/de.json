@@ -817,7 +817,6 @@
   "sc.goneNone": "In den letzten {days} Tagen wurden keine Strecken gelöscht.",
   "sc.err.restoreLost": "Ihr Streckenverlauf ist nicht mehr gespeichert, also lässt sie sich nicht wiederherstellen.",
   "sc.err.restore": "Wiederherstellen ging gerade nicht. Versuch es in einer Minute noch mal.",
-  "sc.err.delReason": "Sag, warum, in bis zu 300 Zeichen. Wer sie gebaut hat, bekommt es auf Discord.",
   "sc.err.login": "Du bist abgemeldet. Melde dich erneut mit Discord an und sende sie dann.",
   "sc.err.off": "Sie konnte gerade nicht gesendet werden. Versuch es in einer Minute noch einmal.",
   "cc.err.adding": "Diese Strecke wurde gerade veröffentlicht und wird noch hinzugefügt. Versuch es in ein, zwei Minuten noch einmal.",

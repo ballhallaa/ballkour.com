@@ -817,7 +817,6 @@
   "sc.goneNone": "W ciągu ostatnich {days} dni nie usunięto żadnych tras.",
   "sc.err.restoreLost": "Jej układ nie jest już przechowywany, więc nie można jej przywrócić.",
   "sc.err.restore": "Nie udało się teraz przywrócić. Spróbuj ponownie za minutę.",
-  "sc.err.delReason": "Napisz, dlaczego, w maksymalnie 300 znakach. Twórca dostanie to na Discordzie.",
   "sc.err.login": "Wylogowano cię. Zaloguj się ponownie przez Discord, a potem ją wyślij.",
   "sc.err.off": "Nie udało się jej teraz wysłać. Spróbuj ponownie za minutę.",
   "cc.err.adding": "Ta trasa została właśnie opublikowana i wciąż jest dodawana. Spróbuj ponownie za minutę lub dwie.",

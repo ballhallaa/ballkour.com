@@ -817,7 +817,6 @@
   "sc.goneNone": "最近 {days} 天內沒有刪除任何關卡。",
   "sc.err.restoreLost": "它的配置已不再保留，所以無法還原。",
   "sc.err.restore": "現在無法還原，請一分鐘後再試。",
-  "sc.err.delReason": "請說明原因，最多 300 個字元。作者會在 Discord 上收到。",
   "sc.err.login": "你已登出。請再次使用 Discord 登入，然後提交。",
   "sc.err.off": "暫時無法提交。請一分鐘後再試。",
   "cc.err.adding": "這個關卡剛剛發布，仍在新增中。請一兩分鐘後再試。",

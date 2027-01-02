@@ -817,7 +817,6 @@
   "sc.goneNone": "Son {days} günde hiçbir parkur silinmedi.",
   "sc.err.restoreLost": "Düzeni artık saklanmıyor, bu yüzden geri yüklenemez.",
   "sc.err.restore": "Şu anda geri yüklenemedi. Bir dakika sonra tekrar dene.",
-  "sc.err.delReason": "Nedenini en fazla 300 karakterle yaz. Yapan kişiye Discord’da iletilir.",
   "sc.err.login": "Oturumun kapandı. Discord ile tekrar giriş yap, sonra gönder.",
   "sc.err.off": "Şu anda gönderilemedi. Bir dakika sonra tekrar dene.",
   "cc.err.adding": "Bu parkur az önce yayınlandı ve hâlâ ekleniyor. Bir iki dakika sonra tekrar dene.",

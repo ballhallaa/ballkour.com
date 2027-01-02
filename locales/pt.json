@@ -817,7 +817,6 @@
   "sc.goneNone": "Nenhum percurso foi apagado nos últimos {days} dias.",
   "sc.err.restoreLost": "O traçado dele não está mais guardado, então não dá para restaurar.",
   "sc.err.restore": "Não foi possível restaurar agora. Tente de novo em um minuto.",
-  "sc.err.delReason": "Diga por quê, em até 300 caracteres. Quem fez recebe no Discord.",
   "sc.err.login": "Você foi desconectado. Entre com o Discord de novo e depois envie.",
   "sc.err.off": "Não deu para enviar agora. Tente de novo em um minuto.",
   "cc.err.adding": "Este percurso acabou de ser publicado e ainda está sendo adicionado. Tente de novo em um ou dois minutos.",

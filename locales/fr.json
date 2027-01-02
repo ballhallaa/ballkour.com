@@ -817,7 +817,6 @@
   "sc.goneNone": "Aucun parcours n’a été supprimé ces {days} derniers jours.",
   "sc.err.restoreLost": "Son tracé n’est plus conservé, donc il ne peut pas être restauré.",
   "sc.err.restore": "Impossible de le restaurer pour l’instant. Réessaie dans une minute.",
-  "sc.err.delReason": "Dis pourquoi, en 300 caractères maximum. Son créateur le reçoit sur Discord.",
   "sc.err.login": "Vous êtes déconnecté. Reconnectez-vous avec Discord, puis envoyez-le.",
   "sc.err.off": "Impossible de l’envoyer pour le moment. Réessayez dans une minute.",
   "cc.err.adding": "Ce parcours vient d’être publié et est encore en cours d’ajout. Réessayez dans une minute ou deux.",

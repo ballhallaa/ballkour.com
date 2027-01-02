@@ -817,7 +817,6 @@
   "sc.goneNone": "Nessun percorso è stato eliminato negli ultimi {days} giorni.",
   "sc.err.restoreLost": "Il suo tracciato non è più conservato, quindi non si può ripristinare.",
   "sc.err.restore": "Impossibile ripristinarlo ora. Riprova tra un minuto.",
-  "sc.err.delReason": "Scrivi perché, in massimo 300 caratteri. Chi l’ha creato lo riceve su Discord.",
   "sc.err.login": "Sei stato disconnesso. Accedi di nuovo con Discord, poi invialo.",
   "sc.err.off": "Impossibile inviarlo in questo momento. Riprova tra un minuto.",
   "cc.err.adding": "Questo percorso è appena stato pubblicato e lo stiamo ancora aggiungendo. Riprova tra un paio di minuti.",

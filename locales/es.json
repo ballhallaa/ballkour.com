@@ -817,7 +817,6 @@
   "sc.goneNone": "No se borró ningún recorrido en los últimos {days} días.",
   "sc.err.restoreLost": "Su trazado ya no se conserva, así que no se puede restaurar.",
   "sc.err.restore": "No se pudo restaurar ahora. Inténtalo de nuevo en un minuto.",
-  "sc.err.delReason": "Di por qué, en hasta 300 caracteres. Quien lo hizo lo recibe en Discord.",
   "sc.err.login": "Se ha cerrado tu sesión. Vuelve a iniciar sesión con Discord y luego envíalo.",
   "sc.err.off": "No se pudo enviar ahora mismo. Inténtalo de nuevo en un minuto.",
   "cc.err.adding": "Este recorrido se acaba de publicar y todavía se está añadiendo. Inténtalo de nuevo en uno o dos minutos.",
