@@ -785,7 +785,7 @@
   "sc.delAsk": "封存關卡 {n} {map}（{name}）？",
   "sc.delHint": "它會從遊戲中移除，所以不再有「取得代碼」，它的 Discord 身分組和新手引導答案也會刪除。它會以已退役的狀態和榜單一起留在關卡列表中：成績移到舊榜，計入舊榜積分。關卡編號也不會再分配給其他關卡。它隨時可以還原，成績也會回到原來的榜單。",
   "sc.delReason": "原因（選填，會發布在我們的 Discord）",
-  "sc.delReasonNeeded": "原因（必填，會發布在我們的 Discord，並 @ 作者和擁有 Course Updates 身分組的成員）",
+  "sc.delReasonNeeded": "原因（必填，會發布在我們的 Discord，並 @ 作者和擁有 Course Updates 身分組或此關卡身分組的成員）",
   "sc.delReasonHidden": "原因（必填，會透過 Discord 私訊傳送給作者）",
   "sc.delDone": "{name} 已封存。關卡 {n} 以已退役的狀態留在列表中，成績在它的舊榜上。",
   "sc.retiredTag": "關卡 {n}，已退役",

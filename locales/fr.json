@@ -785,7 +785,7 @@
   "sc.delAsk": "Archiver le parcours {n} {map} ({name}) ?",
   "sc.delHint": "Il sort du jeu, donc il n’a plus d’Obtenir le code, et son rôle Discord et sa réponse d’Onboarding disparaissent. Il reste dans la liste des parcours comme retiré, avec ses classements : ses parties passent sur un ancien classement et comptent pour l’ancien score. Son numéro de parcours n’est jamais donné à un autre parcours. Il peut être restauré à tout moment, avec ses parties de retour sur ses classements.",
   "sc.delReason": "Pourquoi (facultatif, publié sur notre Discord)",
-  "sc.delReasonNeeded": "Pourquoi (obligatoire, publié sur notre Discord, où ses créateurs et les membres avec le rôle Course Updates sont mentionnés)",
+  "sc.delReasonNeeded": "Pourquoi (obligatoire, publié sur notre Discord, où ses créateurs et les membres avec le rôle Course Updates ou celui de ce parcours sont mentionnés)",
   "sc.delReasonHidden": "Pourquoi (obligatoire, envoyé à son créateur en DM sur Discord)",
   "sc.delDone": "{name} est archivé. Le parcours {n} reste dans la liste comme retiré, avec ses parties sur son ancien classement.",
   "sc.retiredTag": "Parcours {n}, retiré",

@@ -310,7 +310,7 @@ test("its name comes off its role, Onboarding answer, and posts while it's hidde
   const now = shown();
   assert.doesNotMatch(JSON.stringify(now.posts), /Badname|Rudemaker|Rude words/);
   const about = now.posts.filter((p) => /Invalid Name/.test(JSON.stringify(p)));
-  assert.ok(about.some((p) => p.components && cardOf(p).makers === "Course Maker: Invalid" && cardOf(p).title === "Course 1 changed: Invalid Name" && cardOf(p).role === COURSE_UPDATES_ROLE));
+  assert.ok(about.some((p) => p.components && cardOf(p).makers === "Course Maker: Invalid" && cardOf(p).title === "Course 1 changed: Invalid Name" && cardOf(p).roles[0] === COURSE_UPDATES_ROLE));
   assert.ok(about.some((p) => p.embeds && /\*\*Course 1 🇯🇵 Invalid Name\*\*/.test(p.embeds[0].description)));
   assert.ok(now.posts.some((p) => /Hundred/.test(JSON.stringify(p))));
   assert.match(logged(site), /“Invalid Name” now: its role, its Onboarding answer, and 2 posts/);

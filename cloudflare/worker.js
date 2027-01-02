@@ -2747,7 +2747,7 @@ async function reviewClaim(request, env, ctx) {
    checkpoint at a time (see logFields), and the reason. Each can be undone, and redone (see "Undoing a change").
    Tagging someone as a maker (see readMakers) gives them the Map Maker role on our Discord (MAP_MAKER_ROLE in
    wrangler.toml, see giveMapMaker). Every maker it tags is pinged in its post, as it's published and each time it
-   changes (see toPing), and so is a role members can pick, one for new courses and one for changes (see pingRole). Its
+   changes (see toPing), and so are roles members can pick: one for new courses, and one for changes, with the course's own (see pingRoles). Its
    sender gets Map Maker only by tagging
    themselves (from December 2026, sending a course gave it), so a maker who'd rather stay anonymous isn't marked as
    one. It's never taken away, and the test copy never gives it.
@@ -2941,19 +2941,33 @@ function courseCard(c, { title, url, color, description, fields = [] }) {
   };
 }
 const cardText = (parts) => (parts || []).reduce((n, x) => n + (x.content || "").length + cardText(x.components), 0);
-const roleLine = (role) => (/^\d{17,20}$/.test(role || "") ? `<@&${role}>` : "");
-// With room for the role's line, which goes in as it's posted
-const cardFits = (card) => cardText(card.components) + roleLine("0".repeat(20)).length <= CARD_TEXT;
-/* The same post, pinging everyone with a role too, in a line at the very top, over the box (user, 2027-01-02): COURSE_UPDATES_ROLE for
-   anything that happens to a course (see postUpdate), and NEW_COURSE_ROLE for a new one. Members pick both themselves, to be
-   told. Without the role (the test copy), it's the post as it is. Ballkyrie needs Mention @everyone, @here, and All Roles in the channel, or
-   the role open for anyone to mention, or else Discord shows its name and pings nobody. */
-const pingRole = (card, role) => (roleLine(role) ? { ...card, allowed_mentions: { ...card.allowed_mentions, roles: [role] },
-  components: [textPart(roleLine(role)), ...card.components] } : card);
-const isRoleLine = (x) => x.type === TEXT && /^<@&\d+>$/.test(x.content || "");
-// Posts what happened to a course in COURSE_EDITS_CHANNEL
-async function postUpdate(env, card, what) {
-  if (editsChannel(env) && env.DISCORD_BOT_TOKEN) await postIn(env, editsChannel(env), pingRole(card, env.COURSE_UPDATES_ROLE), what);
+const roleLine = (roles) => roles.filter((id) => /^\d{17,20}$/.test(id || "")).map((id) => `<@&${id}>`).join(" ");
+// With room for the line with the roles, which goes in as it's posted
+const cardFits = (card) => cardText(card.components) + roleLine(Array(2).fill("0".repeat(20))).length <= CARD_TEXT;
+/* The same post, pinging everyone with these roles too, in a line at the very top, over the box (user, 2027-01-02):
+   NEW_COURSE_ROLE for a new course, and for anything that happens to one after that, COURSE_UPDATES_ROLE and the course's own
+   (see postUpdate). Members pick them to be told. Without any (the test copy), it's the post as it is. Ballkyrie needs Mention
+   @everyone, @here, and All Roles in the channel, or the role open for anyone to mention, or else Discord shows its name and
+   pings nobody. */
+const pingRoles = (card, roles) => (roleLine(roles) ? { ...card, allowed_mentions: { ...card.allowed_mentions, roles: roles.filter((id) => roleLine([id])) },
+  components: [textPart(roleLine(roles)), ...card.components] } : card);
+const isRoleLine = (x) => x.type === TEXT && /^<@&\d+>( <@&\d+>)*$/.test(x.content || "");
+// Course n's own role on our Discord ("16 🇮🇹 …", see the game repo's course-discord.mjs) → its ID, or "" without one, or
+// when Discord doesn't say
+const courseRole = async (env, n) => ((await discord(env.DISCORD_BOT_TOKEN, `/guilds/${GUILD_ID}/roles`).catch((e) => {
+  console.error(`course ${n}: couldn't see its role, so it isn't pinged: ${(e && e.message) || e}`);
+  return null;
+})) || []).find((r) => isCourseRole(r, n))?.id || "";
+const isCourseRole = (r, n) => Number((/^(\d+)\s/.exec(r.name) || [])[1]) === n;
+// Posts what happened to course c in COURSE_EDITS_CHANNEL. course.yml deletes the role of one that's archived or deleted
+// soon after, and Discord would show it as @deleted-role then, so it's taken out again once it's pinged.
+async function postUpdate(env, c, card) {
+  const channel = editsChannel(env), what = `course ${c.id}`;
+  if (!channel || !env.DISCORD_BOT_TOKEN) return;
+  const own = await courseRole(env, c.n), goes = !!own && !isApproved(c);
+  const post = pingRoles(card, [env.COURSE_UPDATES_ROLE, own]), kept = goes ? pingRoles(card, [env.COURSE_UPDATES_ROLE]) : post;
+  const [sent] = await Promise.all([sendIn(env, channel, post, what), inLog(env, channel) && logCopy(env, kept, what)]);
+  if (goes && sent) await changeOn(env, "PATCH", `/channels/${channel}/messages/${sent.id}`, { flags: CARD, components: kept.components, allowed_mentions: { parse: [] } }, `${what}'s post`);
 }
 // Whoever sent it, as its posts name them: their @name if they tagged themselves as a maker, or else Anonymous, so a
 // maker who left themselves out of Made by isn't named on Discord either. The posts get c with its sender as
@@ -4259,7 +4273,7 @@ async function editCourse(request, env, ctx) {
      - course.yml runs with delete: it sets its folder aside (from src/courses/ to retired/ on the data branch), and takes
        its in-game top 10 off there, and its role and Onboarding answer off Discord. Its two forums stay, with
        "-retired" on the end of their names.
-   Ballkyrie posts it in COURSE_EDITS_CHANNEL (see editsChannel), which pings the makers it tags and the Course Updates role (see pingRole). When an admin deletes the course of someone who isn't one of them, they get a DM.
+   Ballkyrie posts it in COURSE_EDITS_CHANNEL (see editsChannel), which pings the makers it tags, the Course Updates role, and the course's own (see postUpdate). When an admin deletes the course of someone who isn't one of them, they get a DM.
    An admin can delete one completely instead (purge), say a test or one that broke the rules. Then it's gone from the
    site too: its line keeps "deleted", with "purged": true (so course.yml and Ballkyrie's leaderboard code treat it as
    deleted, and its number is still never given to another course), withList takes it off the list, and its runs
@@ -4486,7 +4500,7 @@ function restorePost(c, user, admin, runs, site, mine) {
 async function afterRestore(env, c, user, admin, runs, site) {
   const post = restorePost(c, user, admin, runs, site, false);
   if (!isApproved(c)) { await logCopy(env, post, `course ${c.id}`); return; }
-  await postUpdate(env, post, `course ${c.id}`);
+  await postUpdate(env, c, post);
   if (c.discord && user.id !== c.discord && !senderTagged(c)) await tellPlayer(env, c.discord, restorePost(c, user, admin, runs, site, true), `course ${c.id}`);
 }
 // From the daily cron: the first one deleted completely that can't be restored any more, for good (see above). One a day,
@@ -4540,7 +4554,7 @@ function deletePost(c, user, admin, archived, removed, site, mine) {
 async function afterDelete(env, c, user, archived, removed, site, hid = false) {
   const admin = user.id !== c.discord;
   if (hid) await logCopy(env, deletePost(c, user, admin, archived, removed, site, false), `course ${c.id}`);
-  else await postUpdate(env, deletePost(c, user, admin, archived, removed, site, false), `course ${c.id}`);
+  else await postUpdate(env, c, deletePost(c, user, admin, archived, removed, site, false));
   if (admin && (hid || !senderTagged(c))) await tellPlayer(env, c.discord, deletePost(c, user, admin, archived, removed, site, true), `course ${c.id}`);
 }
 
@@ -4594,7 +4608,7 @@ async function readDiscord(env, n, kept) {
   } else missed.push("forums");
   let role = null;
   if (Array.isArray(roles)) {
-    role = roles.find((r) => Number((/^(\d+)\s/.exec(r.name) || [])[1]) === n) || null;
+    role = roles.find((r) => isCourseRole(r, n)) || null;
     if (role && !role.name.endsWith(` ${NO_NAME}`)) off.push("role");
     if (role) was.role = kept.role && kept.role.id === role.id ? kept.role : { id: role.id, name: role.name };
   } else missed.push("role");
@@ -4658,7 +4672,7 @@ const hasEmbed = (post) => !!(post.embeds && post.embeds[0]);
 // A new course's keeps what's only numbers and picks
 const PLAIN_FIELDS = ["Map", "Difficulty", "Checkpoints", "Hints"];
 const aboutCourse = (c, title) => (new RegExp(`^((?:New course|Course|Change to course) ${c.n}(?!\\d)[^:]*):`).exec(title) || [])[1];
-// The same for one of those: only its title, a new course's PLAIN_FIELDS, and the role it pinged stay
+// The same for one of those: only its title, a new course's PLAIN_FIELDS, and the roles it pinged stay
 function cardWithoutName(post, c) {
   const box = boxOf(post), [, linked, url, plain] = /^### (?:\[(.*)\]\((\S+)\)|(.*))$/.exec(box.components[0].content) || [];
   const title = linked || plain || "", own = aboutCourse(c, title), to = `${own}: ${NO_NAME}`;
@@ -5102,7 +5116,7 @@ function brokenPost(c, mark, reason, user, admin, site, mine) {
 }
 // edited: it came with other changes, whose post says it (see editPost), so only the DM is sent
 async function afterBroken(env, c, mark, reason, user, admin, site, edited = false) {
-  if (!edited) await postUpdate(env, brokenPost(c, mark, reason, user, admin, site, false), `course ${c.n}`);
+  if (!edited) await postUpdate(env, c, brokenPost(c, mark, reason, user, admin, site, false));
   if (c.discord && c.discord !== user.id && !senderTagged(c)) await tellPlayer(env, c.discord, brokenPost(c, mark, reason, user, admin, site, true), `course ${c.n}`);
 }
 
@@ -5676,7 +5690,7 @@ async function postEdit(env, was, c, changed, user, admin, reason, site, archive
   if (layout || changed.includes("lobby")) [was, c] = await Promise.all([was, c].map((x) => withLayoutLobby(env, x)));
   const moved = layout ? lobbyMoved(was, c) : null;
   if (moved !== null) changed = EDIT_FIELDS.filter((k) => (k === "lobby" ? moved : changed.includes(k)));
-  await postUpdate(env, editPost(was, c, changed, user, admin, reason, site, archived, step, broke, log), `course ${c.id}`);
+  await postUpdate(env, c, editPost(was, c, changed, user, admin, reason, site, archived, step, broke, log));
 }
 // The Map Maker role on our Discord, for the makers a course tags (its sender too, if they tag themselves): MAP_MAKER_ROLE (wrangler.toml),
 // which the test copy leaves out, so it never gives it. Ballkyrie needs Manage Roles, with its own role above Map Maker
@@ -5708,7 +5722,7 @@ async function afterPublish(env, c, site, known = new Map()) {
   for (const id of newlyTagged(c)) {
     await giveMapMaker(env, c, id, known.get(id)).catch((e) => console.error(`course ${c.id}: couldn't give ${id} Map Maker: ${(e && e.message) || e}`));
   }
-  if (env.COURSES_CHANNEL && env.DISCORD_BOT_TOKEN) await postIn(env, env.COURSES_CHANNEL, pingRole(coursePost(c, site), env.NEW_COURSE_ROLE), `course ${c.id}`).catch((e) => console.error(`course ${c.id}: couldn't post it: ${(e && e.message) || e}`));
+  if (env.COURSES_CHANNEL && env.DISCORD_BOT_TOKEN) await postIn(env, env.COURSES_CHANNEL, pingRoles(coursePost(c, site), [env.NEW_COURSE_ROLE]), `course ${c.id}`).catch((e) => console.error(`course ${c.id}: couldn't post it: ${(e && e.message) || e}`));
   await told;
 }
 

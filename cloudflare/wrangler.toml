@@ -31,7 +31,7 @@ run_worker_first = ["/*", "!/assets/*", "!/locales/*"]
 # every course marked broken or fixed, and every course archived, deleted, or restored; without it, they go in COURSES_CHANNEL. The test copy leaves all three out.
 #
 # NEW_COURSE_ROLE and COURSE_UPDATES_ROLE are the roles it pings there, the first for a new course and the second for
-# everything in COURSE_EDITS_CHANNEL (see pingRole() in worker.js). Members pick them to be told. Ballkyrie needs the
+# everything in COURSE_EDITS_CHANNEL, along with the course's own role (see pingRoles() in worker.js). Members pick them to be told. Ballkyrie needs the
 # Mention @everyone, @here, and All Roles permission in both channels. The test copy leaves them out, so it never pings them.
 #
 # MAP_MAKER_ROLE is the role Ballkyrie gives whoever publishes a course (see giveMapMaker() in worker.js). Ballkyrie's
