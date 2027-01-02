@@ -785,7 +785,7 @@
   "sc.delAsk": "¿Archivar el recorrido {n} {map} ({name})?",
   "sc.delHint": "Sale del juego, así que ya no tiene Obtener código, y su rol de Discord y su respuesta de Onboarding se borran. Se queda en la lista de recorridos como retirado, con sus clasificaciones: sus carreras pasan a una clasificación anterior y cuentan para la puntuación anterior. Su número de recorrido nunca se le da a otro recorrido. Se puede restaurar cuando quieras, con sus carreras de vuelta en sus clasificaciones.",
   "sc.delReason": "Por qué (opcional, se publica en nuestro Discord)",
-  "sc.delReasonNeeded": "Por qué (obligatorio, se publica en nuestro Discord, donde se menciona a quienes lo hicieron y a los miembros con el rol Course Updates o el de este recorrido)",
+  "sc.delReasonNeeded": "Por qué (obligatorio, se publica en nuestro Discord, donde se menciona a quienes lo hicieron y a los miembros con el rol del recorrido)",
   "sc.delReasonHidden": "Por qué (obligatorio, se envía a quien lo hizo por DM en Discord)",
   "sc.delDone": "{name} está archivado. El recorrido {n} se queda en la lista como retirado, con sus carreras en su clasificación anterior.",
   "sc.retiredTag": "Recorrido {n}, retirado",

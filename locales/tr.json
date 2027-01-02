@@ -785,7 +785,7 @@
   "sc.delAsk": "{n}. parkur {map} ({name}) arşivlensin mi?",
   "sc.delHint": "Oyundan çıkar, bu yüzden artık Kodu al düğmesi olmaz; Discord rolü ve Onboarding cevabı da silinir. Parkur listesinde tablolarıyla birlikte emekli olarak kalır: koşuları eski bir tabloya geçer ve eski puana sayılır. Parkur numarası asla başka bir parkura verilmez. İstediğin zaman geri yüklenebilir; koşuları da tablolarına geri döner.",
   "sc.delReason": "Neden (isteğe bağlı, Discord’umuzda paylaşılır)",
-  "sc.delReasonNeeded": "Neden (gerekli, Discord’umuzda paylaşılır; yapanlar ve Course Updates rolündeki ya da bu parkurun rolündeki üyeler etiketlenir)",
+  "sc.delReasonNeeded": "Neden (gerekli, Discord’umuzda paylaşılır; yapanlar ve parkurun rolündeki üyeler etiketlenir)",
   "sc.delReasonHidden": "Neden (gerekli, yapan kişiye Discord’da DM ile iletilir)",
   "sc.delDone": "{name} arşivlendi. {n}. parkur listede emekli olarak kalır, koşuları eski tablosunda.",
   "sc.retiredTag": "{n}. parkur, emekli",

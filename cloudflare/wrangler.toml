@@ -30,9 +30,9 @@ run_worker_first = ["/*", "!/assets/*", "!/locales/*"]
 # COURSE_EDITS_CHANNEL is where it posts every change to a course (its details or layout), every undo and redo of one,
 # every course marked broken or fixed, and every course archived, deleted, or restored; without it, they go in COURSES_CHANNEL. The test copy leaves all three out.
 #
-# NEW_COURSE_ROLE and COURSE_UPDATES_ROLE are the roles it pings there, the first for a new course and the second for
-# everything in COURSE_EDITS_CHANNEL, along with the course's own role (see pingRoles() in worker.js). Members pick them to be told. Ballkyrie needs the
-# Mention @everyone, @here, and All Roles permission in both channels. The test copy leaves them out, so it never pings them.
+# NEW_COURSE_ROLE is the role it pings for a new course, which members pick to be told. What's in COURSE_EDITS_CHANNEL pings
+# the course's own role instead, which it finds by its number (see pingRole() in worker.js). Ballkyrie needs the Mention
+# @everyone, @here, and All Roles permission in both channels. The test copy leaves it out, so it never pings it.
 #
 # MAP_MAKER_ROLE is the role Ballkyrie gives whoever publishes a course (see giveMapMaker() in worker.js). Ballkyrie's
 # own role has to be above it in Server Settings → Roles. The test copy leaves it out, so it never gives it.
@@ -65,7 +65,6 @@ CLAIMS_CHANNEL = "1569164212901773453" # misc
 COURSES_CHANNEL = "1579222259195711569"
 COURSE_EDITS_CHANNEL = "1579223037671375079"
 NEW_COURSE_ROLE = "1588885624201543751" # New Courses
-COURSE_UPDATES_ROLE = "1588887994788479027" # Course Updates
 VERIFICATIONS_CHANNEL = "1585157537068482560" # run-verifications
 BEATEN_CHANNEL = "1585156302986936360" # beaten-times
 LOG_CHANNEL = "1587694027216785468" # ballkour-log

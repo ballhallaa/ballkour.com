@@ -785,7 +785,7 @@
   "sc.delAsk": "归档关卡 {n} {map}（{name}）？",
   "sc.delHint": "它会从游戏中移除，所以不再有“获取代码”，它的 Discord 身份组和新手引导答案也会删除。它会以已退役的状态和榜单一起留在关卡列表中：成绩移到旧榜，计入旧榜积分。关卡编号也不会再分配给其他关卡。它随时可以恢复，成绩也会回到原来的榜单。",
   "sc.delReason": "原因（可选，会发布在我们的 Discord）",
-  "sc.delReasonNeeded": "原因（必填，会发布在我们的 Discord，并 @ 作者和拥有 Course Updates 身份组或此关卡身份组的成员）",
+  "sc.delReasonNeeded": "原因（必填，会发布在我们的 Discord，并 @ 作者和拥有该关卡身份组的成员）",
   "sc.delReasonHidden": "原因（必填，会通过 Discord 私信发送给作者）",
   "sc.delDone": "{name} 已归档。关卡 {n} 以已退役的状态留在列表中，成绩在它的旧榜上。",
   "sc.retiredTag": "关卡 {n}，已退役",

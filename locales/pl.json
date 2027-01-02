@@ -785,7 +785,7 @@
   "sc.delAsk": "Zarchiwizować trasę {n} {map} ({name})?",
   "sc.delHint": "Znika z gry, więc nie ma już Pobierz kod, a jej rola na Discordzie i odpowiedź w Onboardingu zostają usunięte. Zostaje na liście tras jako wycofana, ze swoimi tablicami: jej przejścia trafiają na dawną tablicę i liczą się do dawnego rankingu. Jej numer trasy nigdy nie trafi do innej trasy. Można ją przywrócić w każdej chwili, a jej przejścia wrócą na jej tablice.",
   "sc.delReason": "Dlaczego (opcjonalnie, publikowane na naszym Discordzie)",
-  "sc.delReasonNeeded": "Dlaczego (wymagane, publikowane na naszym Discordzie, gdzie oznaczani są twórcy i osoby z rolą Course Updates lub rolą tej trasy)",
+  "sc.delReasonNeeded": "Dlaczego (wymagane, publikowane na naszym Discordzie, gdzie oznaczani są twórcy i osoby z rolą trasy)",
   "sc.delReasonHidden": "Dlaczego (wymagane, twórca dostanie to w DM na Discordzie)",
   "sc.delDone": "{name} została zarchiwizowana. Trasa {n} zostaje na liście jako wycofana, z przejściami na swojej dawnej tablicy.",
   "sc.retiredTag": "Trasa {n}, wycofana",
