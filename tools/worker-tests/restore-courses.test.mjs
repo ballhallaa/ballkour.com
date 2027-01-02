@@ -55,6 +55,18 @@ test("one deleted completely comes back as it was for 90 days", async () => {
   assert.deepEqual((await restore(site, ADMIN)).body, { error: "gone" });
 });
 
+test("its role on Discord stays while it's only archived, and its posts say so", async () => {
+  const site = make(), said = () => JSON.stringify(site.posts.find((p) => p.channel !== "log"));
+  for (const purge of [false, true]) {
+    site.posts.length = 0;
+    await down(site, ADMIN, { purge });
+    assert.match(said(), purge ? /Its role and Onboarding answer are gone/ : /Its Onboarding answer is gone, but its role stays/);
+    site.posts.length = 0;
+    await restore(site, ADMIN);
+    assert.match(said(), purge ? /anyone who had the role has to pick it again/ : /anyone who had its role still has it/);
+  }
+});
+
 test("its sender and the makers it tags can restore it, but not once an admin took it down", async () => {
   for (const purge of [false, true]) {
     const site = make({ author: "Other", makers: [{ id: OTHER.id, name: "Other" }] });

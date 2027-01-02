@@ -2960,12 +2960,12 @@ const courseRole = async (env, n) => ((await discord(env.DISCORD_BOT_TOKEN, `/gu
   return null;
 })) || []).find((r) => isCourseRole(r, n))?.id || "";
 const isCourseRole = (r, n) => Number((/^(\d+)\s/.exec(r.name) || [])[1]) === n;
-// Posts what happened to course c in COURSE_EDITS_CHANNEL. course.yml deletes the role of one that's archived or deleted
-// soon after, and Discord would show it as @deleted-role then, so it's taken out again once it's pinged.
+// Posts what happened to course c in COURSE_EDITS_CHANNEL. course.yml deletes the role of one that's deleted completely
+// soon after, and Discord would show it as @deleted-role then, so it's taken out again once it's pinged. An archived one's stays.
 async function postUpdate(env, c, card) {
   const channel = editsChannel(env), what = `course ${c.id}`;
   if (!channel || !env.DISCORD_BOT_TOKEN) return;
-  const post = pingRole(card, await courseRole(env, c.n)), kept = isApproved(c) ? post : card;
+  const post = pingRole(card, await courseRole(env, c.n)), kept = isPurged(c) ? card : post;
   const [sent] = await Promise.all([sendIn(env, channel, post, what), inLog(env, channel) && logCopy(env, kept, what)]);
   if (sent && kept !== post) await changeOn(env, "PATCH", `/channels/${channel}/messages/${sent.id}`, { flags: CARD, components: kept.components, allowed_mentions: { parse: [] } }, `${what}'s post`);
 }
@@ -4271,15 +4271,15 @@ async function editCourse(request, env, ctx) {
        code was, its boards stay, and nobody can send runs for it. Its number is never given to another course, but
        its layout can be sent again, as a new course.
      - course.yml runs with delete: it sets its folder aside (from src/courses/ to retired/ on the data branch), and takes
-       its in-game top 10 off there, and its role and Onboarding answer off Discord. Its two forums stay, with
-       "-retired" on the end of their names.
+       its in-game top 10 off there, and its Onboarding answer off Discord. Its role stays, as it can be restored any
+       time, and so do its two forums, with "-retired" on the end of their names.
    Ballkyrie posts it in COURSE_EDITS_CHANNEL (see editsChannel), which pings the makers it tags and the course's own role (see postUpdate). When an admin deletes the course of someone who isn't one of them, they get a DM.
    An admin can delete one completely instead (purge), say a test or one that broke the rules. Then it's gone from the
    site too: its line keeps "deleted", with "purged": true (so course.yml and Ballkyrie's leaderboard code treat it as
    deleted, and its number is still never given to another course), withList takes it off the list, and its runs
    (on its boards, only in its in-game top 10, waiting for a check, and on legacy boards from earlier changes of layout)
    move to runs.json's "removed", each with "purged": true and "purgedFrom" (where it was), so they're on no board,
-   profile, or rating (purgeRuns). Its history.json stays as it is, with nothing reading it.
+   profile, or rating (purgeRuns). Its history.json stays as it is, with nothing reading it. Its role on Discord goes too.
    Either can be undone: see "Restoring a course". */
 async function deleteCourse(request, env, ctx) {
   if (request.method !== "POST") return answer(405, { error: "bad" });
@@ -4339,8 +4339,8 @@ async function deleteCourse(request, env, ctx) {
   const { discord: on = {} } = priv.courses[id] || {};
   await logPrivately(env, course, sender, user, course.downAt, "delete", hid ? { discord: on.forums ? { forums: on.forums } : undefined } : {});
   await showList(env, saved.text, null).catch((e) => console.error(`course delete: couldn't update the cached copy: ${(e && e.message) || e}`));
-  // One that was archived before it was hidden has its files gone already
-  if (before.was !== "deleted") ctx.waitUntil(startCourseWorkflow(env, course, "delete"));
+  // Also for one that was archived before it was hidden: its files are gone already, but its role isn't
+  ctx.waitUntil(startCourseWorkflow(env, course, "delete"));
   ctx.waitUntil(afterDelete(env, { ...course, discord: sender }, user, archived, removed, url.origin, hid).catch((e) => console.error(`course ${id}: couldn't post that it's deleted: ${(e && e.message) || e}`)));
   return answer(200, { ok: true, course, ...(purge ? { removed } : { archived }) });
 }
@@ -4412,8 +4412,8 @@ const unpurgeRuns = (env, headers, c, user) => changeRuns(env, headers, c, ({ ru
      - one that was hidden when it was deleted is hidden again ("back" on its line is what it was), and an admin puts it
        back from there. "off" on it then says its files and its role are still gone, so they come back as it's put back.
      - course.yml runs with update, which takes its folder back out of retired/, writes it again with the engine as it is
-       now, makes its role and Onboarding answer again, and takes "-retired" off its forums' names. Nobody has the role
-       then until they pick it again.
+       now, makes its Onboarding answer again, and takes "-retired" off its forums' names. An archived one still has its
+       role. A deleted one gets a new one, which nobody has until they pick it again.
    Ballkyrie posts it like the deletion was. Once a deleted one can't be restored any more, the daily cron takes "back"
    off its line, forgets what its hidden posts said, and runs course.yml with delete again, which then takes its files off
    for good (clearDeleted).
@@ -4477,12 +4477,12 @@ async function restoreCourse(request, env, ctx) {
   await logPrivately(env, course, sender, user, stamp(), "restore");
   await showList(env, saved.text, null).catch((e) => console.error(`course restore: couldn't update the cached copy: ${(e && e.message) || e}`));
   if (isApproved(course)) ctx.waitUntil(startCourseWorkflow(env, course, "update"));
-  ctx.waitUntil(afterRestore(env, { ...course, discord: sender }, user, as === "admin", runs, url.origin).catch((e) => console.error(`course ${id}: couldn't post that it's restored: ${(e && e.message) || e}`)));
+  ctx.waitUntil(afterRestore(env, { ...course, discord: sender }, user, as === "admin", runs, url.origin, isPurged(before)).catch((e) => console.error(`course ${id}: couldn't post that it's restored: ${(e && e.message) || e}`)));
   return answer(200, { ok: true, course, runs });
 }
 // Its post where the deletion's went, in green, or only in the log for one that's hidden again. mine: the DM to whoever sent
-// it, when it wasn't them and the post doesn't ping them
-function restorePost(c, user, admin, runs, site, mine) {
+// it, when it wasn't them and the post doesn't ping them. purged: whether it was deleted completely, so its role is new
+function restorePost(c, user, admin, runs, site, purged, mine) {
   const e = {
     title: mine ? `Your course ${c.n}, ${titleSafe(c.name)}, is back` : `Course ${c.n} ${isHidden(c) ? "restored, still hidden" : "is back"}: ${titleSafe(c.name)}`,
     color: GREEN,
@@ -4492,16 +4492,16 @@ function restorePost(c, user, admin, runs, site, mine) {
       { name: "Map", value: `${MAP_FLAGS[c.map][0]} ${MAP_FLAGS[c.map][1]}`, inline: true },
       { name: "Its runs", value: runs ? `${runs} back where ${runs === 1 ? "it was" : "they were"}` : "None yet", inline: false },
       { name: "What happens now", value: isHidden(c) ? `An admin can put it back on the site, or delete it, at ${site}/runs`
-        : "**Get code** has it again in a few minutes, and players can send runs for it. Its role and Onboarding answer come back too, but anyone who had the role has to pick it again.", inline: false },
+        : `**Get code** has it again in a few minutes, and players can send runs for it. ${purged ? "Its role and Onboarding answer come back too, but anyone who had the role has to pick it again." : "Its Onboarding answer comes back too, and anyone who had its role still has it."}`, inline: false },
     ],
   };
   return mine ? { allowed_mentions: { parse: [] }, embeds: [{ ...e, timestamp: new Date().toISOString() }] } : courseCard(c, e);
 }
-async function afterRestore(env, c, user, admin, runs, site) {
-  const post = restorePost(c, user, admin, runs, site, false);
+async function afterRestore(env, c, user, admin, runs, site, purged) {
+  const post = restorePost(c, user, admin, runs, site, purged, false);
   if (!isApproved(c)) { await logCopy(env, post, `course ${c.id}`); return; }
   await postUpdate(env, c, post);
-  if (c.discord && user.id !== c.discord && !senderTagged(c)) await tellPlayer(env, c.discord, restorePost(c, user, admin, runs, site, true), `course ${c.id}`);
+  if (c.discord && user.id !== c.discord && !senderTagged(c)) await tellPlayer(env, c.discord, restorePost(c, user, admin, runs, site, purged, true), `course ${c.id}`);
 }
 // From the daily cron: the first one deleted completely that can't be restored any more, for good (see above). One a day,
 // as course.yml only keeps one waiting.
@@ -4545,7 +4545,7 @@ function deletePost(c, user, admin, archived, removed, site, mine) {
       // What happens now, as the last field rather than the footer: Discord ends a footer with " • " and the time,
       // which leaves a dot on its own at the end of a note this long
       { name: "What happens now", value: c.purged ? `It's gone from ballkour.com too, with its boards. Its role and Onboarding answer are gone; its forums stay, marked retired. ${admin ? "An admin" : "Its makers or an admin"} can restore it on ballkour.com for ${RESTORE_DAYS} days.`
-        : `It stays on ballkour.com as retired, with its boards. Its role and Onboarding answer are gone; its forums stay, marked retired. ${admin ? "An admin" : "Its makers or an admin"} can restore it there any time.`, inline: false },
+        : `It stays on ballkour.com as retired, with its boards. Its Onboarding answer is gone, but its role stays, and so do its forums, marked retired. ${admin ? "An admin" : "Its makers or an admin"} can restore it there any time.`, inline: false },
     ],
   };
   return mine ? { allowed_mentions: { parse: [] }, embeds: [{ ...e, timestamp: new Date().toISOString() }] } : courseCard(c, e);

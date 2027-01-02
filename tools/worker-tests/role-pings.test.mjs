@@ -35,7 +35,7 @@ test("everything that happens to a course pings its own role and its makers, onc
     site.posts.length = pinged.length = 0;
     const { status, body } = await go(site);
     assert.equal(status, 200, `${what}: ${JSON.stringify(body)}`);
-    const [post, ...more] = sentTo(site), role = /archived|deleted/.test(what) ? undefined : OWN; // it's deleted soon after
+    const [post, ...more] = sentTo(site), role = what === "deleted" ? undefined : OWN; // its role is deleted soon after
     assert.deepEqual([post.channel, more], ["edits", []], what);
     assert.deepEqual(pinged, [{ parse: [], users: [OTHER.id], roles: [OWN] }], what);
     assert.deepEqual(post.components.map((x) => x.type).slice(0, 2), role ? [10, 17] : [17, 10], what); // over the box
