@@ -4349,7 +4349,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "sc.delAsk": "Archive course {n} {map} ({name})?",
   "sc.delHint": "It comes out of the game, so it has no Get code anymore, and its Discord role and Onboarding answer go. It stays on the courses list as retired, with its boards: its runs move to a legacy board and count for the Legacy rating. Its course number is never given to another course. It can be restored any time, with its runs back on its boards.",
   "sc.delReason": "Why (optional, posted on our Discord)",
-  "sc.delReasonNeeded": "Why (needed: its maker gets it on Discord)",
+  "sc.delReasonNeeded": "Why (needed, posted on our Discord, where its makers and members with the Course Updates role are pinged)",
+  "sc.delReasonHidden": "Why (needed, sent to its maker in a Discord DM)",
   "sc.delDone": "{name} is archived. Course {n} stays on the list as retired, with its runs on its legacy board.",
   "sc.purge": "Delete",
   "sc.purgeLabel": "Delete {name} completely",
@@ -4381,7 +4382,6 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "hid.blocked": "Whoever sent it is blocked.",
   "hid.wait": "An admin can put it back or delete it.",
   "hid.tag": "Hidden",
-  "sc.err.delReason": "Say why, in up to 300 characters. Its maker gets it on Discord.",
   "sc.err.login": "You’re signed out. Sign in with Discord again, then send it.",
   "sc.err.off": "Couldn’t send it just now. Try again in a minute.",
   "cc.err.adding": "This course was just published and is still being added. Try again in a minute or two.",
@@ -14625,7 +14625,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
      Admins can also delete one completely (purge): off the list too, with its runs taken off every board. Archive, by
      Edit on the sender's list (where: "mine") and under the form while a course is changed ("form"), and Delete
      beside it for admins, open a box in their place that says what it does, with a reason (needed when it isn't
-     theirs, as its maker gets it on Discord), and Archive or Delete again, which waits 3 seconds before it can be
+     theirs, as it's posted on our Discord, or sent to its maker for a hidden one, which has no post), and Archive or Delete again, which waits 3 seconds before it can be
      pressed. */
   let scDel = { id: "", where: "", purge: false, ready: 0, reason: "", err: "" };
   const scDelCourse = () => (scDel.where === "hidden" && hiddenList && hiddenList.find((x) => x.id === scDel.id)) || [...scSent, ...scList].find((x) => x && x.id === scDel.id && x.status === "approved") || null;
@@ -14641,7 +14641,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     return `<div class="sc-del" data-sc-del-box="${esc(c.id)}">` +
       `<p class="sc-del-q">${esc(t(scDelKey("sc.delAsk"), { n: c.n, map: (MAP_FLAGS[c.map] || ["", c.map]).join(" ").trim(), name: c.name }))}</p>` +
       `<span class="field-hint">${esc(t(scDelKey("sc.delHint"), { days: RESTORE_DAYS }))}</span>` +
-      `<label class="field-label" for="sc-del-reason-${where}">${esc(t(theirs ? "sc.delReason" : "sc.delReasonNeeded"))}</label>` +
+      `<label class="field-label" for="sc-del-reason-${where}">${esc(t(theirs ? "sc.delReason" : where === "hidden" ? "sc.delReasonHidden" : "sc.delReasonNeeded"))}</label>` +
       `<textarea id="sc-del-reason-${where}" rows="2" maxlength="300" data-sc-del-reason${theirs ? "" : ` aria-required="true" data-why`}>${esc(scDel.reason)}</textarea>` +
       (scDel.err ? `<p class="sc-del-err" role="alert">${withLinks(scDel.err)}</p>` : "") +
       `<div class="sc-del-act"><button class="btn btn-sm sc-del-yes" type="button" data-sc-del-yes${hold(scDel.ready, !theirs)}>${icon("x")}<span>${esc(t(scDelKey("sc.del")))}</span></button>` +
@@ -14688,7 +14688,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (!c || !me) return closeScDel(false);
     const reason = scWhyLines(scDel.reason);
     if (!sentByMe(c) && !reason) {
-      scDel.err = t("sc.err.delReason");
+      scDel.err = t("sc.err.stepReason");
       renderScDel();
       const area = document.querySelector(`[data-sc-del-box="${c.id}"] [data-sc-del-reason]`);
       if (area) { area.setAttribute("aria-invalid", "true"); area.focus(); }
@@ -14726,7 +14726,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       return scShow("ok", esc(t(done.purged ? "sc.purgeDone" : "sc.delDone", { name: done.name, n: done.n })));
     }
     if (out.error === "login") signedIn(null);
-    scDel.err = t({ mine: "sc.err.mine", reason: "sc.err.delReason", gone: "sc.err.gone", login: "sc.err.login", rate: "sc.err.rate", blocked: "adm.youBlocked" }[out.error] || "sc.err.off");
+    scDel.err = t({ mine: "sc.err.mine", reason: "sc.err.stepReason", gone: "sc.err.gone", login: "sc.err.login", rate: "sc.err.rate", blocked: "adm.youBlocked" }[out.error] || "sc.err.off");
     renderScDel();
   });
   document.addEventListener("input", (e) => {
