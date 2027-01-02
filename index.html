@@ -758,8 +758,9 @@ main:focus { outline: none; }
 .sc-del-go[data-sc-del-purge], .sc-del-yes { color: var(--coral); border-color: rgba(255, 106, 79, .45); }
 .sc-del-act .icon { width: 15px; height: 15px; }
 .sc-del-yes:disabled { opacity: .55; cursor: not-allowed; }
-/* A button in its first 3 seconds (see hold()), and what sureAgain() says under one that has to be pressed again */
-[data-hold][aria-disabled="true"] { opacity: .55; cursor: not-allowed; transform: none; box-shadow: none; }
+/* A button in its first 3 seconds (see hold()) or still without the reason it needs (see needsWhy()), and what sureAgain()
+   says under one that has to be pressed again */
+:is([data-hold], [data-needs-why])[aria-disabled="true"] { opacity: .55; cursor: not-allowed; transform: none; box-shadow: none; }
 .hold-left { font-variant-numeric: tabular-nums; }
 .pl-signout > .hold-left { margin-left: .4em; }
 .sure-note { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0; font: 600 14px/1.4 var(--body); color: var(--ember); }
@@ -6512,23 +6513,41 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
      what it asks about so drawing it again doesn't start over. A form whose button saves right away calls sureAgain() in its handler instead, once
      what's typed is fine: the first press asks for a second one, which counts after the wait.
      The seconds left are after the button's word. It's aria-disabled and not disabled, so it keeps the focus, and the two
-     listeners here stop a press (or Enter in a box of its form) before anything else has it. */
+     listeners here stop a press (or Enter in a box of its form) before anything else has it.
+     One that needs a reason (hold(ready, true), or needsWhy() on a form's own button) stays gray after that until there's
+     one in its box's data-why field (user, 2027-01-02). A press on it then still goes through, as its handler says that
+     a reason's missing, and sends nothing. */
   const HOLD = 3000;
   const holdFrom = () => Date.now() + HOLD;
   const holdLeft = (b) => Math.max(0, Math.ceil((Number(b.dataset.hold) - Date.now()) / 1000));
   let holdTimer = 0;
-  function hold(ready) {
+  function hold(ready, why = false) {
     queueMicrotask(tickHolds); // once it's drawn
     if (!holdTimer) holdTimer = setInterval(tickHolds, 250);
-    return ` data-hold="${Number(ready) || 0}"`;
+    return ` data-hold="${Number(ready) || 0}"${why ? needsWhy() : ""}`;
   }
+  function needsWhy() {
+    queueMicrotask(grayWhyless);
+    return " data-needs-why";
+  }
+  function whyless(b) {
+    const box = b.matches("[data-needs-why]") && b.closest("form, .sc-del, .rev-ask"), why = box && box.querySelector("[data-why]");
+    return !!why && !why.value.trim();
+  }
+  // The ones that aren't counting down, which tickHolds() has
+  function grayWhyless() {
+    $$("[data-needs-why]:not([data-hold])").forEach((b) => {
+      if (whyless(b)) b.setAttribute("aria-disabled", "true"); else b.removeAttribute("aria-disabled");
+    });
+  }
+  document.addEventListener("input", (e) => { if (e.target.matches("[data-why]")) grayWhyless(); });
   function tickHolds() {
     const all = $$("[data-hold]");
     all.forEach((b) => {
       const left = holdLeft(b), had = b.querySelector(".hold-left");
       if (!left) {
         b.removeAttribute("data-hold");
-        b.removeAttribute("aria-disabled");
+        if (!whyless(b)) b.removeAttribute("aria-disabled");
         if (had) had.remove();
         return;
       }
@@ -11769,9 +11788,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       (legacy ? "" : (mod ? "" : field("link", "adm.link", `maxlength="32" autocapitalize="off"`, "ballkour.com/profile/", "adm.linkHint")) +
         (rules.rules ? `<div class="pl-admin-checks">${check("locked", "adm.lock")}${check("hidden", "adm.hide")}${check("blocked", "adm.block")}</div>` : "") +
         byAdminHtml) +
-      field("reason", "run.reason", `maxlength="${ADM_REASON_MOST}" aria-required="true"`) +
+      field("reason", "run.reason", `maxlength="${ADM_REASON_MOST}" aria-required="true" data-why`) +
       (admNote ? `<p class="pl-claim-note" id="pl-adm-note" role="alert">${esc(t(admNote))}</p>` : "") +
-      `<div class="pl-url-go"><button class="btn btn-sm btn-primary" type="submit">${icon("check")}<span>${esc(t("link.save"))}</span></button>` +
+      `<div class="pl-url-go"><button class="btn btn-sm btn-primary" type="submit"${needsWhy()}>${icon("check")}<span>${esc(t("link.save"))}</span></button>` +
         `<button class="pl-signout" type="button" data-adm-cancel>${esc(t("rev.cancel"))}</button></div>${lastHtml}</form>`;
   }
   // Their Discord name and picture, or none (null), everywhere the page shows them
@@ -12991,7 +13010,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     const q = `rev-q-${esc(r.id)}${onItsPage ? "-page" : ""}`;
     return `<span class="rev-ask" role="group" aria-labelledby="${q}">` +
       `<span class="rev-q" id="${q}">${esc(t(ask.approve ? "rev.askApprove" : "rev.askDecline", { name: r.name, time: r.time }))}</span>` +
-      (ask.approve ? btn("yes", "check", t("rev.yesApprove"), "btn-primary") : whyBox(`${q}-why`, ask) + btn("yes", "x", t("rev.yesDecline"), "btn-warn", hold(ask.ready))) +
+      (ask.approve ? btn("yes", "check", t("rev.yesApprove"), "btn-primary") : whyBox(`${q}-why`, ask) + btn("yes", "x", t("rev.yesDecline"), "btn-warn", hold(ask.ready, true))) +
       btn("cancel", "x", t("rev.cancel")) + `</span>`;
   }
   // The run a reviewer's button is for: one in Runs to check, or the one whose page is open
@@ -13098,7 +13117,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
      letter typed in it. */
   const whyBox = (id, { reason, err }) => `<span class="why-box"><span class="sc-desc-head"><label class="field-label" for="${id}">${esc(t("run.reason"))}</label>` +
     `<span class="sc-count" aria-hidden="true">${reason.length}/${ADM_REASON_MOST}</span></span>` +
-    `<textarea id="${id}" name="reason" rows="2" maxlength="${ADM_REASON_MOST}" dir="auto" aria-required="true"${err === "run.err.reason" ? ` aria-invalid="true" aria-describedby="${id}-err"` : ""}>${esc(reason)}</textarea>` +
+    `<textarea id="${id}" name="reason" rows="2" maxlength="${ADM_REASON_MOST}" dir="auto" aria-required="true" data-why${err === "run.err.reason" ? ` aria-invalid="true" aria-describedby="${id}-err"` : ""}>${esc(reason)}</textarea>` +
     (err ? `<span class="sc-del-err" id="${id}-err" role="alert">${esc(t(err))}</span>` : "") + `</span>`;
   function whyTyped(area, ask) {
     const box = area.closest(".why-box"), err = box.querySelector(".sc-del-err");
@@ -13125,7 +13144,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       `<span class="field-hint">${esc(t("hid.hint"))}</span>` +
       `<label class="cc-check"><input type="checkbox" name="block"${block ? " checked" : ""}><span>${esc(t("hid.block"))}</span></label>` +
       whyBox("hide-reason", hideAsk) +
-      `<div class="sc-del-act"><button class="btn btn-sm sc-del-yes" type="submit"${off}${hold(hideAsk.ready)}>${icon("x")}<span>${esc(t("hid.yes"))}</span></button>` +
+      `<div class="sc-del-act"><button class="btn btn-sm sc-del-yes" type="submit"${off}${hold(hideAsk.ready, true)}>${icon("x")}<span>${esc(t("hid.yes"))}</span></button>` +
       `<button class="btn btn-sm" type="button" data-hide-no${off}>${esc(t("rev.cancel"))}</button></div></form>`;
   }
   // Draws the row again, with what to focus in it
@@ -13248,7 +13267,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   // A claim's buttons: View runs, Link, and Turn down, or, while it's asking, the question with Yes and Cancel
   function claimActions(x, i) {
     // Link waits too, as it can't be undone here
-    const btn = (act, ico, label, cls) => `<button class="btn btn-sm${cls ? ` ${cls}` : ""}" type="button" data-claim-review="${esc(claimKey(x))}" data-act="${act}"${act === "yes" ? hold(claimAsk.ready) : ""}>${icon(ico)}<span>${esc(label)}</span></button>`;
+    const btn = (act, ico, label, cls) => `<button class="btn btn-sm${cls ? ` ${cls}` : ""}" type="button" data-claim-review="${esc(claimKey(x))}" data-act="${act}"${act === "yes" ? hold(claimAsk.ready, !claimAsk.approve) : ""}>${icon(ico)}<span>${esc(label)}</span></button>`;
     if (!claimAsk || claimAsk.key !== claimKey(x)) {
       return btn("view", "eye", t("claim.view")) + btn("approve", "link", t("claim.approve"), "btn-primary") + btn("decline", "x", t("rev.decline"));
     }
@@ -14623,9 +14642,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       `<p class="sc-del-q">${esc(t(scDelKey("sc.delAsk"), { n: c.n, map: (MAP_FLAGS[c.map] || ["", c.map]).join(" ").trim(), name: c.name }))}</p>` +
       `<span class="field-hint">${esc(t(scDelKey("sc.delHint"), { days: RESTORE_DAYS }))}</span>` +
       `<label class="field-label" for="sc-del-reason-${where}">${esc(t(theirs ? "sc.delReason" : "sc.delReasonNeeded"))}</label>` +
-      `<textarea id="sc-del-reason-${where}" rows="2" maxlength="300" data-sc-del-reason>${esc(scDel.reason)}</textarea>` +
+      `<textarea id="sc-del-reason-${where}" rows="2" maxlength="300" data-sc-del-reason${theirs ? "" : ` aria-required="true" data-why`}>${esc(scDel.reason)}</textarea>` +
       (scDel.err ? `<p class="sc-del-err" role="alert">${withLinks(scDel.err)}</p>` : "") +
-      `<div class="sc-del-act"><button class="btn btn-sm sc-del-yes" type="button" data-sc-del-yes${hold(scDel.ready)}>${icon("x")}<span>${esc(t(scDelKey("sc.del")))}</span></button>` +
+      `<div class="sc-del-act"><button class="btn btn-sm sc-del-yes" type="button" data-sc-del-yes${hold(scDel.ready, !theirs)}>${icon("x")}<span>${esc(t(scDelKey("sc.del")))}</span></button>` +
       `<button class="btn btn-sm" type="button" data-sc-del-no>${esc(t("rev.cancel"))}</button></div></div>`;
   }
   // Under the form, while a course is changed: Archive, and Delete beside it. Each opens its box in place of the row.
@@ -15877,9 +15896,9 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       (fields.length ? `<span class="field-hint">${esc(t(`sc.${how}What`, { fields: list }))}</span>` : "") +
       (step.swap ? `<span class="field-hint">${esc(t(`sc.${how}Runs`, { i: step.swap }))}</span>` : "") +
       `<label class="field-label" for="sc-step-reason">${esc(t(`sc.${how}Reason`))}</label>` +
-      `<textarea id="sc-step-reason" rows="2" maxlength="300" data-sc-step-reason></textarea>` +
+      `<textarea id="sc-step-reason" rows="2" maxlength="300" aria-required="true" data-sc-step-reason data-why></textarea>` +
       `<p class="sc-del-err" role="alert" data-sc-step-err hidden></p>` +
-      `<div class="sc-del-act"><button class="btn btn-sm btn-primary" type="button" data-sc-step="${how}"${hold(holdFrom())}>${icon(how)}<span>${esc(t(`sc.${how}`))}</span></button>` +
+      `<div class="sc-del-act"><button class="btn btn-sm btn-primary" type="button" data-sc-step="${how}"${hold(holdFrom(), true)}>${icon(how)}<span>${esc(t(`sc.${how}`))}</span></button>` +
       `<button class="btn btn-sm" type="button" data-sc-sure-no>${esc(t("rev.cancel"))}</button></div></div>`;
     box.hidden = false;
     scShowFoot(false);
@@ -19803,10 +19822,10 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
             (x.assisted ? field("ground", "sub.ground", groundText(r.ground), `inputmode="numeric" maxlength="8" spellcheck="false"`)
               : field("miss", "sub.miss", String(r.mistakes), `type="number" inputmode="numeric" min="0" max="9999" step="1"`)) +
             field("video", "sub.video", r.video || "", `type="url" inputmode="url" maxlength="300" spellcheck="false"`, true)
-          : act === "off" ? field("reason", "run.reason", "", `maxlength="300" dir="auto"`, true) : "") +
+          : act === "off" ? field("reason", "run.reason", "", `maxlength="300" dir="auto" aria-required="true" data-why`, true) : "") +
         (err ? `<p class="pl-claim-note" id="run-own-err" role="alert">${withLinks(t(err))}</p>` : "") +
         `<div class="pl-url-go">` + (act === "fix" ? btn(`type="submit"`, "check", "link.save", " btn-primary")
-          : btn(`type="submit"${hold(runOwn.ready)}`, "x", act === "back" ? "run.yesBack" : "run.yesOff", " btn-warn")) +
+          : btn(`type="submit"${hold(runOwn.ready, act === "off")}`, "x", act === "back" ? "run.yesBack" : "run.yesOff", " btn-warn")) +
         btn(`type="button" data-own-cancel`, "x", "rev.cancel") + `</div></form>`;
     }
     const el = focus && $(focus, box);

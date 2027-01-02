@@ -73,7 +73,7 @@ The pause button at the top right turns Reduce motion on or off. It's lit up gre
 
 Anything that deletes, takes off, turns down, brings back, goes public, or changes what's saved waits 3 seconds before its button can be pressed, with the seconds left on it: archiving, deleting, hiding, restoring, publishing, and undoing a course, WIP courses, unfinished ones, runs, claims, names, links, presets, and **Change this player**. **Restore**, **Put it back**, and **Put them back** wait too. What only adds something (approving a run, sending one) doesn't.
 
-A box that asks first has `hold()` on its yes button. A form that saves right away uses `sureAgain()`: the first press asks for a second one. Both are in `index.html`, under "Three seconds before anything's gone". Use one of them for anything new like that.
+A box that asks first has `hold()` on its yes button. A form that saves right away uses `sureAgain()`: the first press asks for a second one. A button that needs a reason stays gray after the 3 seconds until one's typed: `hold(ready, true)`, or `needsWhy()` on a form's own button, with `data-why` on the reason's field. Both are in `index.html`, under "Three seconds before anything's gone". Use one of them for anything new like that.
 
 ## Previewing
 
