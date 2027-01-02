@@ -40,10 +40,11 @@ export const PLAYER = { id: "100000000000000001", name: "Player" };
 export const OTHER = { id: "100000000000000002", name: "Other" };
 export const MOD = { id: "100000000000000003", name: "Mod" };
 export const ADMIN = { id: "100000000000000004", name: "Admin" };
+export const NEW_COURSE_ROLE = "200000000000000001", COURSE_UPDATES_ROLE = "200000000000000002";
 const ROLES = { [MOD.id]: ["1"], [ADMIN.id]: ["2"] };
 
 /* What a post about a course says (courseCard in the Worker), whose text is in Discord's components rather than an embed
-   → { title, url, color, description, fields, makers (the line under the box), under (what's under the box, in order), size } */
+   → { title, url, color, description, fields, makers (the line under the box), role (the one it pings, under that, if it does), under (what's under the box, in order), size } */
 export function cardOf({ components, content, embeds }) {
   if (content !== undefined || embeds !== undefined) throw new Error("it has content or embeds, which Discord turns down with these components");
   const [box, ...under] = components, [head, ...parts] = box.components.map((x) => x.content), [, linked, url, plain] = /^### (?:\[(.*)\]\((\S+)\)|(.*))$/.exec(head);
@@ -56,7 +57,7 @@ export function cardOf({ components, content, embeds }) {
     else said.push(x);
   }
   return { title: linked || plain, url, color: box.accent_color, description: said.join("\n") || undefined, fields,
-    makers: under[0].content, under: under.map((x) => x.type), size: textsIn(components).join("").length };
+    makers: under[0].content.split("\n")[0], ...(/\n<@&(\d+)>$/.test(under[0].content) ? { role: /(\d+)>$/.exec(under[0].content)[1] } : {}), under: under.map((x) => x.type), size: textsIn(components).join("").length };
 }
 const partsIn = (parts) => (parts || []).flatMap((x) => [x, ...partsIn(x.components)]);
 const textsIn = (parts) => partsIn(parts).filter((x) => x.type === 10).map((x) => x.content);
@@ -245,7 +246,7 @@ export function makeSite({ files = {}, env = {}, sent = [1, 100] } = {}) {
   site.remember = (url, body) => { cache.set(url, { body, headers: [] }); };
   site.env = {
     DISCORD_CLIENT_ID: "100000000000000009", DISCORD_CLIENT_SECRET: "x", SESSION_SECRET: "a secret for the tests", GITHUB_TOKEN: "x", DISCORD_BOT_TOKEN: "x",
-    REVIEWER_ROLES: "1", ADMIN_ROLES: "2", RUNS_CHANNEL: "runs", CLAIMS_CHANNEL: "claims", COURSES_CHANNEL: "courses", COURSE_EDITS_CHANNEL: "edits", VERIFICATIONS_CHANNEL: "verifications", BEATEN_CHANNEL: "beaten", NOTIFY_PLAYERS: "on",
+    REVIEWER_ROLES: "1", ADMIN_ROLES: "2", RUNS_CHANNEL: "runs", CLAIMS_CHANNEL: "claims", COURSES_CHANNEL: "courses", COURSE_EDITS_CHANNEL: "edits", NEW_COURSE_ROLE, COURSE_UPDATES_ROLE, VERIFICATIONS_CHANNEL: "verifications", BEATEN_CHANNEL: "beaten", NOTIFY_PLAYERS: "on",
     PROFILES: storage,
     ASSETS: { fetch: async (r) => new Response("a file", { status: /\.(txt|xml|js|webp)$/.test(new URL(r.url).pathname) || new URL(r.url).pathname === "/" ? 200 : 404 }) },
     ...env,
