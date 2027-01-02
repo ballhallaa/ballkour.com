@@ -1011,7 +1011,8 @@ const editRuns = (env, edit) => editData(env, RUNS_FILE, loadRuns, dumpRuns, edi
    Ballkour's first courses (1–15) weren't sent from the website: their sender is who can change them besides admins
    (Senimar on 8–15), and one without a line has nobody but admins.
    Beside it, course-data/ has layouts' course data with their makers' comments (see "Comments in the course data"), and
-   wip-courses.json and wip-courses/ the courses people are still making (see "WIP courses").
+   wip-courses.json and wip-courses/ the courses people are still making (see "WIP courses"), and role-members.json who
+   has each course's role on our Discord (see "Who has the course roles").
    courses.json is kept here for a minute (privateCourses), as /api/me says which courses are theirs on every page load. A course
    line from before (in the test copy's data) has its sender in its own "discord", which a change moves here. */
 const PRIVATE_REPO = "ballhallaa/ballkour-private";
@@ -4555,6 +4556,53 @@ async function afterDelete(env, c, user, archived, removed, site, hid = false) {
   if (hid) await logCopy(env, deletePost(c, user, admin, archived, removed, site, false), `course ${c.id}`);
   else await postUpdate(env, c, deletePost(c, user, admin, archived, removed, site, false));
   if (admin && (hid || !senderTagged(c))) await tellPlayer(env, c.discord, deletePost(c, user, admin, archived, removed, site, true), `course ${c.id}`);
+}
+
+/* ---------- Who has the course roles ----------
+   Discord can't say who had a role once it's deleted, so once a day, at 00:00 UTC (BOT_CRON), who has each course's role
+   ("16 🇮🇹 …") is saved to role-members.json in PRIVATE_REPO, which the daily backup of our repos copies (user, 2027-01-02):
+     { "roles": { "<role id>": { "name", "members": [Discord IDs], "at" (when either last changed),
+                                 "gone" (when it was first seen to be deleted, and so not there on a role that's there) } } }
+   It goes by the role, not the course: a restored course's new role gets a line of its own, and the deleted one's
+   keeps who had it. Nothing gives a role back by itself. Needs Ballkyrie's Server Members Intent; without everyone on
+   the server, nothing is saved, so a list never loses people because Discord didn't answer. */
+const ROLE_MEMBERS = "role-members.json";
+function loadRoleMembers(raw) {
+  const data = raw === null ? {} : JSON.parse(raw);
+  if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("it isn't a JSON object");
+  if (!data.roles || typeof data.roles !== "object" || Array.isArray(data.roles)) data.roles = {};
+  return data;
+}
+// One role per line, by its course's number
+const dumpRoleMembers = ({ roles }) => `{\n  "roles": {${Object.entries(roles).sort(([, a], [, b]) => parseInt(a.name, 10) - parseInt(b.name, 10))
+  .map(([id, r]) => `\n    ${JSON.stringify(id)}: ${JSON.stringify(r)}`).join(",")}\n  }\n}\n`;
+async function keepRoleMembers(env, now) {
+  if (!env.DISCORD_BOT_TOKEN) return;
+  const ask = async (what) => {
+    const got = await discord(env.DISCORD_BOT_TOKEN, `/guilds/${GUILD_ID}/${what}`);
+    if (!Array.isArray(got)) throw new Error(`Discord wouldn't list the server's ${what.split("?")[0]}`);
+    return got;
+  };
+  const has = new Map((await ask("roles")).filter((r) => /^\d+\s/.test(r.name)).map((r) => [r.id, { name: r.name, members: [] }]));
+  for (let after = "0"; after;) {
+    const page = await ask(`members?limit=1000&after=${after}`);
+    for (const m of page) for (const id of m.roles) if (has.has(id)) has.get(id).members.push(m.user.id);
+    after = page.length < 1000 ? "" : page[page.length - 1].user.id;
+  }
+  const at = new Date(now).toISOString().slice(0, 19) + "Z";
+  const saved = await editData(env, ROLE_MEMBERS, loadRoleMembers, dumpRoleMembers, ({ roles }) => {
+    let changed = 0;
+    for (const [id, { name, members }] of has) {
+      const was = roles[id];
+      members.sort();
+      if (was && !was.gone && was.name === name && JSON.stringify(was.members) === JSON.stringify(members)) continue;
+      roles[id] = { name, members, at };
+      changed++;
+    }
+    for (const [id, was] of Object.entries(roles)) if (!has.has(id) && !was.gone) { was.gone = at; changed++; }
+    return changed ? { message: "chore: who has the course roles" } : { skip: true };
+  }, privateWhere(env));
+  if (saved.error) throw new Error("they couldn't be saved");
 }
 
 /* ---------- A hidden course on Discord ----------
@@ -8277,7 +8325,8 @@ export default {
   // "Refreshing the data"). On the hour and half past: the stats on players' Discord profiles catch up with the
   // boards. At :15 and :45: new players get their numbers (see "Players' own links"). Apart, so each has Cloudflare's
   // limit on calls to itself. At 00:00 UTC: Ballkyrie's daily run (see startDailyBot), then the owner's
-  // to-do list (see toDo), then the courses and WIP courses deleted too long ago to restore are cleared out (see clearDeleted and clearWips).
+  // to-do list (see toDo), then the courses and WIP courses deleted too long ago to restore are cleared out (see clearDeleted and clearWips), and who has
+  // each course's role is saved (see keepRoleMembers).
   async scheduled(controller, env, ctx) {
     if (controller.cron === REFRESH_CRON) {
       // With a course to hide on Discord, or put back there, every third minute goes to that (every other would always
@@ -8296,6 +8345,7 @@ export default {
       await toDo(env, controller.scheduledTime).catch((e) => console.error(`to-do: ${(e && e.message) || e}`));
       await clearDeleted(env, controller.scheduledTime).catch((e) => console.error(`deleted courses: ${(e && e.message) || e}`));
       await clearWips(env, controller.scheduledTime).catch((e) => console.error(`WIP courses: ${(e && e.message) || e}`));
+      await keepRoleMembers(env, controller.scheduledTime).catch((e) => console.error(`course roles' members: ${(e && e.message) || e}`));
       return;
     }
     await updateProfiles(env, ctx).catch((e) => console.error(`profiles: ${(e && e.message) || e}`));
