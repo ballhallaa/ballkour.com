@@ -1,8 +1,8 @@
-// The roles members pick to be told about courses: New Courses for a new one, and Course Updates for anything after that
+// The roles members pick to be told about courses: New Courses for a new one, and the course's own for anything after that
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-import { ADMIN, COURSES, COURSE_UPDATES_ROLE, NEW_COURSE_ROLE, OTHER, PLAYER, cardOf, course, makeSite } from "./harness.mjs";
+import { ADMIN, COURSES, NEW_COURSE_ROLE, OTHER, PLAYER, cardOf, course, makeSite, quietly } from "./harness.mjs";
 const I = createRequire(import.meta.url)("../../course-maker/import.js");
 
 const TEXT = I.courseData(I.readCourseData(JSON.stringify({ ballkourCourse: 1, name: "Fresh", author: "Other", map: "Hanamura", mode: "Skirmish",
@@ -23,19 +23,34 @@ const STEPS = [
   ["deleted", (site) => site.post("/api/courses/delete", ADMIN, { id: "1", reason: "Old", purge: true })],
 ];
 
-test("everything that happens to a course pings Course Updates and its makers, once", async () => {
-  const site = make();
+const OWN = "300000000000000001";
+const withRoles = (site) => Object.assign(site, { roles: [{ id: "300000000000000010", name: "10 🌙 Moon" }, { id: OWN, name: "1 🇯🇵 Remake" }, { id: "300000000000000003", name: "1st place" }] });
+const sentTo = (site) => site.posts.filter((p) => p.channel !== "log");
+
+test("everything that happens to a course pings its own role and its makers, once", async () => {
+  const site = withRoles(make());
+  const pinged = []; // as each was posted, before any change to it
+  site.intercept = (url, init) => { if (/\/channels\/edits\/messages$/.test(url.pathname) && init.method === "POST") pinged.push(JSON.parse(init.body).allowed_mentions); return null; };
   for (const [what, go] of STEPS) {
-    site.posts.length = 0;
+    site.posts.length = pinged.length = 0;
     const { status, body } = await go(site);
     assert.equal(status, 200, `${what}: ${JSON.stringify(body)}`);
-    const posts = site.posts.filter((p) => p.channel !== "log");
-    assert.deepEqual(posts.map((p) => p.channel), ["edits"], what);
-    assert.deepEqual(posts[0].allowed_mentions, { parse: [], users: [OTHER.id], roles: [COURSE_UPDATES_ROLE] }, what);
-    assert.equal(posts[0].components[0].content, `<@&${COURSE_UPDATES_ROLE}>`, what); // over the box
-    assert.deepEqual([cardOf(posts[0]).makers, cardOf(posts[0]).role], [`Course Maker: <@${OTHER.id}>`, COURSE_UPDATES_ROLE], what);
+    const [post, ...more] = sentTo(site), role = /archived|deleted/.test(what) ? undefined : OWN; // it's deleted soon after
+    assert.deepEqual([post.channel, more], ["edits", []], what);
+    assert.deepEqual(pinged, [{ parse: [], users: [OTHER.id], roles: [OWN] }], what);
+    assert.deepEqual(post.components.map((x) => x.type).slice(0, 2), role ? [10, 17] : [17, 10], what); // over the box
+    assert.deepEqual([cardOf(post).makers, cardOf(post).role], [`Course Maker: <@${OTHER.id}>`, role], what);
     // The log's copy pings nobody
-    assert.deepEqual(site.posts.filter((p) => p.channel === "log").map((p) => p.allowed_mentions), [{ parse: [] }], what);
+    assert.deepEqual(site.posts.filter((p) => p.channel === "log").map((p) => [p.allowed_mentions, cardOf(p).role]), [[{ parse: [] }, role]], what);
+  }
+});
+
+test("a course without a role of its own, or when Discord doesn't say, still pings its makers", async () => {
+  const none = make(), down = withRoles(make());
+  down.intercept = (url) => (url.pathname.endsWith("/roles") ? new Response("{}", { status: 500 }) : null);
+  for (const site of [none, down]) {
+    await quietly(() => edit(site, { description: "Long" }));
+    assert.deepEqual(sentTo(site).map((p) => [p.allowed_mentions, cardOf(p).role]), [[{ parse: [], users: [OTHER.id] }, undefined]]);
   }
 });
 
@@ -57,7 +72,7 @@ test("a hidden course that's deleted pings nobody", async () => {
 });
 
 test("without the roles, only the makers are pinged", async () => {
-  const site = make({ COURSE_UPDATES_ROLE: "", NEW_COURSE_ROLE: "" });
+  const site = make({ NEW_COURSE_ROLE: "" });
   await publish(site);
   await edit(site, { description: "Long" });
   const posts = site.posts.filter((p) => p.channel !== "log");

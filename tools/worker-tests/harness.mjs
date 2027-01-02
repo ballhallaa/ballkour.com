@@ -40,7 +40,7 @@ export const PLAYER = { id: "100000000000000001", name: "Player" };
 export const OTHER = { id: "100000000000000002", name: "Other" };
 export const MOD = { id: "100000000000000003", name: "Mod" };
 export const ADMIN = { id: "100000000000000004", name: "Admin" };
-export const NEW_COURSE_ROLE = "200000000000000001", COURSE_UPDATES_ROLE = "200000000000000002";
+export const NEW_COURSE_ROLE = "200000000000000001";
 const ROLES = { [MOD.id]: ["1"], [ADMIN.id]: ["2"] };
 
 /* What a post about a course says (courseCard in the Worker), whose text is in Discord's components rather than an embed
@@ -246,7 +246,7 @@ export function makeSite({ files = {}, env = {}, sent = [1, 100] } = {}) {
   site.remember = (url, body) => { cache.set(url, { body, headers: [] }); };
   site.env = {
     DISCORD_CLIENT_ID: "100000000000000009", DISCORD_CLIENT_SECRET: "x", SESSION_SECRET: "a secret for the tests", GITHUB_TOKEN: "x", DISCORD_BOT_TOKEN: "x",
-    REVIEWER_ROLES: "1", ADMIN_ROLES: "2", RUNS_CHANNEL: "runs", CLAIMS_CHANNEL: "claims", COURSES_CHANNEL: "courses", COURSE_EDITS_CHANNEL: "edits", NEW_COURSE_ROLE, COURSE_UPDATES_ROLE, VERIFICATIONS_CHANNEL: "verifications", BEATEN_CHANNEL: "beaten", NOTIFY_PLAYERS: "on",
+    REVIEWER_ROLES: "1", ADMIN_ROLES: "2", RUNS_CHANNEL: "runs", CLAIMS_CHANNEL: "claims", COURSES_CHANNEL: "courses", COURSE_EDITS_CHANNEL: "edits", NEW_COURSE_ROLE, VERIFICATIONS_CHANNEL: "verifications", BEATEN_CHANNEL: "beaten", NOTIFY_PLAYERS: "on",
     PROFILES: storage,
     ASSETS: { fetch: async (r) => new Response("a file", { status: /\.(txt|xml|js|webp)$/.test(new URL(r.url).pathname) || new URL(r.url).pathname === "/" ? 200 : 404 }) },
     ...env,

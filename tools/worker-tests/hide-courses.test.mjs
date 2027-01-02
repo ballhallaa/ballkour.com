@@ -1,7 +1,8 @@
 // Hiding a course: moderators and admins take it off the site with a reason, and only an admin puts it back or deletes it.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ADMIN, COURSES, COURSE_UPDATES_ROLE, GUILD, LINKS, MOD, OTHER, PLAYER, PRIVATE_REPO, REPO, RUNS, cardOf, course, makeSite, quietly, run } from "./harness.mjs";
+import { ADMIN, COURSES, GUILD, LINKS, MOD, OTHER, PLAYER, PRIVATE_REPO, REPO, RUNS, cardOf, course, makeSite, quietly, run } from "./harness.mjs";
+const ROLE_1 = "300000000000000077"; // course 1's own, on Discord
 
 const make = (first = {}, more = {}) => makeSite({
   files: {
@@ -147,7 +148,7 @@ const channels = () => {
   return [
     { id: "c1", type: 4, name: "🏆 Leaderboards" }, { id: "c2", type: 4, name: "🗺️ Courses" }, { id: "c3", type: 4, name: "Other" },
     forum("f1", "c1", "1│🇯🇵-badname", [{ id: GUILD, type: 0, allow: "0", deny: "2048" }]),
-    forum("f2", "c2", "1│🇯🇵-badname", [{ id: "77", type: 0, allow: "3072", deny: "0" }]),
+    forum("f2", "c2", "1│🇯🇵-badname", [{ id: ROLE_1, type: 0, allow: "3072", deny: "0" }]),
     forum("f3", "c1", "100│🇯🇵-hundred"), forum("f4", "c3", "1│not-a-course"),
   ];
 };
@@ -166,8 +167,8 @@ test("its two forums go private while it's hidden, and back to just what they we
     assert.equal(sees(f, GUILD), false);
     for (const id of ["1", "2", BOT]) assert.equal(sees(f, id), true); // moderators, admins, and Ballkyrie
   }
-  assert.equal(sees(f2, "77"), null); // the course's role
-  assert.equal(f2.permission_overwrites.find((o) => o.id === "77").allow, "2048"); // the rest of what it had stays
+  assert.equal(sees(f2, ROLE_1), null); // the course's role
+  assert.equal(f2.permission_overwrites.find((o) => o.id === ROLE_1).allow, "2048"); // the rest of what it had stays
   assert.equal(f2.permission_overwrites.find((o) => o.id === BOT).type, 1);
   assert.deepEqual([f3, f4], channels().slice(5));
   assert.match(logged(site), /forums on Discord are private/);
@@ -284,10 +285,10 @@ test("the test copy leaves the forums alone", async () => {
 
 // Its role and Onboarding answer beside another course's, and Ballkyrie's posts about both
 const onDiscord = (site) => {
-  site.roles = [{ id: "77", name: "1 🇯🇵 Badname" }, { id: "78", name: "100 🇯🇵 Hundred" }, { id: "79", name: "Mod" }];
+  site.roles = [{ id: ROLE_1, name: "1 🇯🇵 Badname" }, { id: "78", name: "100 🇯🇵 Hundred" }, { id: "79", name: "Mod" }];
   const emoji = { id: null, name: "🇯🇵", animated: false };
   site.onboarding = { enabled: true, mode: 1, default_channel_ids: ["5"], prompts: [
-    { id: "p1", title: "Which maps?", options: [{ id: "o1", title: "Badname (Course 1)", description: "By Someone", role_ids: ["77"], channel_ids: [], emoji }, { id: "o2", title: "Hundred (Course 100)", description: "By Someone", role_ids: ["78"], channel_ids: [], emoji }] },
+    { id: "p1", title: "Which maps?", options: [{ id: "o1", title: "Badname (Course 1)", description: "By Someone", role_ids: [ROLE_1], channel_ids: [], emoji }, { id: "o2", title: "Hundred (Course 100)", description: "By Someone", role_ids: ["78"], channel_ids: [], emoji }] },
     { id: "p2", title: "Other", options: [{ id: "o3", title: "Badname fans", description: "", role_ids: ["79"], channel_ids: ["5"], emoji: { id: "9", name: "ball", animated: true } }] },
   ] };
 };
@@ -305,12 +306,12 @@ test("its name comes off its role, Onboarding answer, and posts while it's hidde
   assert.deepEqual(await hide(site), OK);
   assert.deepEqual(site.roles.map((r) => r.name), ["1 🇯🇵 Invalid Name", "100 🇯🇵 Hundred", "Mod"]);
   const [a, b] = site.onboarding.prompts[0].options;
-  assert.deepEqual([a.title, a.description, a.emoji.name, a.role_ids], ["Invalid Name (Course 1)", "By Invalid", "🇯🇵", ["77"]]);
+  assert.deepEqual([a.title, a.description, a.emoji.name, a.role_ids], ["Invalid Name (Course 1)", "By Invalid", "🇯🇵", [ROLE_1]]);
   assert.deepEqual([b, site.onboarding.prompts[1]], [was.onboarding.prompts[0].options[1], was.onboarding.prompts[1]]);
   const now = shown();
   assert.doesNotMatch(JSON.stringify(now.posts), /Badname|Rudemaker|Rude words/);
   const about = now.posts.filter((p) => /Invalid Name/.test(JSON.stringify(p)));
-  assert.ok(about.some((p) => p.components && cardOf(p).makers === "Course Maker: Invalid" && cardOf(p).title === "Course 1 changed: Invalid Name" && cardOf(p).role === COURSE_UPDATES_ROLE));
+  assert.ok(about.some((p) => p.components && cardOf(p).makers === "Course Maker: Invalid" && cardOf(p).title === "Course 1 changed: Invalid Name" && cardOf(p).role === ROLE_1));
   assert.ok(about.some((p) => p.embeds && /\*\*Course 1 🇯🇵 Invalid Name\*\*/.test(p.embeds[0].description)));
   assert.ok(now.posts.some((p) => /Hundred/.test(JSON.stringify(p))));
   assert.match(logged(site), /“Invalid Name” now: its role, its Onboarding answer, and 2 posts/);

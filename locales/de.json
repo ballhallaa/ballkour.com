@@ -785,7 +785,7 @@
   "sc.delAsk": "Strecke {n} {map} ({name}) archivieren?",
   "sc.delHint": "Sie verschwindet aus dem Spiel, hat also kein „Code holen“ mehr, und ihre Discord-Rolle und ihre Onboarding-Antwort werden gelöscht. Sie bleibt als eingestellt in der Streckenliste, mit ihren Listen: Ihre Läufe kommen auf eine frühere Liste und zählen für die frühere Wertung. Ihre Streckennummer wird nie an eine andere Strecke vergeben. Sie lässt sich jederzeit wiederherstellen, mit ihren Läufen auf ihren Listen.",
   "sc.delReason": "Warum (freiwillig, wird auf unserem Discord gepostet)",
-  "sc.delReasonNeeded": "Warum (nötig, wird auf unserem Discord gepostet, wo alle, die sie gebaut haben, und Mitglieder mit der Rolle „Course Updates“ angepingt werden)",
+  "sc.delReasonNeeded": "Warum (nötig, wird auf unserem Discord gepostet, wo alle, die sie gebaut haben, und Mitglieder mit der Rolle der Strecke angepingt werden)",
   "sc.delReasonHidden": "Warum (nötig, wer sie gebaut hat, bekommt es als DM auf Discord)",
   "sc.delDone": "{name} ist archiviert. Strecke {n} bleibt als eingestellt in der Liste, ihre Läufe auf ihrer früheren Liste.",
   "sc.retiredTag": "Strecke {n}, eingestellt",

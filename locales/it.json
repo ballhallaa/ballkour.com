@@ -785,7 +785,7 @@
   "sc.delAsk": "Archiviare il percorso {n} {map} ({name})?",
   "sc.delHint": "Esce dal gioco, quindi non ha più Ottieni codice, e il suo ruolo Discord e la sua risposta di Onboarding vengono eliminati. Resta nella lista dei percorsi come ritirato, con le sue classifiche: le sue run passano su una classifica precedente e contano per il punteggio precedente. Il suo numero di percorso non viene mai dato a un altro percorso. Si può ripristinare in qualsiasi momento, con le sue run di nuovo sulle sue classifiche.",
   "sc.delReason": "Perché (facoltativo, pubblicato sul nostro Discord)",
-  "sc.delReasonNeeded": "Perché (obbligatorio, pubblicato sul nostro Discord, dove vengono menzionati i suoi creatori e i membri con il ruolo Course Updates)",
+  "sc.delReasonNeeded": "Perché (obbligatorio, pubblicato sul nostro Discord, dove vengono menzionati i suoi creatori e i membri con il ruolo del percorso)",
   "sc.delReasonHidden": "Perché (obbligatorio, inviato a chi l’ha creato con un DM su Discord)",
   "sc.delDone": "{name} è archiviato. Il percorso {n} resta nella lista come ritirato, con le sue run sulla sua classifica precedente.",
   "sc.retiredTag": "Percorso {n}, ritirato",

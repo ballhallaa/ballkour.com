@@ -17,6 +17,7 @@ test("a reason of 3,000 characters is saved and posted whole", async () => {
 
 test("one too long for a Discord post is cut there, and one that's far too long is turned down", async () => {
   const site = makeSite(), reason = "x".repeat(5000);
+  site.roles = [{ id: "300000000000000001", name: "100 🇯🇵 Hundred" }]; // it pings its own role too, which takes room
   assert.deepEqual((await edit(site, PLAYER, { reason: `${reason}x` })).body, { error: "reason" });
   assert.equal(site.posts.length, 0);
   assert.equal((await edit(site, PLAYER, { reason })).status, 200);
