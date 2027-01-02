@@ -16073,9 +16073,11 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   function renderScMine() {
     renderScEditStyle(); // the makers a course tags may have changed with the list
     const box = scf("mine");
-    // And the deleted ones they're tagged in, which have no page of their own to restore them from
-    const mine = me ? [...scList.filter((c) => c && (sentByMe(c) || (c.purged && taggedMe(c) && canRestore(c) && mayRestore(c))) && !scSent.some((x) => x.id === c.id)), ...scSent]
-      .sort((a, b) => String(b.sentAt).localeCompare(String(a.sentAt))) : [];
+    // The ones they sent, and the ones they're tagged in as a maker (Ballkour's first courses weren't sent from here, so
+    // 1–5 have no sender). One that's deleted completely is only there for a tagged maker while they can restore it.
+    // Newest first, with the ones without a date after them, highest number first.
+    const mine = me ? [...scList.filter((c) => c && (sentByMe(c) || (taggedMe(c) && (!c.purged || (canRestore(c) && mayRestore(c))))) && !scSent.some((x) => x.id === c.id)), ...scSent]
+      .sort((a, b) => String(b.sentAt || "").localeCompare(String(a.sentAt || "")) || (b.n || 0) - (a.n || 0)) : [];
     box.hidden = !mine.length;
     if (!mine.length) { box.innerHTML = ""; return; }
     const row = (c) => {
@@ -16091,13 +16093,14 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
       const live = c.status === "approved" && Number.isInteger(c.n);
       const edit = live
         ? `<button class="btn btn-sm" type="button" data-sc-edit="${esc(c.id)}" aria-label="${esc(t("sc.editLabel", { name: c.name }))}">${icon("pencil")}<span>${esc(t("sc.edit"))}</span></button>` +
-          (scDel.id === c.id && scDel.where === "mine" ? "" : scDelGoHtml(c, "mine")) : "";
+          // Archive and Delete are only for its sender and admins
+          ((scDel.id === c.id && scDel.where === "mine") || !(me.admin || sentByMe(c)) ? "" : scDelGoHtml(c, "mine")) : "";
       return `<li><div class="rev-run"><span class="rev-course">${flag} ${esc(map)}</span><b class="rev-name">${esc(c.name)}</b>` +
         `<span class="rev-line">${status}${edit}</span>` +
         ((c.status === "declined" || c.status === "deleted") && c.reason ? `<p class="sc-desc">${esc(t("sc.why", { reason: c.reason }))}</p>` : "") +
         (canRestore(c) ? `<p class="sc-desc restore-when">${esc(mayRestore(c) ? restoreWhen(c) : t("sc.restoreAdmin"))}</p>${restoreHtml(c, "mine")}` : "") +
         (live && scDel.id === c.id && scDel.where === "mine" ? scDelBoxHtml(c, "mine") : "") +
-        `<span class="rev-meta">${sentBy(String(c.sentAt || "").slice(0, 10), "")}</span></div></li>`;
+        (c.sentAt ? `<span class="rev-meta">${sentBy(String(c.sentAt).slice(0, 10), "")}</span>` : "") + `</div></li>`;
     };
     box.innerHTML = `<p class="rev-title">${icon("notes")}<span>${esc(t("sc.mine"))}</span><span class="rev-count">${mine.length}</span></p><ul class="rev-list">${mine.map(row).join("")}</ul>`;
   }
