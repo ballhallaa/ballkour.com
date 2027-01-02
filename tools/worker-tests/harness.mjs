@@ -44,10 +44,10 @@ export const NEW_COURSE_ROLE = "200000000000000001", COURSE_UPDATES_ROLE = "2000
 const ROLES = { [MOD.id]: ["1"], [ADMIN.id]: ["2"] };
 
 /* What a post about a course says (courseCard in the Worker), whose text is in Discord's components rather than an embed
-   → { title, url, color, description, fields, makers (the line under the box), role (the one it pings, under that, if it does), under (what's under the box, in order), size } */
+   → { title, url, color, description, fields, makers (the line under the box), role (the one it pings, at the very top, if it does), under (what's under the box, in order), size } */
 export function cardOf({ components, content, embeds }) {
   if (content !== undefined || embeds !== undefined) throw new Error("it has content or embeds, which Discord turns down with these components");
-  const [box, ...under] = components, [head, ...parts] = box.components.map((x) => x.content), [, linked, url, plain] = /^### (?:\[(.*)\]\((\S+)\)|(.*))$/.exec(head);
+  const pings = /^<@&(\d+)>$/.exec(components[0].content || ""), [box, ...under] = pings ? components.slice(1) : components, [head, ...parts] = box.components.map((x) => x.content), [, linked, url, plain] = /^### (?:\[(.*)\]\((\S+)\)|(.*))$/.exec(head);
   if (linked && /\p{RI}|\p{Extended_Pictographic}/u.test(linked)) throw new Error(`Discord shows the link as it's typed with an emoji in it: ${head}`);
   const fields = [], said = [];
   for (const x of parts) {
@@ -57,7 +57,7 @@ export function cardOf({ components, content, embeds }) {
     else said.push(x);
   }
   return { title: linked || plain, url, color: box.accent_color, description: said.join("\n") || undefined, fields,
-    makers: under[0].content.split("\n")[0], ...(/\n<@&(\d+)>$/.test(under[0].content) ? { role: /(\d+)>$/.exec(under[0].content)[1] } : {}), under: under.map((x) => x.type), size: textsIn(components).join("").length };
+    makers: under[0].content, ...(pings ? { role: pings[1] } : {}), under: under.map((x) => x.type), size: textsIn(components).join("").length };
 }
 const partsIn = (parts) => (parts || []).flatMap((x) => [x, ...partsIn(x.components)]);
 const textsIn = (parts) => partsIn(parts).filter((x) => x.type === 10).map((x) => x.content);

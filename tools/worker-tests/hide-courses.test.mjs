@@ -1,7 +1,7 @@
 // Hiding a course: moderators and admins take it off the site with a reason, and only an admin puts it back or deletes it.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ADMIN, COURSES, GUILD, LINKS, MOD, OTHER, PLAYER, PRIVATE_REPO, REPO, RUNS, cardOf, course, makeSite, quietly, run } from "./harness.mjs";
+import { ADMIN, COURSES, COURSE_UPDATES_ROLE, GUILD, LINKS, MOD, OTHER, PLAYER, PRIVATE_REPO, REPO, RUNS, cardOf, course, makeSite, quietly, run } from "./harness.mjs";
 
 const make = (first = {}, more = {}) => makeSite({
   files: {
@@ -310,7 +310,7 @@ test("its name comes off its role, Onboarding answer, and posts while it's hidde
   const now = shown();
   assert.doesNotMatch(JSON.stringify(now.posts), /Badname|Rudemaker|Rude words/);
   const about = now.posts.filter((p) => /Invalid Name/.test(JSON.stringify(p)));
-  assert.ok(about.some((p) => p.components && cardOf(p).makers === "Course Maker: Invalid" && cardOf(p).title === "Course 1 changed: Invalid Name"));
+  assert.ok(about.some((p) => p.components && cardOf(p).makers === "Course Maker: Invalid" && cardOf(p).title === "Course 1 changed: Invalid Name" && cardOf(p).role === COURSE_UPDATES_ROLE));
   assert.ok(about.some((p) => p.embeds && /\*\*Course 1 🇯🇵 Invalid Name\*\*/.test(p.embeds[0].description)));
   assert.ok(now.posts.some((p) => /Hundred/.test(JSON.stringify(p))));
   assert.match(logged(site), /“Invalid Name” now: its role, its Onboarding answer, and 2 posts/);
