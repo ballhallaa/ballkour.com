@@ -32,6 +32,7 @@ test("everything that happens to a course pings Course Updates and its makers, o
     const posts = site.posts.filter((p) => p.channel !== "log");
     assert.deepEqual(posts.map((p) => p.channel), ["edits"], what);
     assert.deepEqual(posts[0].allowed_mentions, { parse: [], users: [OTHER.id], roles: [COURSE_UPDATES_ROLE] }, what);
+    assert.equal(posts[0].components[0].content, `<@&${COURSE_UPDATES_ROLE}>`, what); // over the box
     assert.deepEqual([cardOf(posts[0]).makers, cardOf(posts[0]).role], [`Course Maker: <@${OTHER.id}>`, COURSE_UPDATES_ROLE], what);
     // The log's copy pings nobody
     assert.deepEqual(site.posts.filter((p) => p.channel === "log").map((p) => p.allowed_mentions), [{ parse: [] }], what);

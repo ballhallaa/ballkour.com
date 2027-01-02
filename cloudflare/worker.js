@@ -2941,16 +2941,16 @@ function courseCard(c, { title, url, color, description, fields = [] }) {
   };
 }
 const cardText = (parts) => (parts || []).reduce((n, x) => n + (x.content || "").length + cardText(x.components), 0);
-const roleLine = (role) => (/^\d{17,20}$/.test(role || "") ? `\n<@&${role}>` : "");
+const roleLine = (role) => (/^\d{17,20}$/.test(role || "") ? `<@&${role}>` : "");
 // With room for the role's line, which goes in as it's posted
 const cardFits = (card) => cardText(card.components) + roleLine("0".repeat(20)).length <= CARD_TEXT;
-/* The same post, pinging everyone with a role too, in a line under its makers (user, 2027-01-02): COURSE_UPDATES_ROLE for
+/* The same post, pinging everyone with a role too, in a line at the very top, over the box (user, 2027-01-02): COURSE_UPDATES_ROLE for
    anything that happens to a course (see postUpdate), and NEW_COURSE_ROLE for a new one. Members pick both themselves, to be
-   told. Without the role (the test copy), it's the post as it is. It's in the makers' own text, as hiding a course takes that
-   out of its posts whole (see cardWithoutName). Ballkyrie needs Mention @everyone, @here, and All Roles in the channel, or
+   told. Without the role (the test copy), it's the post as it is. Ballkyrie needs Mention @everyone, @here, and All Roles in the channel, or
    the role open for anyone to mention, or else Discord shows its name and pings nobody. */
 const pingRole = (card, role) => (roleLine(role) ? { ...card, allowed_mentions: { ...card.allowed_mentions, roles: [role] },
-  components: card.components.map((x) => (x.type === TEXT ? textPart(x.content + roleLine(role)) : x)) } : card);
+  components: [textPart(roleLine(role)), ...card.components] } : card);
+const isRoleLine = (x) => x.type === TEXT && /^<@&\d+>$/.test(x.content || "");
 // Posts what happened to a course in COURSE_EDITS_CHANNEL
 async function postUpdate(env, card, what) {
   if (editsChannel(env) && env.DISCORD_BOT_TOKEN) await postIn(env, editsChannel(env), pingRole(card, env.COURSE_UPDATES_ROLE), what);
@@ -4658,7 +4658,7 @@ const hasEmbed = (post) => !!(post.embeds && post.embeds[0]);
 // A new course's keeps what's only numbers and picks
 const PLAIN_FIELDS = ["Map", "Difficulty", "Checkpoints", "Hints"];
 const aboutCourse = (c, title) => (new RegExp(`^((?:New course|Course|Change to course) ${c.n}(?!\\d)[^:]*):`).exec(title) || [])[1];
-// The same for one of those: only its title and a new course's PLAIN_FIELDS stay
+// The same for one of those: only its title, a new course's PLAIN_FIELDS, and the role it pinged stay
 function cardWithoutName(post, c) {
   const box = boxOf(post), [, linked, url, plain] = /^### (?:\[(.*)\]\((\S+)\)|(.*))$/.exec(box.components[0].content) || [];
   const title = linked || plain || "", own = aboutCourse(c, title), to = `${own}: ${NO_NAME}`;
@@ -4666,7 +4666,7 @@ function cardWithoutName(post, c) {
   const isNew = /^New course/.test(title), keeps = (l) => isNew && PLAIN_FIELDS.some((f) => l.startsWith(`**${f}:** `));
   const parts = box.components.slice(1).map((x) => (x.content || "").split("\n").filter(keeps).join("\n")).filter(Boolean);
   return { flags: CARD, components: plainParts(post.components.map((x) => (x === box ? { ...x, components: [`### ${url ? `[${to}](${url})` : to}`, ...parts].map(textPart) }
-    : x.type === TEXT ? textPart(`Course Maker: ${NO_MAKER}`) : x))) };
+    : x.type === TEXT && !isRoleLine(x) ? textPart(`Course Maker: ${NO_MAKER}`) : x))) };
 }
 // A post about course c, without its name → what to change on it, or null when it isn't about it, or has it off already.
 // A course's own post had an embed until 2026-12-30, and a run's has one.
