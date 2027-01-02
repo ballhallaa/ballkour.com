@@ -96,7 +96,7 @@ export function makeSite({ files = {}, env = {}, sent = [1, 100] } = {}) {
     files: (repo = REPO) => [...repos[repo].keys()],
     commits: [], posts: [], edits: [], dms: [], workflows: [], calls: [],
     releases: {}, // each repo's, as GitHub lists them
-    channels: [], roles: [], onboarding: { prompts: [], default_channel_ids: [], enabled: true, mode: 0 }, // the Discord server's, as Discord has them
+    channels: [], members: [], roles: [], onboarding: { prompts: [], default_channel_ids: [], enabled: true, mode: 0 }, // the Discord server's, as Discord has them
     // Called before each request goes out: return a Response to answer it instead (say, to have GitHub fail)
     intercept: null,
     read: (file, repo = REPO) => { const v = repos[repo].get(file); return v === undefined ? null : v.startsWith("{") || v.startsWith("[") ? JSON.parse(v) : v; },
@@ -208,6 +208,7 @@ export function makeSite({ files = {}, env = {}, sent = [1, 100] } = {}) {
       return who ? reply({ user: { id: who.id, username: who.name }, roles: ROLES[who.id] || [] }) : reply({}, 404);
     }
     if (at === `/guilds/${GUILD}/members/search`) return reply([]);
+    if (at === `/guilds/${GUILD}/members`) return reply(site.members.filter((m) => BigInt(m.user.id) > BigInt(url.searchParams.get("after") || 0)).slice(0, Number(url.searchParams.get("limit")) || 1));
     return (init.method || "GET") === "GET" ? reply({}, 404) : new Response(null, { status: 204 });
   }
   const fetchFrom = async (input, init = {}) => {
