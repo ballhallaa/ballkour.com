@@ -4347,7 +4347,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "sc.del": "Archive",
   "sc.delLabel": "Archive {name}",
   "sc.delAsk": "Archive course {n} {map} ({name})?",
-  "sc.delHint": "It comes out of the game, so it has no Get code anymore, and its Discord role and Onboarding answer go. It stays on the courses list as retired, with its boards: its runs move to a legacy board and count for the Legacy rating. Its course number is never given to another course. It can be restored any time, with its runs back on its boards.",
+  "sc.delHint": "It comes out of the game, so it has no Get code anymore, and its Onboarding answer on Discord goes, but its role stays. It stays on the courses list as retired, with its boards: its runs move to a legacy board and count for the Legacy rating. Its course number is never given to another course. It can be restored any time, with its runs back on its boards.",
   "sc.delReason": "Why (optional, posted on our Discord)",
   "sc.delReasonNeeded": "Why (needed, posted on our Discord, where its makers and members with the course role are pinged)",
   "sc.delReasonHidden": "Why (needed, sent to its maker in a Discord DM)",
@@ -4361,7 +4361,8 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
   "sc.restore": "Restore",
   "sc.restoreLabel": "Restore {name}",
   "sc.restoreAsk": "Restore course {n} {map} ({name})?",
-  "sc.restoreHint": "It comes back as the same course, with its runs on its boards, and Get code has it again in a few minutes. Its Discord role and Onboarding answer come back too, but anyone who had the role has to pick it again.",
+  "sc.restoreHint": "It comes back as the same course, with its runs on its boards, and Get code has it again in a few minutes. Its Onboarding answer on Discord comes back too, and anyone who had its role still has it.",
+  "sc.restorePurged": "It comes back as the same course, with its runs on its boards, and Get code has it again in a few minutes. Its Discord role and Onboarding answer come back too, but anyone who had the role has to pick it again.",
   "sc.restoreHidden": "It was hidden before it was deleted, so it goes back to Hidden courses first. An admin can put it back on the site from there.",
   "sc.restoreUntil": "Deleted {date}. It can be restored until {until}.",
   "sc.restoreAdmin": "An admin took it down, so only an admin can restore it.",
@@ -14755,7 +14756,7 @@ html[data-motion="reduce"] .badge img, html[data-motion="reduce"] .badge::before
     if (scBack.id !== c.id || scBack.where !== where) return `<button class="btn btn-sm" type="button" data-sc-restore="${esc(c.id)}" data-sc-restore-where="${where}" aria-label="${esc(t("sc.restoreLabel", { name: c.name }))}">${icon("undo")}<span>${esc(t("sc.restore"))}</span></button>`;
     const ask = t("sc.restoreAsk", { n: c.n, map: mapFlagged(c), name: c.name });
     return `<div class="sc-del sc-sure-box" role="group" aria-label="${esc(ask)}"><p class="sc-del-q">${esc(ask)}</p>` +
-      `<span class="field-hint">${esc(t(c.back && c.back.status === "hidden" ? "sc.restoreHidden" : "sc.restoreHint"))}</span>` +
+      `<span class="field-hint">${esc(t(c.back && c.back.status === "hidden" ? "sc.restoreHidden" : c.purged ? "sc.restorePurged" : "sc.restoreHint"))}</span>` +
       (err ? `<p class="sc-del-err" role="alert">${withLinks(err)}</p>` : "") +
       `<div class="sc-del-act"><button class="btn btn-sm btn-primary" type="button" data-sc-restore-yes${off}${hold(scBack.ready)}>${icon("undo")}<span>${esc(t("sc.restore"))}</span></button>` +
       `<button class="btn btn-sm" type="button" data-sc-restore-no${off}>${esc(t("rev.cancel"))}</button></div></div>`;

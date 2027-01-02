@@ -394,3 +394,12 @@ test("the picture in a run's post comes off with the name, and goes back with it
   assert.deepEqual([...site.kept.keys()].filter((k) => k.startsWith("hidden-")), []);
   assert.deepEqual([kept(site).hidden, kept(site).discord, line(site).back], [undefined, undefined, undefined]);
 });
+
+test("one archived before it was hidden is taken off Discord once it's deleted, as it still has its role", async () => {
+  const site = make();
+  await send(site, ADMIN, { id: "1", reason: "Old" }, "delete");
+  assert.deepEqual(await hide(site), OK);
+  site.workflows.length = 0;
+  assert.deepEqual(await send(site, ADMIN, { id: "1", reason: "Rude", purge: true }, "delete"), OK);
+  assert.deepEqual(site.workflows.map((w) => w.inputs), [{ id: "1", delete: "true" }]);
+});
